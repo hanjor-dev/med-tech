@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "node",
+    "esModuleInterop": true, // 如果你在使用 CommonJS 和 ES Modules 的混合环境
+    "allowSyntheticDefaultImports": true, // 对于非 ES Modules 库
+    "target": "es5", // 根据你的项目需求设置目标 JavaScript 版本
+    "module": "esnext", // 使用 ES Modules
+    "strict": true, // 启用严格类型检查
+    "jsx": "preserve", // 如果使用 JSX，如 Vue 的模板
+    "baseUrl": "./", // 基础 URL 以解析非相对模块名
+    "paths": {
+      // 路径映射，例如将 `@/*` 映射到 `src/*`
+      "@/*": ["src/*"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "tests/**/*.ts",
+    "tests/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

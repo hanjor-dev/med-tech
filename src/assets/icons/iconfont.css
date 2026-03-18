@@ -1,0 +1,30 @@
+@font-face {
+  font-family: "iconfont"; /* Project id 5141235 */
+  src: url('@/assets/icons/iconfont.eot'); /* IE9 */
+  src: url('@/assets/icons/iconfont.eot') format('embedded-opentype'), /* IE6-IE8 */
+       url('@/assets/icons/iconfont.woff2') format('woff2'),
+       url('@/assets/icons/iconfont.woff') format('woff'),
+       url('@/assets/icons/iconfont.ttf') format('truetype'),
+       url('@/assets/icons/iconfont.svg') format('svg');
+}
+
+.iconfont {
+  font-family: "iconfont" !important;
+  font-size: 16px;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.icon-shouye:before {
+  content: "\e62e";
+}
+
+.icon-shezhi:before {
+  content: "\e70f";
+}
+
+.icon-quanxian:before {
+  content: "\e609";
+}
+
