@@ -2,8 +2,11 @@
   <el-dialog
     :append-to-body="true"
     :close-on-click-modal="false"
+    :before-close="close"
     v-bind="$attrs"
     destroy-on-close
+    :model-value="visible"
+    :width="width"
   >
     <slot></slot>
     <template #footer>
@@ -26,7 +29,15 @@ props: {
   isShowConfirmBtn: {
     type: Boolean,
     default: true
-  }
+  },
+  visible: {
+    type: Boolean,
+    default: false
+  },
+  width: {
+    type: String,
+    default: '50%'
+  },
 },
 inheritAttrs: false,
 emits: ['modal-close', 'modal-confirm'],
