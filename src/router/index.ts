@@ -3,6 +3,8 @@ import systemRoutes from "./system";
 import { useTagsViewRoutes } from "@/stores/tagsViewRoutes";
 import pinia from "@/stores";
 import authRoutes from "./auth";
+import customerRoutes from "./customer";
+import basicDataRoutes from "./basicData";
 const routes: Array<RouteRecordRaw> = [
   {
     path: "/",
@@ -29,7 +31,9 @@ const routes: Array<RouteRecordRaw> = [
         },
       },
 			...authRoutes,
-      ...systemRoutes
+      ...systemRoutes,
+      ...customerRoutes,
+      ...basicDataRoutes,
     ],
   },
 ];
