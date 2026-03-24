@@ -35,7 +35,7 @@ const authRoutes = [
         name: "basicDataDepartment",
         component: () => import("@/views/basicData/department.vue"),
         meta: {
-          title: "部门管理",
+          title: "医院管理",
           isLink: "",
           isHide: false,
           isKeepAlive: true,
@@ -44,34 +44,6 @@ const authRoutes = [
           roles: ["admin"],
         },
       },
-      {
-        path: "/basicData/part",
-        name: "basicDataPart",
-        component: () => import("@/views/basicData/part.vue"),
-        meta: {
-          title: "部位管理",
-          isLink: "",
-          isHide: false,
-          isKeepAlive: true,
-          isAffix: false,
-          isIframe: false,
-          roles: ["admin"],
-        },
-      },
-      {
-        path: "/basicData/rebuild",
-        name: "basicDataRebuild",
-        component: () => import("@/views/basicData/rebuild.vue"),
-        meta: {
-          title: "重建项目管理",
-          isLink: "",
-          isHide: false,
-          isKeepAlive: true,
-          isAffix: false,
-          isIframe: false,
-          roles: ["admin"],
-        },
-      },  
       {
         path: "/basicData/project",
         name: "basicDataProject",
