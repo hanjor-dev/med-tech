@@ -1,19 +1,33 @@
 <template>
-	<!-- v-show="!isTagsViewCurrenFull" -->
 	<el-header class="layout-header">
-		<NavBarsIndex />
+		<div class="layout-navbars-container">
+			<div class="layout-navbars-breadcrumb-index">
+				<Breadcrumb />
+				<User />
+			</div>
+		</div>
+
 	</el-header>
 </template>
 
 <script setup lang="ts" name="layoutHeader">
-import { defineAsyncComponent } from 'vue';
-import { storeToRefs } from 'pinia';
-// import { useTagsViewRoutes } from '@/stores/tagsViewRoutes';
-
-// 引入组件
-const NavBarsIndex = defineAsyncComponent(() => import('@/layout/navBars/index.vue'));
-
-// 定义变量内容
-// const storesTagsViewRoutes = useTagsViewRoutes();
-// const { isTagsViewCurrenFull } = storeToRefs(storesTagsViewRoutes);
+import Breadcrumb from '../headerView/breadcrumb.vue';
+import User from '../headerView/user.vue';
 </script>
+
+<style scoped lang="scss">
+.layout-navbars-container {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+}
+
+.layout-navbars-breadcrumb-index {
+	height: 50px;
+	display: flex;
+	align-items: center;
+	background: var(--next-bg-topBar);
+	border-bottom: 1px solid var(--next-border-color-light);
+}
+</style>

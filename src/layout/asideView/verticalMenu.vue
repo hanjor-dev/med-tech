@@ -1,0 +1,117 @@
+<template>
+	<el-menu
+		background-color="transparent"
+		:default-active="route.path"
+		router
+	>
+		<template v-for="group in menuGroups" :key="group.label">
+			<div class="menu-group-label">{{ group.label }}</div>
+			<template v-for="item in group.items" :key="item.path">
+				<el-sub-menu
+					v-if="item.children && item.children.length > 0"
+					:index="item.path"
+				>
+					<template #title>
+						<i class="iconfont" v-html="item.meta?.icon || '&#xe62e;'" />
+						<span>{{ item.meta?.title }}</span>
+						<el-badge v-if="item.meta?.badge" :type="item.meta?.badgeType || 'warning'" :value="item.meta.badge" class="menu-badge" />
+					</template>
+					<template v-for="child in item.children" :key="child.path">
+						<el-sub-menu
+							v-if="child.children && child.children.length > 0"
+							:index="child.path"
+						>
+							<template #title>
+								<i class="iconfont" v-html="child.meta?.icon || '&#xe62e;'" />
+								<span>{{ child.meta?.title }}</span>
+							</template>
+							<el-menu-item
+								v-for="grandchild in child.children"
+								:key="grandchild.path"
+								:index="grandchild.path"
+							>
+								<i class="iconfont" v-html="grandchild.meta?.icon || '&#xe62e;'" />
+								<span>{{ grandchild.meta?.title }}</span>
+							</el-menu-item>
+						</el-sub-menu>
+						<el-menu-item v-else :index="child.path">
+							<span class="sub-dot" />
+							<span>{{ child.meta?.title }}</span>
+						</el-menu-item>
+					</template>
+				</el-sub-menu>
+				<el-menu-item v-else :index="item.path">
+					<i class="iconfont" v-html="item.meta?.icon || '&#xe62e;'" />
+					<span>{{ item.meta?.title }}</span>
+					<el-badge v-if="item.meta?.badge" :type="item.meta?.badgeType || 'warning'" :value="item.meta.badge" class="menu-badge" />
+				</el-menu-item>
+			</template>
+		</template>
+	</el-menu>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { storeToRefs } from 'pinia';
+import { useRoutes } from '@/stores/routes';
+import { ElBadge } from 'element-plus';
+
+defineProps<{ menuList: any[] }>();
+
+const route = useRoute();
+const routesStore = useRoutes();
+const { menuRoutes } = storeToRefs(routesStore);
+
+type MenuItem = {
+	path: string;
+	name?: string;
+	meta?: {
+		title?: string;
+		icon?: string;
+		sort?: number;
+		badge?: string | number;
+		badgeType?: 'warning' | 'danger' | 'primary';
+		children?: MenuItem[];
+	};
+	children?: MenuItem[];
+};
+
+interface MenuGroup {
+	label: string;
+	items: MenuItem[];
+}
+
+// menuRoutes 现在就是分组父路由列表（含 children 子路由）
+// 只需要从每个分组父路由的 children 取叶子路由作为 items
+const menuGroups = computed<MenuGroup[]>(() => {
+	return (menuRoutes.value as MenuItem[]).map((group) => ({
+		label: group.meta?.title ?? '',
+		items: (group.children ?? []) as MenuItem[],
+	}));
+});
+</script>
+
+<style lang="scss" scoped>
+.menu-group-label {
+	font-size: 10px;
+	font-weight: 700;
+	color: #9ca3af;
+	letter-spacing: 1.2px;
+	text-transform: uppercase;
+	padding: 10px 10px 5px;
+}
+
+.sub-dot {
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: #9ca3af;
+	flex-shrink: 0;
+	margin-right: 8px;
+}
+
+.menu-badge {
+	margin-left: 6px;
+}
+</style>

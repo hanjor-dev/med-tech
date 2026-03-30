@@ -1,0 +1,460 @@
+/**
+ * Auth 模块公共样式
+ * 适用于 src/views/auth/ 下所有页面（role.vue / account.vue / resource.vue）
+ *
+ * 使用方式：在页面 .vue 文件的 <style lang="scss" scoped> 中通过 @use 引入
+ * @use '@/assets/style/authCommon.scss' as *;
+ */
+
+/* ========== Page Body（填满 list-template 主内容区） ========== */
+
+.page-body-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-card) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e8edf5;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+
+  :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+// panel-flex-N: flex-grow 值可枚举，便于组件按需引用
+@for $n from 1 through 5 {
+  .panel-flex-#{$n} {
+    flex: #{$n};
+  }
+}
+// ml-N / mr-N: margin-left / margin-right 间距枚举
+@for $n from 8 through 32 {
+  .ml-#{$n} {
+    margin-left: #{$n}px;
+  }
+  .mr-#{$n} {
+    margin-right: #{$n}px;
+  }
+}
+
+/* ========== List + Detail Two-Column Layout ========== */
+
+
+.list-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  overflow: hidden;
+
+  :deep(.el-card__body) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+}
+
+.list-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ========== Card Header / Card Title ========== */
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+
+  .card-title {
+    position: relative;
+    padding-left: 18px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 3px;
+      width: 4px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--el-color-primary);
+      opacity: 0.85;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+.card-indicator {
+  width: 3px;
+  height: 16px;
+  background: #2f5bff;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ========== Table Common ========== */
+
+.roles-list-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  :deep(.el-table) {
+    --el-table-row-hover-bg-color: #{lighten(#2f5bff, 42)};
+    --el-table-current-row-bg-color: #f3f4f6;
+
+    .el-table__body-wrapper {
+      overflow-y: auto;
+    }
+
+    .current-row td.el-table__cell {
+      background-color: #f3f4f6 !important;
+    }
+  }
+}
+
+.table-btn-primary {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  background: #2f5bff;
+  color: #fff;
+  border: 1px solid #2f5bff;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  &:hover {
+    background: #1d35d6;
+    box-shadow: 0 4px 14px rgba(47, 91, 255, 0.3);
+  }
+}
+
+/* ========== Table Cell Styles ========== */
+
+.role-name {
+  color: #111827;
+  margin-bottom: 3px;
+}
+
+.role-description {
+  font-size: 12px;
+  color: #9ca3af;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.role-code-tag {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 12px;
+  color: #2f5bff;
+  background: rgba(47, 91, 255, 0.06);
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.account-type-tag {
+  font-size: 11px;
+  color: #2f5bff;
+  background: rgba(47, 91, 255, 0.06);
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.data-scope-text {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.date-text {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* ========== Status Badge & Cell ========== */
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+
+  &--active {
+    background: rgba(5, 150, 105, 0.1);
+    color: #059669;
+
+    &::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #059669;
+    }
+  }
+
+  &--inactive {
+    background: rgba(225, 29, 72, 0.08);
+    color: #e11d48;
+
+    &::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #e11d48;
+    }
+  }
+}
+
+.status-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ========== Table Actions ========== */
+
+.table-actions {
+  display: flex;
+  align-items: center;
+
+  &--center {
+    justify-content: center;
+    gap: 4px;
+  }
+
+  &--right {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.action-link {
+  color: #2f5bff;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: opacity 0.15s;
+
+  &:hover {
+    opacity: 0.75;
+  }
+}
+
+.action-sep {
+  color: #d1d5db;
+  margin: 0 2px;
+  font-size: 12px;
+}
+
+/* ========== Detail Panel ========== */
+
+.detail-column {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  &--empty {
+    align-items: stretch;
+  }
+}
+
+.detail-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1px dashed #e5e7eb;
+  background: #fafafa;
+}
+
+.role-detail {
+  .detail-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .detail-role-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .detail-item, .detail-stats {
+    border-top: 1px solid #f0f0ee;
+    padding: 10px;
+
+    .detail-label {
+      color: #9ca3af;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin: 0 0 10px;
+    }
+
+    .detail-value {
+      font-size: 13.5px;
+      color: #374151;
+      margin: 0;
+    }
+  }
+
+  .detail-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    
+  }
+
+  .detail-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid #f0f0ee;
+  }
+}
+
+/* ========== Detail Card (el-card inside detail column) ========== */
+
+.detail-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  .card-title {
+    position: relative;
+    padding-left: 18px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 3px;
+      width: 4px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--el-color-primary);
+      opacity: 0.85;
+    }
+  }
+
+  :deep(.el-card__body) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+.role-detail {
+  flex: 1;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d1d9e6;
+    border-radius: 999px;
+  }
+}
+
+/* ========== Dialog Shell (通用弹框内边距) ========== */
+
+.menu-dialog-shell {
+  padding: 4px 0;
+}
+
+.user-dialog-shell {
+  padding: 8px 0;
+}
+
+.hospital-dialog-shell {
+  padding: 8px 0;
+
+  :deep(.el-transfer) {
+    width: 100%;
+  }
+}
+
+.reset-pwd-dialog-shell {
+  padding: 8px 0;
+
+  .reset-pwd-tip {
+    font-size: 14px;
+    color: #606266;
+    margin: 0 0 16px 0;
+  }
+}
+
+/* ========== Animations ========== */
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,7 +1,7 @@
 .DS_Store
 node_modules
 /dist
-
+*.tsbuildinfo
 
 # local env files
 .env.local
@@ -13,6 +13,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Vue Language Features generated type-check files
+*.vue.js
+
 # Editor directories and files
 .idea
 .vscode
@@ -21,3 +24,5 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+/ui-preview
+

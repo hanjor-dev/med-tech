@@ -32,6 +32,20 @@ const authRoutes = [
         },
       },
       {
+        path: "/auth/account",
+        name: "authAccount",
+        component: () => import("@/views/auth/account.vue"),
+        meta: {
+          title: "账户管理",
+          isLink: "",
+          isHide: false,
+          isKeepAlive: true,
+          isAffix: false,
+          isIframe: false,
+          roles: ["admin"],
+        },
+      },
+      {
         path: "/auth/resource",
         name: "authResource",
         component: () => import("@/views/auth/resource.vue"),

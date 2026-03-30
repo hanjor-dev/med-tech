@@ -1,85 +1,158 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from "vue-router";
-import systemRoutes from "./system";
-import { useTagsViewRoutes } from "@/stores/tagsViewRoutes";
+import { useRoutes } from "@/stores/routes";
 import pinia from "@/stores";
-import authRoutes from "./auth";
-const routes: Array<RouteRecordRaw> = [
-  {
-    path: "/",
-    name: "/",
-    component: () => import("@/layout/index.vue"),
-    redirect: "/home",
-    meta: {
-      isKeepAlive: true,
-    },
-    children: [
-      {
-        path: "/home",
-        name: "home",
-        component: () => import("@/views/home/index.vue"),
-        meta: {
-          title: "首页",
-          isLink: "",
-          isHide: false,
-          isKeepAlive: true,
-          isAffix: true,
-          isIframe: false,
-          roles: ["admin", "common"],
-          icon: "&#xe62e;",
-        },
-      },
-			...authRoutes,
-      ...systemRoutes
-    ],
-  },
-];
 
+/** ========== 叶子路由定义 ========== */
+const HomeRoute: RouteRecordRaw = {
+  path: "/home",
+  name: "home",
+  component: () => import("@/views/home/index.vue"),
+  meta: {
+    title: "数据概览",
+    icon: "&#xe62e;",
+    isHide: false,
+    isKeepAlive: true,
+    sort: 0,
+  },
+};
+
+const OrderRoute: RouteRecordRaw = {
+  path: "/order",
+  name: "order",
+  component: () => import("@/views/business/order.vue"),
+  meta: {
+    title: "订单管理",
+    icon: "&#xeb49;",
+    sort: 1,
+    isHide: false,
+    isKeepAlive: true,
+  },
+};
+
+const DesignRoute: RouteRecordRaw = {
+  path: "/design",
+  name: "design",
+  component: () => import("@/views/business/design.vue"),
+  meta: {
+    title: "设计管理",
+    icon: "&#xe608;",
+    sort: 2,
+    isHide: false,
+    isKeepAlive: true,
+  },
+};
+
+const AccountRoute: RouteRecordRaw = {
+  path: "/account",
+  name: "auth-account",
+  component: () => import("@/views/auth/account.vue"),
+  meta: { title: "账户管理", icon: "&#xe602;", sort: 15 },
+};
+
+const RoleRoute: RouteRecordRaw = {
+  path: "/role",
+  name: "auth-role",
+  component: () => import("@/views/auth/role.vue"),
+  meta: { title: "角色权限", icon: "&#xe6a0;", sort: 16 },
+};
+
+const ResourceRoute: RouteRecordRaw = {
+  path: "/resource",
+  name: "auth-resource",
+  component: () => import("@/views/auth/resource.vue"),
+  meta: { title: "资源管理", icon: "&#xe607;", sort: 17 },
+};
+
+const DictRoute: RouteRecordRaw = {
+  path: "/dict",
+  name: "system-dict",
+  component: () => import("@/views/system/dict.vue"),
+  meta: { title: "字典管理", icon: "&#xe636;", sort: 20 },
+};
+
+const ProcessRoute: RouteRecordRaw = {
+  path: "/process",
+  name: "system-process",
+  component: () => import("@/views/system/process.vue"),
+  meta: { title: "流程配置管理", icon: "&#xe60c;", sort: 21 },
+};
+
+const ParamRoute: RouteRecordRaw = {
+  path: "/param",
+  name: "system-param",
+  component: () => import("@/views/system/param.vue"),
+  meta: { title: "系统参数配置", icon: "&#xe60e;", sort: 22 },
+};
+
+const LogRoute: RouteRecordRaw = {
+  path: "/log",
+  name: "system-log",
+  component: () => import("@/views/system/log.vue"),
+  meta: { title: "操作日志", icon: "&#xe668;", sort: 23 },
+};
+
+/** ========== 分组父路由（isHide: true，不渲染视图） ========== */
+const HomeGroupRoute: RouteRecordRaw = {
+  path: "/home",
+  name: "home-group",
+  redirect: "/home",
+  meta: { title: "首页", icon: "&#xe62e;", sort: 0 },
+  children: [HomeRoute],
+};
+
+const BusinessGroupRoute: RouteRecordRaw = {
+  path: "/business",
+  name: "business-group",
+  redirect: "/order",
+  meta: { title: "业务运营", icon: "&#xeb49;", sort: 1 },
+  children: [OrderRoute, DesignRoute],
+};
+
+const AuthGroupRoute: RouteRecordRaw = {
+  path: "/auth",
+  name: "auth-group",
+  redirect: "/account",
+  meta: { title: "用户和权限", icon: "&#xe602;", sort: 15 },
+  children: [AccountRoute, RoleRoute, ResourceRoute],
+};
+
+const SystemGroupRoute: RouteRecordRaw = {
+  path: "/system",
+  name: "system-group",
+  redirect: "/dict",
+  meta: { title: "系统配置", icon: "&#xe636;", sort: 20 },
+  children: [DictRoute, ProcessRoute, ParamRoute, LogRoute],
+};
+
+/** ========== 根布局路由 ========== */
+const rootRoute: RouteRecordRaw = {
+  path: "/",
+  name: "/",
+  component: () => import("@/layout/index.vue"),
+  redirect: "/home",
+  meta: { isKeepAlive: true },
+  children: [
+    HomeGroupRoute,
+    BusinessGroupRoute,
+    AuthGroupRoute,
+    SystemGroupRoute,
+  ],
+};
+
+/** ========== 所有子路由 ========== */
+const childrenRoutes: RouteRecordRaw[] = rootRoute.children!;
+
+/** ========== 创建 router ========== */
 const router = createRouter({
   history: createWebHashHistory(),
-  routes,
+  routes: [rootRoute],
 });
 
-export function formatFlatteningRoutes(arr: any) {
-	if (arr.length <= 0) return false;
-	for (let i = 0; i < arr.length; i++) {
-		if (arr[i].children) {
-			arr = arr.slice(0, i + 1).concat(arr[i].children, arr.slice(i + 1));
-		}
-	}
-	return arr;
-}
-export function formatTwoStageRoutes(arr: any) {
-	if (arr.length <= 0) return false;
-	const newArr: any = [];
-	const cacheList: Array<string> = [];
-	arr.forEach((v: any) => {
-		if (v.path === '/') {
-			newArr.push({ component: v.component, name: v.name, path: v.path, redirect: v.redirect, meta: v.meta, children: [] });
-		} else {
-			// 判断是否是动态路由（xx/:id/:name），用于 tagsView 等中使用
-			// 修复：https://gitee.com/lyt-top/vue-next-admin/issues/I3YX6G
-			if (v.path.indexOf('/:') > -1) {
-				v.meta['isDynamic'] = true;
-				v.meta['isDynamicPath'] = v.path;
-			}
-			newArr[0].children.push({ ...v });
-			// // 存 name 值，keep-alive 中 include 使用，实现路由的缓存
-			// // 路径：/@/layout/routerView/parent.vue
-			// if (newArr[0].meta.isKeepAlive && v.meta.isKeepAlive) {
-			// 	cacheList.push(v.name);
-			// 	const stores = useKeepALiveNames(pinia);
-			// 	stores.setCacheKeepAlive(cacheList);
-			// }
-		}
-	});
-	return newArr;
-}
-export function setCacheTagsViewRoutes() {
-	// 获取有权限的路由，否则 tagsView、菜单搜索中无权限的路由也将显示
-	// const stores = useUserInfo(pinia);
-	const storesTagsView = useTagsViewRoutes(pinia);
-	// 添加到 pinia setTagsViewRoutes 中
-	storesTagsView.setTagsViewRoutes(formatTwoStageRoutes(formatFlatteningRoutes(router.options.routes))[0].children);
-}
+/** ========== 初始化路由状态 ========== */
+const routesStore = useRoutes(pinia);
+routesStore.setMenuRoutes(childrenRoutes);
+routesStore.setWholeRoutes([rootRoute]);
 
+/** ========== 导出 ========== */
+export { rootRoute };
 export default router;
