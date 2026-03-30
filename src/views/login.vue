@@ -1,0 +1,1169 @@
+<script setup lang="ts">
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
+const loginForm = reactive({
+  username: '',
+  password: '',
+  remember: false
+})
+
+const isLoading = ref(false)
+const isVisible = ref(false)
+
+const handleLogin = async () => {
+  if (!loginForm.username || !loginForm.password) return
+  isLoading.value = true
+  try {
+    await new Promise(resolve => setTimeout(resolve, 800))
+    router.push('/home')
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// ── Rich Canvas Particle System ──────────────────────────────────────────────
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+let ctx: CanvasRenderingContext2D | null = null
+let raf = 0
+let tick = 0
+
+interface Particle {
+  x: number; y: number
+  vx: number; vy: number
+  r: number          // radius
+  opacity: number
+  opacitySpeed: number
+  hue: number        // 180=cyan, 200=blue, 160=teal
+  type: 'dot' | 'ring' | 'dash'
+  ringPhase: number  // for ring type
+  ringSpeed: number
+  dashLen: number
+}
+
+let particles: Particle[] = []
+let mouse = { x: -9999, y: -9999 }
+
+// Particle palettes
+const hues = [190, 195, 185, 200, 170]
+
+const makeParticle = (): Particle => {
+  const types: Particle['type'][] = ['dot', 'dot', 'dot', 'ring', 'dash']
+  const type = types[Math.floor(Math.random() * types.length)]
+  const hue = hues[Math.floor(Math.random() * hues.length)]
+  return {
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - 0.5) * 0.45,
+    vy: (Math.random() - 0.5) * 0.45,
+    r: type === 'ring' ? Math.random() * 4 + 2 : Math.random() * 2.5 + 0.6,
+    opacity: Math.random() * 0.5 + 0.1,
+    opacitySpeed: (Math.random() * 0.006 + 0.001) * (Math.random() < 0.5 ? 1 : -1),
+    hue,
+    type,
+    ringPhase: Math.random() * Math.PI * 2,
+    ringSpeed: (Math.random() * 0.02 + 0.005) * (Math.random() < 0.5 ? 1 : -1),
+    dashLen: Math.random() * 24 + 8
+  }
+}
+
+const initCanvas = () => {
+  const canvas = canvasRef.value
+  if (!canvas) return
+  ctx = canvas.getContext('2d')
+  resizeCanvas()
+  particles = Array.from({ length: 130 }, makeParticle)
+  // Stagger initial positions so not all start at top-left
+  particles.forEach(p => {
+    p.x = Math.random() * canvas.width
+    p.y = Math.random() * canvas.height
+  })
+}
+
+const resizeCanvas = () => {
+  const canvas = canvasRef.value
+  if (!canvas) return
+  canvas.width = window.innerWidth
+  canvas.height = window.innerHeight
+}
+
+const drawDot = (p: Particle) => {
+  if (!ctx) return
+  ctx.save()
+  ctx.globalAlpha = p.opacity
+  ctx.shadowBlur = 12
+  ctx.shadowColor = `hsl(${p.hue}, 90%, 68%)`
+  ctx.beginPath()
+  ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+  ctx.fillStyle = `hsl(${p.hue}, 85%, 72%)`
+  ctx.fill()
+
+  // bright core
+  ctx.shadowBlur = 0
+  ctx.beginPath()
+  ctx.arc(p.x, p.y, p.r * 0.45, 0, Math.PI * 2)
+  ctx.fillStyle = `hsla(${p.hue}, 60%, 96%, ${p.opacity * 0.9})`
+  ctx.fill()
+  ctx.restore()
+}
+
+const drawRing = (p: Particle) => {
+  if (!ctx) return
+  ctx.save()
+  ctx.globalAlpha = p.opacity * 0.7
+  ctx.shadowBlur = 10
+  ctx.shadowColor = `hsl(${p.hue}, 90%, 68%)`
+  ctx.beginPath()
+  ctx.arc(p.x, p.y, p.r + Math.sin(p.ringPhase) * 1.2, 0, Math.PI * 2)
+  ctx.strokeStyle = `hsl(${p.hue}, 80%, 68%)`
+  ctx.lineWidth = 1
+  ctx.stroke()
+  ctx.restore()
+}
+
+const drawDash = (p: Particle) => {
+  if (!ctx) return
+  const angle = Math.atan2(p.vy, p.vx)
+  const len = p.dashLen
+  const alpha = p.opacity * 0.55
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.shadowBlur = 6
+  ctx.shadowColor = `hsl(${p.hue}, 90%, 68%)`
+  ctx.beginPath()
+  ctx.moveTo(p.x, p.y)
+  ctx.lineTo(p.x - Math.cos(angle) * len, p.y - Math.sin(angle) * len)
+  ctx.strokeStyle = `hsl(${p.hue}, 80%, 70%)`
+  ctx.lineWidth = p.r * 0.8
+  ctx.lineCap = 'round'
+  ctx.stroke()
+  ctx.restore()
+}
+
+// Constellation: connect particles within threshold
+const drawConstellation = () => {
+  if (!ctx || !particles.length) return
+  const threshold = 140
+  ctx.save()
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x
+      const dy = particles[i].y - particles[j].y
+      const dist = Math.sqrt(dx * dx + dy * dy)
+      if (dist < threshold) {
+        const alpha = (1 - dist / threshold) * 0.1
+        ctx.globalAlpha = alpha
+        ctx.beginPath()
+        ctx.moveTo(particles[i].x, particles[i].y)
+        ctx.lineTo(particles[j].x, particles[j].y)
+        ctx.strokeStyle = `hsl(190, 80%, 72%)`
+        ctx.lineWidth = 0.6
+        ctx.stroke()
+      }
+    }
+  }
+  ctx.restore()
+}
+
+// Mouse aura — particles within 120px of cursor get a glow line
+const drawMouseAura = () => {
+  if (!ctx || mouse.x < 0) return
+  const range = 120
+  particles.forEach(p => {
+    const dx = p.x - mouse.x
+    const dy = p.y - mouse.y
+    const dist = Math.sqrt(dx * dx + dy * dy)
+    if (dist < range) {
+      const alpha = (1 - dist / range) * 0.22
+      ctx!.save()
+      ctx!.globalAlpha = alpha
+      ctx!.beginPath()
+      ctx!.moveTo(mouse.x, mouse.y)
+      ctx!.lineTo(p.x, p.y)
+      ctx!.strokeStyle = `hsl(190, 100%, 75%)`
+      ctx!.lineWidth = 0.8
+      ctx!.stroke()
+      ctx!.restore()
+    }
+  })
+}
+
+// Shooting stars (very occasional)
+interface Shot {
+  x: number; y: number
+  vx: number; vy: number
+  life: number; maxLife: number
+  hue: number
+}
+
+let shots: Shot[] = []
+const maybeShoot = () => {
+  if (Math.random() < 0.008 && shots.length < 2) {
+    const speed = Math.random() * 3 + 2
+    const angle = Math.random() * Math.PI * 0.5 - Math.PI * 0.1
+    shots.push({
+      x: Math.random() * window.innerWidth,
+      y: -10,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      maxLife: 1,
+      hue: 190 + Math.random() * 20 - 10
+    })
+  }
+}
+
+const updateShots = () => {
+  shots = shots.filter(s => {
+    s.x += s.vx
+    s.y += s.vy
+    s.life -= 0.018
+    return s.life > 0
+  })
+}
+
+const drawShots = () => {
+  if (!ctx) return
+  shots.forEach(s => {
+    const alpha = s.life / s.maxLife
+    ctx!.save()
+    ctx!.globalAlpha = alpha * 0.85
+    ctx!.shadowBlur = 14
+    ctx!.shadowColor = `hsl(${s.hue}, 100%, 75%)`
+    ctx!.beginPath()
+    ctx!.arc(s.x, s.y, 1.5, 0, Math.PI * 2)
+    ctx!.fillStyle = `hsl(${s.hue}, 100%, 90%)`
+    ctx!.fill()
+    // trail
+    const trailLen = 40 * alpha
+    ctx!.beginPath()
+    ctx!.moveTo(s.x, s.y)
+    ctx!.lineTo(s.x - s.vx * trailLen * 0.3, s.y - s.vy * trailLen * 0.3)
+    ctx!.strokeStyle = `hsla(${s.hue}, 100%, 80%, ${alpha * 0.5})`
+    ctx!.lineWidth = 1
+    ctx!.stroke()
+    ctx!.restore()
+  })
+}
+
+const update = () => {
+  const W = window.innerWidth
+  const H = window.innerHeight
+  tick++
+
+  particles.forEach(p => {
+    p.x += p.vx
+    p.y += p.vy
+    p.opacity += p.opacitySpeed
+    if (p.opacity > 0.65) { p.opacity = 0.65; p.opacitySpeed *= -1 }
+    if (p.opacity < 0.04) { p.opacity = 0.04; p.opacitySpeed *= -1 }
+    if (p.type === 'ring') p.ringPhase += p.ringSpeed
+    // wrap
+    if (p.x < -20) p.x = W + 20
+    if (p.x > W + 20) p.x = -20
+    if (p.y < -20) p.y = H + 20
+    if (p.y > H + 20) p.y = -20
+  })
+
+  maybeShoot()
+  updateShots()
+}
+
+const draw = () => {
+  if (!ctx) return
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+
+  // Fade trail effect (ghostly persistence)
+  ctx.fillStyle = 'rgba(26, 48, 72, 0.18)'
+  ctx.fillRect(0, 0, window.innerWidth, window.innerHeight)
+
+  drawConstellation()
+
+  particles.forEach(p => {
+    if (p.type === 'dot') drawDot(p)
+    else if (p.type === 'ring') drawRing(p)
+    else drawDash(p)
+  })
+
+  drawMouseAura()
+  drawShots()
+}
+
+const loop = () => {
+  update()
+  draw()
+  raf = requestAnimationFrame(loop)
+}
+
+onMounted(() => {
+  nextTick(() => {
+    initCanvas()
+    loop()
+    setTimeout(() => { isVisible.value = true }, 80)
+  })
+  window.addEventListener('resize', resizeCanvas)
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY })
+  window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999 })
+})
+
+onUnmounted(() => {
+  cancelAnimationFrame(raf)
+  window.removeEventListener('resize', resizeCanvas)
+})
+</script>
+
+<template>
+  <div class="login-page">
+    <!-- Scene layers -->
+    <div class="scene-bg" aria-hidden="true" />
+    <canvas ref="canvasRef" class="scene-canvas" aria-hidden="true" />
+
+    <!-- Glowing orbs -->
+    <div class="orb orb-a" aria-hidden="true" />
+    <div class="orb orb-b" aria-hidden="true" />
+    <div class="orb orb-c" aria-hidden="true" />
+
+    <!-- Hex grid overlay -->
+    <div class="hex-layer" aria-hidden="true" />
+
+    <!-- Scanning line -->
+    <div class="scan-line" aria-hidden="true" />
+
+    <!-- Main card -->
+    <div class="login-card" :class="{ visible: isVisible }">
+      <!-- Left brand panel -->
+      <div class="panel-brand">
+        <div class="brand-corner tl" aria-hidden="true" />
+        <div class="brand-corner br" aria-hidden="true" />
+
+        <div class="brand-inner">
+          <div class="logo-icon" aria-hidden="true">
+            <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+              <polygon points="26,2 50,15 50,37 26,50 2,37 2,15"
+                stroke="#00e5ff" stroke-width="1.2" fill="rgba(0,229,255,0.04)" />
+              <polygon points="26,10 42,19 42,33 26,42 10,33 10,19"
+                stroke="#00e5ff" stroke-width="0.6" fill="rgba(0,229,255,0.06)" opacity="0.6" />
+              <circle cx="26" cy="26" r="5" fill="#00e5ff" opacity="0.9" />
+              <circle cx="26" cy="26" r="8" stroke="#00e5ff" stroke-width="0.8" fill="none" opacity="0.35" />
+              <line x1="26" y1="2" x2="26" y2="10" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
+              <line x1="26" y1="42" x2="26" y2="50" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
+              <line x1="2" y1="15" x2="10" y2="19" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
+              <line x1="42" y1="33" x2="50" y2="37" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
+              <line x1="50" y1="15" x2="42" y2="19" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
+              <line x1="10" y1="33" x2="2" y2="37" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
+            </svg>
+          </div>
+
+          <h1 class="brand-title">医工宝</h1>
+          <p class="brand-sub">MED · TECH PLATFORM</p>
+          <p class="brand-desc">精准医疗 · 智慧制造 · 全链协同</p>
+
+          <div class="brand-stats">
+            <div class="stat">
+              <span class="stat-num">10+</span>
+              <span class="stat-lbl">核心模块</span>
+            </div>
+            <div class="stat-sep" />
+            <div class="stat">
+              <span class="stat-num">500+</span>
+              <span class="stat-lbl">医疗机构</span>
+            </div>
+            <div class="stat-sep" />
+            <div class="stat">
+              <span class="stat-num">99.9%</span>
+              <span class="stat-lbl">服务可用</span>
+            </div>
+          </div>
+
+          <div class="brand-barcode" aria-hidden="true">
+            <span v-for="i in 32" :key="i" class="bar-seg" :style="{ height: (i % 3 === 0 ? 22 : 14) + 'px', opacity: i % 4 === 0 ? 0.5 : 0.25 }" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Right form panel -->
+      <div class="panel-form">
+        <div class="form-wrapper">
+          <div class="form-head">
+            <div class="form-head-tag">
+              <span class="dot-live" />
+              <span>SYSTEM ACCESS</span>
+            </div>
+            <h2 class="form-title">欢迎回来</h2>
+            <p class="form-sub">请登录账户以继续使用系统</p>
+          </div>
+
+          <form class="login-form" @submit.prevent="handleLogin" novalidate>
+            <div class="field">
+              <label class="field-lbl" for="login-user">账户名称</label>
+              <div class="field-row">
+                <span class="field-ico">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                </span>
+                <input
+                  id="login-user"
+                  v-model="loginForm.username"
+                  class="field-input"
+                  type="text"
+                  placeholder="请输入账户名称"
+                  autocomplete="username"
+                />
+                <span class="field-cursor" aria-hidden="true" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-lbl" for="login-pass">登录密码</label>
+              <div class="field-row">
+                <span class="field-ico">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </span>
+                <input
+                  id="login-pass"
+                  v-model="loginForm.password"
+                  class="field-input"
+                  type="password"
+                  placeholder="请输入登录密码"
+                  autocomplete="current-password"
+                />
+                <span class="field-cursor" aria-hidden="true" />
+              </div>
+            </div>
+
+            <div class="form-ops">
+              <label class="check-wrap">
+                <input v-model="loginForm.remember" type="checkbox" class="check-input" />
+                <span class="check-box">
+                  <svg v-if="loginForm.remember" width="10" height="8" viewBox="0 0 10 8" fill="none">
+                    <path d="M1 4l3 3 5-6" stroke="#00e5ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="check-label">记住账户</span>
+              </label>
+              <a href="#" class="link-forgot" @click.prevent>忘记密码？</a>
+            </div>
+
+            <button type="submit" class="btn-login" :class="{ loading: isLoading }" :disabled="isLoading">
+              <span class="btn-text">登 录 系 统</span>
+              <span class="btn-arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </span>
+              <span class="btn-glow" aria-hidden="true" />
+              <span v-if="isLoading" class="btn-ring" aria-hidden="true" />
+            </button>
+          </form>
+
+          <div class="form-footer">
+            <span>还没有账户？</span>
+            <a href="#" class="link-new" @click.prevent>联系管理员开通</a>
+          </div>
+        </div>
+
+        <p class="ver-tag">MED-TECH v2.0 · BUILD-2026</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap');
+
+.login-page {
+  /* === Token（整体提亮一档，仍保留科技青点缀）=== */
+  --c-bg:        #1a3048;
+  --c-surface:   #223a54;
+  --c-panel:     rgba(32, 54, 78, 0.88);
+  --c-form-bg:   #2a4a68;
+  --c-cyan:      #00d4ee;
+  --c-cyan-dim:  rgba(0, 212, 238, 0.65);
+  --c-cyan-glow: rgba(0, 212, 238, 0.22);
+  --c-blue:      #0ea5e9;
+  --c-text:      #e8f0f7;
+  --c-text-dim:  #8aa3b8;
+  --c-text-mute: #5f7a92;
+  --c-border:    rgba(0, 212, 238, 0.2);
+  --c-border-hi: rgba(0, 212, 238, 0.48);
+  --font-d:      'Rajdhani', 'Noto Sans SC', sans-serif;
+  --font-b:      'Noto Sans SC', system-ui, sans-serif;
+
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  font-family: var(--font-b);
+  background: var(--c-bg);
+  color: var(--c-text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === Scene background === */
+.scene-bg {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 110% 75% at 12% 8%, rgba(120, 190, 255, 0.28) 0%, transparent 52%),
+    radial-gradient(ellipse 85% 65% at 92% 88%, rgba(0, 212, 238, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 50% at 50% 45%, rgba(255, 255, 255, 0.06) 0%, transparent 58%),
+    linear-gradient(165deg, #1f3a56 0%, var(--c-bg) 45%, #162a40 100%);
+  pointer-events: none;
+}
+
+.scene-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Orbs */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  animation: orbFloat 16s ease-in-out infinite;
+}
+
+.orb-a {
+  width: 560px; height: 560px;
+  top: -200px; right: -140px;
+  background: radial-gradient(circle, rgba(0, 212, 238, 0.22) 0%, transparent 68%);
+  animation-delay: 0s;
+}
+
+.orb-b {
+  width: 440px; height: 440px;
+  bottom: -140px; left: -100px;
+  background: radial-gradient(circle, rgba(56, 160, 255, 0.2) 0%, transparent 68%);
+  animation-delay: -6s;
+}
+
+.orb-c {
+  width: 320px; height: 320px;
+  top: 40%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 72%);
+  animation-delay: -12s;
+}
+
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(28px, -18px) scale(1.04); }
+  66% { transform: translate(-22px, 24px) scale(0.96); }
+}
+
+.orb-c {
+  animation: none;
+}
+
+/* Hex grid */
+.hex-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.065;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0-48L4 20v24l24 14 24-14V20L28 18z' fill='none' stroke='%2300e5ff' stroke-width='.6'/%3E%3C/svg%3E");
+  background-size: 56px 60px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 50%, black 20%, transparent 80%);
+}
+
+/* Scanning line */
+.scan-line {
+  position: fixed;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-cyan), transparent);
+  opacity: 0.45;
+  animation: scanDown 7s linear infinite;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes scanDown {
+  0%   { top: -1px; opacity: 0.4; }
+  8%   { opacity: 0.12; }
+  100% { top: 100vh; opacity: 0; }
+}
+
+/* === Card === */
+.login-card {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  width: min(1120px, calc(100vw - 48px));
+  min-height: 640px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--c-panel);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--c-border);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 60px rgba(0, 212, 238, 0.1),
+    0 28px 56px rgba(10, 25, 45, 0.35);
+  opacity: 0;
+  transform: translateY(20px) scale(0.99);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-card.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* === Brand panel === */
+.panel-brand {
+  position: relative;
+  width: 36%;
+  min-width: 300px;
+  padding: 52px 40px;
+  background: linear-gradient(165deg, rgba(48, 98, 148, 0.95) 0%, rgba(24, 52, 82, 0.98) 100%);
+  border-right: 1px solid var(--c-border);
+  overflow: hidden;
+}
+
+.brand-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.brand-corner.tl {
+  top: 14px; left: 14px;
+  border-top: 1px solid var(--c-cyan-dim);
+  border-left: 1px solid var(--c-cyan-dim);
+}
+
+.brand-corner.br {
+  bottom: 14px; right: 14px;
+  border-bottom: 1px solid var(--c-cyan-dim);
+  border-right: 1px solid var(--c-cyan-dim);
+}
+
+.brand-inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.logo-icon {
+  margin-bottom: 22px;
+  filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.5));
+  animation: logoPulse 3s ease-in-out infinite;
+}
+
+@keyframes logoPulse {
+  0%, 100% { filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.45)); }
+  50%       { filter: drop-shadow(0 0 28px rgba(0, 229, 255, 0.7)); }
+}
+
+.brand-title {
+  font-family: var(--font-d);
+  font-size: clamp(32px, 4.2vw, 42px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  margin: 0 0 6px;
+  color: #e8f4f8;
+  text-shadow: 0 0 24px rgba(0, 229, 255, 0.25);
+}
+
+.brand-sub {
+  margin: 0 0 18px;
+  font-family: var(--font-d);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.38em;
+  color: var(--c-cyan);
+  opacity: 0.8;
+}
+
+.brand-desc {
+  margin: 0 0 36px;
+  font-size: 13px;
+  line-height: 1.8;
+  letter-spacing: 0.06em;
+  color: rgba(220, 232, 244, 0.78);
+}
+
+.brand-stats {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 20px 0 28px;
+  border-top: 1px solid rgba(0, 229, 255, 0.08);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.08);
+}
+
+.stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-num {
+  font-family: var(--font-d);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--c-cyan);
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 16px rgba(0, 229, 255, 0.4);
+}
+
+.stat-lbl {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--c-text-dim);
+}
+
+.stat-sep {
+  width: 1px;
+  height: 32px;
+  background: linear-gradient(to bottom, transparent, var(--c-border), transparent);
+}
+
+/* Barcode decoration */
+.brand-barcode {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin-top: 24px;
+  opacity: 0.35;
+}
+
+.bar-seg {
+  display: block;
+  width: 3px;
+  background: var(--c-cyan);
+  border-radius: 1px;
+}
+
+/* === Form panel === */
+.panel-form {
+  flex: 1;
+  position: relative;
+  padding: 56px 56px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(175deg, var(--c-form-bg) 0%, #243d58 48%, #1a3048 100%);
+}
+
+.form-wrapper {
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.form-head-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-d);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--c-cyan-dim);
+  margin-bottom: 14px;
+}
+
+.dot-live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-cyan);
+  box-shadow: 0 0 8px var(--c-cyan);
+  animation: dotBlink 1.8s ease-in-out infinite;
+}
+
+@keyframes dotBlink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--c-cyan); }
+  50%       { opacity: 0.4; box-shadow: 0 0 3px var(--c-cyan); }
+}
+
+.form-title {
+  margin: 0 0 8px;
+  font-family: var(--font-d);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f4f9fc;
+}
+
+.form-sub {
+  margin: 0 0 36px;
+  font-size: 14px;
+  color: var(--c-text-dim);
+  letter-spacing: 0.03em;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field-lbl {
+  font-family: var(--font-d);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--c-text-dim);
+  text-transform: uppercase;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--c-border);
+  background: rgba(255, 255, 255, 0.07);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  overflow: hidden;
+}
+
+.field-row:focus-within {
+  border-color: var(--c-border-hi);
+  box-shadow: 0 0 0 2px var(--c-cyan-glow), inset 0 0 14px rgba(0, 212, 238, 0.05);
+}
+
+.field-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  color: var(--c-text-mute);
+  flex-shrink: 0;
+  transition: color 0.25s;
+}
+
+.field-row:focus-within .field-ico {
+  color: var(--c-cyan);
+}
+
+.field-input {
+  flex: 1;
+  height: 50px;
+  padding: 0 12px 0 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-b);
+  font-size: 15px;
+  font-weight: 500;
+  color: #eef4f9;
+  outline: none;
+  caret-color: var(--c-cyan);
+}
+
+.field-input::placeholder {
+  color: var(--c-text-mute);
+  font-weight: 400;
+}
+
+/* Cursor blink */
+.field-cursor {
+  width: 1px;
+  height: 18px;
+  background: var(--c-cyan);
+  margin-right: 14px;
+  opacity: 0;
+  animation: none;
+  flex-shrink: 0;
+}
+
+.field-row:focus-within .field-cursor {
+  animation: cursorBlink 1.1s step-end infinite;
+}
+
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* Form ops row */
+.form-ops {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.check-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.check-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--c-text-mute);
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.check-input:checked + .check-box {
+  border-color: var(--c-cyan);
+  background: rgba(0, 212, 238, 0.12);
+  box-shadow: 0 0 10px rgba(0, 212, 238, 0.28);
+}
+
+.check-input:focus-visible + .check-box {
+  outline: 2px solid var(--c-cyan-glow);
+  outline-offset: 2px;
+}
+
+.check-label {
+  font-size: 12px;
+  color: var(--c-text-dim);
+}
+
+.link-forgot {
+  font-size: 12px;
+  color: var(--c-text-mute);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.link-forgot:hover {
+  color: var(--c-cyan);
+}
+
+/* === Primary button === */
+.btn-login {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  overflow: hidden;
+  margin-top: 6px;
+  height: 52px;
+  width: 100%;
+  border: 1px solid rgba(0, 229, 255, 0.3) !important;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: var(--font-d);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--c-cyan) !important;
+  background: rgba(0, 229, 255, 0.06) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.18s ease,
+    color 0.25s ease;
+}
+
+.btn-login::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.12) 0%, rgba(0, 128, 255, 0.08) 100%);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.btn-login:hover:not(:disabled)::before {
+  opacity: 1;
+}
+
+.btn-login:hover:not(:disabled) {
+  border-color: rgba(0, 229, 255, 0.6) !important;
+  box-shadow:
+    0 0 20px rgba(0, 229, 255, 0.22),
+    0 0 40px rgba(0, 229, 255, 0.1),
+    inset 0 0 20px rgba(0, 229, 255, 0.06);
+  transform: translateY(-1px);
+}
+
+.btn-login:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-login:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.btn-text {
+  position: relative;
+  z-index: 1;
+}
+
+.btn-arrow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  transition: transform 0.25s;
+}
+
+.btn-login:hover .btn-arrow {
+  transform: translateX(4px);
+}
+
+.btn-glow {
+  position: absolute;
+  top: 0; left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.15), transparent);
+  transform: skewX(-20deg);
+  transition: none;
+}
+
+.btn-login:hover .btn-glow {
+  animation: btnSweep 0.7s ease forwards;
+}
+
+@keyframes btnSweep {
+  to { left: 150%; }
+}
+
+.btn-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: 8px;
+  border: 1px solid var(--c-cyan);
+  opacity: 0;
+  animation: ringPulse 1s ease-out infinite;
+}
+
+@keyframes ringPulse {
+  0%   { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+/* Footer */
+.form-footer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(0, 229, 255, 0.06);
+  text-align: center;
+  font-size: 12px;
+  color: var(--c-text-mute);
+}
+
+.link-new {
+  margin-left: 5px;
+  color: var(--c-cyan);
+  font-weight: 500;
+  text-decoration: none;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.link-new:hover {
+  opacity: 1;
+}
+
+.ver-tag {
+  position: absolute;
+  bottom: 16px;
+  right: 22px;
+  font-family: var(--font-d);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--c-text-mute);
+  opacity: 0.45;
+}
+
+/* === Responsive === */
+@media (max-width: 900px) {
+  .login-card {
+    flex-direction: column;
+    min-height: unset;
+  }
+
+  .panel-brand {
+    width: 100%;
+    min-width: unset;
+    padding: 32px 28px 24px;
+    border-right: none;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .brand-stats {
+    display: none;
+  }
+
+  .brand-barcode {
+    display: none;
+  }
+
+  .panel-form {
+    padding: 32px 28px 44px;
+  }
+
+  .ver-tag {
+    position: static;
+    text-align: center;
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-page {
+    padding: 12px;
+  }
+
+  .login-card {
+    border-radius: 12px;
+  }
+
+  .panel-brand {
+    padding: 28px 24px 22px;
+  }
+
+  .panel-form {
+    padding: 28px 20px 36px;
+  }
+
+  .form-title {
+    font-size: 24px;
+  }
+}
+</style>

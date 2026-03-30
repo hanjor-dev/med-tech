@@ -36,6 +36,16 @@ const routes: Array<RouteRecordRaw> = [
       ...basicDataRoutes,
     ],
   },
+	{
+		path: "/login",
+		name: "login",
+		component: () => import("@/views/login2.vue"),
+		meta: {
+			title: "登录",
+			isLink: "",
+			isHide: true,
+		},
+	}
 ];
 
 const router = createRouter({
