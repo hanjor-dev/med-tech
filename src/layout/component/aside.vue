@@ -1,58 +1,49 @@
 <template>
-	<div class="h100">
-		<el-aside class="layout-aside" :class="setCollapseStyle">
-			<Logo />
-			<el-scrollbar class="flex-auto" ref="layoutAsideScrollbarRef">
-				<Vertical :menuList="state.menuList" />
-			</el-scrollbar>
-		</el-aside>
-	</div>
+	<el-aside class="layout-aside">
+		<Logo />
+		<el-scrollbar class="flex-auto" ref="layoutAsideScrollbarRef">
+			<VerticalMenu :menuList="state.menuList" />
+		</el-scrollbar>
+		<AsideFooter />
+	</el-aside>
 </template>
 
 <script setup lang="ts" name="layoutAside">
-import { computed, defineAsyncComponent, onMounted, reactive, watch } from 'vue';
+import { reactive, watch, computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useRoutesList } from '@/stores/routesList';
-import { RouteRecordRaw } from 'vue-router';
-import routes, { setCacheTagsViewRoutes } from '@/router/index';
-import { useThemeConfig } from '@/stores/themeConfig';
+import { useRoutes } from '@/stores/routes';
+import VerticalMenu from '../asideView/verticalMenu.vue';
+import Logo from '../asideView/logo.vue';
+import AsideFooter from '../asideView/asideFooter.vue';
 
-// 引入组件
-const Logo = defineAsyncComponent(() => import('@/layout/component/logo.vue'));
-const Vertical = defineAsyncComponent(() => import('@/layout/navMenu/vertical.vue'));
-
-// 定义变量内容
-const stores = useRoutesList();
-const { routesList } = storeToRefs(stores);
 interface AsideState {
-	menuList: RouteRecordRaw[];
-	clientWidth: number;
-};
+	menuList: any[];
+}
+
 const state = reactive<AsideState>({
 	menuList: [],
-	clientWidth: 0,
 });
-const setFilterRoutes = () => {
-	// state.menuList = filterRoutesFun(routesList.value);
-	state.menuList = routes.options.routes.filter((item) => item.children)[0].children;
-	console.log(state.menuList, '22');
-	stores.setRoutesList(state.menuList);
-	setCacheTagsViewRoutes()
-};
-const storesThemeConfig = useThemeConfig();
-const { themeConfig } = storeToRefs(storesThemeConfig);
-// 设置菜单展开/收起时的宽度
-const setCollapseStyle = computed(() => {
-	const { isCollapse } = themeConfig.value;
-	return isCollapse ? 'layout-aside-pc-64' : 'layout-aside-pc-220';
-});
+
+const routesStore = useRoutes();
+const { menuRoutes } = storeToRefs(routesStore);
+
+// 监听动态路由变化，响应式更新侧边栏菜单
 watch(
-	() => routesList.value,
-	() => {
-		setFilterRoutes();
-	}
+	menuRoutes,
+	(val) => {
+		state.menuList = val;
+	},
+	{ immediate: true, deep: true }
 );
-onMounted(() => {
-	setFilterRoutes()
-})
+
 </script>
+
+<style lang="scss" scoped>
+.flex-auto {
+	flex: 1;
+	overflow-y: auto;
+	padding: 6px 10px;
+	position: relative;
+	z-index: 1;
+}
+</style>

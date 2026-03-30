@@ -1,5 +1,5 @@
 <template>
-	<el-main class="layout-main" style="max-height: calc(100vh - 105px)">
+	<el-main class="layout-main">
 		<el-scrollbar
 			ref="layoutMainScrollbarRef"
 			class="layout-main-scroll layout-backtop-header-fixed"
@@ -16,7 +16,7 @@ import { defineAsyncComponent, onMounted, ref } from 'vue';
 // import { NextLoading } from '@/utils/loading';
 
 // 引入组件
-const LayoutParentView = defineAsyncComponent(() => import('@/layout/routerView/parent.vue'));
+const LayoutParentView = defineAsyncComponent(() => import('@/layout/parentView.vue'));
 
 // 定义变量内容
 const layoutMainScrollbarRef = ref();

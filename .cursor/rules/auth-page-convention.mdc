@@ -1,0 +1,386 @@
+# Auth 模块页面书写规范
+
+> 基于 `src/views/auth/resource.vue` 与 `src/views/auth/role.vue` 提炼的代码规范，适用于 auth 模块下所有 Vue 页面开发。
+
+---
+
+## 1. 文件结构
+
+```vue
+<template>
+  <!-- 视图内容 -->
+</template>
+
+<script setup lang="ts">
+// 1. import
+// 2. interface / type
+// 3. Data
+// 4. Computed
+// 5. Methods
+</script>
+
+<style lang="scss" scoped>
+// 按区块组织
+</style>
+```
+
+---
+
+## 2. import 规范
+
+- 外部依赖（Vue、Element Plus）放在最前面
+- 项目内部组件（`@/` 路径）放在最后
+- 图标统一从 `@element-plus/icons-vue` 导入，使用具名导入
+- 不使用默认导入（保持一致性）
+
+```typescript
+import { ref, computed } from 'vue'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { Plus, Edit, Delete, Search } from '@element-plus/icons-vue'
+import listTemplate from '@/views/components/listTemplate.vue'
+import dialogModal from '@/components/dialogModal.vue'
+```
+
+---
+
+## 3. 接口与类型规范
+
+- 所有数据模型定义接口，放在 `<script setup>` 顶部
+- 接口名称使用 PascalCase，以 `Interface` 结尾（可选）
+- 列表行类型继承主类型并扩展分页字段
+
+```typescript
+export interface Menu {
+  id: string
+  name: string
+  path: string
+  icon: string
+  parentId: string | null
+  sort: number
+  enabled: boolean
+  children?: Menu[]
+}
+
+interface FunctionPermissionTableRow extends Partial<FunctionPermission> {
+  isGroup?: boolean
+  groupName?: string
+  groupCount?: number
+}
+```
+
+---
+
+## 4. Data 区域规范
+
+- 分区注释格式：`// ========== Data ==========`
+- `ref` 用于基本类型（string、number、boolean）
+- `ref<T[]>()` 用于列表数据
+- 表单默认值集中初始化，避免在 template 中散落
+
+```typescript
+// ========== Data ==========
+const activeTab = ref('menu')
+const searchText = ref('')
+const menuDialogVisible = ref(false)
+
+const editingMenu = ref<Menu | null>(null)
+
+const menuForm = ref<MenuForm>({
+  name: '',
+  path: '',
+  icon: '',
+  parentId: 'root',
+  sort: 1,
+  enabled: true
+})
+```
+
+---
+
+## 5. Computed 区域规范
+
+- 分区注释格式：`// ========== Computed ==========`
+- stats 计算属性：统一返回数组，每项包含 `label`、`value`、`color`、`icon`，由 `listTemplate` 组件消费
+- 搜索过滤：`if (!searchText.value) return` 短路返回原数组
+- 分组列表：使用 `Map<string, T[]>` 按字段分组，再展平为带分组标记的数组
+
+```typescript
+// ========== Computed ==========
+const stats = computed(() => [
+  { label: '总角色数', value: roles.value.length.toString(), color: '#409eff', icon: UserFilled },
+  // ...
+])
+
+const filteredRoles = computed(() => {
+  if (!searchText.value) return roles.value
+  const search = searchText.value.toLowerCase()
+  return roles.value.filter(role =>
+    role.name.toLowerCase().includes(search) ||
+    role.code.toLowerCase().includes(search)
+  )
+})
+
+const groupedFilteredFunctions = computed<FunctionPermissionTableRow[]>(() => {
+  const moduleMap = new Map<string, FunctionPermission[]>()
+  filteredFunctions.value.forEach((item) => {
+    const list = moduleMap.get(item.module) || []
+    list.push(item)
+    moduleMap.set(item.module, list)
+  })
+  const rows: FunctionPermissionTableRow[] = []
+  moduleMap.forEach((items, moduleName) => {
+    rows.push({ isGroup: true, groupName: moduleName, groupCount: items.length })
+    rows.push(...items)
+  })
+  return rows
+})
+```
+
+---
+
+## 6. Methods 区域规范
+
+- 分区注释格式：`// ========== Methods ==========`
+- 方法命名前缀：
+  - `handle*`：用户触发（点击、操作），如 `handleCreate`、`handleDelete`
+  - `get*`：数据获取
+  - `toggle*`：状态切换
+- 新建/编辑统一复用同一方法：通过 `editingXxx = null / item` 区分模式
+
+```typescript
+// ========== Methods ==========
+const handleCreateMenu = () => {
+  editingMenu.value = null
+  menuForm.value = { name: '', path: '', icon: '', parentId: 'root', sort: 1, enabled: true }
+  menuDialogVisible.value = true
+}
+
+const handleEditMenu = (menu: Menu) => {
+  editingMenu.value = menu
+  menuForm.value = { name: menu.name, path: menu.path, icon: menu.icon, parentId: menu.parentId || 'root', sort: menu.sort, enabled: menu.enabled }
+  menuDialogVisible.value = true
+}
+
+const handleDeleteMenu = async (menuId: string) => {
+  try {
+    await ElMessageBox.confirm('确定要删除此菜单吗？', '提示', { type: 'warning' })
+    ElMessage.success('删除成功')
+  } catch {
+    // 用户取消
+  }
+}
+```
+
+---
+
+## 7. Template 规范
+
+### 7.1 外层结构
+
+- 页面顶层使用 `list-template`，传入 `title`、`description`、`stats`
+- 搜索框放在 Tab 切换区或 Card header 区，`width` 固定 `250px`，带 `clearable`
+- 新增按钮紧跟搜索框，使用 `el-button type="primary"`
+
+```vue
+<list-template title="资源管理" description="管理系统菜单和功能权限" :stats="stats">
+  <template #header>
+    <el-button type="primary" @click="handleCreate">
+      <el-icon><Plus /></el-icon>新建角色
+    </el-button>
+  </template>
+  <template #content>
+    <!-- 页面内容 -->
+  </template>
+</list-template>
+```
+
+### 7.2 Tabs + Card 结构
+
+- 使用 `el-tabs` + `el-tab-pane` 承载多个内容区
+- Tab 内容使用 `el-card`，`el-card__header` 使用具名插槽定义标题 + 工具栏
+- Card header 中标题用 `.card-title`（带左侧竖线装饰），工具栏用 `.header-actions`（flex + gap）
+
+```vue
+<el-card>
+  <template #header>
+    <div class="card-header">
+      <span class="card-title">菜单结构</span>
+      <div class="header-actions">
+        <el-input v-model="searchText" placeholder="搜索..." style="width: 250px" clearable />
+        <el-button type="primary">新增菜单</el-button>
+      </div>
+    </div>
+  </template>
+  <!-- Card body -->
+</el-card>
+```
+
+### 7.3 表格列写法
+
+- 标签列：优先使用 `el-tag` 或 `el-badge`
+- 状态列：`el-switch` + `el-tag` 组合展示
+- 操作列：编辑/删除图标按钮，或 `el-dropdown` 下拉菜单（超过2项操作时）
+- 固定列：`fixed="right"`，配合 `width` 避免撑开
+
+```vue
+<el-table-column label="状态" width="140">
+  <template #default="{ row }">
+    <div class="status-cell">
+      <el-switch v-model="row.enabled" />
+      <el-tag :type="row.enabled ? 'success' : 'info'" size="small">
+        {{ row.enabled ? '启用' : '禁用' }}
+      </el-tag>
+    </div>
+  </template>
+</el-table-column>
+
+<el-table-column label="操作" width="120" fixed="right">
+  <template #default="{ row }">
+    <div class="table-actions">
+      <el-button text :icon="Edit" @click="handleEdit(row)" />
+      <el-button text :icon="Delete" style="color: #f56c6c" @click="handleDelete(row.id)" />
+    </div>
+  </template>
+</el-table-column>
+```
+
+### 7.4 树形 / 折叠列表
+
+- 父级行与子级行分离：父级行在外层 `div.menu-item`，子级行在条件渲染的 `div.children-menus` 内
+- 展开/折叠用 `expandedMenus: ref<string[]>` 存储已展开 ID 列表
+- 子级行通过 `padding-left` 缩进，不使用嵌套 `el-card`
+
+```vue
+<div v-for="menu in menus" :key="menu.id" class="menu-item-wrapper">
+  <div class="menu-item parent-menu">
+    <el-button v-if="menu.children?.length" text :icon="expanded ? ArrowDown : ArrowRight" @click="toggleMenu(menu.id)" />
+    <div class="menu-info">
+      <div class="menu-name">{{ menu.name }}</div>
+      <div class="menu-path">{{ menu.path }}</div>
+    </div>
+    <el-switch v-model="menu.enabled" />
+  </div>
+
+  <div v-if="menu.children && expandedMenus.includes(menu.id)" class="children-menus">
+    <div v-for="child in menu.children" :key="child.id" class="menu-item child-menu">
+      <!-- 子级内容 -->
+    </div>
+  </div>
+</div>
+```
+
+### 7.5 Dialog 表单
+
+- 使用项目统一的 `dialog-modal` 组件
+- 标题区分新建/编辑：`title="editingMenu ? '编辑菜单' : '新增菜单'"`
+- 表单使用 `el-form` + `label-position="top"` + `el-row :gutter="16"` 布局
+- 输入控件宽度：`el-select` 和 `el-input-number` 需 `style="width: 100%"`
+- 表单容器用 `.xxx-dialog-shell` + `.xxx-dialog-form` 包裹，样式集中在 `<style>` 中使用 `:deep()`
+
+```vue
+<dialog-modal
+  v-model="menuDialogVisible"
+  :title="editingMenu ? '编辑菜单' : '新增菜单'"
+  subtitle="用于配置导航入口、路由路径与菜单显示状态"
+  width="600px"
+  @modal-close="menuDialogVisible = false"
+  @modal-confirm="handleSaveMenu"
+>
+  <div class="menu-dialog-shell">
+    <el-form :model="menuForm" label-position="top" :rules="menuRules" ref="menuFormRef" class="menu-dialog-form">
+      <el-row :gutter="16">
+        <el-col :span="12">
+          <el-form-item label="菜单名称" prop="name">
+            <el-input v-model="menuForm.name" placeholder="请输入菜单名称" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="排序号" prop="sort">
+            <el-input-number v-model="menuForm.sort" :min="1" style="width: 100%" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+    </el-form>
+  </div>
+</dialog-modal>
+```
+
+---
+
+## 8. Style 规范
+
+### 8.1 分区组织
+
+```scss
+<style lang="scss" scoped>
+// 全局容器样式（.content-tabs 等）
+// 卡片头部 .card-header
+// 列表样式 .menu-list / .menu-item
+// 表格辅助 .status-cell / .table-actions
+// Dialog 表单 .xxx-dialog-shell
+</style>
+```
+
+### 8.2 通用模式
+
+- `el-tabs`：使用 `:deep()` 覆盖 header、content、item 样式，隐藏原生 `active-bar`，通过 `::before/::after` 伪元素实现自定义圆点指示器
+- `el-card` 标题：`.card-title` 配合 `::before` 竖线装饰，标题文字 `font-weight: 600`，颜色 `#303133`
+- 列表 hover：仅改 `background-color`，不加多余动画
+- Dialog 表单输入框：圆角 `10px`，`border-radius`，`box-shadow: none`，`border: 1px solid #e4e7ed`，focus 时 `border-color: var(--el-color-primary)`
+- 删除操作按钮：`style="color: #f56c6c"`，不使用 `type="danger"`（避免与其他危险操作混淆）
+
+### 8.3 el-table 辅助
+
+```scss
+// 选中行背景
+:deep(.selected-row) {
+  background-color: #ecf5ff !important;
+}
+
+// 分组行（带 isGroup 标记的合并行）
+:deep(.function-group-row) {
+  .el-table__cell {
+    background: #f5f7fa !important;
+    font-weight: 600;
+  }
+}
+```
+
+---
+
+## 9. 表单验证规范
+
+```typescript
+const menuRules: FormRules = {
+  name: [{ required: true, message: '请输入菜单名称', trigger: 'blur' }],
+  path: [{ required: true, message: '请输入菜单路径', trigger: 'blur' }],
+  sort: [{ required: true, message: '请输入排序号', trigger: 'blur' }]
+}
+```
+
+- 必填字段统一 `trigger: 'blur'`
+- 选择类字段使用 `trigger: 'change'`
+- 每个 `handleSave*` 方法中先 `validate()`，验证通过再执行业务逻辑
+
+---
+
+## 10. 命名速查表
+
+| 场景 | 命名规范 | 示例 |
+|------|---------|------|
+| 页面文件 | `PascalCase.vue` | `resource.vue`、`role.vue` |
+| 页面标题 | PascalCase | `资源管理`、`角色管理` |
+| 数据列表 | `ref<T[]>` + 复数名词 | `menus`、`functions`、`roles` |
+| 搜索词 | `searchText` | `const searchText = ref('')` |
+| 展开状态 | `expandedXxx: ref<string[]>` | `expandedMenus`、`expandedRoles` |
+| 编辑状态 | `editingXxx: ref<T \| null>` | `editingMenu`、`editingRole` |
+| 弹窗可见 | `xxxDialogVisible: ref(false)` | `menuDialogVisible` |
+| 新建方法 | `handleCreate*` | `handleCreateMenu` |
+| 编辑方法 | `handleEdit*` 或 `handleEditXxx` | `handleEditMenu`、`handleEdit(row)` |
+| 删除方法 | `handleDelete*` | `handleDeleteMenu` |
+| 保存方法 | `handleSave*` | `handleSaveMenu` |
+| 搜索过滤 | `filtered*` + `computed` | `filteredRoles` |
+| 分组列表 | `grouped*` + `computed` | `groupedFilteredFunctions` |
+| 状态切换 | `handleToggle*` | `handleToggleFunctionStatus` |
+| 表单验证规则 | `xxxRules: FormRules` | `menuRules`、`functionRules` |
+| Dialog 表单样式 | `.xxx-dialog-shell` + `.xxx-dialog-form` | `.menu-dialog-shell` |

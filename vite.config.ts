@@ -15,8 +15,12 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        // additionalData: `@import "src/assets/scss/variables.scss";`
-      }
-    }
-  }
+        additionalData: `@use "@/assets/style/variables.scss" as *;`
+      },
+    },
+  },
+  server: {
+    host: "0.0.0.0",
+    proxy: {},
+  },
 });

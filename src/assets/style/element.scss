@@ -22,6 +22,14 @@
   max-height: 280px !important;
 }
 
+// 全局输入类组件统一灰色底（Input / Select / InputNumber / Textarea）
+.el-input__wrapper,
+.el-select__wrapper,
+.el-input-number .el-input__wrapper,
+.el-textarea__inner {
+  background-color: #f5f7fa !important;
+}
+
 /* Form 表单
 ------------------------------- */
 .el-form {
@@ -65,29 +73,191 @@
 /* NavMenu 导航菜单
 ------------------------------- */
 
-// 鼠标 hover 时颜色
-.el-menu-hover-bg-color {
-  background-color: var(--next-bg-menuBarActiveColor) !important;
-}
-// 默认样式修改
+// 全局菜单变量覆盖（浅色暖白主题）
 .el-menu {
   border-right: none !important;
-  width: 220px;
-  --el-menu-text-color: #ffffff;
+  --el-menu-text-color: #6b7280;
+  --el-menu-hover-text-color: #111827;
+  --el-menu-hover-bg-color: rgba(0, 0, 0, 0.04);
+  --el-menu-active-color: #2f5bff;
+  --el-menu-bg-color: transparent;
 }
-.el-menu-item {
-  height: 56px !important;
-  line-height: 56px !important;
+
+.el-menu-item,
+.el-sub-menu__title {
+	height: 36px !important;
+	line-height: 36px !important;
+	font-size: 13.5px !important;
+	font-weight: 500 !important;
+	color: #6b7280 !important;
+	padding: 0 12px !important;
+	margin-bottom: 2px !important;
+	transition: all 0.18s ease !important;
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+
+	.iconfont {
+		font-size: 16px !important;
+		display: inline-block;
+		vertical-align: middle;
+		margin-right: 0;
+		width: 20px;
+		text-align: center;
+		color: #9ca3af;
+		transition: color 0.18s ease;
+		flex-shrink: 0;
+	}
 }
-// .el-menu-item,
-// .el-sub-menu__title {
-//   color: var(--next-bg-menuBarColor);
-// }
-// 修复点击左侧菜单折叠再展开时，宽度不跟随问题
+
+/* 一级菜单 hover */
+.el-menu-item:hover,
+.el-sub-menu__title:hover {
+	background-color: rgba(0, 0, 0, 0.04) !important;
+	color: #111827 !important;
+
+	.iconfont {
+		color: #6b7280;
+	}
+}
+
+/* 一级菜单激活态 */
+.el-menu-item.is-active,
+.el-sub-menu.is-active > .el-sub-menu__title {
+	background-color: #eef2ff !important;
+	color: #2f5bff !important;
+	font-weight: 600 !important;
+	border-color: rgba(47, 91, 255, 0.15) !important;
+
+	&::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 3px;
+		height: 60%;
+		border-radius: 0 3px 3px 0;
+		background: #2f5bff;
+	}
+
+	.iconfont {
+		color: #2f5bff;
+	}
+}
+
+/* 已展开父级菜单的标题（不激活左侧边线） */
+.el-sub-menu.is-active.is-opened > .el-sub-menu__title {
+	background-color: unset !important;
+	color: #6b7280 !important;
+	border: none !important;
+
+	.iconfont {
+		color: #9ca3af;
+	}
+}
+
+/* 二级（inline）子菜单 */
+.el-menu--inline {
+	border-left: 2px solid #f0f0ee;
+	margin-left: 24px;
+	padding-left: 0;
+	overflow: hidden;
+	transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+	.el-menu-item {
+		height: 34px !important;
+		line-height: 34px !important;
+		font-size: 12.8px !important;
+		font-weight: 500 !important;
+		padding: 0 12px 0 16px !important;
+		margin: 1px 0;
+		border-radius: 4px;
+		color: #6b7280 !important;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+
+		.iconfont {
+			font-size: 6px !important;
+			width: 6px;
+			height: 6px;
+			border-radius: 50%;
+			background: #9ca3af;
+			margin-right: 0;
+			display: inline-block;
+			vertical-align: middle;
+			position: relative;
+			top: -1px;
+			flex-shrink: 0;
+			transition: background 0.15s;
+		}
+	}
+
+	.el-menu-item:hover {
+		background-color: rgba(0, 0, 0, 0.04) !important;
+		color: #111827 !important;
+
+		&::before {
+			content: "";
+			position: absolute;
+			left: -4px;
+			top: 50%;
+			transform: translateY(-50%);
+			width: 2px;
+			height: 50%;
+			background: #93c5fd;
+			border-radius: 2px;
+		}
+
+		.iconfont {
+			background: #9ca3af;
+		}
+	}
+
+	.el-menu-item.is-active {
+		background-color: #dbeafe !important;
+		color: #2f5bff !important;
+		font-weight: 600 !important;
+
+		&::before {
+			content: "";
+			position: absolute;
+			left: -4px;
+			top: 50%;
+			transform: translateY(-50%);
+			width: 2px;
+			height: 60%;
+			background: #0891b2;
+			border-radius: 2px;
+		}
+
+		.iconfont {
+			background: #0891b2;
+		}
+	}
+}
+
+/* 收起时菜单宽度 */
 .el-menu--collapse {
   width: 64px !important;
 }
-// 外部链接时
+
+/* 收起时图标居中 */
+// .el-menu--collapse {
+//   .el-menu-item .iconfont,
+//   .el-sub-menu .iconfont {
+//     margin-right: 0 !important;
+//   }
+//   .el-sub-menu__title {
+//     padding-right: 0 !important;
+//   }
+// }
+
+/* 外部链接样式 */
 .el-menu-item a,
 .el-menu-item a:hover,
 .el-menu-item i,
@@ -95,125 +265,24 @@
   color: inherit;
   text-decoration: none;
 }
-.el-menu-item .iconfont,
-.el-sub-menu .iconfont {
-  font-size: 16px !important;
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 5px;
-  width: 24px;
-  text-align: center;
-}
-// 水平菜单、横向菜单高亮 背景色，鼠标 hover 时，有子级菜单的背景色
-.el-menu-item.is-active,
-.el-sub-menu.is-active .el-sub-menu__title,
-.el-sub-menu:not(.is-opened):hover .el-sub-menu__title {
-  @extend .el-menu-hover-bg-color;
-}
-.el-menu-item:hover {
-  @extend .el-menu-hover-bg-color;
-  color: var(--el-menu-active-color);
-}
-.el-sub-menu__title:hover {
-  @extend .el-menu-hover-bg-color;
-   color: var(--el-menu-active-color);
-}
-.el-sub-menu.is-active.is-opened .el-sub-menu__title {
-  background-color: unset !important;
-  &::after {
-    content: "";
+
+/* 菜单展开箭头位置 */
+.el-sub-menu {
+  .el-sub-menu__icon-arrow {
     position: absolute;
-    right: 0;
-    width: 0;
-    height: 0;
+    right: 14px;
+    top: 50%;
+    transform: rotate(-90deg) !important;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 12px;
+    color: #9ca3af;
+  }
+  .el-sub-menu.is-opened > .el-sub-menu__title .el-sub-menu__icon-arrow {
+    transform: rotate(90deg) !important;
   }
 }
-// 子级菜单背景颜色
-// .el-menu--inline {
-// 	background: var(--next-bg-menuBar-light-1);
-// }
-// 水平菜单、横向菜单折叠 a 标签
-.el-popper.is-dark a {
-  color: var(--el-color-white) !important;
-  text-decoration: none;
-}
-// 水平菜单、横向菜单折叠背景色
-.el-popper.is-pure.is-light {
-  // 水平菜单
-  .el-menu--vertical {
-    background: var(--next-bg-menuBar);
-    .el-sub-menu.is-active .el-sub-menu__title {
-      color: var(--el-menu-active-color);
-    }
-    .el-popper.is-pure.is-light {
-      .el-menu--vertical {
-        .el-sub-menu .el-sub-menu__title {
-          background-color: unset !important;
-          color: var(--next-bg-menuBarColor);
-        }
-        .el-sub-menu.is-active .el-sub-menu__title {
-          color: var(--el-menu-active-color);
-        }
-      }
-    }
-  }
-  // 横向菜单
-  .el-menu--horizontal {
-    background: var(--next-bg-topBar);
-    .el-menu-item,
-    .el-sub-menu {
-      height: 48px !important;
-      line-height: 48px !important;
-      color: var(--next-bg-topBarColor);
-      .el-sub-menu__title {
-        height: 48px !important;
-        line-height: 48px !important;
-        color: var(--next-bg-topBarColor);
-      }
-      .el-popper.is-pure.is-light {
-        .el-menu--horizontal {
-          .el-sub-menu .el-sub-menu__title {
-            background-color: unset !important;
-            color: var(--next-bg-topBarColor);
-          }
-          .el-sub-menu.is-active .el-sub-menu__title {
-            color: var(--el-menu-active-color);
-          }
-        }
-      }
-    }
-    .el-menu-item.is-active,
-    .el-sub-menu.is-active .el-sub-menu__title {
-      color: var(--el-menu-active-color);
-    }
-  }
-}
-// 横向菜单（经典、横向）布局
-.el-menu.el-menu--horizontal {
-  border-bottom: none !important;
-  width: 100% !important;
-  .el-menu-item,
-  .el-sub-menu__title {
-    height: 48px !important;
-    color: var(--next-bg-topBarColor);
-  }
-  .el-menu-item:not(.is-active):hover,
-  .el-sub-menu:not(.is-active):hover .el-sub-menu__title {
-    color: var(--next-bg-topBarColor);
-  }
-}
-// 菜单收起时，图标不居中问题
-.el-menu--collapse {
-  .el-menu-item .iconfont,
-  .el-sub-menu .iconfont,
-  .el-menu-item .fa,
-  .el-sub-menu .fa {
-    margin-right: 0 !important;
-  }
-  .el-sub-menu__title {
-    padding-right: 0 !important;
-  }
-}
+
+
 
 /* Tabs 标签页
 ------------------------------- */
@@ -259,8 +328,38 @@
     .el-dialog {
       margin: 0 auto !important;
       position: absolute;
+      padding-left: 0;
+      padding-right: 0;
+      .el-dialog__header {
+        padding-left: 20px;
+        border-bottom: 1px solid #ebeef5;
+        padding-bottom: 10px;
+      }
       .el-dialog__body {
         padding: 20px !important;
+        .el-form {
+          .el-row {
+            margin-bottom: 15px;
+          }
+          .el-radio-group {
+            .el-radio-button__inner {
+              font-size: 12px;
+            }
+            .el-radio-button.is-active {
+              .el-radio-button__inner {
+                border: 1px solid #409eff;
+              }
+            }
+            .el-radio-button:not(.is-active) {
+              .el-radio-button__inner {
+                border: 1px solid #dcdfe6;
+              }
+            }
+          }
+        }
+      }
+      .el-dialog__footer {
+        padding-right: 16px;
       }
     }
   }
@@ -273,8 +372,20 @@
 
 /* Card 卡片
 ------------------------------- */
-.el-card__header {
-  padding: 15px 20px;
+.el-card {
+  --el-card-border-radius: 10px;
+  .el-card__header {
+    padding: 10px 15px;
+    position: relative;
+  }
+  .el-button.is-text {
+    padding: 0;
+  }
+}
+
+// 带 el-table 的 el-card 去除 body padding
+.el-card:has(.el-table) .el-card__body {
+  padding: 0;
 }
 
 /* Table 表格 element plus 2.2.0 版本
@@ -349,7 +460,7 @@
 
 /**表格*/
 .el-table {
-  --el-table-header-bg-color: #f0f7ff;
+  // --el-table-header-bg-color: #f0f7ff;
   thead {
     --el-table-header-text-color: #303133;
   }
