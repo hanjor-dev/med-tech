@@ -3,7 +3,7 @@
     :stats="stats" :hide-filter="true">
     <!-- 主内容区 -->
     <div class="page-body-panel panel-flex-1">
-      <el-card class="dict-type-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <span class="card-title">字典类型</span>
@@ -15,22 +15,22 @@
             </el-button>
           </div>
         </template>
-        <div class="dict-type-search">
+        <div class="type-search">
           <el-input v-model="typeSearchKeyword" placeholder="搜索字典类型..." clearable :prefix-icon="Search" />
         </div>
-        <div class="dict-type-list">
-          <div v-for="item in filteredTypeList" :key="item.id" class="dict-type-item"
+        <div class="type-list">
+          <div v-for="item in filteredTypeList" :key="item.id" class="type-item"
             :class="{ 'is-active': selectedType?.id === item.id }" @click="handleSelectType(item)">
-            <div class="dict-type-item__icon">
+            <div class="type-item__icon">
               <el-icon>
                 <FolderOpened />
               </el-icon>
             </div>
-            <div class="dict-type-item__info">
-              <div class="dict-type-item__name">{{ item.dictName }}</div>
-              <div class="dict-type-item__count">{{ item.children?.length || 0 }} 个字典项</div>
+            <div class="type-item__info">
+              <div class="type-item__name">{{ item.dictName }}</div>
+              <div class="type-item__count">{{ item.children?.length || 0 }} 个字典项</div>
             </div>
-            <div class="dict-type-item__actions" @click.stop>
+            <div class="type-item__actions" @click.stop>
               <el-tooltip content="编辑" placement="top" :show-after="400">
                 <el-button text :icon="Edit" size="small" class="action-btn" @click="handleEditType(item)" />
               </el-tooltip>
@@ -45,8 +45,8 @@
         </div>
       </el-card>
     </div>
-    <div class="page-body-panel panel-flex-3 ml-10">
-      <el-card class="dict-data-card">
+    <div class="page-body-panel panel-flex-4 ml-10">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <div class="card-header__left">
@@ -63,7 +63,7 @@
         </template>
 
         <!-- 有选中类型：显示数据表格 -->
-        <div v-if="selectedType" class="dict-data-table-wrap">
+        <div v-if="selectedType" class="list-table-wrap">
           <el-table :data="selectedTypeChildren" :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column label="数据标签" prop="dictName" min-width="160">
               <template #default="{ row }">
@@ -88,8 +88,8 @@
             <el-table-column label="操作" min-width="100" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
-                  <el-button text :icon="Edit" @click="handleEditData(row)" />
-                  <el-button text :icon="Delete" style="color: #f56c6c" @click="handleDeleteData(row)" />
+                  <el-button text :icon="Edit" class="action-btn" @click="handleEditData(row)" />
+                  <el-button text :icon="Delete" class="action-btn action-btn--danger" @click="handleDeleteData(row)" />
                 </div>
               </template>
             </el-table-column>
@@ -97,7 +97,7 @@
         </div>
 
         <!-- 未选中类型：空状态 -->
-        <div v-else class="dict-data-empty">
+        <div v-else class="data-empty">
           <el-empty description="请从左侧选择一个字典类型" :image-size="80" />
         </div>
       </el-card>
@@ -107,8 +107,8 @@
   <!-- 字典类型弹窗（新建 / 编辑） -->
   <dialog-modal v-model="typeDialogVisible" :title="editingType ? '编辑字典类型' : '新建字典类型'" subtitle="字典类型用于分组管理同类字典数据"
     width="600px" @modal-close="typeDialogVisible = false" @modal-confirm="handleSaveType">
-    <div class="menu-dialog-shell">
-      <el-form :model="typeForm" label-position="top" :rules="typeRules" ref="typeFormRef" class="auth-dialog-form">
+    <div class="dialog-shell">
+      <el-form :model="typeForm" label-position="top" :rules="typeRules" ref="typeFormRef">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="类型名称" prop="dictName">
@@ -134,8 +134,8 @@
   <dialog-modal v-model="dataDialogVisible" :title="editingData ? '编辑字典数据' : '新建字典数据'"
     :subtitle="selectedType ? `所属类型：${selectedType.dictName}` : ''" width="600px"
     @modal-close="dataDialogVisible = false" @modal-confirm="handleSaveData">
-    <div class="menu-dialog-shell">
-      <el-form :model="dataForm" label-position="top" :rules="dataRules" ref="dataFormRef" class="auth-dialog-form">
+    <div class="dialog-shell">
+      <el-form :model="dataForm" label-position="top" :rules="dataRules" ref="dataFormRef">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="数据标签" prop="dictName">
@@ -719,243 +719,17 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-@use '@/assets/style/authCommon.scss' as *;
-
-// ── 主内容布局 ──────────────────────────────────────────────────────────────
-.dict-page-body {
-  flex: 1;
-  min-height: 0;
-}
-
-.dict-main-row {
-  height: 100%;
-}
-
-.dict-type-col,
-.dict-data-col {
-  display: flex;
-  flex-direction: column;
-}
-
-// ── 字典类型卡片 ──────────────────────────────────────────────────────────────
-.dict-type-card {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #e8edf5;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-
-  :deep(.el-card__header) {
-    padding: 14px 16px;
-    border-bottom: 1px solid #f0f2f5;
-  }
-
-  :deep(.el-card__body) {
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-}
-
-.dict-type-search {
-  flex-shrink: 0;
-  padding: 10px 12px 0;
-}
-
-.dict-type-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  height: 100%;
-  padding: 15px;
-}
-
-.dict-type-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 10px 10px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: all 0.15s ease;
-  margin-bottom: 2px;
-
-  &:hover {
-    background: #f5f7fa;
-
-    .dict-type-item__actions {
-      opacity: 1;
-    }
-  }
-
-  &.is-active {
-    background: rgba(47, 91, 255, 0.06);
-    border-color: rgba(47, 91, 255, 0.18);
-
-    .dict-type-item__icon {
-      color: #2f5bff;
-      background: rgba(47, 91, 255, 0.1);
-    }
-
-    .dict-type-item__name {
-      color: #2f5bff;
-      font-weight: 600;
-    }
-  }
-
-  &__icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #dbeafe, #e0e7ff);
-    color: #4f46e5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    font-size: 16px;
-    transition: all 0.15s;
-  }
-
-  &__info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__name {
-    font-size: 14px;
-    font-weight: 500;
-    color: #111827;
-    transition: all 0.15s;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__count {
-    font-size: 12px;
-    color: #9ca3af;
-    margin-top: 2px;
-  }
-
-  &__actions {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    flex-shrink: 0;
-  }
-}
-
-.action-btn {
-  padding: 4px !important;
-  min-height: unset !important;
-  color: #64748b !important;
-
-  &:hover {
-    color: #2f5bff !important;
-    background: rgba(47, 91, 255, 0.08) !important;
-  }
-
-  &--danger:hover {
-    color: #f56c6c !important;
-    background: rgba(245, 108, 108, 0.08) !important;
-  }
-}
-
-// ── 字典数据卡片 ──────────────────────────────────────────────────────────────
-.dict-data-card {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #e8edf5;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-
-  :deep(.el-card__body) {
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-}
-
-.dict-data-table-wrap {
-  flex: 1;
-  overflow-y: auto;
-}
-
-.dict-data-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 24px;
-}
-
 // ── 通用 ─────────────────────────────────────────────────────────────────────
 .card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2px 0;
-
   &__left {
     display: flex;
     align-items: center;
     gap: 6px;
   }
-
   &__sub {
     font-size: 13px;
     color: #9ca3af;
   }
-
-  .card-title {
-    position: relative;
-    padding-left: 18px;
-    font-size: 16px;
-    font-weight: 600;
-    color: #111827;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 4px;
-      top: 3px;
-      width: 4px;
-      height: 14px;
-      border-radius: 999px;
-      background: var(--el-color-primary);
-      opacity: 0.85;
-    }
-  }
 }
 
-.dict-value-tag {
-  font-family: 'SF Mono', Consolas, 'Courier New', monospace;
-  font-size: 12px;
-  background: #f1f5f9;
-  color: #64748b;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.table-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
 </style>

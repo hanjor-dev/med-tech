@@ -21,6 +21,13 @@ export default defineConfig({
   },
   server: {
     host: "0.0.0.0",
-    proxy: {},
+    proxy: {
+      ["/api"]: {
+        target: "http://yigongbao.hanjor.top/api",
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api/, ""),
+      },
+    },
   },
 });

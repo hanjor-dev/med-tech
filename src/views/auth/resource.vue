@@ -18,23 +18,22 @@
       </div>
       <!-- 菜单权限 -->
       <div v-show="activeTab === 'menu'" class="page-body-panel">
-        <el-card>
+        <el-card shadow="never">
           <template #header>
             <div class="card-header">
               <span class="card-title">菜单结构</span>
             </div>
           </template>
-
-          <div class="menu-list-wrap">
+          <div class="roles-list-wrap">
             <el-table :data="tableMenus" :tree-props="{ children: 'children', hasChildren: 'hasChildren' }" row-key="id"
-              default-expand-all :header-cell-style="{ background: '#f9fafb' }" class="resource-menu-table">
+              default-expand-all :header-cell-style="{ background: '#f9fafb' }" height="100%">
               <el-table-column label="菜单名称" min-width="100">
                 <template #default="{ row }">
                   <div class="resource-menu-name-cell">
                     <i class="iconfont" style="color: #2f5bff">&#xe641;</i>
                     <span class="resource-menu-name-cell__label">{{ row.name }}</span>
                     <span v-if="row.children?.length" class="resource-menu-name-cell__count">{{ row.children.length
-                    }}</span>
+                      }}</span>
                     <el-tag v-if="row.icon" size="small" effect="plain">{{ row.icon }}</el-tag>
                   </div>
                 </template>
@@ -65,7 +64,7 @@
       </div>
       <!-- 功能权限 -->
       <div v-show="activeTab === 'function'" class="page-body-panel">
-        <el-card class="function-card">
+        <el-card class="list-card" shadow="never">
           <template #header>
             <div class="card-header">
               <span class="card-title">功能权限列表</span>
@@ -73,7 +72,8 @@
           </template>
 
           <el-table :data="groupedFilteredFunctions" :span-method="functionPermissionSpanMethod"
-            :row-class-name="functionPermissionRowClassName">
+            :row-class-name="functionPermissionRowClassName" :header-cell-style="{ background: '#f9fafb' }"
+            height="100%">
             <el-table-column label="功能名称" min-width="160">
               <template #default="{ row }">
                 <span v-if="row.isGroup" class="function-group-title">{{ row.groupName }} ({{ row.groupCount }})</span>
@@ -117,8 +117,8 @@
   <!-- Menu Dialog -->
   <dialog-modal v-model="menuDialogVisible" :title="editingMenu ? '编辑菜单' : '新增菜单'" subtitle="用于配置导航入口、路由路径与菜单显示状态"
     width="600px" @modal-close="menuDialogVisible = false" @modal-confirm="handleSaveMenu">
-    <div class="menu-dialog-shell">
-      <el-form :model="menuForm" label-position="top" :rules="menuRules" ref="menuFormRef" class="auth-dialog-form">
+    <div class="dialog-shell">
+      <el-form :model="menuForm" label-position="top" :rules="menuRules" ref="menuFormRef">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="菜单名称" prop="name">
@@ -161,9 +161,8 @@
   <dialog-modal v-model="functionDialogVisible" :title="editingFunction ? '编辑功能权限' : '新增功能权限'"
     subtitle="用于配置模块功能编码、描述与权限状态" width="600px" @modal-close="functionDialogVisible = false"
     @modal-confirm="handleSaveFunction">
-    <div class="menu-dialog-shell">
-      <el-form :model="functionForm" label-position="top" :rules="functionRules" ref="functionFormRef"
-        class="auth-dialog-form">
+    <div class="dialog-shell">
+      <el-form :model="functionForm" label-position="top" :rules="functionRules" ref="functionFormRef">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="功能名称" prop="name">
@@ -584,8 +583,6 @@ const functionPermissionSpanMethod = ({ row, columnIndex }: { row: FunctionPermi
 </script>
 
 <style lang="scss" scoped>
-@use '@/assets/style/authCommon.scss' as *;
-
 // ── Resource 特有样式 ──
 
 .resource-page-body {
@@ -644,14 +641,6 @@ const functionPermissionSpanMethod = ({ row, columnIndex }: { row: FunctionPermi
 }
 
 
-
-// 菜单列表（树表「菜单名称」列：与效果图一致 — 展开由表格前缀负责）
-.menu-list-wrap {
-  .text-muted {
-    color: #c0c4cc;
-  }
-}
-
 .resource-menu-name-cell {
   display: inline-flex;
   align-items: center;
@@ -691,16 +680,6 @@ const functionPermissionSpanMethod = ({ row, columnIndex }: { row: FunctionPermi
     color: #606266;
     background: #eef0f3;
     border-radius: 999px;
-  }
-}
-
-.menu-list-wrap :deep(.resource-menu-table) {
-  .el-table__row--level-1>.el-table__cell {
-    background: rgba(47, 91, 255, 0.045) !important;
-  }
-
-  .el-table__row--level-1:hover>.el-table__cell {
-    background: rgba(47, 91, 255, 0.07) !important;
   }
 }
 

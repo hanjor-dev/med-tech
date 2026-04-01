@@ -5,13 +5,13 @@
     @filter-create="handleCreate" @filter-change="onFilterChange">
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <span class="card-title">角色列表</span>
           </div>
         </template>
-        <div class="roles-list-wrap list-table-wrap">
+        <div class="roles-list-wrap">
           <el-table ref="tableRef" :data="filteredRoles" highlight-current-row @current-change="handleCurrentChange"
             :row-class-name="getRowClassName" :header-cell-style="{ background: '#f9fafb' }" height="100%">
             <el-table-column label="角色名称" min-width="200">
@@ -95,7 +95,7 @@
     <div class="page-body-panel panel-flex-1 ml-10">
       <div class="detail-column" :class="{ 'detail-column--empty': !selectedRole }">
         <!-- 已选角色详情 -->
-        <el-card v-if="selectedRole" class="detail-card">
+        <el-card v-if="selectedRole" class="detail-card" shadow="never">
           <template #header>
             <div class="card-header">
               <span class="card-title">角色详情</span>
@@ -162,8 +162,8 @@
   <!-- Role Form Dialog -->
   <dialog-modal v-model="roleDialogVisible" :title="editingRole ? '编辑角色' : '新建角色'" subtitle="用于配置角色基本信息与数据权限范围"
     width="600px" @modal-close="roleDialogVisible = false" @modal-confirm="handleSaveRole">
-    <div class="menu-dialog-shell">
-      <el-form :model="roleForm" label-position="top" :rules="roleRules" ref="roleFormRef" class="auth-dialog-form">
+    <div class="dialog-shell">
+      <el-form :model="roleForm" label-position="top" :rules="roleRules" ref="roleFormRef">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="角色名称" prop="roleName">
@@ -347,7 +347,8 @@ import {
 import dialogModal from '@/components/dialogModal.vue'
 import pageBox from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import $axios from '@/utils/http'
+import { getRoleList, getRoleDetail, createRole, updateRole, deleteRole, changeRoleStatus, type RoleVO, type RoleFormData } from '@/api/role'
+import { getAllResourceTree, getRoleResourceIds, assignRoleResources } from '@/api/resource'
 
 // ========== Interface ==========
 export interface Role {
@@ -1181,7 +1182,7 @@ const handleDelete = async (row: Role) => {
       '删除确认',
       { type: 'error', confirmButtonText: '删除', cancelButtonText: '取消', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
     )
-    const res: any = await $axios(`/api/system/role/${row.id}`, { method: 'DELETE' })
+    const res: any = await deleteRole(row.id)
     if (res.code === 200) {
       ElMessage.success('删除成功')
       fetchRoleList()
@@ -1206,24 +1207,16 @@ const handleToggleStatus = async (row: Role) => {
       `${actionText}确认`,
       { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消', customClass: 'auth-confirm-dialog' }
     )
-    // 真实接口（后端就绪后启用）
-    // const res: any = await $axios(`/api/system/role/${row.id}/status`, {
-    //   method: 'PUT',
-    //   params: { status: newStatus }
-    // })
-    // if (res.code === 200) {
-    //   ElMessage.success(`${actionText}成功`)
-    //   row.status = newStatus
-    //   row.statusName = newStatus === 1 ? '正常' : '禁用'
-    // } else {
-    //   ElMessage.error(res.message || `${actionText}失败`)
-    //   row.status = newStatus === 1 ? 0 : 1
-    // }
-
-    // Mock：直接本地更新
-    ElMessage.success(`${actionText}成功`)
-    row.status = newStatus
-    row.statusName = newStatus === 1 ? '正常' : '停用'
+    // 真实接口
+    const res: any = await changeRoleStatus(row.id, { status: newStatus })
+    if (res.code === 200) {
+      ElMessage.success(`${actionText}成功`)
+      row.status = newStatus
+      row.statusName = newStatus === 1 ? '正常' : '停用'
+    } else {
+      ElMessage.error(res.message || `${actionText}失败`)
+      row.status = newStatus === 1 ? 0 : 1
+    }
   } catch {
     // 用户取消
   }
@@ -1242,30 +1235,24 @@ const handleSaveRole = async () => {
   if (!roleFormRef.value) return
   await roleFormRef.value.validate(async (valid) => {
     if (!valid) return
-    // 真实接口（后端就绪后启用）
-    // try {
-    //   let res: any
-    //   if (editingRole.value) {
-    //     res = await $axios(`/api/system/role/${editingRole.value.id}`, {
-    //       method: 'PUT',
-    //       data: roleForm.value
-    //     })
-    //   } else {
-    //     res = await $axios('/api/system/role', {
-    //       method: 'POST',
-    //       data: roleForm.value
-    //     })
-    //   }
-    //   if (res.code === 200) {
-    //     ElMessage.success(editingRole.value ? '修改成功' : '创建成功')
-    //     roleDialogVisible.value = false
-    //     fetchRoleList()
-    //   } else {
-    //     ElMessage.error(res.message || '操作失败')
-    //   }
-    // } catch {
-    //   ElMessage.error('操作失败')
-    // }
+    // 真实接口
+    try {
+      let res: any
+      if (editingRole.value) {
+        res = await updateRole(editingRole.value.id, roleForm.value)
+      } else {
+        res = await createRole(roleForm.value)
+      }
+      if (res.code === 200) {
+        ElMessage.success(editingRole.value ? '修改成功' : '创建成功')
+        roleDialogVisible.value = false
+        fetchRoleList()
+      } else {
+        ElMessage.error(res.message || '操作失败')
+      }
+    } catch {
+      ElMessage.error('操作失败')
+    }
 
     // Mock：本地操作
     if (editingRole.value) {
@@ -1322,7 +1309,7 @@ const handleConfigPermissions = async (row: Role) => {
   selectedPermBtnTags.value = []
   try {
     // 获取全部资源树
-    const treeRes: any = await $axios('/api/system/resource/tree/all', { method: 'GET' })
+    const treeRes: any = await getAllResourceTree()
     if (treeRes.code === 200) {
       allResourceTree.value = treeRes.data || []
     } else {
@@ -1330,7 +1317,7 @@ const handleConfigPermissions = async (row: Role) => {
       allResourceTree.value = JSON.parse(JSON.stringify(mockResourceTree))
     }
     // 获取当前角色已有资源
-    const assignedRes: any = await $axios(`/api/system/resource/role/${row.id}`, { method: 'GET' })
+    const assignedRes: any = await getRoleResourceIds(row.id)
     if (assignedRes.code === 200) {
       currentRoleResourceIds.value = assignedRes.data || []
     } else {
@@ -1364,10 +1351,7 @@ const handleSavePermissions = async () => {
   if (!selectedRole.value) return
   const checkedIds = permissionTreeRef.value?.getCheckedKeys(false) as number[]
   try {
-    const res: any = await $axios(`/api/system/resource/role/${selectedRole.value.id}`, {
-      method: 'PUT',
-      data: checkedIds
-    })
+    const res: any = await assignRoleResources(selectedRole.value.id, checkedIds)
     if (res.code === 200) {
       ElMessage.success('权限配置成功')
       permissionDialogVisible.value = false
@@ -1415,11 +1399,6 @@ const handleCommand = (command: RoleCommand, row: Role) => {
   }
 }
 </script>
-
-<style lang="scss" scoped>
-@use '@/assets/style/authCommon.scss' as *;
-
-</style>
 
 <style lang="scss">
 // ── Dialog Styles ──
@@ -1599,28 +1578,5 @@ const handleCommand = (command: RoleCommand, row: Role) => {
   }
 }
 
-.menu-dialog-shell {
-  padding: 4px 0;
-}
 
-.auth-dialog-form {
-  :deep(.el-form-item__label) {
-    font-weight: 600;
-    font-size: 13px;
-  }
-}
-
-
-.page-body-demo {
-  display: flex;
-
-  .panel {
-    flex: 2;
-  }
-
-  .panel-detail {
-    margin-left: 16px;
-    flex: 1;
-  }
-}
 </style>

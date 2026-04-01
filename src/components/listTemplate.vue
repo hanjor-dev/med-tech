@@ -19,12 +19,7 @@
     <slot name="stats-row-custom">
       <!-- 默认 Stats Row -->
       <div class="stats-row" v-if="!hideStats && stats.length > 0">
-        <div
-          class="stat-card"
-          v-for="(stat, idx) in stats"
-          :key="stat.label"
-          :class="`stat-card--${idx}`"
-        >
+        <div class="stat-card" v-for="(stat, idx) in stats" :key="stat.label" :class="`stat-card--${idx}`">
           <div>
             <div class="stat-label">{{ stat.label }}</div>
             <div class="stat-value">{{ stat.value }}</div>
@@ -46,55 +41,40 @@
           <el-icon class="filter-icon">
             <Search />
           </el-icon>
-          <el-input
-            v-model="filterSearchText"
-            :placeholder="filterSearchPlaceholder || '搜索...'"
-            clearable
-            @keyup.enter="$emit('filter-search', filterSearchText)"
-          />
+          <el-input v-model="filterSearchText" :placeholder="filterSearchPlaceholder || '搜索...'" clearable
+            @keyup.enter="$emit('filter-search', filterSearchText)" />
         </div>
 
         <!-- Select 型筛选项 -->
         <template v-if="filterSelects && filterSelects.length">
-          <el-select
-            v-for="f in filterSelects"
-            :key="f.modelKey"
-            v-model="(filterSelectsData as any)[f.modelKey]"
-            :placeholder="f.placeholder"
-            class="filter-select"
-            clearable
-            @change="onFilterSelectChange(f.modelKey)"
-          >
-            <el-option
-              v-for="opt in f.options"
-              :key="opt.value"
-              :label="opt.label"
-              :value="opt.value"
-            />
+          <el-select v-for="f in filterSelects" :key="f.modelKey" v-model="(filterSelectsData as any)[f.modelKey]"
+            :placeholder="f.placeholder" class="filter-select" clearable @change="onFilterSelectChange(f.modelKey)">
+            <el-option v-for="opt in f.options" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
         </template>
 
         <!-- Slot: filter-extra-actions — 筛选栏右侧扩展操作 -->
         <slot name="filter-extra-actions">
           <div class="filter-actions">
-            <el-button
-              class="filter-btn"
-              @click="handleFilterReset"
-              v-if="showFilterReset"
-            >
+            <el-button class="filter-btn" @click="handleFilterReset" v-if="showFilterReset">
               重置
             </el-button>
+            <el-button type="primary" @click="handleFilterReset" v-if="showFilterReset">
+              <el-icon>
+                <Search />
+              </el-icon>
+              查询
+            </el-button>
             <slot name="filter-create-btn">
-              <el-button
-                type="primary"
-                @click="$emit('filter-create')"
-                class="table-btn-primary"
-                v-if="showFilterCreate"
-              >
-                <el-icon><Plus /></el-icon>
+              <el-button type="primary" @click="$emit('filter-create')" class="table-btn-primary"
+                v-if="showFilterCreate">
+                <el-icon>
+                  <Plus />
+                </el-icon>
                 {{ filterCreateLabel || '新建' }}
               </el-button>
             </slot>
+
           </div>
         </slot>
       </div>

@@ -126,7 +126,7 @@ const ParamRoute: RouteRecordRaw = {
   path: "/param",
   name: "system-param",
   component: () => import("@/views/system/param.vue"),
-  meta: { title: "系统参数配置", icon: "&#xe60e;", sort: 22 },
+  meta: { title: "参数配置", icon: "&#xe60e;", sort: 22 },
 };
 
 const LogRoute: RouteRecordRaw = {

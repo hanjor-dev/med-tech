@@ -12,23 +12,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-
-  :deep(.el-card) {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    border: 1px solid #e8edf5;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  }
-
-  :deep(.el-card__body) {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-  }
 }
 // panel-flex-N: flex-grow 值可枚举，便于组件按需引用
 @for $n from 1 through 5 {
@@ -48,7 +31,6 @@
 
 /* ========== List + Detail Two-Column Layout ========== */
 
-
 .list-card {
   flex: 1;
   min-height: 0;
@@ -65,6 +47,116 @@
     flex-direction: column;
     padding-bottom: 0;
     overflow: hidden;
+  }
+  .type-search {
+    margin: -8px;
+  }
+  .type-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    height: 100%;
+    padding: 20px 0 0;
+    .type-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 10px 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      margin-bottom: 2px;
+
+      &:hover {
+        background: #f5f7fa;
+
+        .type-item__actions {
+          opacity: 1;
+        }
+      }
+
+      &.is-active {
+        background: rgba(47, 91, 255, 0.06);
+        border-color: rgba(47, 91, 255, 0.18);
+
+        .type-item__icon {
+          color: #2f5bff;
+          background: rgba(47, 91, 255, 0.1);
+        }
+
+        .type-item__name {
+          color: #2f5bff;
+          font-weight: 600;
+        }
+      }
+
+      &__icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+        color: #4f46e5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 16px;
+        transition: all 0.15s;
+      }
+
+      &__info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      &__name {
+        font-size: 14px;
+        font-weight: 500;
+        color: #111827;
+        transition: all 0.15s;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      &__count {
+        font-size: 12px;
+        color: #9ca3af;
+        margin-top: 2px;
+      }
+
+      &__actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        flex-shrink: 0;
+      }
+      &__badge {
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 99px;
+        flex-shrink: 0;
+        transition: all 0.15s;
+
+        .group-item.is-active & {
+          background: rgba(47, 91, 255, 0.12);
+          color: #2f5bff;
+        }
+      }
+    }
+  }
+  .data-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
   }
 }
 
@@ -90,7 +182,7 @@
     color: #111827;
 
     &::before {
-      content: '';
+      content: "";
       position: absolute;
       left: 4px;
       top: 3px;
@@ -132,9 +224,68 @@
     .el-table__body-wrapper {
       overflow-y: auto;
     }
+  }
+  .system-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(225, 29, 72, 0.08);
+    color: #e11d48;
+    border: 1px solid rgba(225, 29, 72, 0.15);
+    letter-spacing: 0.3px;
 
-    .current-row td.el-table__cell {
-      background-color: #f3f4f6 !important;
+    .el-icon {
+      font-size: 10px;
+    }
+  }
+
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+
+    &--string {
+      background: rgba(59, 130, 246, 0.1);
+      color: #2563eb;
+    }
+
+    &--number {
+      background: rgba(34, 197, 94, 0.1);
+      color: #16a34a;
+    }
+
+    &--boolean {
+      background: rgba(245, 158, 11, 0.1);
+      color: #d97706;
+    }
+
+    &--json {
+      background: rgba(167, 139, 250, 0.1);
+      color: #7c3aed;
+    }
+  }
+
+  .public-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(59, 130, 246, 0.08);
+    color: #2563eb;
+    border: 1px solid rgba(59, 130, 246, 0.12);
+
+    .el-icon {
+      font-size: 10px;
     }
   }
 }
@@ -179,7 +330,7 @@
 }
 
 .role-code-tag {
-  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-family: "JetBrains Mono", "Courier New", monospace;
   font-size: 12px;
   color: #2f5bff;
   background: rgba(47, 91, 255, 0.06);
@@ -222,7 +373,7 @@
     color: #059669;
 
     &::before {
-      content: '';
+      content: "";
       width: 5px;
       height: 5px;
       border-radius: 50%;
@@ -235,7 +386,7 @@
     color: #e11d48;
 
     &::before {
-      content: '';
+      content: "";
       width: 5px;
       height: 5px;
       border-radius: 50%;
@@ -264,6 +415,29 @@
   &--right {
     justify-content: flex-end;
     gap: 8px;
+  }
+  .action-btn {
+    padding: 5px !important;
+    min-height: unset !important;
+    color: #9ca3af !important;
+    border-radius: 6px !important;
+    transition: all 0.15s !important;
+
+    &:hover {
+      background: rgba(47, 91, 255, 0.06) !important;
+      color: #2f5bff !important;
+    }
+
+    &.is-disabled {
+      opacity: 0.35 !important;
+      cursor: not-allowed !important;
+      pointer-events: none !important;
+    }
+
+    &.action-btn--danger:hover {
+      background: rgba(225, 29, 72, 0.06) !important;
+      color: #e11d48 !important;
+    }
   }
 }
 
@@ -329,7 +503,8 @@
     color: #111827;
   }
 
-  .detail-item, .detail-stats {
+  .detail-item,
+  .detail-stats {
     border-top: 1px solid #f0f0ee;
     padding: 10px;
 
@@ -351,7 +526,6 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
-    
   }
 
   .detail-actions {
@@ -378,7 +552,7 @@
     color: #111827;
 
     &::before {
-      content: '';
+      content: "";
       position: absolute;
       left: 4px;
       top: 3px;
@@ -419,17 +593,14 @@
 
 /* ========== Dialog Shell (通用弹框内边距) ========== */
 
-.menu-dialog-shell {
+.dialog-shell {
   padding: 4px 0;
-}
-
-.user-dialog-shell {
-  padding: 8px 0;
-}
-
-.hospital-dialog-shell {
-  padding: 8px 0;
-
+  .form-hint {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 3px;
+    line-height: 1.5;
+  }
   :deep(.el-transfer) {
     width: 100%;
   }

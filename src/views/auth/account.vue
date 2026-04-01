@@ -7,114 +7,112 @@
 
     <!-- Table Panel -->
     <div class="page-body-panel  panel-flex-2"">
-      <el-card class="list-card">
-        <template #header>
-          <div class="card-header">
-            <div class="card-title">账户列表</div>
-          </div>
-        </template>
-
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
-          <el-table ref="tableRef" :data="filteredUsers" highlight-current-row @current-change="handleCurrentChange"
-            :row-class-name="getRowClassName" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }"
-            height="100%">
-            <el-table-column label="账户信息" min-width="200">
-              <template #default="{ row }">
-                <div class="user-info-cell">
-                  <div class="user-avatar" :style="{ background: getAvatarBg(row.realName) }">
-                    {{ getAvatarText(row.realName) }}
-                  </div>
-                  <div class="user-detail">
-                    <div class="role-name">{{ row.realName }}</div>
-                    <div class="role-description">
-                      <span class="role-code-tag" style="font-size: 11px">{{ row.roleName || '未分配角色' }}</span>
-                    </div>
+      <el-card class=" list-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <div class="card-title">账户列表</div>
+        </div>
+      </template>
+      <div class="roles-list-wrap">
+        <el-table ref="tableRef" :data="filteredUsers" highlight-current-row @current-change="handleCurrentChange"
+          :row-class-name="getRowClassName" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }"
+          height="100%">
+          <el-table-column label="账户信息" min-width="200">
+            <template #default="{ row }">
+              <div class="user-info-cell">
+                <div class="user-avatar" :style="{ background: getAvatarBg(row.realName) }">
+                  {{ getAvatarText(row.realName) }}
+                </div>
+                <div class="user-detail">
+                  <div class="role-name">{{ row.realName }}</div>
+                  <div class="role-description">
+                    <span class="role-code-tag" style="font-size: 11px">{{ row.roleName || '未分配角色' }}</span>
                   </div>
                 </div>
-              </template>
-            </el-table-column>
+              </div>
+            </template>
+          </el-table-column>
 
-            <el-table-column label="所属机构" prop="orgName" min-width="160" show-overflow-tooltip />
+          <el-table-column label="所属机构" prop="orgName" min-width="160" show-overflow-tooltip />
 
-            <el-table-column label="所属部门" prop="deptName" min-width="120" show-overflow-tooltip>
-              <template #default="{ row }">
-                <span class="data-scope-text">{{ row.deptName || '-' }}</span>
-              </template>
-            </el-table-column>
+          <el-table-column label="所属部门" prop="deptName" min-width="120" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span class="data-scope-text">{{ row.deptName || '-' }}</span>
+            </template>
+          </el-table-column>
 
-            <el-table-column label="联系方式" width="180">
-              <template #default="{ row }">
-                <div class="contact-cell">
-                  <div>{{ row.phone }}</div>
-                  <div class="contact-email">{{ row.email }}</div>
-                </div>
-              </template>
-            </el-table-column>
+          <el-table-column label="联系方式" width="180">
+            <template #default="{ row }">
+              <div class="contact-cell">
+                <div>{{ row.phone }}</div>
+                <div class="contact-email">{{ row.email }}</div>
+              </div>
+            </template>
+          </el-table-column>
 
-            <el-table-column label="工号" width="120">
-              <template #default="{ row }">
-                <span class="role-code-tag">{{ row.employeeNo || '-' }}</span>
-              </template>
-            </el-table-column>
+          <el-table-column label="工号" width="120">
+            <template #default="{ row }">
+              <span class="role-code-tag">{{ row.employeeNo || '-' }}</span>
+            </template>
+          </el-table-column>
 
-            <el-table-column label="状态" width="100">
-              <template #default="{ row }">
-                <span class="status-badge"
-                  :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-                  {{ row.statusName }}
-                </span>
-              </template>
-            </el-table-column>
+          <el-table-column label="状态" width="100">
+            <template #default="{ row }">
+              <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ row.statusName }}
+              </span>
+            </template>
+          </el-table-column>
 
-            <!-- <el-table-column label="创建时间" width="130">
+          <!-- <el-table-column label="创建时间" width="130">
                 <template #default="{ row }">
                   <span class="date-text">{{ row.createTime }}</span>
                 </template>
               </el-table-column> -->
 
-            <el-table-column label="操作" width="60" fixed="right">
-              <template #default="{ row }">
-                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
-                  <el-button text :icon="MoreFilled" />
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item command="edit">
+          <el-table-column label="操作" width="60" fixed="right">
+            <template #default="{ row }">
+              <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                <el-button text :icon="MoreFilled" />
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="edit">
+                      <el-icon>
+                        <Edit />
+                      </el-icon>编辑账户
+                    </el-dropdown-item>
+                    <el-dropdown-item command="hospital">
+                      <el-icon>
+                        <OfficeBuilding />
+                      </el-icon>分配医院
+                    </el-dropdown-item>
+                    <el-dropdown-item command="resetPwd">
+                      <el-icon>
+                        <Key />
+                      </el-icon>重置密码
+                    </el-dropdown-item>
+                    <el-dropdown-item command="toggle" :divided="true">
+                      <el-icon>
+                        <Switch />
+                      </el-icon>
+                      {{ row.status === 1 ? '禁用账户' : '启用账户' }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" divided>
+                      <span style="color: #e11d48">
                         <el-icon>
-                          <Edit />
-                        </el-icon>编辑账户
-                      </el-dropdown-item>
-                      <el-dropdown-item command="hospital">
-                        <el-icon>
-                          <OfficeBuilding />
-                        </el-icon>分配医院
-                      </el-dropdown-item>
-                      <el-dropdown-item command="resetPwd">
-                        <el-icon>
-                          <Key />
-                        </el-icon>重置密码
-                      </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true">
-                        <el-icon>
-                          <Switch />
-                        </el-icon>
-                        {{ row.status === 1 ? '禁用账户' : '启用账户' }}
-                      </el-dropdown-item>
-                      <el-dropdown-item command="delete" divided>
-                        <span style="color: #e11d48">
-                          <el-icon>
-                            <Delete />
-                          </el-icon>删除账户
-                        </span>
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
-              </template>
-            </el-table-column>
-          </el-table>
-        </div>
+                          <Delete />
+                        </el-icon>删除账户
+                      </span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </template>
+          </el-table-column>
+        </el-table>
         <page-box :currentPage="pageInfo.currentPage" :pageSize="pageInfo.pageSize" :totalCount="pageInfo.totalCount"
           @current-change="currentChange" />
+      </div>
       </el-card>
     </div>
     <div class="page-body-panel  panel-flex-1 ml-10">
@@ -125,7 +123,7 @@
         </div>
 
         <!-- 已选账户详情 -->
-        <el-card v-if="selectedUser" class="detail-card">
+        <el-card v-if="selectedUser" class="detail-card" shadow="never">
           <template #header>
             <div class="card-header">
               <div class="card-title">账户详情</div>
@@ -142,7 +140,7 @@
             </div>
 
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedUser.username
-              }}</span>
+            }}</span>
 
             <div class="detail-stats">
               <div class="detail-stat">
@@ -214,8 +212,8 @@
   <!-- 新建/编辑账户弹窗 -->
   <dialog-modal v-model="userDialogVisible" :title="editingUser ? '编辑账户' : '新建账户'" subtitle="配置账户基本信息、归属机构与角色"
     width="680px" @modal-close="userDialogVisible = false" @modal-confirm="handleSaveUser">
-    <div class="user-dialog-shell">
-      <el-form :model="userForm" label-position="top" :rules="userRules" ref="userFormRef" class="auth-dialog-form">
+    <div class="dialog-shell">
+      <el-form :model="userForm" label-position="top" :rules="userRules" ref="userFormRef">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="用户名" prop="username">
@@ -303,7 +301,7 @@
   <dialog-modal v-model="hospitalDialogVisible" :title="`分配医院 — ${hospitalTargetUser?.realName || ''}`"
     subtitle="选择用户可操作的医院范围，支持多选" width="600px" @modal-close="hospitalDialogVisible = false"
     @modal-confirm="handleSaveHospital">
-    <div class="hospital-dialog-shell">
+    <div class="dialog-shell">
       <el-transfer v-model="selectedHospitalIds" :data="hospitalOptions" :titles="['可选医院', '已选医院']" filterable
         :filter-method="(query: string, item: any) => item.label.includes(query)" filter-placeholder="搜索医院名称..." />
     </div>
@@ -852,8 +850,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-@use '@/assets/style/authCommon.scss' as *;
-
 // ── Account 特有样式 ──
 .user-info-cell {
   display: flex;
