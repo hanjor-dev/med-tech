@@ -161,6 +161,33 @@ const AuthGroupRoute: RouteRecordRaw = {
   children: [AccountRoute, RoleRoute, ResourceRoute],
 };
 
+// 客户管理
+const HospitalRoute: RouteRecordRaw = {
+  path: "/hospital",
+  name: "hospital",
+  component: () => import("@/views/customer/hospital.vue"),
+  meta: { title: "医院管理", icon: "&#xe609;", sort: 15 },
+};
+const DepartmentRoute: RouteRecordRaw = {
+  path: "/department",
+  name: "department",
+  component: () => import("@/views/customer/department.vue"),
+  meta: { title: "科室管理", icon: "&#xe60a;", sort: 16 },
+};
+const DoctorRoute: RouteRecordRaw = {
+  path: "/doctor",
+  name: "doctor",
+  component: () => import("@/views/customer/doctor.vue"),
+  meta: { title: "医生管理", icon: "&#xe60b;", sort: 17 },
+};
+const CustomerGroupRoute: RouteRecordRaw = {
+  path: "/customer",
+  name: "/customer-group",
+  redirect: "/dict",
+  meta: { title: "客户管理", icon: "&#xe609;", sort: 20 },
+  children: [HospitalRoute, DepartmentRoute, DoctorRoute],
+};
+
 const SystemGroupRoute: RouteRecordRaw = {
   path: "/system",
   name: "system-group",
@@ -181,7 +208,15 @@ const rootRoute: RouteRecordRaw = {
     BusinessGroupRoute,
     AuthGroupRoute,
     SystemGroupRoute,
+		CustomerGroupRoute
   ],
+};
+
+const LoginRoute: RouteRecordRaw = {
+  path: "/login",
+  name: "login",
+  component: () => import("@/views/login.vue"),
+  meta: { title: "登录", icon: "&#xe602;", sort: 15 },
 };
 
 /** ========== 所有子路由 ========== */
@@ -190,14 +225,14 @@ const childrenRoutes: RouteRecordRaw[] = rootRoute.children!;
 /** ========== 创建 router ========== */
 const router = createRouter({
   history: createWebHashHistory(),
-  routes: [rootRoute],
+  routes: [rootRoute, LoginRoute],
 });
 
 /** ========== 初始化路由状态 ========== */
 const routesStore = useRoutes(pinia);
 routesStore.setMenuRoutes(childrenRoutes);
-routesStore.setWholeRoutes([rootRoute]);
+routesStore.setWholeRoutes([rootRoute, LoginRoute]);
 
 /** ========== 导出 ========== */
-export { rootRoute };
+export { rootRoute, LoginRoute };
 export default router;
