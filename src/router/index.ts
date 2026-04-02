@@ -4,6 +4,8 @@ import pinia from "@/stores";
 import authRoutes from "./auth";
 import customerRoutes from "./customer";
 import basicDataRoutes from "./basicData";
+import { useUserInfo } from "@/stores/userInfo";
+import axios from "axios";
 // const routes: Array<RouteRecordRaw> = [
 //   {
 //     path: "/",
@@ -55,6 +57,7 @@ const HomeRoute: RouteRecordRaw = {
   meta: {
     title: "数据概览",
     icon: "&#xe62e;",
+    requiredLogin: true,
     isHide: false,
     isKeepAlive: true,
     sort: 0,
@@ -91,21 +94,21 @@ const AccountRoute: RouteRecordRaw = {
   path: "/account",
   name: "auth-account",
   component: () => import("@/views/auth/account.vue"),
-  meta: { title: "账户管理", icon: "&#xe602;", sort: 15 },
+  meta: { title: "账户管理", icon: "&#xe602;", sort: 15, requiredLogin: true },
 };
 
 const RoleRoute: RouteRecordRaw = {
   path: "/role",
   name: "auth-role",
   component: () => import("@/views/auth/role.vue"),
-  meta: { title: "角色权限", icon: "&#xe6a0;", sort: 16 },
+  meta: { title: "角色权限", icon: "&#xe6a0;", sort: 16, requiredLogin: true },
 };
 
 const ResourceRoute: RouteRecordRaw = {
   path: "/resource",
   name: "auth-resource",
   component: () => import("@/views/auth/resource.vue"),
-  meta: { title: "资源管理", icon: "&#xe607;", sort: 17 },
+  meta: { title: "资源管理", icon: "&#xe607;", sort: 17, requiredLogin: true },
 };
 
 const DictRoute: RouteRecordRaw = {
@@ -208,7 +211,7 @@ const rootRoute: RouteRecordRaw = {
     BusinessGroupRoute,
     AuthGroupRoute,
     SystemGroupRoute,
-		CustomerGroupRoute
+    CustomerGroupRoute,
   ],
 };
 
@@ -216,7 +219,12 @@ const LoginRoute: RouteRecordRaw = {
   path: "/login",
   name: "login",
   component: () => import("@/views/login.vue"),
-  meta: { title: "登录", icon: "&#xe602;", sort: 15 },
+  meta: {
+    title: "登录",
+    redirectAlreadyLogin: true,
+    icon: "&#xe602;",
+    sort: 15,
+  },
 };
 
 /** ========== 所有子路由 ========== */
@@ -232,6 +240,40 @@ const router = createRouter({
 const routesStore = useRoutes(pinia);
 routesStore.setMenuRoutes(childrenRoutes);
 routesStore.setWholeRoutes([rootRoute, LoginRoute]);
+const userInfoStore = useUserInfo(pinia);
+router.beforeEach((to, from, next) => {
+  const { userInfos, token } = userInfoStore;
+  const { redirectAlreadyLogin, requiredLogin } = to.meta;
+  if (!userInfos.isLogin) {
+    if (token) {
+      axios.defaults.headers.common.Authorization = `Bearer ${token}`;
+      userInfoStore
+        .getUserInfo()
+        .then(() => {
+          if (redirectAlreadyLogin) {
+            next("/");
+          } else {
+            next();
+          }
+        })
+        .catch(() => {
+          next("/login");
+        });
+    } else {
+      if (requiredLogin) {
+        next("/login");
+      } else {
+        next();
+      }
+    }
+  } else {
+    if (redirectAlreadyLogin) {
+      next("/");
+    } else {
+      next();
+    }
+  }
+});
 
 /** ========== 导出 ========== */
 export { rootRoute, LoginRoute };

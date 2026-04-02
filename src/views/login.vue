@@ -1,27 +1,72 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useUserInfo } from '@/stores/userInfo'
+import {  Local } from '@/utils/storage'
 
 const router = useRouter()
+const userInfoStore = useUserInfo()
 
+/* ── Form ─────────────────────────────────────────────────── */
 const loginForm = reactive({
   username: '',
   password: '',
-  remember: false
+  remember: false,
 })
 
 const isLoading = ref(false)
 const isVisible = ref(false)
+const formError = ref('')
 
+/* ── Validation ───────────────────────────────────────────── */
+const validateForm = (): string => {
+  if (!loginForm.username.trim()) {
+    return '请输入账户名称'
+  }
+  if (!loginForm.password) {
+    return '请输入登录密码'
+  }
+  if (loginForm.password.length < 6) {
+    return '密码长度不能少于 6 位'
+  }
+  return ''
+}
+
+/* ── Login ────────────────────────────────────────────────── */
 const handleLogin = async () => {
-  if (!loginForm.username || !loginForm.password) return
+  formError.value = ''
+  const msg = validateForm()
+  if (msg) {
+    formError.value = msg
+    return
+  }
+
   isLoading.value = true
   try {
-    await new Promise(resolve => setTimeout(resolve, 800))
-    router.push('/home')
+    const params = {
+      username: loginForm.username.trim(),
+      password: loginForm.password,
+    }
+    userInfoStore.login(params).then(() => {
+      ElMessage.success('登录成功，欢迎回来!')
+      // 5. 跳首页
+      router.replace('/home')
+    })
+  } catch (err: any) {
+    const msg = err?.response?.data?.message || err?.message
+    if (msg && !msg.includes(' ')) {
+      formError.value = msg
+    }
   } finally {
     isLoading.value = false
   }
+}
+
+/* ── Password toggle ──────────────────────────────────────── */
+const showPassword = ref(false)
+const togglePassword = () => {
+  showPassword.value = !showPassword.value
 }
 
 // ── Rich Canvas Particle System ──────────────────────────────────────────────
@@ -47,7 +92,7 @@ let particles: Particle[] = []
 let mouse = { x: -9999, y: -9999 }
 
 // Particle palettes
-const hues = [190, 195, 185, 200, 170]
+const hues = [210, 215, 220, 205, 225]
 
 const makeParticle = (): Particle => {
   const types: Particle['type'][] = ['dot', 'dot', 'dot', 'ring', 'dash']
@@ -158,7 +203,7 @@ const drawConstellation = () => {
         ctx.beginPath()
         ctx.moveTo(particles[i].x, particles[i].y)
         ctx.lineTo(particles[j].x, particles[j].y)
-        ctx.strokeStyle = `hsl(190, 80%, 72%)`
+        ctx.strokeStyle = `hsl(212, 80%, 72%)`
         ctx.lineWidth = 0.6
         ctx.stroke()
       }
@@ -182,7 +227,7 @@ const drawMouseAura = () => {
       ctx!.beginPath()
       ctx!.moveTo(mouse.x, mouse.y)
       ctx!.lineTo(p.x, p.y)
-      ctx!.strokeStyle = `hsl(190, 100%, 75%)`
+      ctx!.strokeStyle = `hsl(212, 100%, 75%)`
       ctx!.lineWidth = 0.8
       ctx!.stroke()
       ctx!.restore()
@@ -210,7 +255,7 @@ const maybeShoot = () => {
       vy: Math.sin(angle) * speed,
       life: 1,
       maxLife: 1,
-      hue: 190 + Math.random() * 20 - 10
+      hue: 212 + Math.random() * 20 - 10
     })
   }
 }
@@ -276,7 +321,7 @@ const draw = () => {
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
 
   // Fade trail effect (ghostly persistence)
-  ctx.fillStyle = 'rgba(26, 48, 72, 0.18)'
+  ctx.fillStyle = 'rgba(13, 27, 62, 0.18)'
   ctx.fillRect(0, 0, window.innerWidth, window.innerHeight)
 
   drawConstellation()
@@ -299,6 +344,12 @@ const loop = () => {
 
 onMounted(() => {
   nextTick(() => {
+    // 恢复记住的账户名
+    const remembered = Local.get('rememberedUsername')
+    if (remembered) {
+      loginForm.username = remembered
+      loginForm.remember = true
+    }
     initCanvas()
     loop()
     setTimeout(() => { isVisible.value = true }, 80)
@@ -341,18 +392,18 @@ onUnmounted(() => {
         <div class="brand-inner">
           <div class="logo-icon" aria-hidden="true">
             <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-              <polygon points="26,2 50,15 50,37 26,50 2,37 2,15"
-                stroke="#00e5ff" stroke-width="1.2" fill="rgba(0,229,255,0.04)" />
-              <polygon points="26,10 42,19 42,33 26,42 10,33 10,19"
-                stroke="#00e5ff" stroke-width="0.6" fill="rgba(0,229,255,0.06)" opacity="0.6" />
-              <circle cx="26" cy="26" r="5" fill="#00e5ff" opacity="0.9" />
-              <circle cx="26" cy="26" r="8" stroke="#00e5ff" stroke-width="0.8" fill="none" opacity="0.35" />
-              <line x1="26" y1="2" x2="26" y2="10" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
-              <line x1="26" y1="42" x2="26" y2="50" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
-              <line x1="2" y1="15" x2="10" y2="19" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
-              <line x1="42" y1="33" x2="50" y2="37" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
-              <line x1="50" y1="15" x2="42" y2="19" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
-              <line x1="10" y1="33" x2="2" y2="37" stroke="#00e5ff" stroke-width="0.8" opacity="0.5" />
+              <polygon points="26,2 50,15 50,37 26,50 2,37 2,15" stroke="#60a5fa" stroke-width="1.2"
+                fill="rgba(167,139,250,0.04)" />
+              <polygon points="26,10 42,19 42,33 26,42 10,33 10,19" stroke="#60a5fa" stroke-width="0.6"
+                fill="rgba(167,139,250,0.06)" opacity="0.6" />
+              <circle cx="26" cy="26" r="5" fill="#60a5fa" opacity="0.9" />
+              <circle cx="26" cy="26" r="8" stroke="#60a5fa" stroke-width="0.8" fill="none" opacity="0.35" />
+              <line x1="26" y1="2" x2="26" y2="10" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
+              <line x1="26" y1="42" x2="26" y2="50" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
+              <line x1="2" y1="15" x2="10" y2="19" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
+              <line x1="42" y1="33" x2="50" y2="37" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
+              <line x1="50" y1="15" x2="42" y2="19" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
+              <line x1="10" y1="33" x2="2" y2="37" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
             </svg>
           </div>
 
@@ -378,7 +429,8 @@ onUnmounted(() => {
           </div>
 
           <div class="brand-barcode" aria-hidden="true">
-            <span v-for="i in 32" :key="i" class="bar-seg" :style="{ height: (i % 3 === 0 ? 22 : 14) + 'px', opacity: i % 4 === 0 ? 0.5 : 0.25 }" />
+            <span v-for="i in 32" :key="i" class="bar-seg"
+              :style="{ height: (i % 3 === 0 ? 22 : 14) + 'px', opacity: i % 4 === 0 ? 0.5 : 0.25 }" />
           </div>
         </div>
       </div>
@@ -396,23 +448,29 @@ onUnmounted(() => {
           </div>
 
           <form class="login-form" @submit.prevent="handleLogin" novalidate>
+            <!-- 表单错误提示 -->
+            <transition name="err-fade">
+              <div v-if="formError" class="form-error-msg">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                {{ formError }}
+              </div>
+            </transition>
+
             <div class="field">
               <label class="field-lbl" for="login-user">账户名称</label>
               <div class="field-row">
                 <span class="field-ico">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
                   </svg>
                 </span>
-                <input
-                  id="login-user"
-                  v-model="loginForm.username"
-                  class="field-input"
-                  type="text"
-                  placeholder="请输入账户名称"
-                  autocomplete="username"
-                />
+                <input id="login-user" v-model="loginForm.username" class="field-input" type="text"
+                  placeholder="请输入账户名称" autocomplete="username" @input="formError = ''" />
                 <span class="field-cursor" aria-hidden="true" />
               </div>
             </div>
@@ -422,18 +480,28 @@ onUnmounted(() => {
               <div class="field-row">
                 <span class="field-ico">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <rect x="3" y="11" width="18" height="11" rx="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
                 </span>
-                <input
-                  id="login-pass"
-                  v-model="loginForm.password"
-                  class="field-input"
-                  type="password"
-                  placeholder="请输入登录密码"
-                  autocomplete="current-password"
-                />
+                <input id="login-pass" v-model="loginForm.password" class="field-input"
+                  :type="showPassword ? 'text' : 'password'" placeholder="请输入登录密码" autocomplete="current-password"
+                  @input="formError = ''" />
+                <!-- Password toggle -->
+                <button type="button" class="pwd-toggle" :title="showPassword ? '隐藏密码' : '显示密码'"
+                  @click="togglePassword">
+                  <svg v-if="!showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6">
+                    <path
+                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                </button>
                 <span class="field-cursor" aria-hidden="true" />
               </div>
             </div>
@@ -443,7 +511,8 @@ onUnmounted(() => {
                 <input v-model="loginForm.remember" type="checkbox" class="check-input" />
                 <span class="check-box">
                   <svg v-if="loginForm.remember" width="10" height="8" viewBox="0 0 10 8" fill="none">
-                    <path d="M1 4l3 3 5-6" stroke="#00e5ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M1 4l3 3 5-6" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"
+                      stroke-linejoin="round" />
                   </svg>
                 </span>
                 <span class="check-label">记住账户</span>
@@ -455,7 +524,7 @@ onUnmounted(() => {
               <span class="btn-text">登 录 系 统</span>
               <span class="btn-arrow">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                  <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
               </span>
               <span class="btn-glow" aria-hidden="true" />
@@ -479,22 +548,22 @@ onUnmounted(() => {
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap');
 
 .login-page {
-  /* === Token（整体提亮一档，仍保留科技青点缀）=== */
-  --c-bg:        #1a3048;
-  --c-surface:   #223a54;
-  --c-panel:     rgba(32, 54, 78, 0.88);
-  --c-form-bg:   #2a4a68;
-  --c-cyan:      #00d4ee;
-  --c-cyan-dim:  rgba(0, 212, 238, 0.65);
-  --c-cyan-glow: rgba(0, 212, 238, 0.22);
-  --c-blue:      #0ea5e9;
-  --c-text:      #e8f0f7;
-  --c-text-dim:  #8aa3b8;
-  --c-text-mute: #5f7a92;
-  --c-border:    rgba(0, 212, 238, 0.2);
-  --c-border-hi: rgba(0, 212, 238, 0.48);
-  --font-d:      'Rajdhani', 'Noto Sans SC', sans-serif;
-  --font-b:      'Noto Sans SC', system-ui, sans-serif;
+  /* === Token — 蓝色色调（深蓝背景 + 蓝色双主色） === */
+  --c-bg: #0d1b3e;
+  --c-surface: #162348;
+  --c-panel: rgba(20, 32, 70, 0.92);
+  --c-form-bg: #122046;
+  --c-blue: #60a5fa;
+  --c-blue-dim: rgba(96, 165, 250, 0.6);
+  --c-blue-glow: rgba(96, 165, 250, 0.2);
+  --c-blue-dark: #2563eb;
+  --c-text: #e8f0fa;
+  --c-text-dim: #8aa8cc;
+  --c-text-mute: #5a78a8;
+  --c-border: rgba(96, 165, 250, 0.22);
+  --c-border-hi: rgba(96, 165, 250, 0.5);
+  --font-d: 'Rajdhani', 'Noto Sans SC', sans-serif;
+  --font-b: 'Noto Sans SC', system-ui, sans-serif;
 
   min-height: 100vh;
   width: 100%;
@@ -514,11 +583,10 @@ onUnmounted(() => {
 .scene-bg {
   position: fixed;
   inset: 0;
-  background:
-    radial-gradient(ellipse 110% 75% at 12% 8%, rgba(120, 190, 255, 0.28) 0%, transparent 52%),
-    radial-gradient(ellipse 85% 65% at 92% 88%, rgba(0, 212, 238, 0.14) 0%, transparent 55%),
-    radial-gradient(ellipse 55% 50% at 50% 45%, rgba(255, 255, 255, 0.06) 0%, transparent 58%),
-    linear-gradient(165deg, #1f3a56 0%, var(--c-bg) 45%, #162a40 100%);
+  background-color: #0d1b3e;
+  background-image: url('@/assets/image/login_bg.jpg');
+  background-size: cover;
+  background-position: center;
   pointer-events: none;
 }
 
@@ -538,31 +606,47 @@ onUnmounted(() => {
 }
 
 .orb-a {
-  width: 560px; height: 560px;
-  top: -200px; right: -140px;
-  background: radial-gradient(circle, rgba(0, 212, 238, 0.22) 0%, transparent 68%);
+  width: 560px;
+  height: 560px;
+  top: -200px;
+  right: -140px;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.22) 0%, transparent 68%);
   animation-delay: 0s;
 }
 
 .orb-b {
-  width: 440px; height: 440px;
-  bottom: -140px; left: -100px;
-  background: radial-gradient(circle, rgba(56, 160, 255, 0.2) 0%, transparent 68%);
+  width: 440px;
+  height: 440px;
+  bottom: -140px;
+  left: -100px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.22) 0%, transparent 68%);
   animation-delay: -6s;
 }
 
 .orb-c {
-  width: 320px; height: 320px;
-  top: 40%; left: 50%;
+  width: 320px;
+  height: 320px;
+  top: 40%;
+  left: 50%;
   transform: translate(-50%, -50%);
   background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 72%);
   animation-delay: -12s;
 }
 
 @keyframes orbFloat {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(28px, -18px) scale(1.04); }
-  66% { transform: translate(-22px, 24px) scale(0.96); }
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  33% {
+    transform: translate(28px, -18px) scale(1.04);
+  }
+
+  66% {
+    transform: translate(-22px, 24px) scale(0.96);
+  }
 }
 
 .orb-c {
@@ -575,7 +659,7 @@ onUnmounted(() => {
   inset: 0;
   pointer-events: none;
   opacity: 0.065;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0-48L4 20v24l24 14 24-14V20L28 18z' fill='none' stroke='%2300e5ff' stroke-width='.6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0-48L4 20v24l24 14 24-14V20L28 18z' fill='none' stroke='%2360a5fa' stroke-width='.6'/%3E%3C/svg%3E");
   background-size: 56px 60px;
   mask-image: radial-gradient(ellipse 90% 80% at 50% 50%, black 20%, transparent 80%);
 }
@@ -583,9 +667,10 @@ onUnmounted(() => {
 /* Scanning line */
 .scan-line {
   position: fixed;
-  left: 0; right: 0;
+  left: 0;
+  right: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--c-cyan), transparent);
+  background: linear-gradient(90deg, transparent, var(--c-blue), transparent);
   opacity: 0.45;
   animation: scanDown 7s linear infinite;
   pointer-events: none;
@@ -593,9 +678,19 @@ onUnmounted(() => {
 }
 
 @keyframes scanDown {
-  0%   { top: -1px; opacity: 0.4; }
-  8%   { opacity: 0.12; }
-  100% { top: 100vh; opacity: 0; }
+  0% {
+    top: -1px;
+    opacity: 0.4;
+  }
+
+  8% {
+    opacity: 0.12;
+  }
+
+  100% {
+    top: 100vh;
+    opacity: 0;
+  }
 }
 
 /* === Card === */
@@ -613,7 +708,7 @@ onUnmounted(() => {
   border: 1px solid var(--c-border);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 0 60px rgba(0, 212, 238, 0.1),
+    0 0 60px rgba(96, 165, 250, 0.1),
     0 28px 56px rgba(10, 25, 45, 0.35);
   opacity: 0;
   transform: translateY(20px) scale(0.99);
@@ -646,15 +741,17 @@ onUnmounted(() => {
 }
 
 .brand-corner.tl {
-  top: 14px; left: 14px;
-  border-top: 1px solid var(--c-cyan-dim);
-  border-left: 1px solid var(--c-cyan-dim);
+  top: 14px;
+  left: 14px;
+  border-top: 1px solid var(--c-blue-dim);
+  border-left: 1px solid var(--c-blue-dim);
 }
 
 .brand-corner.br {
-  bottom: 14px; right: 14px;
-  border-bottom: 1px solid var(--c-cyan-dim);
-  border-right: 1px solid var(--c-cyan-dim);
+  bottom: 14px;
+  right: 14px;
+  border-bottom: 1px solid var(--c-blue-dim);
+  border-right: 1px solid var(--c-blue-dim);
 }
 
 .brand-inner {
@@ -668,13 +765,20 @@ onUnmounted(() => {
 
 .logo-icon {
   margin-bottom: 22px;
-  filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.5));
+  filter: drop-shadow(0 0 18px rgba(96, 165, 250, 0.5));
   animation: logoPulse 3s ease-in-out infinite;
 }
 
 @keyframes logoPulse {
-  0%, 100% { filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.45)); }
-  50%       { filter: drop-shadow(0 0 28px rgba(0, 229, 255, 0.7)); }
+
+  0%,
+  100% {
+    filter: drop-shadow(0 0 14px rgba(96, 165, 250, 0.45));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 28px rgba(96, 165, 250, 0.7));
+  }
 }
 
 .brand-title {
@@ -684,7 +788,7 @@ onUnmounted(() => {
   letter-spacing: 0.18em;
   margin: 0 0 6px;
   color: #e8f4f8;
-  text-shadow: 0 0 24px rgba(0, 229, 255, 0.25);
+  text-shadow: 0 0 24px rgba(96, 165, 250, 0.25);
 }
 
 .brand-sub {
@@ -693,7 +797,7 @@ onUnmounted(() => {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.38em;
-  color: var(--c-cyan);
+  color: var(--c-blue);
   opacity: 0.8;
 }
 
@@ -710,8 +814,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 0;
   padding: 20px 0 28px;
-  border-top: 1px solid rgba(0, 229, 255, 0.08);
-  border-bottom: 1px solid rgba(0, 229, 255, 0.08);
+  border-top: 1px solid rgba(96, 165, 250, 0.08);
+  border-bottom: 1px solid rgba(96, 165, 250, 0.08);
 }
 
 .stat {
@@ -726,9 +830,9 @@ onUnmounted(() => {
   font-family: var(--font-d);
   font-size: 22px;
   font-weight: 700;
-  color: var(--c-cyan);
+  color: var(--c-blue);
   letter-spacing: 0.06em;
-  text-shadow: 0 0 16px rgba(0, 229, 255, 0.4);
+  text-shadow: 0 0 16px rgba(96, 165, 250, 0.4);
 }
 
 .stat-lbl {
@@ -755,7 +859,7 @@ onUnmounted(() => {
 .bar-seg {
   display: block;
   width: 3px;
-  background: var(--c-cyan);
+  background: var(--c-blue);
   border-radius: 1px;
 }
 
@@ -767,7 +871,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: linear-gradient(175deg, var(--c-form-bg) 0%, #243d58 48%, #1a3048 100%);
+  background: linear-gradient(175deg, var(--c-form-bg) 0%, #1a2d5a 48%, #0d1b3e 100%);
 }
 
 .form-wrapper {
@@ -784,7 +888,7 @@ onUnmounted(() => {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.22em;
-  color: var(--c-cyan-dim);
+  color: var(--c-blue-dim);
   margin-bottom: 14px;
 }
 
@@ -792,14 +896,23 @@ onUnmounted(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--c-cyan);
-  box-shadow: 0 0 8px var(--c-cyan);
+  background: var(--c-blue);
+  box-shadow: 0 0 8px var(--c-blue);
   animation: dotBlink 1.8s ease-in-out infinite;
 }
 
 @keyframes dotBlink {
-  0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--c-cyan); }
-  50%       { opacity: 0.4; box-shadow: 0 0 3px var(--c-cyan); }
+
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 8px var(--c-blue);
+  }
+
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 3px var(--c-blue);
+  }
 }
 
 .form-title {
@@ -851,7 +964,7 @@ onUnmounted(() => {
 
 .field-row:focus-within {
   border-color: var(--c-border-hi);
-  box-shadow: 0 0 0 2px var(--c-cyan-glow), inset 0 0 14px rgba(0, 212, 238, 0.05);
+  box-shadow: 0 0 0 2px var(--c-blue-glow), inset 0 0 14px rgba(96, 165, 250, 0.05);
 }
 
 .field-ico {
@@ -865,7 +978,7 @@ onUnmounted(() => {
 }
 
 .field-row:focus-within .field-ico {
-  color: var(--c-cyan);
+  color: var(--c-blue);
 }
 
 .field-input {
@@ -879,7 +992,7 @@ onUnmounted(() => {
   font-weight: 500;
   color: #eef4f9;
   outline: none;
-  caret-color: var(--c-cyan);
+  caret-color: var(--c-blue);
 }
 
 .field-input::placeholder {
@@ -891,7 +1004,7 @@ onUnmounted(() => {
 .field-cursor {
   width: 1px;
   height: 18px;
-  background: var(--c-cyan);
+  background: var(--c-blue);
   margin-right: 14px;
   opacity: 0;
   animation: none;
@@ -903,8 +1016,15 @@ onUnmounted(() => {
 }
 
 @keyframes cursorBlink {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
 }
 
 /* Form ops row */
@@ -941,14 +1061,14 @@ onUnmounted(() => {
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 
-.check-input:checked + .check-box {
-  border-color: var(--c-cyan);
-  background: rgba(0, 212, 238, 0.12);
-  box-shadow: 0 0 10px rgba(0, 212, 238, 0.28);
+.check-input:checked+.check-box {
+  border-color: var(--c-blue);
+  background: rgba(96, 165, 250, 0.12);
+  box-shadow: 0 0 10px rgba(96, 165, 250, 0.28);
 }
 
-.check-input:focus-visible + .check-box {
-  outline: 2px solid var(--c-cyan-glow);
+.check-input:focus-visible+.check-box {
+  outline: 2px solid var(--c-blue-glow);
   outline-offset: 2px;
 }
 
@@ -965,7 +1085,52 @@ onUnmounted(() => {
 }
 
 .link-forgot:hover {
-  color: var(--c-cyan);
+  color: var(--c-blue);
+}
+
+/* Form error */
+.form-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 8px;
+  font-size: 13px;
+  color: #fca5a5;
+}
+
+.err-fade-enter-active,
+.err-fade-leave-active {
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.err-fade-enter-from,
+.err-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Password toggle */
+.pwd-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  border: none;
+  background: none;
+  color: var(--c-text-mute);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.2s;
+  flex-shrink: 0;
+}
+
+.pwd-toggle:hover {
+  color: var(--c-text-dim);
 }
 
 /* === Primary button === */
@@ -977,15 +1142,15 @@ onUnmounted(() => {
   margin-top: 6px;
   height: 52px;
   width: 100%;
-  border: 1px solid rgba(0, 229, 255, 0.3) !important;
+  border: 1px solid rgba(96, 165, 250, 0.3) !important;
   border-radius: 8px;
   cursor: pointer;
   font-family: var(--font-d);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.28em;
-  color: var(--c-cyan) !important;
-  background: rgba(0, 229, 255, 0.06) !important;
+  color: var(--c-blue) !important;
+  background: rgba(96, 165, 250, 0.06) !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1002,7 +1167,7 @@ onUnmounted(() => {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.12) 0%, rgba(0, 128, 255, 0.08) 100%);
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.12) 0%, rgba(37, 99, 235, 0.08) 100%);
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -1012,11 +1177,11 @@ onUnmounted(() => {
 }
 
 .btn-login:hover:not(:disabled) {
-  border-color: rgba(0, 229, 255, 0.6) !important;
+  border-color: rgba(96, 165, 250, 0.6) !important;
   box-shadow:
-    0 0 20px rgba(0, 229, 255, 0.22),
-    0 0 40px rgba(0, 229, 255, 0.1),
-    inset 0 0 20px rgba(0, 229, 255, 0.06);
+    0 0 20px rgba(96, 165, 250, 0.22),
+    0 0 40px rgba(96, 165, 250, 0.1),
+    inset 0 0 20px rgba(96, 165, 250, 0.06);
   transform: translateY(-1px);
 }
 
@@ -1047,10 +1212,11 @@ onUnmounted(() => {
 
 .btn-glow {
   position: absolute;
-  top: 0; left: -100%;
+  top: 0;
+  left: -100%;
   width: 60%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.15), transparent);
+  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.15), transparent);
   transform: skewX(-20deg);
   transition: none;
 }
@@ -1060,28 +1226,37 @@ onUnmounted(() => {
 }
 
 @keyframes btnSweep {
-  to { left: 150%; }
+  to {
+    left: 150%;
+  }
 }
 
 .btn-ring {
   position: absolute;
   inset: -1px;
   border-radius: 8px;
-  border: 1px solid var(--c-cyan);
+  border: 1px solid var(--c-blue);
   opacity: 0;
   animation: ringPulse 1s ease-out infinite;
 }
 
 @keyframes ringPulse {
-  0%   { opacity: 0.7; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.08); }
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
 }
 
 /* Footer */
 .form-footer {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid rgba(0, 229, 255, 0.06);
+  border-top: 1px solid rgba(96, 165, 250, 0.06);
   text-align: center;
   font-size: 12px;
   color: var(--c-text-mute);
@@ -1089,7 +1264,7 @@ onUnmounted(() => {
 
 .link-new {
   margin-left: 5px;
-  color: var(--c-cyan);
+  color: var(--c-blue);
   font-weight: 500;
   text-decoration: none;
   opacity: 0.7;

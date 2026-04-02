@@ -14,19 +14,19 @@
 				<polyline points="16 17 21 12 16 7"/>
 				<line x1="21" y1="12" x2="9" y2="12"/>
 			</svg>
-			<span>退出登录</span>
+			<span @click="onLogoutClick">退出登录</span>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts" name="layoutAsideFooter">
-import { ElMessageBox } from 'element-plus';
-import { Session } from '@/utils/storage';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { useUserInfo } from '@/stores/userInfo';
 
 const onHelpClick = () => {
 	// TODO: 跳转帮助文档
 };
-
+const userInfoStore = useUserInfo();
 const onLogoutClick = () => {
 	ElMessageBox.confirm('此操作将退出登录, 是否继续?', '提示', {
 		confirmButtonText: '确定',
@@ -34,8 +34,9 @@ const onLogoutClick = () => {
 		closeOnClickModal: false,
 	})
 		.then(() => {
-			Session.clear();
-			window.location.reload();
+			userInfoStore.logout().then(() => {
+				ElMessage.success('退出登录成功');
+			})
 		})
 		.catch(() => {});
 };

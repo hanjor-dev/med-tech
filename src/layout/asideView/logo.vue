@@ -23,7 +23,7 @@
 			</div>
 			<div class="user-info">
 				<div class="user-name">{{ userName }}</div>
-				<div class="user-role">系统管理员</div>
+				<div class="user-role">{{ roleName }}</div>
 			</div>
 			<div class="user-arrow">
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -41,7 +41,8 @@ import { useUserInfo } from '@/stores/userInfo';
 
 
 const storesUserInfo = useUserInfo();
-const userName = computed(() => storesUserInfo.userInfos.userName || '管理员');
+const userName = computed(() => storesUserInfo.userInfos.realName || '管理员');
+const roleName = computed(() => storesUserInfo.userInfos.roleName || '');
 const userInitials = computed(() => {
 	const name = userName.value;
 	return name.length > 0 ? name.slice(0, 1) : '管';

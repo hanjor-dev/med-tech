@@ -1,9 +1,9 @@
 <template>
 	<div class="layout-parent">
 		<router-view v-slot="{ Component }">
-			<keep-alive :include="keepAliveNames">
+			<!-- <keep-alive :include="keepAliveNames"> -->
 				<component :is="Component" />
-			</keep-alive>
+			<!-- </keep-alive> -->
 		</router-view>
 	</div>
 </template>

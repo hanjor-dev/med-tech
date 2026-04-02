@@ -1,5 +1,4 @@
 <template>
-
   <div class="list-page" :class="`list-page--${pageClass}`">
     <!-- Slot: page-header-extra — 插在 Hero 右侧，可在外部传入操作按钮等 -->
     <slot name="page-header-extra" />
@@ -37,7 +36,17 @@
       <!-- 默认 Filter Bar -->
       <div class="filter-bar" v-if="!hideFilter" role="toolbar" aria-label="筛选工具栏">
         <!-- 搜索框（自动聚焦） -->
-        <div class="filter-input" v-if="filterSearchable">
+        <!-- 多输入框模式 -->
+        <template v-if="filterInputs && filterInputs.length">
+          <div v-for="f in filterInputs" :key="f.modelKey" class="filter-input">
+            <el-icon class="filter-icon">
+              <Search />
+            </el-icon>
+            <el-input v-model="filterInputsData[f.modelKey]" :placeholder="f.placeholder || '搜索...'" clearable />
+          </div>
+        </template>
+        <!-- 单输入框兼容模式 -->
+        <div class="filter-input" v-else-if="filterSearchable">
           <el-icon class="filter-icon">
             <Search />
           </el-icon>
@@ -80,7 +89,9 @@
       </div>
     </slot>
     <!-- Slot: filter-bottom — 筛选栏下方额外内容（如 Tab 栏） -->
-    <slot name="filter-bottom" />
+    <div class="filter-bottom">
+      <slot name="filter-bottom" />
+    </div>
     <!-- 主内容区 -->
     <div class="page-main">
       <slot />
@@ -107,6 +118,13 @@ export interface FilterSelect {
   options: Array<{ label: string; value: any }>
 }
 
+// ── Filter Input Item ──
+export interface FilterInput {
+  /** v-model 绑定到的 key（必须唯一），emit 时作为字段名 */
+  modelKey: string
+  placeholder?: string
+}
+
 const props = withDefaults(defineProps<{
   /** 页面 Class（用于 BEM 变体） */
   pageClass?: string
@@ -126,9 +144,11 @@ const props = withDefaults(defineProps<{
   stats?: StatItem[]
 
   // Filter
-  /** 搜索框是否显示 */
+  /** 搜索框是否显示（单输入框兼容模式） */
   filterSearchable?: boolean
   filterSearchPlaceholder?: string
+  /** 多输入框配置（优先级高于 filterSearchable） */
+  filterInputs?: FilterInput[]
   /** Select 型筛选项 */
   filterSelects?: FilterSelect[]
   showFilterReset?: boolean
@@ -154,13 +174,33 @@ const emit = defineEmits<{
   'filter-reset': []
   'filter-create': []
   'filter-change': [key: string, value: any]
+  /** 任意一个多输入框值变化时触发，payload 为 { modelKey, value } */
+  'filter-input-change': [payload: { modelKey: string; value: string }]
 }>()
+
+// ── Filter Inputs (multi-input mode) ──
+const filterInputsData = reactive<Record<string, string>>({})
+if (props.filterInputs) {
+  props.filterInputs.forEach(f => {
+    filterInputsData[f.modelKey] = ''
+  })
+}
 
 // ── Filter Search ──
 const filterSearchText = ref('')
 watch(filterSearchText, (val) => {
   emit('filter-search', val)
 })
+
+// ── Filter Inputs (multi) ──
+if (props.filterInputs) {
+  props.filterInputs.forEach(f => {
+    watch(
+      () => filterInputsData[f.modelKey],
+      (val) => emit('filter-input-change', { modelKey: f.modelKey, value: val })
+    )
+  })
+}
 
 // ── Filter Selects ──
 const filterSelectsData = reactive<Record<string, any>>({})
@@ -177,6 +217,11 @@ const onFilterSelectChange = (key: string) => {
 // ── Filter Reset ──
 const handleFilterReset = () => {
   filterSearchText.value = ''
+  if (props.filterInputs) {
+    props.filterInputs.forEach(f => {
+      filterInputsData[f.modelKey] = ''
+    })
+  }
   if (props.filterSelects) {
     props.filterSelects.forEach(f => {
       filterSelectsData[f.modelKey] = undefined
@@ -189,6 +234,7 @@ const handleFilterReset = () => {
 defineExpose({
   filterSearchText,
   filterSelectsData,
+  filterInputsData,
   handleFilterReset,
 })
 </script>
@@ -429,6 +475,14 @@ defineExpose({
   font-weight: 700;
   color: #111827;
   line-height: 1;
+}
+
+// ── Filter Bottom ──
+.filter-bottom {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+  animation: fadeSlideUp 0.4s ease 0.18s both;
 }
 
 // ── Page Main ──

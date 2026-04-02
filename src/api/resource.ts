@@ -33,6 +33,7 @@ export interface ResourceListParams {
   resourceType?: ResourceType
   parentId?: number
   status?: number
+  queryScope?: number
 }
 
 export interface ResourceFormData {
@@ -97,4 +98,59 @@ export function getResourceTreeForRole(roleId: number) {
 /** 5.10 获取全部资源树（新建角色时使用，checked=false） */
 export function getAllResourceTree() {
   return $axios<ResourceItem[]>('/api/system/resource/tree/all', { method: 'get' })
+}
+
+// ========== 功能权限（Function Permission）==========
+export interface FunctionPermissionVO {
+  id: number
+  name: string
+  code: string
+  module: string
+  description: string
+  enabled: boolean
+  status: number
+  statusName: string
+  createTime: string
+}
+
+export interface FunctionPermissionForm {
+  name: string
+  code: string
+  module: string
+  description?: string
+  enabled: boolean
+}
+
+export interface FunctionPermissionQuery {
+  pageNum?: number
+  pageSize?: number
+  name?: string
+  code?: string
+  module?: string
+  status?: number
+}
+
+/** 5.11 分页查询功能权限列表 */
+export function getFunctionPermissionList(params: FunctionPermissionQuery) {
+  return $axios('/api/system/function/list', { method: 'get', params })
+}
+
+/** 5.12 新增功能权限 */
+export function addFunctionPermission(data: FunctionPermissionForm) {
+  return $axios('/api/system/function', { method: 'post', data })
+}
+
+/** 5.13 更新功能权限 */
+export function updateFunctionPermission(id: number, data: Partial<FunctionPermissionForm>) {
+  return $axios(`/api/system/function/${id}`, { method: 'put', data })
+}
+
+/** 5.14 删除功能权限 */
+export function deleteFunctionPermission(id: number) {
+  return $axios(`/api/system/function/${id}`, { method: 'delete' })
+}
+
+/** 5.15 切换功能权限状态 */
+export function toggleFunctionPermissionStatus(id: number, enabled: boolean) {
+  return $axios(`/api/system/function/${id}/status`, { method: 'put', data: { enabled } })
 }

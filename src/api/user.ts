@@ -68,8 +68,8 @@ export interface PageResult<T> {
 }
 
 /** 分页查询用户列表 */
-export function userList(params: UserQuery) {
-  return $axios<PageResult<UserVO>>('/api/system/user/list', { method: 'get', params })
+export function userList(data: UserQuery) {
+  return $axios<PageResult<UserVO>>('/api/system/user/list', { method: 'post', data })
 }
 
 /** 查询用户详情 */

@@ -1,11 +1,11 @@
 <template>
   <list-template page-class="resource" hero-eyebrow="系统管理" hero-title="资源权限管理" hero-desc="管理系统菜单结构和功能权限，维护系统功能入口"
-    :stats="stats" filter-searchable filter-search-placeholder="搜索角色名称、编码…" :filter-selects="filterSelects"
-    @filter-search="searchText = $event" @filter-reset="handleReset" @filter-create="handleCreate"
-    @filter-change="onFilterChange">
+    :stats="stats" :filter-inputs="filterInputs" :filter-selects="filterSelects"
+    @filter-input-change="onFilterInputChange" @filter-reset="handleReset"
+    @filter-change="onFilterChange" :showFilterCreate="false">
 
-    <div class="resource-page-body">
-      <!-- 视图切换（卡片外，分段按钮） -->
+    <template #filter-bottom>
+      <!-- 视图切换（分段按钮） -->
       <div class="resource-view-toggle" role="tablist" aria-label="资源视图切换">
         <button type="button" role="tab" :aria-selected="activeTab === 'menu'" class="resource-view-toggle__btn"
           :class="{ 'is-active': activeTab === 'menu' }" @click="activeTab = 'menu'">
@@ -16,64 +16,69 @@
           功能权限
         </button>
       </div>
-      <!-- 菜单权限 -->
-      <div v-show="activeTab === 'menu'" class="page-body-panel">
-        <el-card shadow="never">
-          <template #header>
-            <div class="card-header">
-              <span class="card-title">菜单结构</span>
-            </div>
-          </template>
-          <div class="roles-list-wrap">
-            <el-table :data="tableMenus" :tree-props="{ children: 'children', hasChildren: 'hasChildren' }" row-key="id"
-              default-expand-all :header-cell-style="{ background: '#f9fafb' }" height="100%">
-              <el-table-column label="菜单名称" min-width="100">
-                <template #default="{ row }">
-                  <div class="resource-menu-name-cell">
-                    <i class="iconfont" style="color: #2f5bff">&#xe641;</i>
-                    <span class="resource-menu-name-cell__label">{{ row.name }}</span>
-                    <span v-if="row.children?.length" class="resource-menu-name-cell__count">{{ row.children.length
-                      }}</span>
-                    <el-tag v-if="row.icon" size="small" effect="plain">{{ row.icon }}</el-tag>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column label="排序" prop="sort" min-width="80" align="center" />
-              <el-table-column label="菜单路径" prop="path" min-width="100" show-overflow-tooltip />
-              <el-table-column label="状态" min-width="100">
-                <template #default="{ row }">
-                  <div class="status-cell">
-                    <el-switch v-model="row.enabled" @change="handleToggleFunctionStatus(row.id)" />
-                    <span class="status-badge" :class="row.enabled ? 'status-badge--active' : 'status-badge--inactive'">
-                      {{ row.enabled ? '启用' : '禁用' }}
-                    </span>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="120" fixed="right">
-                <template #default="{ row }">
-                  <div class="table-actions">
-                    <el-button text :icon="Edit" @click="handleEditMenu(row)" />
-                    <el-button text :icon="Delete" style="color: #f56c6c" @click="handleDeleteMenu(row.id)" />
-                  </div>
-                </template>
-              </el-table-column>
-            </el-table>
-          </div>
-        </el-card>
-      </div>
-      <!-- 功能权限 -->
-      <div v-show="activeTab === 'function'" class="page-body-panel">
-        <el-card class="list-card" shadow="never">
-          <template #header>
-            <div class="card-header">
-              <span class="card-title">功能权限列表</span>
-            </div>
-          </template>
+    </template>
 
+    <!-- 菜单权限 -->
+    <div v-show="activeTab === 'menu'" class="page-body-panel" style="flex: 1;">
+      <el-card class="list-card" shadow="never">
+        <template #header>
+          <div class="card-header">
+            <span class="card-title">菜单结构</span>
+            <el-button type="primary" :icon="Plus" size="small" @click="handleCreate">添加菜单</el-button>
+          </div>
+        </template>
+        <div class="roles-list-wrap">
+          <el-table :data="tableMenus" :tree-props="{ children: 'children', hasChildren: 'hasChildren' }" row-key="id"
+             :header-cell-style="{ background: '#f9fafb' }" height="100%" v-loading="loading">
+            <el-table-column label="菜单名称" min-width="100">
+              <template #default="{ row }">
+                <div class="resource-menu-name-cell">
+                  <i class="iconfont" style="color: #2f5bff">&#xe641;</i>
+                  <span class="resource-menu-name-cell__label">{{ row.name }}</span>
+                  <el-tag v-if="row.code" size="small" effect="plain">{{ row.code }}</el-tag>
+                  <span v-if="row.children?.length" class="resource-menu-name-cell__count">{{ row.children.length
+                  }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="排序" prop="sort" min-width="80" align="center" />
+            <el-table-column label="菜单路径" prop="path" min-width="100" show-overflow-tooltip />
+            <el-table-column label="状态" min-width="100">
+              <template #default="{ row }">
+                <div class="status-cell">
+                  <el-switch :model-value="row.enabled" @change="handleToggleMenuStatus(row.id)" />
+                  <span class="status-badge" :class="row.enabled ? 'status-badge--active' : 'status-badge--inactive'">
+                    {{ row.enabled ? '启用' : '禁用' }}
+                  </span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="150" fixed="right">
+              <template #default="{ row }">
+                <div class="table-actions">
+                  <el-button v-if="!row.parentId" text :icon="Plus" title="添加子菜单" @click="handleCreateMenu(row)" />
+                  <el-button text :icon="Edit" @click="handleEditMenu(row)" />
+                  <el-button text :icon="Delete" style="color: #f56c6c" @click="handleDeleteMenu(row.id)" />
+                </div>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </el-card>
+    </div>
+    <!-- 功能权限 -->
+    <div v-show="activeTab === 'function'" class="page-body-panel" style="flex: 1">
+      <el-card class="list-card" shadow="never">
+        <template #header>
+          <div class="card-header">
+            <span class="card-title">功能权限列表</span>
+            <el-button type="primary" :icon="Plus" size="small" @click="handleCreate">添加功能</el-button>
+          </div>
+        </template>
+        <div class="roles-list-wrap">
           <el-table :data="groupedFilteredFunctions" :span-method="functionPermissionSpanMethod"
             :row-class-name="functionPermissionRowClassName" :header-cell-style="{ background: '#f9fafb' }"
-            height="100%">
+            height="100%" v-loading="loading">
             <el-table-column label="功能名称" min-width="160">
               <template #default="{ row }">
                 <span v-if="row.isGroup" class="function-group-title">{{ row.groupName }} ({{ row.groupCount }})</span>
@@ -91,13 +96,10 @@
             <el-table-column label="状态" width="140">
               <template #default="{ row }">
                 <div v-if="!row.isGroup" class="status-cell">
-                  <el-switch v-model="row.enabled" @change="handleToggleFunctionStatus(row.id)" />
+                  <el-switch :model-value="row.enabled" @change="handleToggleFunctionStatus(row.id)" />
                   <span class="status-badge" :class="row.enabled ? 'status-badge--active' : 'status-badge--inactive'">
                     {{ row.enabled ? '启用' : '禁用' }}
                   </span>
-                  <!-- <el-tag :class="['permission-status-tag', row.enabled ? 'is-enabled' : 'is-disabled']" size="small">
-                    {{ row.enabled ? '启用' : '禁用' }}
-                  </el-tag> -->
                 </div>
               </template>
             </el-table-column>
@@ -110,8 +112,8 @@
               </template>
             </el-table-column>
           </el-table>
-        </el-card>
-      </div>
+        </div>
+      </el-card>
     </div>
   </list-template>
   <!-- Menu Dialog -->
@@ -126,16 +128,26 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="菜单路径" prop="path">
+            <el-form-item label="资源编码" prop="code">
+              <el-input v-model="menuForm.code" placeholder="请输入资源编码" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="路由路径 (path)" prop="path">
               <el-input v-model="menuForm.path" placeholder="/example" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="上级菜单" prop="parentId">
-              <el-select v-model="menuForm.parentId" placeholder="选择上级菜单" style="width: 100%">
-                <el-option label="根菜单（一级菜单）" value="root" />
-                <el-option v-for="menu in parentMenus" :key="menu.id" :label="menu.name" :value="menu.id" />
+              <el-input v-if="menuForm.parentId !== '0'" :model-value="menuForm.parentMenuName" disabled placeholder="当前上级菜单" />
+              <el-select v-model="menuForm.parentId" placeholder="选择上级菜单" style="width: 100%" v-else >
+                <el-option label="根菜单（一级菜单）" value="0" />
               </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="组件路径 (component)">
+              <el-input v-model="menuForm.component" placeholder="@/views/..." />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -144,13 +156,28 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="重定向路径 (redirect)">
+              <el-input v-model="menuForm.redirect" placeholder="/example/index" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
             <el-form-item label="排序号" prop="sort">
               <el-input-number v-model="menuForm.sort" :min="1" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="显示状态">
+              <el-switch v-model="menuForm.visible" active-text="显示" inactive-text="隐藏" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
             <el-form-item label="状态">
               <el-switch v-model="menuForm.enabled" active-text="启用" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="备注">
+              <el-input v-model="menuForm.remark" type="textarea" :rows="2" placeholder="请输入备注信息" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -201,24 +228,51 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, watch, reactive } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import {
   Edit,
   Delete,
+  Plus,
   FolderOpened,
   Operation,
 } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
+import {
+  getResourceTree,
+  getResourceList,
+  addResource,
+  updateResource,
+  deleteResource,
+  getFunctionPermissionList,
+  addFunctionPermission,
+  updateFunctionPermission,
+  deleteFunctionPermission,
+  toggleFunctionPermissionStatus,
+  type ResourceItem,
+  type ResourceFormData,
+  type ResourceListParams,
+  type FunctionPermissionVO,
+  type FunctionPermissionForm,
+} from '@/api/resource'
+import PageBox, { type PageProps } from '@/components/pageBox.vue'
+
+// 本地别名：与视图模板字段名一致
 export interface Menu {
   id: string
   name: string
+  code: string
   path: string
+  component: string
+  redirect: string
+  visible: number
   icon: string
   parentId: string | null
   sort: number
   enabled: boolean
+  remark: string
+  resourceType?: number
   children?: Menu[]
 }
 
@@ -239,11 +293,17 @@ interface FunctionPermissionTableRow extends Partial<FunctionPermission> {
 
 export interface MenuForm {
   name: string
+  code: string
   path: string
+  component: string
+  redirect: string
+  visible: boolean
   icon: string
-  parentId: string
+  parentId: string | number
+  parentMenuName: string
   sort: number
   enabled: boolean
+  remark: string
 }
 
 export interface FunctionForm {
@@ -253,9 +313,22 @@ export interface FunctionForm {
   description: string
   enabled: boolean
 }
+// ========== 分页状态 ==========
+// 功能权限分页
+const funcPage = reactive<PageProps>({ totalCount: 0, currentPage: 1, pageSize: 10 })
+
 // ========== Data ==========
-const activeTab = ref('menu')
-const searchText = ref('')
+// 完整资源树缓存（进入页面时请求一次，所有视图共享）
+const allResources = ref<ResourceItem[]>([])
+const activeTab = ref<'menu' | 'function'>('menu')
+const loading = ref(false)
+
+const filterInputs = [
+  { modelKey: 'menuName', placeholder: '搜索菜单名称…' },
+  { modelKey: 'menuCode', placeholder: '搜索菜单编码…' },
+]
+const filterInputsData = ref<Record<string, string>>({ menuName: '', menuCode: '' })
+
 const expandedMenus = ref<string[]>(['1', '2', '3', '4'])
 const menuDialogVisible = ref(false)
 const functionDialogVisible = ref(false)
@@ -267,11 +340,17 @@ const editingFunction = ref<FunctionPermission | null>(null)
 
 const menuForm = ref<MenuForm>({
   name: '',
+  code: '',
   path: '',
+  component: '',
+  redirect: '',
+  visible: true,
   icon: '',
-  parentId: 'root',
+  parentId: '0',
+  parentMenuName: '',
   sort: 1,
-  enabled: true
+  enabled: true,
+  remark: ''
 })
 
 const functionForm = ref<FunctionForm>({
@@ -296,65 +375,74 @@ const filterSelects = [
 
 const filterValues = ref<Record<string, string>>({})
 
-// 菜单数据
-const menus = ref<Menu[]>([
-  {
-    id: '1',
-    name: '首页',
-    path: '/dashboard',
-    icon: 'LayoutDashboard',
-    parentId: null,
-    sort: 1,
-    enabled: true
-  },
-  {
-    id: '2',
-    name: '订单管理',
-    path: '/orders',
-    icon: 'ShoppingCart',
-    parentId: null,
-    sort: 2,
-    enabled: true,
-  },
-  {
-    id: '3',
-    name: '工单管理',
-    path: '/work-orders',
-    icon: 'Wrench',
-    parentId: null,
-    sort: 3,
-    enabled: true
-  },
-  {
-    id: '4',
-    name: '权限配置',
-    path: '/permissions',
-    icon: 'Shield',
-    parentId: null,
-    sort: 4,
-    enabled: true,
-    children: [
-      { id: '4-1', name: '资源管理', path: '/permissions/resources', icon: '', parentId: '4', sort: 1, enabled: true },
-      { id: '4-2', name: '角色管理', path: '/permissions/roles', icon: '', parentId: '4', sort: 2, enabled: true }
-    ]
-  }
-])
+// 菜单数据（从 allResources 缓存计算得出：resourceType 1/2 的树形结构）
+const menus = computed<Menu[]>(() =>
+  allResources.value.map(r => mapResourceToMenu(r))
+)
 
-// 功能权限数据
-const functions = ref<FunctionPermission[]>([
-  { id: '1', name: '查看订单', code: 'order:view', module: '订单管理', description: '查看订单列表和详情', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '2', name: '创建订单', code: 'order:create', module: '订单管理', description: '创建新的订单', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '3', name: '编辑订单', code: 'order:edit', module: '订单管理', description: '编辑现有订单', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '4', name: '删除订单', code: 'order:delete', module: '订单管理', description: '删除订单', enabled: false, createTime: '2024-01-15 10:30' },
-  { id: '5', name: '导出订单', code: 'order:export', module: '订单管理', description: '导出订单数据', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '6', name: '查看工单', code: 'workorder:view', module: '工单管理', description: '查看工单列表和详情', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '7', name: '创建工单', code: 'workorder:create', module: '工单管理', description: '创建新的工单', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '8', name: '分配工单', code: 'workorder:assign', module: '工单管理', description: '分配工单给技术人员', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '9', name: '关闭工单', code: 'workorder:close', module: '工单管理', description: '关闭已完成的工单', enabled: false, createTime: '2024-01-15 10:30' },
-  { id: '10', name: '用户管理', code: 'system:user', module: '系统设置', description: '管理系统用户', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '11', name: '角色管理', code: 'system:role', module: '系统设置', description: '管理系统角色', enabled: true, createTime: '2024-01-15 10:30' },
-  { id: '12', name: '权限管理', code: 'system:permission', module: '系统设置', description: '管理系统权限', enabled: true, createTime: '2024-01-15 10:30' }
-])
+/** 将后端 ResourceItem 映射为本地的 Menu */
+const mapResourceToMenu = (r: ResourceItem): Menu => ({
+  id: String(r.id),
+  name: r.resourceName,
+  code: r.resourceCode || '',
+  path: r.path || '',
+  component: r.component || '',
+  redirect: '',
+  visible: r.visible ?? 1,
+  icon: r.icon || '',
+  parentId: r.parentId ? String(r.parentId) : null,
+  sort: r.sort ?? 1,
+  enabled: r.status !== 0,
+  remark: '',
+  resourceType: r.resourceType,
+  children: r.children?.map(mapResourceToMenu),
+})
+
+// 功能权限数据（二级菜单分组 + 三级按钮）
+interface FunctionItem {
+  id: string
+  name: string
+  code: string
+  module: string
+  parentName: string
+  parentId: string
+  description: string
+  enabled: boolean
+  createTime: string
+}
+
+/** 从 allResources 展开所有按钮节点 */
+const flattenButtons = (list: ResourceItem[]): FunctionItem[] => {
+  const result: FunctionItem[] = []
+  for (const item of list) {
+    if (item.children) {
+      for (const child of item.children) {
+        if (child.resourceType === 2 && child.children?.length) {
+          // 二级菜单自身作为分组（不展开按钮时）
+          // 其下的按钮（resourceType=3）作为功能点
+          for (const btn of child.children) {
+            if (btn.resourceType === 3) {
+              result.push({
+                id: String(btn.id),
+                name: btn.resourceName,
+                code: btn.resourceCode || '',
+                module: child.resourceName,
+                parentName: child.resourceName,
+                parentId: String(child.id),
+                description: '',
+                enabled: btn.status !== 0,
+                createTime: btn.createTime || '',
+              })
+            }
+          }
+        }
+      }
+    }
+  }
+  return result
+}
+
+const functions = computed<FunctionItem[]>(() => flattenButtons(allResources.value))
 
 // 表单验证规则
 const menuRules: FormRules = {
@@ -397,30 +485,34 @@ const stats = computed(() => [
   }
 ])
 
-const parentMenus = computed(() => menus.value.filter(m => !m.parentId))
+// 一级菜单列表（用于新增/编辑时的上级菜单下拉选项）
+const parentMenus = computed(() =>
+  allResources.value.map(r => ({ id: String(r.id), name: r.resourceName }))
+)
 
 const tableMenus = computed(() => {
-  if (!searchText.value) return menus.value
-  const search = searchText.value.toLowerCase()
+  const name = filterInputsData.value.menuName?.toLowerCase() || ''
+  const code = filterInputsData.value.menuCode?.toLowerCase() || ''
+  if (!name && !code) return menus.value
   const filter = (list: Menu[]): Menu[] =>
     list
-      .filter(m => m.name.toLowerCase().includes(search) || m.path.toLowerCase().includes(search))
+      .filter(m => (!name || m.name.toLowerCase().includes(name)) && (!code || m.path.toLowerCase().includes(code)))
       .map(m => ({ ...m, children: m.children ? filter(m.children) : undefined }))
   return filter(menus.value)
 })
 
 const filteredFunctions = computed(() => {
-  if (!searchText.value) return functions.value
-  const search = searchText.value.toLowerCase()
+  const name = filterInputsData.value.menuName?.toLowerCase() || ''
+  const code = filterInputsData.value.menuCode?.toLowerCase() || ''
+  if (!name && !code) return functions.value
   return functions.value.filter(
     func =>
-      func.name.toLowerCase().includes(search) ||
-      func.code.toLowerCase().includes(search) ||
-      func.module.toLowerCase().includes(search)
+      (!name || func.name.toLowerCase().includes(name) || func.module.toLowerCase().includes(name)) &&
+      (!code || func.code.toLowerCase().includes(code))
   )
 })
 const groupedFilteredFunctions = computed<FunctionPermissionTableRow[]>(() => {
-  const moduleMap = new Map<string, FunctionPermission[]>()
+  const moduleMap = new Map<string, FunctionItem[]>()
   filteredFunctions.value.forEach((item) => {
     const list = moduleMap.get(item.module) || []
     list.push(item)
@@ -440,6 +532,40 @@ const groupedFilteredFunctions = computed<FunctionPermissionTableRow[]>(() => {
 })
 
 // ========== Methods ==========
+/** 进入页面时：调一次 /system/resource/tree 获取完整资源树 */
+const loadAllResources = async () => {
+  loading.value = true
+  try {
+    const res = await getResourceTree() as unknown as ResourceItem[]
+    allResources.value = res || []
+    // 默认展开所有一级菜单
+    expandedMenus.value = allResources.value.map(r => String(r.id))
+  } catch (error) {
+    console.error('加载资源树失败', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadAllResources()
+})
+
+// 菜单搜索变化 → 功能列表联动重算（computed 自动响应 allResources）
+watch(filterInputsData, () => {
+  // menus 和 functions 都是 computed，allResources 不变时自动复用缓存
+}, { deep: true })
+
+// 上级菜单切换 → 同步 parentMenuName
+watch(() => menuForm.value.parentId, (newId) => {
+  if (newId === '0') {
+    menuForm.value.parentMenuName = ''
+  } else {
+    const found = allResources.value.find(r => r.id === Number(newId))
+    menuForm.value.parentMenuName = found?.resourceName ?? ''
+  }
+})
+
 const toggleMenu = (menuId: string) => {
   const index = expandedMenus.value.indexOf(menuId)
   if (index > -1) {
@@ -449,22 +575,32 @@ const toggleMenu = (menuId: string) => {
   }
 }
 
-const handleCreateMenu = () => {
+const handleCreateMenu = (parent?: Menu) => {
   editingMenu.value = null
   menuForm.value = {
     name: '',
+    code: '',
     path: '',
+    component: '',
+    redirect: '',
+    visible: true,
     icon: '',
-    parentId: 'root',
+    parentId: parent ? parent.id : '0',
+    parentMenuName: parent?.name ?? '',
     sort: 1,
-    enabled: true
+    enabled: true,
+    remark: ''
   }
   menuDialogVisible.value = true
 }
 
 const handleReset = () => {
-  searchText.value = ''
+  filterInputsData.value = { menuName: '', menuCode: '' }
   filterValues.value = {}
+}
+
+const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
+  filterInputsData.value[modelKey] = value
 }
 
 const handleCreate = () => {
@@ -483,11 +619,17 @@ const handleEditMenu = (menu: Menu) => {
   editingMenu.value = menu
   menuForm.value = {
     name: menu.name,
+    code: menu.code,
     path: menu.path,
+    component: menu.component || '',
+    redirect: menu.redirect || '',
+    visible: menu.visible === 1,
     icon: menu.icon,
-    parentId: menu.parentId || 'root',
+    parentId: menu.parentId || '0',
+    parentMenuName: allResources.value.find(r => r.id === Number(menu.parentId))?.resourceName ?? '',
     sort: menu.sort,
-    enabled: menu.enabled
+    enabled: menu.enabled,
+    remark: menu.remark || ''
   }
   menuDialogVisible.value = true
 }
@@ -498,8 +640,9 @@ const handleDeleteMenu = async (menuId: string) => {
       type: 'error',
       customClass: 'auth-confirm-dialog auth-confirm-dialog--danger'
     })
-    // TODO: 实现删除逻辑
+    await deleteResource(Number(menuId))
     ElMessage.success('删除成功')
+    loadAllResources()
   } catch {
     // 用户取消
   }
@@ -507,11 +650,35 @@ const handleDeleteMenu = async (menuId: string) => {
 
 const handleSaveMenu = async () => {
   if (!menuFormRef.value) return
-  await menuFormRef.value.validate((valid) => {
+  await menuFormRef.value.validate(async (valid) => {
     if (valid) {
-      // TODO: 保存菜单逻辑
-      ElMessage.success(editingMenu.value ? '修改成功' : '创建成功')
-      menuDialogVisible.value = false
+      try {
+        const payload: any = {
+          resourceName: menuForm.value.name,
+          resourceCode: menuForm.value.code,
+          path: menuForm.value.path,
+          component: menuForm.value.component,
+          redirect: menuForm.value.redirect,
+          visible: menuForm.value.visible ? 1 : 0,
+          icon: menuForm.value.icon,
+          sort: menuForm.value.sort,
+          enabled: menuForm.value.enabled ? 1 : 0,
+          remark: menuForm.value.remark,
+          parentId: menuForm.value.parentId !== '0' ? Number(menuForm.value.parentId) : 0,
+          resourceType: 1,
+        }
+        if (editingMenu.value) {
+          await updateResource(Number(editingMenu.value.id), payload)
+          ElMessage.success('修改成功')
+        } else {
+          await addResource({ ...payload, parentId: payload.parentId ?? 0, resourceType: 1 })
+          ElMessage.success('创建成功')
+        }
+        menuDialogVisible.value = false
+        loadAllResources()
+      } catch {
+        // error handled by interceptor
+      }
     }
   })
 }
@@ -528,8 +695,8 @@ const handleCreateFunction = () => {
   functionDialogVisible.value = true
 }
 
-const handleEditFunction = (func: FunctionPermission) => {
-  editingFunction.value = func
+const handleEditFunction = (func: FunctionItem) => {
+  editingFunction.value = func as any
   functionForm.value = {
     name: func.name,
     code: func.code,
@@ -546,8 +713,9 @@ const handleDeleteFunction = async (funcId: string) => {
       type: 'error',
       customClass: 'auth-confirm-dialog auth-confirm-dialog--danger'
     })
-    functions.value = functions.value.filter(f => f.id !== funcId)
+    await deleteResource(Number(funcId))
     ElMessage.success('删除成功')
+    loadAllResources()
   } catch {
     // 用户取消
   }
@@ -555,21 +723,54 @@ const handleDeleteFunction = async (funcId: string) => {
 
 const handleSaveFunction = async () => {
   if (!functionFormRef.value) return
-  await functionFormRef.value.validate((valid) => {
+  await functionFormRef.value.validate(async (valid) => {
     if (valid) {
-      // TODO: 保存功能权限逻辑
-      ElMessage.success(editingFunction.value ? '修改成功' : '创建成功')
-      functionDialogVisible.value = false
+      try {
+        const payload: any = {
+          resourceName: functionForm.value.name,
+          resourceCode: functionForm.value.code,
+          resourceType: 3,
+          parentId: Number(functionForm.value.module) || 0,
+          status: functionForm.value.enabled ? 1 : 0,
+        }
+        if (editingFunction.value) {
+          await updateResource(Number((editingFunction.value as any).id), payload)
+          ElMessage.success('修改成功')
+        } else {
+          await addResource(payload)
+          ElMessage.success('创建成功')
+        }
+        functionDialogVisible.value = false
+        loadAllResources()
+      } catch {
+        // error handled by interceptor
+      }
     }
   })
 }
 
-const handleToggleFunctionStatus = (funcId: string) => {
-  const func = functions.value.find(f => f.id === funcId)
-  if (func) {
-    ElMessage.success(`已${func.enabled ? '启用' : '禁用'}`)
+const handleToggleMenuStatus = async (menuId: string) => {
+  const flat = flattenMenus(menus.value)
+  const item = flat.find(m => m.id === menuId)
+  if (!item) return
+  try {
+    await updateResource(Number(menuId), { status: item.enabled ? 1 : 0 })
+    ElMessage.success(`已${item.enabled ? '启用' : '禁用'}`)
+  } catch {
+    item.enabled = !item.enabled
   }
 }
+
+const handleToggleFunctionStatus = async (funcId: string) => {
+  try {
+    await updateResource(Number(funcId), { status: functions.value.find(f => f.id === funcId)?.enabled ? 1 : 0 })
+    ElMessage.success('状态更新成功')
+    loadAllResources()
+  } catch {
+    // revert handled by flat list refresh
+  }
+}
+
 const functionPermissionRowClassName = ({ row }: { row: FunctionPermissionTableRow }) => {
   return row.isGroup ? 'function-group-row' : ''
 }
@@ -580,18 +781,20 @@ const functionPermissionSpanMethod = ({ row, columnIndex }: { row: FunctionPermi
   }
   return [1, 1]
 }
+
+/** 拍平菜单树（用于状态切换等场景） */
+const flattenMenus = (list: Menu[]): Menu[] => {
+  const result: Menu[] = []
+  for (const m of list) {
+    result.push(m)
+    if (m.children) result.push(...flattenMenus(m.children))
+  }
+  return result
+}
 </script>
 
 <style lang="scss" scoped>
 // ── Resource 特有样式 ──
-
-.resource-page-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 
 // 卡片外：分段切换（pill）
 .resource-view-toggle {

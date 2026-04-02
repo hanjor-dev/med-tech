@@ -264,14 +264,14 @@
           <el-col :span="12">
             <el-form-item label="所属机构" prop="orgId">
               <el-select v-model="userForm.orgId" placeholder="选择所属机构" style="width: 100%">
-                <el-option v-for="item in orgOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="所属部门">
               <el-select v-model="userForm.deptId" placeholder="选择所属部门（可选）" style="width: 100%" clearable>
-                <el-option v-for="item in deptOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -350,8 +350,12 @@ import {
   userHospitals,
   userAssignHospitals,
   type UserVO,
-  type UserForm
+  type UserForm,
+  type UserQuery
 } from '@/api/user'
+import { getOrgOptions } from '@/api/org'
+import { getDeptOptions } from '@/api/dept'
+import { getRoleList } from '@/api/role'
 
 export type UserCommand = 'edit' | 'hospital' | 'resetPwd' | 'toggle' | 'delete'
 
@@ -405,120 +409,7 @@ const pageInfo = reactive<PageProps>({
   pageSize: 10,
 })
 
-const users = ref<UserVO[]>([
-  {
-    id: 1,
-    username: 'admin',
-    realName: '系统管理员',
-    phone: '13800138000',
-    email: 'admin@yigongbao.com',
-    sex: 1,
-    sexName: '男',
-    avatar: null,
-    accountType: 1,
-    accountTypeName: '内部用户',
-    orgId: 1,
-    orgName: '医工宝科技',
-    deptId: 1,
-    deptName: '技术部',
-    roleId: 1,
-    roleName: '超级管理员',
-    employeeNo: 'EMP0001',
-    specialty: '系统管理',
-    specialtyName: '系统管理',
-    qualification: '',
-    settlementType: 1,
-    settlementTypeName: '月结',
-    status: 1,
-    statusName: '正常',
-    remark: '系统默认管理员账户',
-    createTime: '2026-03-14 10:00:00'
-  },
-  {
-    id: 2,
-    username: 'zhangsan',
-    realName: '张三',
-    phone: '13800138001',
-    email: 'zhangsan@yigongbao.com',
-    sex: 1,
-    sexName: '男',
-    avatar: null,
-    accountType: 1,
-    accountTypeName: '内部用户',
-    orgId: 1,
-    orgName: '医工宝科技',
-    deptId: 2,
-    deptName: '产品部',
-    roleId: 2,
-    roleName: '部门管理员',
-    employeeNo: 'EMP0012',
-    specialty: '产品运营',
-    specialtyName: '产品运营',
-    qualification: '',
-    settlementType: 1,
-    settlementTypeName: '月结',
-    status: 1,
-    statusName: '正常',
-    remark: '',
-    createTime: '2026-03-16 09:20:00'
-  },
-  {
-    id: 3,
-    username: 'lisi',
-    realName: '李四',
-    phone: '13800138002',
-    email: 'lisi@partner.com',
-    sex: 2,
-    sexName: '女',
-    avatar: null,
-    accountType: 2,
-    accountTypeName: '外部用户',
-    orgId: 12,
-    orgName: '华东经销商',
-    deptId: 21,
-    deptName: '销售部',
-    roleId: 6,
-    roleName: '业务员',
-    employeeNo: 'OUT1021',
-    specialty: '骨科耗材',
-    specialtyName: '骨科耗材',
-    qualification: '',
-    settlementType: 2,
-    settlementTypeName: '季度结算',
-    status: 1,
-    statusName: '正常',
-    remark: '负责上海地区',
-    createTime: '2026-03-18 14:30:00'
-  },
-  {
-    id: 4,
-    username: 'wangwu',
-    realName: '王五',
-    phone: '13800138003',
-    email: 'wangwu@partner.com',
-    sex: 1,
-    sexName: '男',
-    avatar: null,
-    accountType: 2,
-    accountTypeName: '外部用户',
-    orgId: 18,
-    orgName: '华北经销商',
-    deptId: 31,
-    deptName: '市场部',
-    roleId: 7,
-    roleName: '访客',
-    employeeNo: 'OUT2033',
-    specialty: '渠道拓展',
-    specialtyName: '渠道拓展',
-    qualification: '',
-    settlementType: 2,
-    settlementTypeName: '季度结算',
-    status: 0,
-    statusName: '禁用',
-    remark: '',
-    createTime: '2026-03-20 11:10:00'
-  }
-])
+const users = ref<UserVO[]>([])
 
 const userForm = ref<UserForm>({
   username: '',
@@ -581,36 +472,14 @@ const filteredUsers = computed(() => {
 
 const hospitalOptions = ref<{ key: number; label: string; disabled: boolean }[]>([])
 
-// 机构下拉选项（Mock）
-const orgOptions = ref<{ label: string; value: number }[]>([
-  { label: '医工宝科技', value: 1 },
-  { label: '华东经销商', value: 12 },
-  { label: '华北经销商', value: 18 },
-  { label: '华南经销商', value: 25 },
-  { label: '西南经销商', value: 31 }
-])
+// 机构下拉选项
+const orgOptionsList = ref<{ label: string; value: number }[]>([])
 
-// 部门下拉选项（Mock）
-const deptOptions = ref<{ label: string; value: number }[]>([
-  { label: '技术部', value: 1 },
-  { label: '产品部', value: 2 },
-  { label: '销售部', value: 3 },
-  { label: '市场部', value: 4 },
-  { label: '财务部', value: 5 },
-  { label: '人事部', value: 6 }
-])
+// 部门下拉选项
+const deptOptionsList = ref<{ label: string; value: number }[]>([])
 
-// 角色下拉选项（Mock）
-const roleOptions = ref<{ label: string; value: number }[]>([
-  { label: '超级管理员', value: 1 },
-  { label: '部门管理员', value: 2 },
-  { label: '医生', value: 3 },
-  { label: '护士', value: 4 },
-  { label: '技术人员', value: 5 },
-  { label: '财务人员', value: 6 },
-  { label: '外部医生', value: 7 },
-  { label: '访客', value: 8 }
-])
+// 角色下拉选项
+const roleOptions = ref<{ label: string; value: number }[]>([])
 
 // ========== Rules ==========
 const userRules: FormRules = {
@@ -621,7 +490,7 @@ const userRules: FormRules = {
     { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }
   ],
   accountType: [{ required: true, message: '请选择账户分类', trigger: 'change' }],
-  orgId: [{ required: true, message: '请输入所属机构ID', trigger: 'blur' }]
+  orgId: [{ required: true, message: '请选择所属机构', trigger: 'change' }]
 }
 
 const resetPwdRules: FormRules = {
@@ -633,11 +502,45 @@ const resetPwdRules: FormRules = {
 
 // ========== Methods ==========
 const loadData = async () => {
-  loading.value = false
-  pageInfo.totalCount = filteredUsers.value.length
-  if (!selectedUser.value && filteredUsers.value.length > 0) {
-    selectedUser.value = filteredUsers.value[0]
-    tableRef.value?.setCurrentRow(filteredUsers.value[0])
+  loading.value = true
+  try {
+    const query: UserQuery = {
+      pageNum: pageInfo.currentPage,
+      pageSize: pageInfo.pageSize,
+      username: searchText.value || undefined,
+      accountType: filterAccountType.value,
+      status: filterStatus.value,
+    }
+    const res = await userList(query) as any
+    console.log(res, 'res')
+    users.value = res.records || []
+    pageInfo.totalCount = res.total || 0
+    if (!selectedUser.value && filteredUsers.value.length > 0) {
+      selectedUser.value = filteredUsers.value[0]
+      tableRef.value?.setCurrentRow(filteredUsers.value[0])
+    }
+  } catch {
+    // error handled by interceptor
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadOptions = async () => {
+  try {
+    const [orgRes, deptRes, roleRes] = await Promise.all([
+      getOrgOptions() as any,
+      getDeptOptions() as any,
+      getRoleList({ pageSize: 100 }) as any,
+    ])
+    orgOptionsList.value = orgRes || []
+    deptOptionsList.value = deptRes || []
+    roleOptions.value = (roleRes?.records || []).map((r: any) => ({
+      label: r.roleName,
+      value: r.id,
+    }))
+  } catch {
+    // ignore
   }
 }
 
@@ -782,16 +685,10 @@ const handleAssignHospital = async (user: UserVO) => {
   hospitalTargetUser.value = user
   selectedHospitalIds.value = []
   try {
-    const res = await userHospitals(user.id)
-    selectedHospitalIds.value = ((res as any).data as any[]).map((h: any) => h.id)
+    const res = await userHospitals(user.id) as any
+    selectedHospitalIds.value = ((res?.data || res) as any[]).map((h: any) => h.id)
     // TODO: 加载可选医院列表（通过 /api/basic/hospital/options）
-    hospitalOptions.value = [
-      { key: 1, label: '北京协和医院（三甲 | 北京市-市辖区-东城区）', disabled: false },
-      { key: 2, label: '中国人民解放军总医院（三甲 | 北京市-市辖区-海淀区）', disabled: false },
-      { key: 3, label: '北京大学第一医院（三甲 | 北京市-市辖区-西城区）', disabled: false },
-      { key: 4, label: '复旦大学附属中山医院（三甲 | 上海市-市辖区-徐汇区）', disabled: false },
-      { key: 5, label: '上海市第一人民医院（三甲 | 上海市-市辖区-虹口区）', disabled: false },
-    ]
+    // hospitalOptions.value = [...]
     hospitalDialogVisible.value = true
   } catch {
     // ignore
@@ -846,6 +743,7 @@ const getAvatarText = (name: string): string => {
 
 onMounted(() => {
   loadData()
+  // loadOptions()
 })
 </script>
 
