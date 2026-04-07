@@ -1,25 +1,106 @@
 import $axios from "@/utils/http";
 
+// ========== 数据结构 ==========
+
+/** 部门分页查询参数 */
+export interface DeptQuery {
+  pageNum?: number
+  pageSize?: number
+  orgId?: number
+  deptName?: string
+  status?: number
+}
+
+/** 部门列表响应 */
+export interface DeptPageVO {
+  records: DeptVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
+/** 部门视图对象 */
 export interface DeptVO {
   id: number
   deptName: string
   deptCode: string
   orgId: number
-  parentId: number
+  orgName: string
+  leaderUserId?: number
+  leaderUserName?: string
   status: number
   statusName: string
+  remark?: string
   createTime?: string
+  updateTime?: string
 }
 
-export interface DeptOptions {
-  label: string
-  value: number
+/** 创建部门请求 */
+export interface CreateDeptDTO {
+  deptName: string
+  orgId: number
+  leaderUserId?: number
+  remark?: string
 }
 
-/** 获取部门下拉选项列表 */
-export function getDeptOptions(orgId?: number) {
-  return $axios<DeptOptions[]>('/api/system/dept/options', {
-    method: 'get',
-    params: orgId !== undefined ? { orgId } : {}
-  })
+/** 更新部门请求 */
+export interface UpdateDeptDTO {
+  deptName?: string
+  orgId?: number
+  leaderUserId?: number
+  status?: number
+  remark?: string
+}
+
+// ========== API ==========
+
+/**
+ * 分页查询部门列表
+ * POST /system/dept/list
+ */
+export async function deptList(params: DeptQuery): Promise<DeptPageVO> {
+  const res: any = await $axios('/system/dept/list', { method: 'post', data: params })
+  return res as DeptPageVO
+}
+
+/**
+ * 根据ID查询部门详情
+ * GET /system/dept/{id}
+ */
+export async function deptDetail(id: number): Promise<DeptVO> {
+  const res: any = await $axios(`/system/dept/${id}`, { method: 'get' })
+  return res as DeptVO
+}
+
+/**
+ * 创建部门
+ * POST /system/dept
+ */
+export function deptCreate(data: CreateDeptDTO) {
+  return $axios('/system/dept', { method: 'post', data })
+}
+
+/**
+ * 更新部门
+ * PUT /system/dept/{id}
+ */
+export function deptUpdate(id: number, data: UpdateDeptDTO) {
+  return $axios(`/system/dept/${id}`, { method: 'put', data })
+}
+
+/**
+ * 删除部门
+ * DELETE /system/dept/{id}
+ */
+export function deptDelete(id: number) {
+  return $axios(`/system/dept/${id}`, { method: 'delete' })
+}
+
+/**
+ * 修改部门状态
+ * PUT /system/dept/{id}/status
+ */
+export function deptChangeStatus(id: number, status: number) {
+  return $axios(`/system/dept/${id}/status?status=${status}`, { method: 'put' })
 }

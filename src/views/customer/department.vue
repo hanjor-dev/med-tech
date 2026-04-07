@@ -1,14 +1,14 @@
 <template>
   <list-template
-    page-class="hospital-dept"
-    hero-eyebrow="基础数据"
-    hero-title="医院科室"
-    hero-desc="系统级科室字典，供订单等业务模块使用。科室编码（HDEPT-XXX）由系统自动生成，全局唯一。"
+    page-class="dept"
+    hero-eyebrow="系统管理"
+    hero-title="部门管理"
+    hero-desc="管理系统部门信息，支持按所属机构、部门名称、状态等条件筛选。"
     :stats="stats"
     filter-searchable
-    filter-search-placeholder="搜索科室名称..."
+    filter-search-placeholder="搜索部门名称..."
     :filter-selects="filterSelects"
-    filter-create-label="新建科室"
+    filter-create-label="新建部门"
     @filter-search="searchText = $event"
     @filter-reset="handleReset"
     @filter-create="handleCreate"
@@ -19,14 +19,14 @@
       <el-card class="list-card">
         <template #header>
           <div class="card-header">
-            <div class="card-title">科室列表</div>
+            <div class="card-title">部门列表</div>
           </div>
         </template>
 
         <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
           <el-table
             ref="tableRef"
-            :data="paginatedDepartments"
+            :data="paginatedDepts"
             highlight-current-row
             @current-change="handleCurrentChange"
             :row-class-name="getRowClassName"
@@ -34,32 +34,35 @@
             :header-cell-style="{ background: '#f9fafb' }"
             height="100%"
           >
-            <!-- 科室信息列 -->
-            <el-table-column label="科室信息" min-width="200">
+            <el-table-column label="部门信息" min-width="200">
               <template #default="{ row }">
                 <div class="dept-info-cell">
-                  <div class="dept-avatar" :style="{ background: getAvatarBg(row.hospitalDeptName) }">
-                    {{ getAvatarText(row.hospitalDeptName) }}
+                  <div class="dept-avatar" :style="{ background: getAvatarBg(row.deptName) }">
+                    {{ getAvatarText(row.deptName) }}
                   </div>
                   <div class="dept-detail">
-                    <div class="role-name">{{ row.hospitalDeptName }}</div>
+                    <div class="role-name">{{ row.deptName }}</div>
                     <div class="role-description">
-                      <span class="role-code-tag" style="font-size: 11px">{{ row.hospitalDeptCode }}</span>
+                      <span class="role-code-tag" style="font-size: 11px">{{ row.deptCode }}</span>
                     </div>
                   </div>
                 </div>
               </template>
             </el-table-column>
 
-            <!-- 排序 -->
-            <el-table-column label="排序" width="80" align="center">
+            <el-table-column label="所属机构" min-width="180">
               <template #default="{ row }">
-                <span class="role-code-tag">{{ row.sort ?? 0 }}</span>
+                <span class="data-scope-text">{{ row.orgName || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 状态 -->
-            <el-table-column label="状态" width="90">
+            <el-table-column label="部门负责人" width="120">
+              <template #default="{ row }">
+                <span class="data-scope-text">{{ row.leaderUserName || '-' }}</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="状态" width="100">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -67,30 +70,30 @@
               </template>
             </el-table-column>
 
-            <!-- 创建时间 -->
-            <el-table-column label="创建时间" width="120">
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ formatDate(row.createTime) }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 操作 -->
-            <el-table-column label="操作" width="160" fixed="right">
-              <template #default="{ row }">
-                <div class="action-btns">
-                  <el-tooltip content="编辑" placement="top">
-                    <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="查看详情" placement="top">
-                    <el-button text :icon="View" @click="handleView(row)" />
-                  </el-tooltip>
-                  <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
-                    <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button text :icon="Delete" @click="handleDelete(row)" style="color: var(--el-color-danger)" />
-                  </el-tooltip>
-                </div>
+                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="edit">
+                        <el-icon><Edit /></el-icon>编辑部门
+                      </el-dropdown-item>
+                      <el-dropdown-item command="view">
+                        <el-icon><View /></el-icon>查看详情
+                      </el-dropdown-item>
+                      <el-dropdown-item command="toggle" :divided="true">
+                        <el-icon><Switch /></el-icon>
+                        {{ row.status === 1 ? '停用部门' : '启用部门' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item command="delete" divided>
+                        <span style="color: #e11d48">
+                          <el-icon><Delete /></el-icon>删除部门
+                        </span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
@@ -107,20 +110,22 @@
     <!-- Detail Panel -->
     <div class="page-body-panel panel-flex-1 ml-10">
       <div class="detail-column" :class="{ 'detail-column--empty': !selectedDept }">
+        <!-- 空状态 -->
         <div v-if="!selectedDept" class="detail-empty">
-          <el-empty description="请从左侧选择一个科室" :image-size="80" />
+          <el-empty description="请从左侧选择一个部门" :image-size="80" />
         </div>
 
+        <!-- 已选部门详情 -->
         <el-card v-if="selectedDept" class="detail-card">
           <template #header>
             <div class="card-header">
-              <div class="card-title">科室详情</div>
+              <div class="card-title">部门详情</div>
             </div>
           </template>
 
           <div class="role-detail">
             <div class="detail-header">
-              <div class="detail-role-name">{{ selectedDept.hospitalDeptName }}</div>
+              <div class="detail-role-name">{{ selectedDept.deptName }}</div>
               <span class="status-badge"
                 :class="selectedDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                 {{ selectedDept.statusName }}
@@ -128,22 +133,26 @@
             </div>
 
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">
-              {{ selectedDept.hospitalDeptCode }}
+              {{ selectedDept.deptCode }}
             </span>
 
             <div class="detail-stats">
               <div class="detail-stat">
-                <p class="detail-label">排序</p>
-                <p class="detail-value">{{ selectedDept.sort ?? 0 }}</p>
+                <p class="detail-label">所属机构</p>
+                <p class="detail-value">{{ selectedDept.orgName || '-' }}</p>
               </div>
               <div class="detail-stat">
-                <p class="detail-label">创建时间</p>
-                <p class="detail-value">{{ formatDate(selectedDept.createTime) }}</p>
+                <p class="detail-label">部门负责人</p>
+                <p class="detail-value">{{ selectedDept.leaderUserName || '-' }}</p>
               </div>
             </div>
             <div class="detail-item" v-if="selectedDept.remark">
-              <p class="detail-label">备注</p>
+              <p class="detail-label">备注说明</p>
               <p class="detail-value">{{ selectedDept.remark }}</p>
+            </div>
+            <div class="detail-item">
+              <p class="detail-label">创建时间</p>
+              <p class="detail-value">{{ formatDate(selectedDept.createTime) }}</p>
             </div>
             <div class="detail-actions">
               <el-button style="flex: 1" @click="handleEdit(selectedDept)">
@@ -159,44 +168,45 @@
     </div>
   </list-template>
 
-  <!-- 新建/编辑科室弹窗 -->
+  <!-- 新建/编辑部门弹窗 -->
   <dialog-modal
     v-model="deptDialogVisible"
-    :title="editingDept ? '编辑科室' : '新建科室'"
-    subtitle="配置科室基本信息"
+    :title="editingDept ? '编辑部门' : '新建部门'"
+    subtitle="配置部门基本信息"
     width="560px"
-    @modal-close="deptDialogVisible = false"
-    @modal-confirm="handleSaveDept"
+    @modal-close="handleClose"
+    @modal-confirm="handleSave"
   >
     <div class="dept-dialog-shell">
       <el-form :model="deptForm" label-position="top" :rules="deptRules" ref="deptFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="科室名称" prop="hospitalDeptName">
-              <el-input v-model="deptForm.hospitalDeptName" placeholder="请输入科室名称" maxlength="64" />
+            <el-form-item label="部门名称" prop="deptName">
+              <el-input v-model="deptForm.deptName" placeholder="请输入部门名称" maxlength="128" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="排序" prop="sort">
-              <el-input-number
-                v-model="deptForm.sort"
-                :min="0"
-                :precision="0"
-                placeholder="数字越小越靠前"
-                style="width: 100%"
-              />
+            <el-form-item label="所属机构" prop="orgId">
+              <el-select v-model="deptForm.orgId" placeholder="请选择所属机构" clearable filterable style="width: 100%" :loading="orgLoading">
+                <el-option v-for="org in orgOptions" :key="org.id" :label="org.orgName" :value="org.id" />
+              </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="editingDept">
-            <el-form-item label="状态">
+          <el-col :span="12">
+            <el-form-item label="部门负责人">
+              <el-input v-model="deptForm.leaderUserName" placeholder="请输入部门负责人姓名" maxlength="32" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="部门状态">
               <el-select v-model="deptForm.status" placeholder="请选择状态" style="width: 100%">
                 <el-option label="正常" :value="1" />
-                <el-option label="停用" :value="0" />
+                <el-option label="禁用" :value="0" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item label="备注">
+            <el-form-item label="备注说明">
               <el-input
                 v-model="deptForm.remark"
                 type="textarea"
@@ -212,12 +222,12 @@
     </div>
   </dialog-modal>
 
-  <!-- 科室详情弹窗 -->
+  <!-- 部门详情弹窗 -->
   <dialog-modal
     v-model="detailDialogVisible"
-    title="科室详情"
-    :subtitle="viewingDept?.hospitalDeptName || ''"
-    width="520px"
+    title="部门详情"
+    :subtitle="viewingDept?.deptName || ''"
+    width="560px"
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
@@ -226,41 +236,46 @@
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">
           <div class="detail-item">
-            <span class="detail-label">科室编码</span>
-            <span class="detail-value mono">{{ viewingDept.hospitalDeptCode }}</span>
+            <span class="detail-label">部门编码</span>
+            <span class="detail-value mono">{{ viewingDept.deptCode }}</span>
           </div>
           <div class="detail-item">
-            <span class="detail-label">科室名称</span>
-            <span class="detail-value strong">{{ viewingDept.hospitalDeptName }}</span>
+            <span class="detail-label">部门名称</span>
+            <span class="detail-value strong">{{ viewingDept.deptName }}</span>
           </div>
           <div class="detail-item">
-            <span class="detail-label">排序</span>
-            <span class="detail-value">{{ viewingDept.sort ?? 0 }}</span>
+            <span class="detail-label">所属机构</span>
+            <span class="detail-value">{{ viewingDept.orgName || '-' }}</span>
           </div>
           <div class="detail-item">
-            <span class="detail-label">状态</span>
-            <span class="status-badge"
-              :class="viewingDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-              {{ viewingDept.statusName }}
-            </span>
+            <span class="detail-label">部门负责人</span>
+            <span class="detail-value">{{ viewingDept.leaderUserName || '-' }}</span>
           </div>
         </div>
       </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">状态信息</div>
+        <div class="detail-grid-2">
+          <div class="detail-item">
+            <span class="detail-label">状态</span>
+            <span class="status-badge" :class="viewingDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+              {{ viewingDept.statusName }}
+            </span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">创建时间</span>
+            <span class="detail-value mono">{{ formatDate(viewingDept.createTime) }}</span>
+          </div>
+        </div>
+      </div>
+
       <div class="detail-section" v-if="viewingDept.remark">
         <div class="detail-section-title">备注说明</div>
         <div class="detail-item">
           <span class="detail-value" style="color: var(--el-text-color-secondary); line-height: 1.7">
             {{ viewingDept.remark }}
           </span>
-        </div>
-      </div>
-      <div class="detail-section">
-        <div class="detail-section-title">时间记录</div>
-        <div class="detail-grid-2">
-          <div class="detail-item">
-            <span class="detail-label">创建时间</span>
-            <span class="detail-value mono">{{ formatDate(viewingDept.createTime) }}</span>
-          </div>
         </div>
       </div>
     </div>
@@ -270,11 +285,12 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import {
+  Plus,
   Edit,
   Delete,
   Switch,
   View,
-  Plus,
+  MoreFilled,
   OfficeBuilding,
   CircleCheck,
 } from '@element-plus/icons-vue'
@@ -282,40 +298,33 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import {
-  hospitalDeptPage,
-  hospitalDeptDetail,
-  hospitalDeptCreate,
-  hospitalDeptUpdate,
-  hospitalDeptDelete,
-  hospitalDeptChangeStatus,
-  type HospitalDeptVO,
-  type CreateHospitalDeptDTO,
-  type UpdateHospitalDeptDTO,
-} from '@/api/department'
+import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
+import { type OrgVO } from '@/api/org'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
-// ========== 数据类型（对齐接口文档 HospitalDeptVO） ==========
+// ========== 数据类型 ==========
 interface DeptForm {
-  hospitalDeptName: string
-  sort: number
-  status: number
+  deptName: string
+  orgId: number | null
+  leaderUserName: string
+  status: number | null
   remark: string
 }
 
 // ========== 状态 ==========
 const loading = ref(false)
+const orgLoading = ref(false)
 const searchText = ref('')
 const filterStatus = ref<number | undefined>()
-const selectedDept = ref<HospitalDeptVO | null>(null)
+const selectedDept = ref<DeptVO | null>(null)
 const tableRef = ref()
 
 const deptDialogVisible = ref(false)
 const detailDialogVisible = ref(false)
 const deptFormRef = ref<FormInstance>()
-const editingDept = ref<HospitalDeptVO | null>(null)
-const viewingDept = ref<HospitalDeptVO | null>(null)
+const editingDept = ref<DeptVO | null>(null)
+const viewingDept = ref<DeptVO | null>(null)
 
 const pageInfo = reactive<PageProps>({
   totalCount: 0,
@@ -323,24 +332,61 @@ const pageInfo = reactive<PageProps>({
   pageSize: 10,
 })
 
-// ========== 科室列表数据 ==========
-const departments = ref<HospitalDeptVO[]>([])
-
 const deptForm = ref<DeptForm>({
-  hospitalDeptName: '',
-  sort: 0,
+  deptName: '',
+  orgId: null,
+  leaderUserName: '',
   status: 1,
   remark: '',
 })
 
-// ========== 筛选配置 ==========
+// ========== 部门列表数据 ==========
+const depts = ref<DeptVO[]>([])
+
+// ========== 机构下拉选项 ==========
+interface OrgOption {
+  id: number
+  orgName: string
+}
+const orgOptions = ref<OrgOption[]>([])
+
+// ========== 统计数据（Stats） ==========
+const stats = computed(() => [
+  {
+    label: '部门总数',
+    value: depts.value.length.toString(),
+    icon: OfficeBuilding,
+  },
+  {
+    label: '正常运营',
+    value: depts.value.filter(d => d.status === 1).length.toString(),
+    icon: CircleCheck,
+  },
+  {
+    label: '已禁用',
+    value: depts.value.filter(d => d.status === 0).length.toString(),
+    icon: Delete,
+  },
+  {
+    label: '本月新增',
+    value: depts.value.filter(d => {
+      if (!d.createTime) return false
+      const cd = new Date(d.createTime)
+      const now = new Date()
+      return cd.getMonth() === now.getMonth() && cd.getFullYear() === now.getFullYear()
+    }).length.toString(),
+    icon: Plus,
+  },
+])
+
+// ========== 筛选项配置 ==========
 const filterSelects = [
   {
     modelKey: 'status',
     placeholder: '状态',
     options: [
       { label: '正常', value: 1 },
-      { label: '停用', value: 0 },
+      { label: '禁用', value: 0 },
     ],
   },
 ]
@@ -350,38 +396,31 @@ const onFilterChange = (key: string, value: any) => {
 }
 
 // ========== 计算属性 ==========
-const stats = computed(() => [
-  {
-    label: '科室总数',
-    value: pageInfo.totalCount.toString(),
-    icon: OfficeBuilding,
-  },
-  {
-    label: '正常科室',
-    value: departments.value.filter(d => d.status === 1).length.toString(),
-    icon: CircleCheck,
-  },
-  {
-    label: '已停用',
-    value: departments.value.filter(d => d.status === 0).length.toString(),
-    icon: OfficeBuilding,
-  },
-])
+const paginatedDepts = computed(() => depts.value)
 
-const paginatedDepartments = computed(() => departments.value)
+// ========== 生命周期 ==========
+onMounted(() => {
+  loadData()
+  loadOrgOptions()
+})
+
+// ========== 监听搜索和筛选变化 ==========
+watch([searchText, filterStatus], () => {
+  pageInfo.currentPage = 1
+})
+
+watch(() => pageInfo.currentPage, () => {
+  loadData()
+})
 
 // ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
   if (!dateStr) return '--'
-  const d = new Date(dateStr)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return dateStr.slice(0, 10)
 }
 
 const getAvatarBg = (name: string): string => {
-  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#20b2aa', '#f08080']
+  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#f08080', '#20b2aa']
   let hash = 0
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash)
@@ -398,22 +437,43 @@ const getAvatarText = (name: string): string => {
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await hospitalDeptPage({
+    const query: DeptQuery = {
       pageNum: pageInfo.currentPage,
       pageSize: pageInfo.pageSize,
-      hospitalDeptName: searchText.value.trim() || undefined,
+      deptName: searchText.value.trim() || undefined,
       status: filterStatus.value,
-    })
-    departments.value = res.records
-    pageInfo.totalCount = res.total
-    if (!selectedDept.value && res.records.length > 0) {
-      selectedDept.value = res.records[0]
-      tableRef.value?.setCurrentRow(res.records[0])
+    }
+    const res = await deptList(query)
+    depts.value = res.records || []
+    pageInfo.totalCount = res.total || 0
+    if (!selectedDept.value && depts.value.length > 0) {
+      selectedDept.value = depts.value[0]
+      tableRef.value?.setCurrentRow(depts.value[0])
     }
   } catch {
-    // error handled by interceptor
+    // error handled by http interceptor
   } finally {
     loading.value = false
+  }
+}
+
+const loadOrgOptions = async () => {
+  orgLoading.value = true
+  try {
+    const res = await fetch('/api/system/org/list', {
+      method: 'post',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'b477591a-7620-49c6-ab17-8714a69050bf',
+      },
+      body: JSON.stringify({ pageNum: 1, pageSize: 1000 }),
+    })
+    const result = await res.json()
+    orgOptions.value = result.data?.records || []
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    orgLoading.value = false
   }
 }
 
@@ -421,154 +481,158 @@ const handleReset = () => {
   searchText.value = ''
   filterStatus.value = undefined
   pageInfo.currentPage = 1
-  loadData()
 }
 
 const currentChange = (val: number) => {
   pageInfo.currentPage = val
 }
 
-const handleCurrentChange = (row: HospitalDeptVO | null) => {
+const handleCurrentChange = (row: DeptVO | null) => {
   selectedDept.value = row
 }
 
-const getRowClassName = ({ row }: { row: HospitalDeptVO }) => {
+const getRowClassName = ({ row }: { row: DeptVO }) => {
   return selectedDept.value?.id === row.id ? 'selected-row' : ''
 }
 
-const handleCommand = (command: DeptCommand, row: HospitalDeptVO) => {
+const handleCommand = (command: DeptCommand, row: DeptVO) => {
   switch (command) {
-    case 'edit': handleEdit(row); break
-    case 'view': handleView(row); break
-    case 'toggle': handleToggleStatus(row); break
-    case 'delete': handleDelete(row); break
+    case 'edit':
+      handleEdit(row)
+      break
+    case 'view':
+      handleView(row)
+      break
+    case 'toggle':
+      handleToggleStatus(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
   }
-}
-
-const handleDropdownCommand = (cmd: string, row: HospitalDeptVO) => {
-  handleCommand(cmd as DeptCommand, row)
 }
 
 const handleCreate = () => {
   editingDept.value = null
-  deptForm.value = { hospitalDeptName: '', sort: 0, status: 1, remark: '' }
+  deptForm.value = {
+    deptName: '',
+    orgId: null,
+    leaderUserName: '',
+    status: 1,
+    remark: '',
+  }
   deptDialogVisible.value = true
 }
 
-const handleEdit = (dept: HospitalDeptVO) => {
+const handleEdit = (dept: DeptVO) => {
   editingDept.value = dept
   deptForm.value = {
-    hospitalDeptName: dept.hospitalDeptName,
-    sort: dept.sort ?? 0,
+    deptName: dept.deptName,
+    orgId: dept.orgId,
+    leaderUserName: dept.leaderUserName || '',
     status: dept.status,
-    remark: dept.remark,
+    remark: dept.remark || '',
   }
   deptDialogVisible.value = true
 }
 
-const handleView = async (dept: HospitalDeptVO) => {
+const handleView = async (dept: DeptVO) => {
   try {
-    const detail = await hospitalDeptDetail(dept.id)
-    viewingDept.value = detail
+    const res = await deptDetail(dept.id)
+    viewingDept.value = res
     detailDialogVisible.value = true
   } catch {
-    // error handled by interceptor
+    // error handled by http interceptor
   }
 }
 
-const handleSaveDept = async () => {
+const handleClose = () => {
+  deptDialogVisible.value = false
+  editingDept.value = null
+}
+
+const handleSave = async () => {
   if (!deptFormRef.value) return
   await deptFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
         if (editingDept.value) {
-          const data: UpdateHospitalDeptDTO = {}
-          if (deptForm.value.hospitalDeptName !== editingDept.value.hospitalDeptName) data.hospitalDeptName = deptForm.value.hospitalDeptName
-          if (deptForm.value.sort !== editingDept.value.sort) data.sort = deptForm.value.sort
-          if (deptForm.value.status !== editingDept.value.status) data.status = deptForm.value.status
-          if (deptForm.value.remark !== editingDept.value.remark) data.remark = deptForm.value.remark
-          await hospitalDeptUpdate(editingDept.value.id, data)
+          const data: UpdateDeptDTO = {
+            deptName: deptForm.value.deptName,
+            orgId: deptForm.value.orgId ?? undefined,
+            leaderUserId: undefined,
+            status: deptForm.value.status ?? 1,
+            remark: deptForm.value.remark || undefined,
+          }
+          await deptUpdate(editingDept.value.id, data)
           ElMessage.success('修改成功')
         } else {
-          const data: CreateHospitalDeptDTO = {
-            hospitalDeptName: deptForm.value.hospitalDeptName,
-            sort: deptForm.value.sort,
-            remark: deptForm.value.remark,
+          const data: CreateDeptDTO = {
+            deptName: deptForm.value.deptName,
+            orgId: deptForm.value.orgId!,
+            leaderUserId: undefined,
+            remark: deptForm.value.remark || undefined,
           }
-          await hospitalDeptCreate(data)
+          await deptCreate(data)
           ElMessage.success('创建成功')
         }
         deptDialogVisible.value = false
         loadData()
       } catch {
-        // error handled by interceptor
+        // error handled by http interceptor
       }
     }
   })
 }
 
-const handleDelete = async (dept: HospitalDeptVO) => {
+const handleDelete = async (dept: DeptVO) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除科室「${dept.hospitalDeptName}」吗？删除后不可恢复。`,
+      `确定要删除部门「${dept.deptName}」吗？删除后不可恢复。`,
       '提示',
       { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
     )
-    await hospitalDeptDelete(dept.id)
+    await deptDelete(dept.id)
     ElMessage.success('删除成功')
     if (selectedDept.value?.id === dept.id) {
-      selectedDept.value = null
+      selectedDept.value = depts.value[0] || null
+      if (depts.value[0]) {
+        tableRef.value?.setCurrentRow(depts.value[0])
+      }
     }
     loadData()
   } catch {
-    // user cancel
+    // user cancel or error
   }
 }
 
-const handleToggleStatus = async (dept: HospitalDeptVO) => {
+const handleToggleStatus = async (dept: DeptVO) => {
   const newStatus = dept.status === 1 ? 0 : 1
   try {
     await ElMessageBox.confirm(
-      `确定要${newStatus === 1 ? '启用' : '停用'}科室「${dept.hospitalDeptName}」吗？`,
+      `确定要${newStatus === 1 ? '启用' : '停用'}部门「${dept.deptName}」吗？`,
       '提示',
       { type: 'warning', customClass: 'auth-confirm-dialog' }
     )
-    await hospitalDeptChangeStatus(dept.id, newStatus)
+    await deptChangeStatus(dept.id, newStatus)
     ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
     loadData()
   } catch {
-    // user cancel
+    // user cancel or error
   }
 }
 
 // ========== 校验规则 ==========
 const deptRules: FormRules = {
-  hospitalDeptName: [{ required: true, message: '请输入科室名称', trigger: 'blur' }],
+  deptName: [{ required: true, message: '请输入部门名称', trigger: 'blur' }],
+  orgId: [{ required: true, message: '请选择所属机构', trigger: 'change' }],
 }
-
-// ========== 生命周期 ==========
-onMounted(() => {
-  loadData()
-})
-
-// ========== 监听器 ==========
-watch(searchText, () => {
-  pageInfo.currentPage = 1
-})
-
-watch(filterStatus, () => {
-  pageInfo.currentPage = 1
-})
-
-watch(() => pageInfo.currentPage, () => {
-  loadData()
-})
 </script>
 
 <style lang="scss" scoped>
 @use '@/assets/style/authCommon.scss' as *;
 
-// ── Dept 特有样式 ──
+// ── 部门信息列 ──
 .dept-info-cell {
   display: flex;
   align-items: center;
@@ -592,13 +656,7 @@ watch(() => pageInfo.currentPage, () => {
   }
 }
 
-.action-btns {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-// ── 详情弹窗内部 ──
+// ── 详情弹窗内部样式 ──
 .dept-detail-dialog-shell {
   padding: 4px 0;
 }

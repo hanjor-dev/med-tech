@@ -14,6 +14,7 @@
     @filter-create="handleCreate"
     @filter-change="onFilterChange"
   >
+    <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
       <el-card class="list-card">
         <template #header>
@@ -25,21 +26,21 @@
         <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
           <el-table
             ref="tableRef"
-            :data="paginatedCerts"
+            :data="filteredCerts"
             highlight-current-row
             @current-change="handleCurrentChange"
+            :row-class-name="getRowClassName"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             height="100%"
           >
-            <!-- 注册证信息列 -->
-            <el-table-column label="注册证信息" min-width="260">
+            <el-table-column label="注册证信息" min-width="240">
               <template #default="{ row }">
-                <div class="org-info-cell">
-                  <div class="org-avatar" :style="{ background: getAvatarBg(row.certCode) }">
+                <div class="cert-info-cell">
+                  <div class="cert-avatar" :style="{ background: getAvatarBg(row.certCode) }">
                     {{ getAvatarText(row.certCode) }}
                   </div>
-                  <div class="org-detail">
+                  <div class="cert-detail">
                     <div class="role-name">{{ row.certName }}</div>
                     <div class="role-description">
                       <span class="role-code-tag" style="font-size: 11px">{{ row.certCode }}</span>
@@ -49,8 +50,7 @@
               </template>
             </el-table-column>
 
-            <!-- 有效期 -->
-            <el-table-column label="有效期" width="240">
+            <el-table-column label="有效期" min-width="220">
               <template #default="{ row }">
                 <div class="validity-cell">
                   <span class="data-scope-text mono-text">{{ row.validFrom || '-' }}</span>
@@ -62,18 +62,7 @@
               </template>
             </el-table-column>
 
-            <!-- 注册证文件 -->
-            <el-table-column label="注册证文件" width="120">
-              <template #default="{ row }">
-                <el-tooltip v-if="row.certFileUrl" content="查看文件" placement="top">
-                  <el-button text :icon="Document" @click="handleViewFile(row)" />
-                </el-tooltip>
-                <span v-else class="data-scope-text" style="color: #d1d5db">-</span>
-              </template>
-            </el-table-column>
-
-            <!-- 状态 -->
-            <el-table-column label="状态" width="90">
+            <el-table-column label="状态" width="100">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -81,35 +70,34 @@
               </template>
             </el-table-column>
 
-            <!-- 创建时间 -->
-            <el-table-column label="创建时间" width="120">
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ formatDate(row.createTime) }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 操作 -->
-            <el-table-column label="操作" width="160" fixed="right">
-              <template #default="{ row }">
-                <div class="action-btns">
-                  <el-tooltip content="编辑" placement="top">
-                    <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="查看详情" placement="top">
-                    <el-button text :icon="View" @click="handleView(row)" />
-                  </el-tooltip>
-                  <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
-                    <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button text :icon="Delete" @click="handleDelete(row)" style="color: var(--el-color-danger)" />
-                  </el-tooltip>
-                </div>
+                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="edit">
+                        <el-icon><Edit /></el-icon>编辑注册证
+                      </el-dropdown-item>
+                      <el-dropdown-item command="view">
+                        <el-icon><View /></el-icon>查看详情
+                      </el-dropdown-item>
+                      <el-dropdown-item command="toggle" :divided="true">
+                        <el-icon><Switch /></el-icon>
+                        {{ row.status === 1 ? '停用注册证' : '启用注册证' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item command="delete" divided>
+                        <span style="color: #e11d48">
+                          <el-icon><Delete /></el-icon>删除注册证
+                        </span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
         </div>
-
         <page-box
           :currentPage="pageInfo.currentPage"
           :pageSize="pageInfo.pageSize"
@@ -117,6 +105,76 @@
           @current-change="currentChange"
         />
       </el-card>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="page-body-panel panel-flex-1 ml-10">
+      <div class="detail-column" :class="{ 'detail-column--empty': !selectedCert }">
+        <!-- 空状态 -->
+        <div v-if="!selectedCert" class="detail-empty">
+          <el-empty description="请从左侧选择一条注册证" :image-size="80" />
+        </div>
+
+        <!-- 已选注册证详情 -->
+        <el-card v-if="selectedCert" class="detail-card">
+          <template #header>
+            <div class="card-header">
+              <div class="card-title">注册证详情</div>
+            </div>
+          </template>
+
+          <div class="role-detail">
+            <div class="detail-header">
+              <div class="detail-role-name">{{ selectedCert.certName }}</div>
+              <span class="status-badge"
+                :class="selectedCert.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ selectedCert.statusName }}
+              </span>
+            </div>
+
+            <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">
+              {{ selectedCert.certCode }}
+            </span>
+
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">有效期开始</p>
+                <p class="detail-value mono">{{ selectedCert.validFrom || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">有效期结束</p>
+                <p class="detail-value mono" :class="{ 'expired-text': isExpired(selectedCert.validTo) }">
+                  {{ selectedCert.validTo || '-' }}
+                </p>
+              </div>
+            </div>
+            <div class="detail-item" v-if="selectedCert.certFileUrl">
+              <p class="detail-label">注册证文件</p>
+              <p class="detail-value">
+                <el-link type="primary" :href="selectedCert.certFileUrl" target="_blank">
+                  查看文件
+                </el-link>
+              </p>
+            </div>
+            <div class="detail-item" v-if="selectedCert.remark">
+              <p class="detail-label">备注说明</p>
+              <p class="detail-value">{{ selectedCert.remark }}</p>
+            </div>
+            <div class="detail-item">
+              <p class="detail-label">创建时间</p>
+              <p class="detail-value">{{ formatDate(selectedCert.createTime) }}</p>
+            </div>
+            <div class="detail-actions">
+              <el-button style="flex: 1" @click="handleEdit(selectedCert)">
+                <el-icon><Edit /></el-icon>编辑
+              </el-button>
+              <el-button style="flex: 1" @click="handleView(selectedCert)">
+                <el-icon><View /></el-icon>查看详情
+              </el-button>
+            </div>
+          </div>
+        </el-card>
+      </div>
     </div>
   </list-template>
 
@@ -126,84 +184,64 @@
     :title="editingCert ? '编辑注册证' : '新建注册证'"
     subtitle="配置注册证基本信息"
     width="680px"
-    @modal-close="handleClose"
-    @modal-confirm="handleSave"
+    @modal-close="certDialogVisible = false"
+    @modal-confirm="handleSaveCert"
   >
     <div class="cert-dialog-shell">
       <el-form :model="certForm" label-position="top" :rules="certRules" ref="certFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
-          <!-- 注册证号 -->
           <el-col :span="12">
             <el-form-item label="注册证号" prop="certCode">
               <el-input v-model="certForm.certCode" placeholder="请输入注册证号" maxlength="64" />
             </el-form-item>
           </el-col>
-          <!-- 注册证名称 -->
           <el-col :span="12">
             <el-form-item label="注册证名称" prop="certName">
               <el-input v-model="certForm.certName" placeholder="请输入注册证名称" maxlength="128" />
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row :gutter="16">
-          <!-- 有效期开始 -->
           <el-col :span="12">
             <el-form-item label="有效期开始">
               <el-date-picker
                 v-model="certForm.validFrom"
                 type="date"
-                placeholder="请选择开始日期"
+                placeholder="选择开始日期"
                 value-format="YYYY-MM-DD"
                 style="width: 100%"
               />
             </el-form-item>
           </el-col>
-          <!-- 有效期结束 -->
           <el-col :span="12">
             <el-form-item label="有效期结束">
               <el-date-picker
                 v-model="certForm.validTo"
                 type="date"
-                placeholder="请选择结束日期"
+                placeholder="选择结束日期"
                 value-format="YYYY-MM-DD"
                 style="width: 100%"
               />
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row :gutter="16">
-          <!-- 注册证文件URL -->
           <el-col :span="24">
             <el-form-item label="注册证扫描件">
               <el-input v-model="certForm.certFileUrl" placeholder="请输入注册证扫描件URL" maxlength="512" />
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row :gutter="16">
-          <!-- 机构状态 -->
           <el-col :span="12">
             <el-form-item label="注册证状态">
-              <el-select v-model="certForm.status" placeholder="请选择状态" clearable style="width: 100%">
+              <el-select v-model="certForm.status" placeholder="选择状态" style="width: 100%">
                 <el-option label="正常" :value="1" />
                 <el-option label="禁用" :value="0" />
               </el-select>
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row :gutter="16">
           <el-col :span="24">
-            <el-form-item label="备注">
+            <el-form-item label="备注说明">
               <el-input
                 v-model="certForm.remark"
                 type="textarea"
-                :rows="3"
-                maxlength="512"
-                show-word-limit
-                placeholder="请输入备注（选填）"
+                :rows="2"
+                placeholder="请输入备注信息（选填）"
               />
             </el-form-item>
           </el-col>
@@ -212,7 +250,7 @@
     </div>
   </dialog-modal>
 
-  <!-- 注册证详情弹窗 -->
+  <!-- 详情查看弹窗 -->
   <dialog-modal
     v-model="detailDialogVisible"
     title="注册证详情"
@@ -245,7 +283,6 @@
           </div>
         </div>
       </div>
-
       <div class="detail-section" v-if="viewingCert.certFileUrl">
         <div class="detail-section-title">注册证文件</div>
         <div class="detail-item">
@@ -254,7 +291,6 @@
           </el-link>
         </div>
       </div>
-
       <div class="detail-section">
         <div class="detail-section-title">状态信息</div>
         <div class="detail-grid-2">
@@ -266,11 +302,10 @@
           </div>
           <div class="detail-item">
             <span class="detail-label">创建时间</span>
-            <span class="detail-value mono">{{ viewingCert.createTime }}</span>
+            <span class="detail-value mono">{{ formatDate(viewingCert.createTime) }}</span>
           </div>
         </div>
       </div>
-
       <div class="detail-section" v-if="viewingCert.remark">
         <div class="detail-section-title">备注说明</div>
         <div class="detail-item">
@@ -284,34 +319,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import {
+  Plus,
   Edit,
   Delete,
+  MoreFilled,
   Switch,
   View,
-  Plus,
   Document,
+  CircleCheck,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
+import { certList, certDetail, certCreate, certUpdate, certDelete, type RegistrationCertVO, type CertQuery, type CreateCertDTO, type UpdateCertDTO } from '@/api/registrationCert'
 
-// ========== 数据类型（对齐接口文档 RegistrationCertVO） ==========
-interface RegistrationCertVO {
-  id: number
-  certCode: string
-  certName: string
-  validFrom: string
-  validTo: string
-  certFileUrl: string
-  status: number
-  statusName: string
-  remark: string
-  createTime: string
-}
+export type CertCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
+// ========== 数据类型 ==========
 interface CertForm {
   certCode: string
   certName: string
@@ -326,6 +353,7 @@ interface CertForm {
 const loading = ref(false)
 const searchText = ref('')
 const filterStatus = ref<number | undefined>()
+const selectedCert = ref<RegistrationCertVO | null>(null)
 const tableRef = ref()
 
 const certDialogVisible = ref(false)
@@ -350,76 +378,31 @@ const certForm = ref<CertForm>({
   remark: '',
 })
 
-// ========== Mock 数据（对齐接口文档 RegistrationCertVO） ==========
-const certs = ref<RegistrationCertVO[]>([
-  {
-    id: 1, certCode: '国械注进20243015001', certName: '注射用交联透明质酸钠凝胶',
-    validFrom: '2024-01-01', validTo: '2029-01-01', certFileUrl: 'https://example.com/certs/001.pdf',
-    status: 1, statusName: '正常', remark: '进口三类医疗器械注册证',
-    createTime: '2026-03-01 10:00:00',
-  },
-  {
-    id: 2, certCode: '国械注进20243015002', certName: '聚左旋乳酸面部填充剂',
-    validFrom: '2024-02-01', validTo: '2029-02-01', certFileUrl: 'https://example.com/certs/002.pdf',
-    status: 1, statusName: '正常', remark: '童颜针注册证',
-    createTime: '2026-03-02 11:00:00',
-  },
-  {
-    id: 3, certCode: '国械注进20233015003', certName: 'A型肉毒毒素注射剂',
-    validFrom: '2023-06-01', validTo: '2028-06-01', certFileUrl: '',
-    status: 1, statusName: '正常', remark: '保妥适同款',
-    createTime: '2026-03-03 09:00:00',
-  },
-  {
-    id: 4, certCode: '国械注进20223015004', certName: '皮下组织填充材料',
-    validFrom: '2022-08-01', validTo: '2027-08-01', certFileUrl: 'https://example.com/certs/004.pdf',
-    status: 1, statusName: '正常', remark: '脂肪溶解针剂',
-    createTime: '2026-03-04 10:30:00',
-  },
-  {
-    id: 5, certCode: '国械注进20213015005', certName: '胶原蛋白植入剂',
-    validFrom: '2021-11-01', validTo: '2026-11-01', certFileUrl: '',
-    status: 1, statusName: '正常', remark: '双美胶原蛋白',
-    createTime: '2026-03-05 14:00:00',
-  },
-  {
-    id: 6, certCode: '国械注进20203015006', certName: '透明质酸钠凝胶（眼科用）',
-    validFrom: '2020-05-01', validTo: '2025-05-01', certFileUrl: 'https://example.com/certs/006.pdf',
-    status: 0, statusName: '禁用', remark: '已过期已停用',
-    createTime: '2026-03-06 08:30:00',
-  },
-  {
-    id: 7, certCode: '国械注进20223015007', certName: '硅凝胶乳房植入体',
-    validFrom: '2022-03-01', validTo: '2027-03-01', certFileUrl: '',
-    status: 1, statusName: '正常', remark: '曼托系列',
-    createTime: '2026-03-07 11:00:00',
-  },
-  {
-    id: 8, certCode: '国械注进20233015008', certName: '面部提拉线材',
-    validFrom: '2023-09-01', validTo: '2028-09-01', certFileUrl: 'https://example.com/certs/008.pdf',
-    status: 1, statusName: '正常', remark: '可吸收线材',
-    createTime: '2026-03-08 16:45:00',
-  },
-  {
-    id: 9, certCode: '国械注进20213015009', certName: '骨性注射填充剂',
-    validFrom: '2021-04-01', validTo: '2026-04-01', certFileUrl: '',
-    status: 0, statusName: '禁用', remark: '已过期已停用',
-    createTime: '2026-03-09 10:00:00',
-  },
-  {
-    id: 10, certCode: '国械注进20203015010', certName: '射频治疗仪耗材',
-    validFrom: '2020-07-01', validTo: '2025-07-01', certFileUrl: 'https://example.com/certs/010.pdf',
-    status: 0, statusName: '禁用', remark: '已过期已停用',
-    createTime: '2026-03-10 09:30:00',
-  },
-])
+// ========== 注册证列表 ==========
+const certs = ref<RegistrationCertVO[]>([])
 
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
-  { label: '注册证总数', value: certs.value.length.toString(), icon: Document },
-  { label: '正常', value: certs.value.filter(c => c.status === 1).length.toString(), icon: Plus },
-  { label: '已禁用', value: certs.value.filter(c => c.status === 0).length.toString(), icon: Delete },
-  { label: '即将过期', value: certs.value.filter(c => isExpiringSoon(c.validTo)).length.toString(), icon: Switch },
+  {
+    label: '注册证总数',
+    value: certs.value.length.toString(),
+    icon: Document,
+  },
+  {
+    label: '正常',
+    value: certs.value.filter(c => c.status === 1).length.toString(),
+    icon: CircleCheck,
+  },
+  {
+    label: '已禁用',
+    value: certs.value.filter(c => c.status === 0).length.toString(),
+    icon: Delete,
+  },
+  {
+    label: '即将过期',
+    value: certs.value.filter(c => isExpiringSoon(c.validTo)).length.toString(),
+    icon: Switch,
+  },
 ])
 
 // ========== 筛选项配置 ==========
@@ -448,10 +431,18 @@ const filteredCerts = computed(() => {
   })
 })
 
-const paginatedCerts = computed(() => {
-  const start = ((pageInfo.currentPage ?? 1) - 1) * (pageInfo.pageSize ?? 10)
-  const end = start + (pageInfo.pageSize ?? 10)
-  return filteredCerts.value.slice(start, end)
+// ========== 生命周期 ==========
+onMounted(() => {
+  loadData()
+})
+
+// ========== 监听搜索和筛选变化 ==========
+watch([searchText, filterStatus], () => {
+  pageInfo.currentPage = 1
+})
+
+watch(() => pageInfo.currentPage, () => {
+  loadData()
 })
 
 // ========== 工具函数 ==========
@@ -461,7 +452,7 @@ const formatDate = (dateStr: string | undefined) => {
 }
 
 const getAvatarBg = (code: string): string => {
-  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#20b2aa', '#f08080']
+  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#f08080', '#20b2aa']
   let hash = 0
   for (let i = 0; i < code.length; i++) {
     hash = code.charCodeAt(i) + ((hash << 5) - hash)
@@ -489,9 +480,28 @@ const isExpiringSoon = (validTo: string | undefined): boolean => {
 }
 
 // ========== 方法 ==========
-const loadData = () => {
-  loading.value = false
-  pageInfo.totalCount = filteredCerts.value.length
+const loadData = async () => {
+  loading.value = true
+  try {
+    const query: CertQuery = {
+      pageNum: pageInfo.currentPage,
+      pageSize: pageInfo.pageSize,
+      certCode: searchText.value.trim() || undefined,
+      certName: searchText.value.trim() || undefined,
+      status: filterStatus.value,
+    }
+    const res = await certList(query)
+    certs.value = res.records || []
+    pageInfo.totalCount = res.total || 0
+    if (!selectedCert.value && certs.value.length > 0) {
+      selectedCert.value = certs.value[0]
+      tableRef.value?.setCurrentRow(certs.value[0])
+    }
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleReset = () => {
@@ -504,7 +514,30 @@ const currentChange = (val: number) => {
   pageInfo.currentPage = val
 }
 
-const handleCurrentChange = (_row: RegistrationCertVO | null) => {}
+const handleCurrentChange = (row: RegistrationCertVO | null) => {
+  selectedCert.value = row
+}
+
+const getRowClassName = ({ row }: { row: RegistrationCertVO }) => {
+  return selectedCert.value?.id === row.id ? 'selected-row' : ''
+}
+
+const handleCommand = (command: CertCommand, row: RegistrationCertVO) => {
+  switch (command) {
+    case 'edit':
+      handleEdit(row)
+      break
+    case 'view':
+      handleView(row)
+      break
+    case 'toggle':
+      handleToggleStatus(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
+  }
+}
 
 const handleCreate = () => {
   editingCert.value = null
@@ -525,68 +558,59 @@ const handleEdit = (cert: RegistrationCertVO) => {
   certForm.value = {
     certCode: cert.certCode,
     certName: cert.certName,
-    validFrom: cert.validFrom,
-    validTo: cert.validTo,
-    certFileUrl: cert.certFileUrl,
+    validFrom: cert.validFrom || '',
+    validTo: cert.validTo || '',
+    certFileUrl: cert.certFileUrl || '',
     status: cert.status,
-    remark: cert.remark,
+    remark: cert.remark || '',
   }
   certDialogVisible.value = true
 }
 
-const handleView = (cert: RegistrationCertVO) => {
-  viewingCert.value = cert
-  detailDialogVisible.value = true
-}
-
-const handleViewFile = (cert: RegistrationCertVO) => {
-  if (cert.certFileUrl) {
-    window.open(cert.certFileUrl, '_blank')
+const handleView = async (cert: RegistrationCertVO) => {
+  try {
+    const res = await certDetail(cert.id)
+    viewingCert.value = res
+    detailDialogVisible.value = true
+  } catch {
+    // error handled by http interceptor
   }
 }
 
-const handleClose = () => {
-  certDialogVisible.value = false
-  editingCert.value = null
-}
-
-const handleSave = async () => {
+const handleSaveCert = async () => {
   if (!certFormRef.value) return
   await certFormRef.value.validate(async (valid) => {
     if (valid) {
-      if (editingCert.value) {
-        const idx = certs.value.findIndex(c => c.id === editingCert.value!.id)
-        if (idx !== -1) {
-          Object.assign(certs.value[idx], {
+      try {
+        if (editingCert.value) {
+          const data: UpdateCertDTO = {
             certCode: certForm.value.certCode,
             certName: certForm.value.certName,
-            validFrom: certForm.value.validFrom,
-            validTo: certForm.value.validTo,
-            certFileUrl: certForm.value.certFileUrl,
+            validFrom: certForm.value.validFrom || undefined,
+            validTo: certForm.value.validTo || undefined,
+            certFileUrl: certForm.value.certFileUrl || undefined,
             status: certForm.value.status ?? 1,
-            statusName: (certForm.value.status ?? 1) === 1 ? '正常' : '禁用',
-            remark: certForm.value.remark,
-          })
+            remark: certForm.value.remark || undefined,
+          }
+          await certUpdate(editingCert.value.id, data)
+          ElMessage.success('修改成功')
+        } else {
+          const data: CreateCertDTO = {
+            certCode: certForm.value.certCode,
+            certName: certForm.value.certName,
+            validFrom: certForm.value.validFrom || undefined,
+            validTo: certForm.value.validTo || undefined,
+            certFileUrl: certForm.value.certFileUrl || undefined,
+            remark: certForm.value.remark || undefined,
+          }
+          await certCreate(data)
+          ElMessage.success('创建成功')
         }
-        ElMessage.success('修改成功')
-      } else {
-        const newId = Math.max(...certs.value.map(c => c.id), 0) + 1
-        certs.value.unshift({
-          id: newId,
-          certCode: certForm.value.certCode,
-          certName: certForm.value.certName,
-          validFrom: certForm.value.validFrom,
-          validTo: certForm.value.validTo,
-          certFileUrl: certForm.value.certFileUrl,
-          status: certForm.value.status ?? 1,
-          statusName: (certForm.value.status ?? 1) === 1 ? '正常' : '禁用',
-          remark: certForm.value.remark,
-          createTime: new Date().toISOString().replace('T', ' ').slice(0, 19),
-        })
-        ElMessage.success('创建成功')
+        certDialogVisible.value = false
+        loadData()
+      } catch {
+        // error handled by http interceptor
       }
-      certDialogVisible.value = false
-      loadData()
     }
   })
 }
@@ -594,15 +618,21 @@ const handleSave = async () => {
 const handleDelete = async (cert: RegistrationCertVO) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除注册证「${cert.certName}」吗？`,
+      `确定要删除注册证「${cert.certName}」吗？删除后不可恢复。`,
       '提示',
       { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
     )
-    certs.value = certs.value.filter(c => c.id !== cert.id)
+    await certDelete(cert.id)
     ElMessage.success('删除成功')
+    if (selectedCert.value?.id === cert.id) {
+      selectedCert.value = certs.value[0] || null
+      if (certs.value[0]) {
+        tableRef.value?.setCurrentRow(certs.value[0])
+      }
+    }
     loadData()
   } catch {
-    // user cancel
+    // user cancel or error
   }
 }
 
@@ -614,17 +644,12 @@ const handleToggleStatus = async (cert: RegistrationCertVO) => {
       '提示',
       { type: 'warning', customClass: 'auth-confirm-dialog' }
     )
-    const idx = certs.value.findIndex(c => c.id === cert.id)
-    if (idx !== -1) {
-      Object.assign(certs.value[idx], {
-        status: newStatus,
-        statusName: newStatus === 1 ? '正常' : '禁用',
-      })
-    }
+    const data: UpdateCertDTO = { status: newStatus }
+    await certUpdate(cert.id, data)
     ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
     loadData()
   } catch {
-    // user cancel
+    // user cancel or error
   }
 }
 
@@ -633,22 +658,18 @@ const certRules: FormRules = {
   certCode: [{ required: true, message: '请输入注册证号', trigger: 'blur' }],
   certName: [{ required: true, message: '请输入注册证名称', trigger: 'blur' }],
 }
-
-// ========== 生命周期 ==========
-onMounted(() => {
-  loadData()
-})
 </script>
 
 <style lang="scss" scoped>
 @use '@/assets/style/authCommon.scss' as *;
 
-.org-info-cell {
+// ── Cert 特有样式 ──
+.cert-info-cell {
   display: flex;
   align-items: center;
   gap: 10px;
 
-  .org-avatar {
+  .cert-avatar {
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -661,20 +682,9 @@ onMounted(() => {
     flex-shrink: 0;
   }
 
-  .org-detail {
+  .cert-detail {
     min-width: 0;
   }
-}
-
-.action-btns {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-.mono-text {
-  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-  font-size: 12px;
 }
 
 .validity-cell {
@@ -682,11 +692,17 @@ onMounted(() => {
   align-items: center;
 }
 
+.mono-text {
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 12px;
+}
+
 .expired-text {
   color: var(--el-color-danger) !important;
   text-decoration: line-through;
 }
 
+// ── 详情弹窗内部样式 ──
 .cert-detail-dialog-shell {
   padding: 4px 0;
 }
@@ -720,6 +736,10 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 4px;
+
+  &.full-width {
+    grid-column: 1 / -1;
+  }
 }
 
 .detail-label {

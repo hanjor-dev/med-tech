@@ -3,118 +3,94 @@
     page-class="rebuild-project"
     hero-eyebrow="基础数据"
     hero-title="重建项目与部位"
-    hero-desc="管理重建项目与部位信息，支持按部位名称、项目分类等条件筛选。部位与重建项目通过关联部位ID进行关联。"
+    hero-desc="管理重建项目与部位信息，支持按部位名称、项目分类等条件筛选。"
     :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索名称..."
     :filter-selects="filterSelects"
-    filter-create-label="新建部位"
     @filter-search="searchText = $event"
     @filter-reset="handleReset"
-    @filter-create="handleCreatePart"
     @filter-change="onFilterChange"
   >
-    <!-- Table Panel -->
+    <!-- Tree Table Panel -->
     <div class="page-body-panel panel-flex-2">
       <el-card class="list-card">
         <template #header>
           <div class="card-header">
-            <div class="card-title">项目列表</div>
-            <el-button type="primary" size="small" plain @click="handleCreateProject">
-              <el-icon><Plus /></el-icon>新建重建项目
-            </el-button>
+            <span class="card-title">部位与重建项目</span>
+            <div class="card-actions">
+              <el-button type="primary" :icon="Plus" size="small" @click="handleCreatePart">
+                新建部位
+              </el-button>
+              <el-button :icon="Plus" size="small" plain @click="handleCreateProject(null)">
+                新建重建项目
+              </el-button>
+            </div>
           </div>
         </template>
 
         <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
           <el-table
             ref="tableRef"
-            :data="treeData"
+            :data="filteredTreeData"
+            row-key="id"
             highlight-current-row
             @current-change="handleCurrentChange"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
-            row-key="id"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
             default-expand-all
             height="100%"
           >
-            <!-- 名称列 -->
-            <el-table-column label="名称" min-width="200">
+            <el-table-column label="名称" min-width="220">
               <template #default="{ row }">
-                <div class="project-info-cell">
-                  <div class="project-avatar" :style="{ background: getAvatarBg(row.name) }">
+                <div class="tree-info-cell">
+                  <div class="tree-avatar" :style="{ background: getAvatarBg(row.name) }">
                     {{ getAvatarText(row.name) }}
                   </div>
-                  <div class="project-detail">
-                    <div class="role-name">{{ row.name }}</div>
-                    <div class="role-description">
-                      <span class="role-code-tag" style="font-size: 11px">{{ row.code }}</span>
+                  <div class="tree-detail">
+                    <div class="tree-name">{{ row.name }}</div>
+                    <div class="tree-meta">
+                      <span class="tree-code-tag" v-if="row.code">{{ row.code }}</span>
+                      <span class="tree-level-tag" :class="getLevelClass(row.level)">
+                        {{ getLevelLabel(row.level) }}
+                      </span>
                     </div>
                   </div>
                 </div>
               </template>
             </el-table-column>
 
-            <!-- 类型 -->
-            <el-table-column label="类型" width="120">
+            <el-table-column label="分类" width="100" v-if="false">
               <template #default="{ row }">
-                <el-tag :type="row.entityType === 'bodyPart' ? 'primary' : 'success'" size="small">
-                  {{ row.entityType === 'bodyPart' ? '部位' : '重建项目' }}
-                </el-tag>
+                <span class="tree-code-tag">{{ row.categoryName || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 关联部位（重建项目显示） -->
-            <el-table-column label="关联部位" width="120" v-if="false">
-              <template #default="{ row }">
-                <span class="data-scope-text">{{ row.bodyPartName || '-' }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 标准价格 -->
             <el-table-column label="标准价格" width="120" align="right">
               <template #default="{ row }">
                 <span class="price-text" v-if="row.standardPrice != null">
-                  ¥{{ row.standardPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
+                  ¥{{ Number(row.standardPrice).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
                 </span>
                 <span class="data-scope-text" v-else>-</span>
               </template>
             </el-table-column>
 
-            <!-- 加急价格 -->
             <el-table-column label="加急价格" width="120" align="right">
               <template #default="{ row }">
                 <span class="price-text urgent" v-if="row.urgentPrice != null">
-                  ¥{{ row.urgentPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
+                  ¥{{ Number(row.urgentPrice).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
                 </span>
                 <span class="data-scope-text" v-else>-</span>
               </template>
             </el-table-column>
 
-            <!-- 分类 -->
-            <el-table-column label="分类" width="100">
+            <el-table-column label="排序" width="70" align="center">
               <template #default="{ row }">
-                <span class="role-code-tag">{{ row.categoryName || '-' }}</span>
+                <span class="tree-code-tag">{{ row.sort ?? 0 }}</span>
               </template>
             </el-table-column>
 
-            <!-- 预计耗时 -->
-            <el-table-column label="预计耗时" width="100" align="center">
-              <template #default="{ row }">
-                <span class="data-scope-text" v-if="row.estimatedHours != null">{{ row.estimatedHours }}h</span>
-                <span class="data-scope-text" v-else>-</span>
-              </template>
-            </el-table-column>
-
-            <!-- 排序 -->
-            <el-table-column label="排序" width="80" align="center">
-              <template #default="{ row }">
-                <span class="role-code-tag">{{ row.sort ?? 0 }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 状态 -->
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
@@ -123,29 +99,113 @@
               </template>
             </el-table-column>
 
-            <!-- 操作 -->
-            <el-table-column label="操作" width="200" fixed="right">
+            <el-table-column label="操作" width="180" fixed="right">
               <template #default="{ row }">
-                <div class="action-btns">
-                  <el-tooltip :content="row.entityType === 'bodyPart' ? '新增重建项目' : '编辑'" placement="top">
-                    <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="查看详情" placement="top">
-                    <el-button text :icon="View" @click="handleView(row)" />
-                  </el-tooltip>
-                  <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
-                    <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button text :icon="Delete" @click="handleDelete(row)" style="color: var(--el-color-danger)" />
-                  </el-tooltip>
+                <div class="table-actions">
+                  <el-button
+                    v-if="row.entityType === 'bodyPart' || row.level === 2"
+                    text :icon="Plus"
+                    title="新增子项"
+                    @click="handleCreateChild(row)"
+                  />
+                  <el-button text :icon="Edit" @click="handleEdit(row)" />
+                  <el-button text :icon="View" @click="handleView(row)" />
+                  <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
+                  <el-button text :icon="Delete" style="color: #f56c6c" @click="handleDelete(row)" />
                 </div>
               </template>
             </el-table-column>
           </el-table>
         </div>
-
       </el-card>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="page-body-panel panel-flex-1 ml-10">
+      <div class="detail-column" :class="{ 'detail-column--empty': !selectedItem }">
+        <div v-if="!selectedItem" class="detail-empty">
+          <el-empty description="请从左侧选择一项" :image-size="80" />
+        </div>
+
+        <el-card v-if="selectedItem" class="detail-card">
+          <template #header>
+            <div class="card-header">
+              <div class="card-title">详情</div>
+            </div>
+          </template>
+
+          <div class="role-detail">
+            <div class="detail-header">
+              <div class="detail-role-name">{{ selectedItem.name }}</div>
+              <span class="status-badge"
+                :class="selectedItem.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ selectedItem.statusName }}
+              </span>
+            </div>
+
+            <span class="tree-level-tag" :class="getLevelClass(selectedItem.level)" style="margin: 6px 0 12px; display: inline-block;">
+              {{ getLevelLabel(selectedItem.level) }}
+            </span>
+
+            <div class="detail-stats" v-if="selectedItem.entityType === 'rebuildProject'">
+              <div class="detail-stat">
+                <p class="detail-label">标准价格</p>
+                <p class="detail-value" v-if="selectedItem.standardPrice != null">
+                  ¥{{ Number(selectedItem.standardPrice).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
+                </p>
+                <p class="detail-value" v-else>-</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">加急价格</p>
+                <p class="detail-value" v-if="selectedItem.urgentPrice != null">
+                  ¥{{ Number(selectedItem.urgentPrice).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
+                </p>
+                <p class="detail-value" v-else>-</p>
+              </div>
+            </div>
+            <div class="detail-stats" v-if="selectedItem.entityType === 'rebuildProject'">
+              <div class="detail-stat">
+                <p class="detail-label">项目分类</p>
+                <p class="detail-value">{{ selectedItem.categoryName || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">关联部位</p>
+                <p class="detail-value">{{ selectedItem.bodyPartName || '-' }}</p>
+              </div>
+            </div>
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">排序</p>
+                <p class="detail-value">{{ selectedItem.sort ?? 0 }}</p>
+              </div>
+              <div class="detail-stat" v-if="selectedItem.entityType === 'bodyPart'">
+                <p class="detail-label">设计师编号</p>
+                <p class="detail-value mono">{{ selectedItem.designerCode || '-' }}</p>
+              </div>
+            </div>
+            <div class="detail-item" v-if="selectedItem.entityType === 'rebuildProject' && selectedItem.estimatedHours != null">
+              <p class="detail-label">预计耗时</p>
+              <p class="detail-value">{{ selectedItem.estimatedHours }} 小时</p>
+            </div>
+            <div class="detail-item" v-if="selectedItem.remark">
+              <p class="detail-label">备注说明</p>
+              <p class="detail-value">{{ selectedItem.remark }}</p>
+            </div>
+            <div class="detail-item">
+              <p class="detail-label">创建时间</p>
+              <p class="detail-value">{{ formatDate(selectedItem.createTime) }}</p>
+            </div>
+            <div class="detail-actions">
+              <el-button style="flex: 1" @click="handleEdit(selectedItem)">
+                <el-icon><Edit /></el-icon>编辑
+              </el-button>
+              <el-button style="flex: 1" @click="handleView(selectedItem)">
+                <el-icon><View /></el-icon>查看详情
+              </el-button>
+            </div>
+          </div>
+        </el-card>
+      </div>
     </div>
   </list-template>
 
@@ -158,7 +218,7 @@
     @modal-close="partDialogVisible = false"
     @modal-confirm="handleSavePart"
   >
-    <div class="part-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="partForm" label-position="top" :rules="partRules" ref="partFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -167,7 +227,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="设计师编号" prop="designerCode">
+            <el-form-item label="设计师编号">
               <el-input v-model="partForm.designerCode" placeholder="请输入设计师编号（选填）" />
             </el-form-item>
           </el-col>
@@ -184,10 +244,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="状态">
-              <el-select v-model="partForm.status" placeholder="请选择状态" clearable style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
-              </el-select>
+              <el-switch v-model="partForm.enabled" active-text="启用" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -216,7 +273,7 @@
     @modal-close="projectDialogVisible = false"
     @modal-confirm="handleSaveProject"
   >
-    <div class="project-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="projectForm" label-position="top" :rules="projectRules" ref="projectFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -234,11 +291,7 @@
           <el-col :span="12">
             <el-form-item label="项目分类">
               <el-select v-model="projectForm.category" placeholder="请选择项目分类" clearable style="width: 100%">
-                <el-option label="假体类" value="prosthesis" />
-                <el-option label="注射类" value="injection" />
-                <el-option label="激光类" value="laser" />
-                <el-option label="手术类" value="surgery" />
-                <el-option label="其他" value="other" />
+                <el-option v-for="item in REBUILD_CATEGORY_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -246,7 +299,7 @@
 
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="重建项目名称" prop="name">
+            <el-form-item label="项目名称" prop="name">
               <el-input v-model="projectForm.name" placeholder="请输入重建项目名称" maxlength="100" />
             </el-form-item>
           </el-col>
@@ -309,10 +362,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="状态">
-              <el-select v-model="projectForm.status" placeholder="请选择状态" clearable style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
-              </el-select>
+              <el-switch v-model="projectForm.enabled" active-text="启用" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -387,9 +437,9 @@
             <span class="detail-value strong">{{ viewingItem.name }}</span>
           </div>
           <div class="detail-item">
-            <span class="detail-label">类型</span>
-            <el-tag :type="viewingItem.entityType === 'bodyPart' ? 'primary' : 'success'" size="small">
-              {{ viewingItem.entityType === 'bodyPart' ? '部位' : '重建项目' }}
+            <span class="detail-label">层级</span>
+            <el-tag :type="getLevelTagType(viewingItem.level)" size="small">
+              {{ getLevelLabel(viewingItem.level) }}
             </el-tag>
           </div>
           <div class="detail-item" v-if="viewingItem.entityType === 'rebuildProject'">
@@ -445,7 +495,7 @@
             {{ viewingItem.description }}
           </span>
         </div>
-        <div class="detail-item mt-10" v-if="viewingItem.formingRequirements">
+        <div class="detail-item" v-if="viewingItem.formingRequirements" style="margin-top: 12px">
           <span class="detail-label">成形需求模板</span>
           <span class="detail-value" style="color: var(--el-text-color-secondary); line-height: 1.7">
             {{ viewingItem.formingRequirements }}
@@ -455,11 +505,9 @@
 
       <div class="detail-section" v-if="viewingItem.entityType === 'bodyPart' && viewingItem.designerCode">
         <div class="detail-section-title">设计师信息</div>
-        <div class="detail-grid-2">
-          <div class="detail-item">
-            <span class="detail-label">设计师编号</span>
-            <span class="detail-value mono">{{ viewingItem.designerCode }}</span>
-          </div>
+        <div class="detail-item">
+          <span class="detail-label">设计师编号</span>
+          <span class="detail-value mono">{{ viewingItem.designerCode }}</span>
         </div>
       </div>
 
@@ -477,11 +525,11 @@
         <div class="detail-grid-2">
           <div class="detail-item">
             <span class="detail-label">创建时间</span>
-            <span class="detail-value mono">{{ viewingItem.createTime }}</span>
+            <span class="detail-value mono">{{ formatDate(viewingItem.createTime) }}</span>
           </div>
           <div class="detail-item">
             <span class="detail-label">更新时间</span>
-            <span class="detail-value mono">{{ viewingItem.updateTime }}</span>
+            <span class="detail-value mono">{{ formatDate(viewingItem.updateTime) }}</span>
           </div>
         </div>
       </div>
@@ -504,26 +552,28 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { bodyPartTree, bodyPartOptions as fetchBodyPartOptions, bodyPartCreate, bodyPartUpdate, bodyPartDelete, bodyPartChangeStatus, type BodyPartVO } from '@/api/bodyPart'
-import { rebuildProjectTree, rebuildProjectCreate, rebuildProjectUpdate, rebuildProjectDelete, rebuildProjectChangeStatus, rebuildProjectDetail, type RebuildProjectVO } from '@/api/rebuildProject'
+import {
+  rebuildProjectTree,
+  rebuildProjectCreate,
+  rebuildProjectUpdate,
+  rebuildProjectDelete,
+  rebuildProjectChangeStatus,
+  type RebuildProjectVO,
+} from '@/api/rebuildProject'
 import { REBUILD_CATEGORY_OPTIONS } from '@/utils/dict'
 
-// ========== 数据类型 ==========
-// BodyPartVO、RebuildProjectVO 已从 @/api/bodyPart、@/api/rebuildProject 导入
-// TreeItem 用于统一处理部位和重建项目（接口不包含 entityType，模板中用 'id' in row + parentId 判断）
-type TreeItem = BodyPartVO | RebuildProjectVO
-
+// ========== 统一树节点类型 ==========
+type TreeNode = BodyPartVO | RebuildProjectVO
 interface PartForm {
-  parentId: number
   name: string
   designerCode: string
   sort: number
-  status: number | null
+  enabled: boolean
   remark: string
 }
-
 interface ProjectForm {
-  parentId: number
   bodyPartId: number | null
+  parentId: number
   name: string
   standardPrice: number | null
   urgentPrice: number | null
@@ -532,7 +582,7 @@ interface ProjectForm {
   description: string
   formingRequirements: string
   sort: number
-  status: number | null
+  enabled: boolean
   remark: string
 }
 
@@ -541,6 +591,7 @@ const loading = ref(false)
 const searchText = ref('')
 const filterCategory = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
+const selectedItem = ref<any>(null)
 const tableRef = ref()
 
 const partDialogVisible = ref(false)
@@ -552,18 +603,21 @@ const editingPart = ref<BodyPartVO | null>(null)
 const editingProject = ref<RebuildProjectVO | null>(null)
 const viewingItem = ref<any>(null)
 
+// 用于新建子项时记住父节点
+let pendingParentId: number | null = null
+let pendingParentType: 'bodyPart' | 'project' | null = null
+
 const partForm = ref<PartForm>({
-  parentId: 0,
   name: '',
   designerCode: '',
   sort: 0,
-  status: 1,
+  enabled: true,
   remark: '',
 })
 
 const projectForm = ref<ProjectForm>({
-  parentId: 0,
   bodyPartId: null,
+  parentId: 0,
   name: '',
   standardPrice: null,
   urgentPrice: null,
@@ -572,27 +626,70 @@ const projectForm = ref<ProjectForm>({
   description: '',
   formingRequirements: '',
   sort: 0,
-  status: 1,
+  enabled: true,
   remark: '',
 })
 
-// ========== 树形数据（由 loadData 填充，使用 shallowRef 避免深层响应式） ==========
-const flatData = shallowRef<any[]>([])
-const treeData = shallowRef<any[]>([])
+// ========== 原始树数据缓存 ==========
+const bodyPartsRaw = shallowRef<BodyPartVO[]>([])
+const rebuildProjectsRaw = shallowRef<RebuildProjectVO[]>([])
 
-// ========== 部位选项（用于新建重建项目下拉，从 treeData 提取） ==========
-const bodyPartSelectOptions = computed(() =>
-  treeData.value
-    .filter(item => item.entityType === 'bodyPart' && item.status === 1)
-    .map(p => ({ id: p.id, name: p.name }))
-)
+// ========== 合并后的完整树 ==========
+const unifiedTree = shallowRef<any[]>([])
 
-// ========== 统计数据（Stats） ==========
+// ========== 部位下拉选项 ==========
+const bodyPartSelectOptions = computed(() => {
+  const flat: any[] = []
+  const flatten = (list: any[]) => {
+    list.forEach(item => {
+      flat.push({ id: item.id, name: item.name })
+      if (item.children?.length) flatten(item.children)
+    })
+  }
+  flatten(bodyPartsRaw.value)
+  return flat.filter(p => p.id)
+})
+
+// ========== 扁平化所有节点（用于统计，使用 any 避免属性冲突） ==========
+const flatAllItems = shallowRef<any[]>([])
+
+const updateFlatItems = () => {
+  const result: any[] = []
+  const flatten = (list: any[]) => {
+    list.forEach(item => {
+      result.push(item)
+      if (item.children?.length) flatten(item.children)
+    })
+  }
+  flatten(unifiedTree.value)
+  flatAllItems.value = result
+}
+
+watch(unifiedTree, () => {
+  updateFlatItems()
+})
+
 const stats = computed(() => [
-  { label: '部位总数', value: flatData.value.filter(o => o.entityType === 'bodyPart').length.toString(), icon: OfficeBuilding },
-  { label: '重建项目', value: flatData.value.filter(o => o.entityType === 'rebuildProject').length.toString(), icon: CircleCheck },
-  { label: '正常数量', value: flatData.value.filter(o => o.status === 1).length.toString(), icon: CircleCheck },
-  { label: '已停用', value: flatData.value.filter(o => o.status === 0).length.toString(), icon: Delete },
+  {
+    label: '部位',
+    value: flatAllItems.value.filter(o => o.entityType === 'bodyPart').length.toString(),
+    icon: OfficeBuilding,
+  },
+  {
+    label: '重建项目',
+    value: flatAllItems.value.filter(o => o.entityType === 'rebuildProject').length.toString(),
+    icon: CircleCheck,
+  },
+  {
+    label: '正常',
+    value: flatAllItems.value.filter(o => o.status === 1).length.toString(),
+    icon: CircleCheck,
+  },
+  {
+    label: '已停用',
+    value: flatAllItems.value.filter(o => o.status === 0).length.toString(),
+    icon: Delete,
+  },
 ])
 
 // ========== 筛选项配置 ==========
@@ -617,18 +714,55 @@ const onFilterChange = (key: string, value: any) => {
   if (key === 'status') filterStatus.value = value
 }
 
-// ========== 计算属性 ==========
-// treeData 已改为 ref，由 loadData 填充并构建树形结构
-// 搜索/筛选逻辑在 loadData 中处理（watch filterCategory/filterStatus 自动触发）
+// ========== 过滤后的树（使用 any 避免模板访问运行时注入属性） ==========
+const filteredTreeData = shallowRef<any[]>([])
+
+const applyFilter = () => {
+  let text = searchText.value.trim().toLowerCase()
+  let category = filterCategory.value
+  let status = filterStatus.value
+
+  if (!text && !category && !status) {
+    filteredTreeData.value = unifiedTree.value
+    return
+  }
+
+  const filterNode = (node: any): any | null => {
+    const matchesText = !text || node.name.toLowerCase().includes(text) || (node.code && node.code.toLowerCase().includes(text))
+    const matchesCategory = !category || node.entityType !== 'rebuildProject' || node.category === category
+    const matchesStatus = status === undefined || node.status === status
+
+    const filteredChildren = (node.children || [])
+      .map((child: any) => filterNode(child))
+      .filter((n: any) => n !== null)
+
+    if ((matchesText && matchesCategory && matchesStatus) || filteredChildren.length > 0) {
+      return { ...node, children: filteredChildren }
+    }
+    return null
+  }
+
+  filteredTreeData.value = unifiedTree.value
+    .map((node: any) => filterNode(node))
+    .filter((node: any) => node !== null)
+}
+
+watch([unifiedTree, filterCategory], () => {
+  applyFilter()
+})
 
 // ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
   if (!dateStr) return '--'
-  return dateStr.slice(0, 10)
+  const d = new Date(dateStr)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
 }
 
 const getAvatarBg = (name: string): string => {
-  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#20b2aa', '#f08080']
+  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#f08080', '#20b2aa']
   let hash = 0
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash)
@@ -641,7 +775,27 @@ const getAvatarText = (name: string): string => {
   return name.length >= 2 ? name.slice(0, 2) : name[0]
 }
 
-// ========== 方法 ==========
+const getLevelLabel = (level: number): string => {
+  if (level === 1) return '部位'
+  if (level === 2) return '重建项目'
+  if (level === 3) return '子项'
+  return '未知'
+}
+
+const getLevelClass = (level: number): string => {
+  if (level === 1) return 'level-part'
+  if (level === 2) return 'level-project'
+  if (level === 3) return 'level-sub'
+  return ''
+}
+
+const getLevelTagType = (level: number): string => {
+  if (level === 1) return 'primary'
+  if (level === 2) return 'success'
+  return 'warning'
+}
+
+// ========== 加载数据 ==========
 const loadData = async () => {
   loading.value = true
   try {
@@ -649,104 +803,102 @@ const loadData = async () => {
       bodyPartTree(),
       rebuildProjectTree(filterCategory.value),
     ])
-    // 递归扁平化全部节点
-    const allParts = flatParts(parts)
-    const allProjects = flatProjects(projects)
-    allParts.forEach(p => { (p as any).entityType = 'bodyPart' })
-    allProjects.forEach(p => { (p as any).entityType = 'rebuildProject' })
-    flatData.value = [...allParts, ...allProjects]
+    bodyPartsRaw.value = parts || []
+    rebuildProjectsRaw.value = projects || []
 
-    // 构建项目查找映射（id → 项目节点）
+    // 为部位和项目节点注入 entityType
+    const injectType = (list: any[], type: string): any[] =>
+      list.map((item: any) => ({ ...item, entityType: type, children: item.children ? injectType(item.children, type) : [] }))
+
+    const partsWithType = injectType(parts || [], 'bodyPart')
+    const projectsWithType = injectType(projects || [], 'rebuildProject')
+
+    // 构建项目映射，按 id 分组
     const projectMap = new Map<number, any>()
-    allProjects.forEach(p => projectMap.set(p.id, p))
+    const collectProjects = (list: any[]) => {
+      list.forEach((item: any) => {
+        projectMap.set(item.id, { ...item, children: [] })
+        if (item.children?.length) collectProjects(item.children)
+      })
+    }
+    collectProjects(projectsWithType)
 
-    // 构建部位节点副本（不含 children，防止引用混乱）
-    const partsMap = new Map<number, any>()
-    allParts.forEach(p => partsMap.set(p.id, { ...p, children: [] }))
+    // 构建项目子树（从根节点开始递归挂载子节点）
+    const buildProjectChildren = (node: any) => {
+      const children = Array.from(projectMap.values()).filter(p => p.parentId === node.id)
+      node.children = children
+      children.forEach(child => buildProjectChildren(child))
+    }
+    const roots = Array.from(projectMap.values()).filter(p => p.parentId === 0)
+    roots.forEach(root => buildProjectChildren(root))
 
-    // 构建项目树（子项目挂在父项目下）
-    projects.forEach(root => buildProjectTree(root, projectMap))
-    // 将顶级项目（parentId === 0）挂到对应部位下
-    allProjects.filter(p => p.parentId === 0).forEach(p => {
-      if (partsMap.has(p.bodyPartId)) {
-        partsMap.get(p.bodyPartId).children.push(p)
-      }
+    // 将项目挂到对应的部位下（bodyPartId === 部位id）
+    const result = partsWithType.map((part: any) => {
+      const children = Array.from(projectMap.values()).filter(p => p.bodyPartId === part.id && p.parentId === 0)
+      return { ...part, children: [...(part.children || []), ...children] }
     })
 
-    treeData.value = Array.from(partsMap.values())
+    unifiedTree.value = result
+    applyFilter()
+    updateFlatItems()
   } catch {
-    // error handled by http interceptor
+    // error handled by interceptor
   } finally {
     loading.value = false
   }
 }
 
-// 递归构建项目子节点
-const buildProjectTree = (node: RebuildProjectVO, projectMap: Map<number, RebuildProjectVO>) => {
-  const children = projectMapEntries(projectMap).filter(p => p.parentId === node.id)
-  ;(node as any).children = children
-  children.forEach(child => buildProjectTree(child, projectMap))
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+
+watch(searchText, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {}, 0)
+})
+
+watch([filterCategory], () => {
+  loadData()
+})
+
+onMounted(() => {
+  loadData()
+})
+
+// ========== 行选中 ==========
+const handleCurrentChange = (row: TreeNode | null) => {
+  selectedItem.value = row
 }
-
-// Map.values 转数组
-const projectMapEntries = (m: Map<number, RebuildProjectVO>): RebuildProjectVO[] => Array.from(m.values())
-
-// 递归扁平化部位树
-const flatParts = (list: BodyPartVO[]): BodyPartVO[] => {
-  return list.reduce<BodyPartVO[]>((acc, item) => {
-    acc.push({ ...item, children: [] })
-    if (item.children?.length) {
-      acc.push(...flatParts(item.children as BodyPartVO[]))
-    }
-    return acc
-  }, [])
-}
-
-// 递归扁平化项目树
-const flatProjects = (list: RebuildProjectVO[]): RebuildProjectVO[] => {
-  return list.reduce<RebuildProjectVO[]>((acc, item) => {
-    acc.push({ ...item, children: [] })
-    if (item.children?.length) {
-      acc.push(...flatProjects(item.children as RebuildProjectVO[]))
-    }
-    return acc
-  }, [])
-}
-
-const handleReset = () => {
-  searchText.value = ''
-  filterCategory.value = undefined
-  filterStatus.value = undefined
-}
-
-const handleCurrentChange = (_row: any) => {}
 
 // ========== 部位操作 ==========
 const handleCreatePart = () => {
   editingPart.value = null
-  partForm.value = { parentId: 0, name: '', designerCode: '', sort: 0, status: 1, remark: '' }
+  pendingParentType = null
+  pendingParentId = null
+  partForm.value = { name: '', designerCode: '', sort: 0, enabled: true, remark: '' }
   partDialogVisible.value = true
 }
 
 const handleEditPart = (part: BodyPartVO) => {
   editingPart.value = part
+  pendingParentType = null
+  pendingParentId = null
   partForm.value = {
-    parentId: part.parentId,
     name: part.name,
     designerCode: part.designerCode ?? '',
     sort: part.sort ?? 0,
-    status: part.status,
+    enabled: part.status === 1,
     remark: part.remark ?? '',
   }
   partDialogVisible.value = true
 }
 
 // ========== 重建项目操作 ==========
-const handleCreateProject = () => {
+const handleCreateProject = (parent: any | null) => {
   editingProject.value = null
+  pendingParentType = parent ? 'project' : null
+  pendingParentId = parent?.id ?? null
   projectForm.value = {
-    parentId: 0,
-    bodyPartId: null,
+    bodyPartId: parent?.entityType === 'bodyPart' ? parent.id : (parent?.bodyPartId ?? null),
+    parentId: parent?.entityType === 'bodyPart' ? 0 : (parent?.id ?? 0),
     name: '',
     standardPrice: null,
     urgentPrice: null,
@@ -755,17 +907,29 @@ const handleCreateProject = () => {
     description: '',
     formingRequirements: '',
     sort: 0,
-    status: 1,
+    enabled: true,
     remark: '',
   }
   projectDialogVisible.value = true
 }
 
+const handleCreateChild = (row: any) => {
+  if (row.entityType === 'bodyPart') {
+    // 新建重建项目，挂在该部位下
+    handleCreateProject(row)
+  } else {
+    // 新建子项目，挂在该项目下
+    handleCreateProject(row)
+  }
+}
+
 const handleEditProject = (project: RebuildProjectVO) => {
   editingProject.value = project
+  pendingParentType = null
+  pendingParentId = null
   projectForm.value = {
-    parentId: project.parentId,
     bodyPartId: project.bodyPartId,
+    parentId: project.parentId,
     name: project.name,
     standardPrice: project.standardPrice ?? null,
     urgentPrice: project.urgentPrice ?? null,
@@ -774,7 +938,7 @@ const handleEditProject = (project: RebuildProjectVO) => {
     description: project.description ?? '',
     formingRequirements: project.formingRequirements ?? '',
     sort: project.sort ?? 0,
-    status: project.status,
+    enabled: project.status === 1,
     remark: project.remark ?? '',
   }
   projectDialogVisible.value = true
@@ -789,7 +953,7 @@ const handleEdit = (row: any) => {
   }
 }
 
-const handleView = (row: any) => {
+const handleView = async (row: any) => {
   viewingItem.value = row
   detailDialogVisible.value = true
 }
@@ -799,30 +963,31 @@ const handleSavePart = async () => {
   await partFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
+        const payload: any = {
+          name: partForm.value.name,
+          parentId: pendingParentType === 'bodyPart' && pendingParentId ? pendingParentId : 0,
+          designerCode: partForm.value.designerCode || undefined,
+          sort: partForm.value.sort || undefined,
+          status: partForm.value.enabled ? 1 : 0,
+          remark: partForm.value.remark || undefined,
+        }
         if (editingPart.value) {
           await bodyPartUpdate(editingPart.value.id, {
             name: partForm.value.name,
             designerCode: partForm.value.designerCode || undefined,
             sort: partForm.value.sort || undefined,
-            status: partForm.value.status ?? undefined,
+            status: partForm.value.enabled ? 1 : 0,
             remark: partForm.value.remark || undefined,
           })
           ElMessage.success('修改成功')
         } else {
-          await bodyPartCreate({
-            parentId: partForm.value.parentId,
-            name: partForm.value.name,
-            designerCode: partForm.value.designerCode || undefined,
-            sort: partForm.value.sort || undefined,
-            status: partForm.value.status ?? undefined,
-            remark: partForm.value.remark || undefined,
-          })
+          await bodyPartCreate(payload)
           ElMessage.success('创建成功')
         }
         partDialogVisible.value = false
         loadData()
       } catch {
-        // error handled by http interceptor
+        // error handled by interceptor
       }
     }
   })
@@ -832,12 +997,30 @@ const handleSaveProject = async () => {
   if (!projectFormRef.value) return
   await projectFormRef.value.validate(async (valid) => {
     if (valid) {
+      if (!projectForm.value.bodyPartId) {
+        ElMessage.warning('请选择关联部位')
+        return
+      }
       try {
+        const payload = {
+          bodyPartId: projectForm.value.bodyPartId,
+          parentId: projectForm.value.parentId,
+          name: projectForm.value.name,
+          standardPrice: projectForm.value.standardPrice ?? undefined,
+          urgentPrice: projectForm.value.urgentPrice ?? undefined,
+          category: projectForm.value.category || undefined,
+          estimatedHours: projectForm.value.estimatedHours ?? undefined,
+          description: projectForm.value.description || undefined,
+          formingRequirements: projectForm.value.formingRequirements || undefined,
+          sort: projectForm.value.sort || undefined,
+          status: projectForm.value.enabled ? 1 : 0,
+          remark: projectForm.value.remark || undefined,
+        }
         if (editingProject.value) {
           await rebuildProjectUpdate(editingProject.value.id, {
-            name: projectForm.value.name,
-            bodyPartId: projectForm.value.bodyPartId ?? undefined,
+            bodyPartId: projectForm.value.bodyPartId,
             parentId: projectForm.value.parentId,
+            name: projectForm.value.name,
             standardPrice: projectForm.value.standardPrice ?? undefined,
             urgentPrice: projectForm.value.urgentPrice ?? undefined,
             category: projectForm.value.category || undefined,
@@ -845,31 +1028,18 @@ const handleSaveProject = async () => {
             description: projectForm.value.description || undefined,
             formingRequirements: projectForm.value.formingRequirements || undefined,
             sort: projectForm.value.sort || undefined,
-            status: projectForm.value.status ?? undefined,
+            status: projectForm.value.enabled ? 1 : 0,
             remark: projectForm.value.remark || undefined,
           })
           ElMessage.success('修改成功')
         } else {
-          await rebuildProjectCreate({
-            bodyPartId: projectForm.value.bodyPartId!,
-            parentId: projectForm.value.parentId,
-            name: projectForm.value.name,
-            standardPrice: projectForm.value.standardPrice ?? undefined,
-            urgentPrice: projectForm.value.urgentPrice ?? undefined,
-            category: projectForm.value.category || undefined,
-            estimatedHours: projectForm.value.estimatedHours ?? undefined,
-            description: projectForm.value.description || undefined,
-            formingRequirements: projectForm.value.formingRequirements || undefined,
-            sort: projectForm.value.sort || undefined,
-            status: projectForm.value.status ?? undefined,
-            remark: projectForm.value.remark || undefined,
-          })
+          await rebuildProjectCreate(payload as any)
           ElMessage.success('创建成功')
         }
         projectDialogVisible.value = false
         loadData()
       } catch {
-        // error handled by http interceptor
+        // error handled by interceptor
       }
     }
   })
@@ -888,9 +1058,12 @@ const handleDelete = async (row: any) => {
       await rebuildProjectDelete(row.id)
     }
     ElMessage.success('删除成功')
+    if (selectedItem.value?.id === row.id) {
+      selectedItem.value = null
+    }
     loadData()
   } catch {
-    // user cancel or error
+    // user cancel
   }
 }
 
@@ -910,8 +1083,14 @@ const handleToggleStatus = async (row: any) => {
     ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
     loadData()
   } catch {
-    // user cancel or error
+    // user cancel
   }
+}
+
+const handleReset = () => {
+  searchText.value = ''
+  filterCategory.value = undefined
+  filterStatus.value = undefined
 }
 
 // ========== 校验规则 ==========
@@ -923,35 +1102,18 @@ const projectRules: FormRules = {
   bodyPartId: [{ required: true, message: '请选择关联部位', trigger: 'change' }],
   name: [{ required: true, message: '请输入重建项目名称', trigger: 'blur' }],
 }
-
-// ========== 生命周期 ==========
-watch([filterCategory, filterStatus], () => {
-  loadData()
-})
-
-watch(searchText, () => {
-  // 搜索防抖，300ms 后重新加载
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => loadData(), 300)
-})
-
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-
-onMounted(() => {
-  loadData()
-})
 </script>
 
 <style lang="scss" scoped>
 @use '@/assets/style/authCommon.scss' as *;
 
-// ── 项目信息列 ──
-.project-info-cell {
+// ── 树节点信息列 ──
+.tree-info-cell {
   display: flex;
   align-items: center;
   gap: 10px;
 
-  .project-avatar {
+  .tree-avatar {
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -964,17 +1126,62 @@ onMounted(() => {
     flex-shrink: 0;
   }
 
-  .project-detail {
+  .tree-detail {
     min-width: 0;
   }
 }
 
-.action-btns {
-  display: flex;
-  align-items: center;
-  gap: 0;
+.tree-name {
+  font-size: 14px;
+  color: var(--el-text-color-primary);
+  font-weight: 500;
+  line-height: 1.4;
 }
 
+.tree-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+
+.tree-code-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #64748b;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.tree-level-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+
+  &.level-part {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &.level-project {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &.level-sub {
+    background: #fef9c3;
+    color: #854d0e;
+  }
+}
+
+// ── 价格 ──
 .price-text {
   font-size: 13px;
   font-weight: 600;
@@ -986,7 +1193,7 @@ onMounted(() => {
   }
 }
 
-// ── 详情弹窗内部 ──
+// ── 详情弹窗内部样式 ──
 .detail-dialog-shell {
   padding: 4px 0;
 }
@@ -1020,10 +1227,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-
-  &.mt-10 {
-    margin-top: 12px;
-  }
 }
 
 .detail-label {
@@ -1050,8 +1253,7 @@ onMounted(() => {
 }
 
 // ── 弹窗 ──
-.part-dialog-shell,
-.project-dialog-shell {
+.dialog-shell {
   padding: 8px 0;
 }
 </style>

@@ -26,12 +26,28 @@ export interface OrgVO {
   id: number
   orgName: string
   orgCode: string
-  orgType: number
+  orgType: string
   orgTypeName: string
   status: number
   statusName: string
   remark?: string
+  areaId?: number
+  areaName?: string
+  address?: string
+  contact?: string
+  phone?: string
+  email?: string
+  creditCode?: string
+  businessLicense?: string
+  agentArea?: string
+  agentProductLine?: string
+  agentProductLineNames?: string
+  hospitalLevel?: string
+  hospitalLevelName?: string
+  hospitalType?: string
+  hospitalTypeName?: string
   createTime?: string
+  updateTime?: string
 }
 
 export interface OrgOptions {

@@ -29,11 +29,11 @@
             :data="paginatedOrgs"
             highlight-current-row
             @current-change="handleCurrentChange"
+            :row-class-name="getRowClassName"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             height="100%"
           >
-            <!-- 机构信息列 -->
             <el-table-column label="机构信息" min-width="220">
               <template #default="{ row }">
                 <div class="org-info-cell">
@@ -50,36 +50,31 @@
               </template>
             </el-table-column>
 
-            <!-- 机构类型 -->
-            <el-table-column label="机构类型" width="120">
+            <el-table-column label="机构类型" prop="orgTypeName" width="120">
               <template #default="{ row }">
                 <span class="role-code-tag">{{ row.orgTypeName || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 所属地区 -->
             <el-table-column label="所属地区" prop="areaName" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="data-scope-text">{{ row.areaName || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 联系人 -->
             <el-table-column label="联系人" prop="contact" width="100">
               <template #default="{ row }">
                 <span class="data-scope-text">{{ row.contact || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 联系电话 -->
             <el-table-column label="联系电话" width="140">
               <template #default="{ row }">
-                <span class="data-scope-text mono-text">{{ row.phone || '-' }}</span>
+                <span class="data-scope-text">{{ row.phone || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 状态 -->
-            <el-table-column label="状态" width="90">
+            <el-table-column label="状态" width="100">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -87,35 +82,34 @@
               </template>
             </el-table-column>
 
-            <!-- 创建时间 -->
-            <el-table-column label="创建时间" width="120">
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ formatDate(row.createTime) }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 操作 -->
-            <el-table-column label="操作" width="160" fixed="right">
-              <template #default="{ row }">
-                <div class="action-btns">
-                  <el-tooltip content="编辑" placement="top">
-                    <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="查看详情" placement="top">
-                    <el-button text :icon="View" @click="handleView(row)" />
-                  </el-tooltip>
-                  <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
-                    <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button text :icon="Delete" @click="handleDelete(row)" style="color: var(--el-color-danger)" />
-                  </el-tooltip>
-                </div>
+                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="edit">
+                        <el-icon><Edit /></el-icon>编辑机构
+                      </el-dropdown-item>
+                      <el-dropdown-item command="view">
+                        <el-icon><View /></el-icon>查看详情
+                      </el-dropdown-item>
+                      <el-dropdown-item command="toggle" :divided="true">
+                        <el-icon><Switch /></el-icon>
+                        {{ row.status === 1 ? '停用机构' : '启用机构' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item command="delete" divided>
+                        <span style="color: #e11d48">
+                          <el-icon><Delete /></el-icon>删除机构
+                        </span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
         </div>
-
         <page-box
           :currentPage="pageInfo.currentPage"
           :pageSize="pageInfo.pageSize"
@@ -123,6 +117,86 @@
           @current-change="currentChange"
         />
       </el-card>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="page-body-panel panel-flex-1 ml-10">
+      <div class="detail-column" :class="{ 'detail-column--empty': !selectedOrg }">
+        <!-- 空状态 -->
+        <div v-if="!selectedOrg" class="detail-empty">
+          <el-empty description="请从左侧选择一家机构" :image-size="80" />
+        </div>
+
+        <!-- 已选机构详情 -->
+        <el-card v-if="selectedOrg" class="detail-card">
+          <template #header>
+            <div class="card-header">
+              <div class="card-title">机构详情</div>
+            </div>
+          </template>
+
+          <div class="role-detail">
+            <div class="detail-header">
+              <div class="detail-role-name">{{ selectedOrg.orgName }}</div>
+              <span class="status-badge"
+                :class="selectedOrg.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ selectedOrg.statusName }}
+              </span>
+            </div>
+
+            <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">
+              {{ selectedOrg.orgCode }}
+            </span>
+
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">机构类型</p>
+                <p class="detail-value">
+                  <span class="org-type-badge">{{ selectedOrg.orgTypeName || '未分类' }}</span>
+                </p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">所属地区</p>
+                <p class="detail-value">{{ selectedOrg.areaName || '-' }}</p>
+              </div>
+            </div>
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">联系人</p>
+                <p class="detail-value">{{ selectedOrg.contact || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">联系电话</p>
+                <p class="detail-value">{{ selectedOrg.phone || '-' }}</p>
+              </div>
+            </div>
+            <div class="detail-item">
+              <p class="detail-label">电子邮箱</p>
+              <p class="detail-value">{{ selectedOrg.email || '-' }}</p>
+            </div>
+            <div class="detail-item" v-if="selectedOrg.address">
+              <p class="detail-label">详细地址</p>
+              <p class="detail-value">{{ selectedOrg.address }}</p>
+            </div>
+            <div class="detail-item" v-if="selectedOrg.remark">
+              <p class="detail-label">备注说明</p>
+              <p class="detail-value">{{ selectedOrg.remark }}</p>
+            </div>
+            <div class="detail-item">
+              <p class="detail-label">创建时间</p>
+              <p class="detail-value">{{ formatDate(selectedOrg.createTime) }}</p>
+            </div>
+            <div class="detail-actions">
+              <el-button style="flex: 1" @click="handleEdit(selectedOrg)">
+                <el-icon><Edit /></el-icon>编辑
+              </el-button>
+              <el-button style="flex: 1" @click="handleView(selectedOrg)">
+                <el-icon><View /></el-icon>查看详情
+              </el-button>
+            </div>
+          </div>
+        </el-card>
+      </div>
     </div>
   </list-template>
 
@@ -138,13 +212,11 @@
     <div class="org-dialog-shell">
       <el-form :model="orgForm" label-position="top" :rules="orgRules" ref="orgFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
-          <!-- 机构名称 -->
           <el-col :span="12">
             <el-form-item label="机构名称" prop="orgName">
               <el-input v-model="orgForm.orgName" placeholder="请输入机构名称" maxlength="128" />
             </el-form-item>
           </el-col>
-          <!-- 机构类型 -->
           <el-col :span="12">
             <el-form-item label="机构类型" prop="orgType">
               <el-select v-model="orgForm.orgType" placeholder="请选择机构类型" clearable style="width: 100%">
@@ -155,13 +227,11 @@
         </el-row>
 
         <el-row :gutter="16">
-          <!-- 所属地区 -->
           <el-col :span="12">
             <el-form-item label="所属地区">
               <el-input v-model="orgForm.areaId" placeholder="请选择所属地区" />
             </el-form-item>
           </el-col>
-          <!-- 详细地址 -->
           <el-col :span="12">
             <el-form-item label="详细地址">
               <el-input v-model="orgForm.address" placeholder="请输入详细地址" maxlength="256" />
@@ -170,13 +240,11 @@
         </el-row>
 
         <el-row :gutter="16">
-          <!-- 联系人 -->
           <el-col :span="12">
             <el-form-item label="联系人">
               <el-input v-model="orgForm.contact" placeholder="请输入联系人" maxlength="32" />
             </el-form-item>
           </el-col>
-          <!-- 联系电话 -->
           <el-col :span="12">
             <el-form-item label="联系电话">
               <el-input v-model="orgForm.phone" placeholder="请输入联系电话" />
@@ -185,13 +253,11 @@
         </el-row>
 
         <el-row :gutter="16">
-          <!-- 联系邮箱 -->
           <el-col :span="12">
             <el-form-item label="联系邮箱">
               <el-input v-model="orgForm.email" placeholder="请输入联系邮箱" />
             </el-form-item>
           </el-col>
-          <!-- 统一社会信用代码 -->
           <el-col :span="12">
             <el-form-item label="统一社会信用代码">
               <el-input v-model="orgForm.creditCode" placeholder="请输入信用代码" />
@@ -200,13 +266,11 @@
         </el-row>
 
         <el-row :gutter="16">
-          <!-- 营业执照 -->
           <el-col :span="12">
             <el-form-item label="营业执照">
               <el-input v-model="orgForm.businessLicense" placeholder="请输入营业执照路径" maxlength="512" />
             </el-form-item>
           </el-col>
-          <!-- 代理区域 -->
           <el-col :span="12">
             <el-form-item label="代理区域">
               <el-input v-model="orgForm.agentArea" placeholder="请输入代理区域（经销商）" maxlength="64" />
@@ -215,13 +279,11 @@
         </el-row>
 
         <el-row :gutter="16">
-          <!-- 代理产品线 -->
           <el-col :span="12">
             <el-form-item label="代理产品线">
               <el-input v-model="orgForm.agentProductLine" placeholder="请输入代理产品线" maxlength="256" />
             </el-form-item>
           </el-col>
-          <!-- 医院等级 -->
           <el-col :span="12">
             <el-form-item label="医院等级">
               <el-select v-model="orgForm.hospitalLevel" placeholder="请选择医院等级" clearable style="width: 100%">
@@ -232,7 +294,6 @@
         </el-row>
 
         <el-row :gutter="16">
-          <!-- 医院类型 -->
           <el-col :span="12">
             <el-form-item label="医院类型">
               <el-select v-model="orgForm.hospitalType" placeholder="请选择医院类型" clearable style="width: 100%">
@@ -240,7 +301,6 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <!-- 机构状态 -->
           <el-col :span="12">
             <el-form-item label="机构状态">
               <el-select v-model="orgForm.status" placeholder="请选择机构状态" clearable style="width: 100%">
@@ -368,11 +428,11 @@
         <div class="detail-grid-2">
           <div class="detail-item">
             <span class="detail-label">创建时间</span>
-            <span class="detail-value mono">{{ viewingOrg.createTime }}</span>
+            <span class="detail-value mono">{{ formatDate(viewingOrg.createTime) }}</span>
           </div>
           <div class="detail-item">
             <span class="detail-label">更新时间</span>
-            <span class="detail-value mono">{{ viewingOrg.updateTime }}</span>
+            <span class="detail-value mono">{{ formatDate(viewingOrg.updateTime) }}</span>
           </div>
         </div>
       </div>
@@ -383,11 +443,12 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import {
+  Plus,
   Edit,
   Delete,
   Switch,
   View,
-  Plus,
+  MoreFilled,
   OfficeBuilding,
   CircleCheck,
 } from '@element-plus/icons-vue'
@@ -397,6 +458,8 @@ import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
 import { ORG_TYPE_OPTIONS, HOSPITAL_LEVEL_OPTIONS, HOSPITAL_TYPE_OPTIONS } from '@/utils/dict'
+
+export type OrgCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
 // ========== 数据类型（对齐接口文档 OrgVO，定义在 @/api/org） ==========
 interface OrgForm {
@@ -422,6 +485,7 @@ const loading = ref(false)
 const searchText = ref('')
 const filterOrgType = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
+const selectedOrg = ref<OrgVO | null>(null)
 const tableRef = ref()
 
 const orgDialogVisible = ref(false)
@@ -459,10 +523,31 @@ const orgs = ref<OrgVO[]>([])
 
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
-  { label: '机构总数', value: orgs.value.length.toString(), icon: OfficeBuilding },
-  { label: '生产厂家', value: orgs.value.filter(o => o.orgType === 'manufacturer').length.toString(), icon: CircleCheck },
-  { label: '经销商', value: orgs.value.filter(o => o.orgType === 'distributor').length.toString(), icon: CircleCheck },
-  { label: '已禁用', value: orgs.value.filter(o => o.status === 0).length.toString(), icon: Delete },
+  {
+    label: '机构总数',
+    value: orgs.value.length.toString(),
+    icon: OfficeBuilding,
+  },
+  {
+    label: '正常运营',
+    value: orgs.value.filter(o => o.status === 1).length.toString(),
+    icon: CircleCheck,
+  },
+  {
+    label: '已禁用',
+    value: orgs.value.filter(o => o.status === 0).length.toString(),
+    icon: Delete,
+  },
+  {
+    label: '本月新增',
+    value: orgs.value.filter(o => {
+      if (!o.createTime) return false
+      const cd = new Date(o.createTime)
+      const now = new Date()
+      return cd.getMonth() === now.getMonth() && cd.getFullYear() === now.getFullYear()
+    }).length.toString(),
+    icon: Plus,
+  },
 ])
 
 // ========== 筛选项配置 ==========
@@ -488,19 +573,34 @@ const onFilterChange = (key: string, value: any) => {
 }
 
 // ========== 计算属性 ==========
+const paginatedOrgs = computed(() => orgs.value)
 
-const paginatedOrgs = computed(() => {
-  return orgs.value
+// ========== 生命周期 ==========
+onMounted(() => {
+  loadData()
+})
+
+// ========== 监听搜索和筛选变化 ==========
+watch([searchText, filterOrgType, filterStatus], () => {
+  pageInfo.currentPage = 1
+})
+
+watch(() => pageInfo.currentPage, () => {
+  loadData()
 })
 
 // ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
   if (!dateStr) return '--'
-  return dateStr.slice(0, 10)
+  const d = new Date(dateStr)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
 }
 
 const getAvatarBg = (name: string): string => {
-  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#20b2aa', '#f08080']
+  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#f08080', '#20b2aa']
   let hash = 0
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash)
@@ -526,6 +626,10 @@ const loadData = async () => {
     })
     orgs.value = res.records || []
     pageInfo.totalCount = res.total || 0
+    if (!selectedOrg.value && orgs.value.length > 0) {
+      selectedOrg.value = orgs.value[0]
+      tableRef.value?.setCurrentRow(orgs.value[0])
+    }
   } catch {
     // error handled by http interceptor
   } finally {
@@ -538,16 +642,35 @@ const handleReset = () => {
   filterOrgType.value = undefined
   filterStatus.value = undefined
   pageInfo.currentPage = 1
-  // watch will trigger loadData()
 }
 
 const currentChange = (val: number) => {
   pageInfo.currentPage = val
-  // watch will trigger loadData()
 }
 
-const handleCurrentChange = (_row: OrgVO | null) => {
-  // 机构管理暂不做右侧详情联动
+const handleCurrentChange = (row: OrgVO | null) => {
+  selectedOrg.value = row
+}
+
+const getRowClassName = ({ row }: { row: OrgVO }) => {
+  return selectedOrg.value?.id === row.id ? 'selected-row' : ''
+}
+
+const handleCommand = (command: OrgCommand, row: OrgVO) => {
+  switch (command) {
+    case 'edit':
+      handleEdit(row)
+      break
+    case 'view':
+      handleView(row)
+      break
+    case 'toggle':
+      handleToggleStatus(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
+  }
 }
 
 const handleCreate = () => {
@@ -578,18 +701,18 @@ const handleEdit = (org: OrgVO) => {
     orgName: org.orgName,
     orgType: org.orgType,
     areaId: org.areaId ? String(org.areaId) : '',
-    address: org.address,
-    contact: org.contact,
-    phone: org.phone,
-    email: org.email,
-    creditCode: org.creditCode,
-    businessLicense: org.businessLicense,
-    agentArea: org.agentArea,
-    agentProductLine: org.agentProductLine,
-    hospitalLevel: org.hospitalLevel,
-    hospitalType: org.hospitalType,
+    address: org.address || '',
+    contact: org.contact || '',
+    phone: org.phone || '',
+    email: org.email || '',
+    creditCode: org.creditCode || '',
+    businessLicense: org.businessLicense || '',
+    agentArea: org.agentArea || '',
+    agentProductLine: org.agentProductLine || '',
+    hospitalLevel: org.hospitalLevel || '',
+    hospitalType: org.hospitalType || '',
     status: org.status,
-    remark: org.remark,
+    remark: org.remark || '',
   }
   orgDialogVisible.value = true
 }
@@ -617,39 +740,39 @@ const handleSave = async () => {
         if (editingOrg.value) {
           const data: UpdateOrgDTO = {
             orgName: orgForm.value.orgName,
-            orgType: orgForm.value.orgType,
+            orgType: orgForm.value.orgType || undefined,
             areaId: orgForm.value.areaId ? Number(orgForm.value.areaId) : undefined,
-            address: orgForm.value.address,
-            contact: orgForm.value.contact,
-            phone: orgForm.value.phone,
-            email: orgForm.value.email,
-            creditCode: orgForm.value.creditCode,
-            businessLicense: orgForm.value.businessLicense,
-            agentArea: orgForm.value.agentArea,
-            agentProductLine: orgForm.value.agentProductLine,
-            hospitalLevel: orgForm.value.hospitalLevel,
-            hospitalType: orgForm.value.hospitalType,
+            address: orgForm.value.address || undefined,
+            contact: orgForm.value.contact || undefined,
+            phone: orgForm.value.phone || undefined,
+            email: orgForm.value.email || undefined,
+            creditCode: orgForm.value.creditCode || undefined,
+            businessLicense: orgForm.value.businessLicense || undefined,
+            agentArea: orgForm.value.agentArea || undefined,
+            agentProductLine: orgForm.value.agentProductLine || undefined,
+            hospitalLevel: orgForm.value.hospitalLevel || undefined,
+            hospitalType: orgForm.value.hospitalType || undefined,
             status: orgForm.value.status ?? 1,
-            remark: orgForm.value.remark,
+            remark: orgForm.value.remark || undefined,
           }
           await orgUpdate(editingOrg.value.id, data)
           ElMessage.success('修改成功')
         } else {
           const data: CreateOrgDTO = {
             orgName: orgForm.value.orgName,
-            orgType: orgForm.value.orgType,
+            orgType: orgForm.value.orgType || undefined,
             areaId: orgForm.value.areaId ? Number(orgForm.value.areaId) : undefined,
-            address: orgForm.value.address,
-            contact: orgForm.value.contact,
-            phone: orgForm.value.phone,
-            email: orgForm.value.email,
-            creditCode: orgForm.value.creditCode,
-            businessLicense: orgForm.value.businessLicense,
-            agentArea: orgForm.value.agentArea,
-            agentProductLine: orgForm.value.agentProductLine,
-            hospitalLevel: orgForm.value.hospitalLevel,
-            hospitalType: orgForm.value.hospitalType,
-            remark: orgForm.value.remark,
+            address: orgForm.value.address || undefined,
+            contact: orgForm.value.contact || undefined,
+            phone: orgForm.value.phone || undefined,
+            email: orgForm.value.email || undefined,
+            creditCode: orgForm.value.creditCode || undefined,
+            businessLicense: orgForm.value.businessLicense || undefined,
+            agentArea: orgForm.value.agentArea || undefined,
+            agentProductLine: orgForm.value.agentProductLine || undefined,
+            hospitalLevel: orgForm.value.hospitalLevel || undefined,
+            hospitalType: orgForm.value.hospitalType || undefined,
+            remark: orgForm.value.remark || undefined,
           }
           await orgCreate(data)
           ElMessage.success('创建成功')
@@ -672,6 +795,12 @@ const handleDelete = async (org: OrgVO) => {
     )
     await orgDelete(org.id)
     ElMessage.success('删除成功')
+    if (selectedOrg.value?.id === org.id) {
+      selectedOrg.value = orgs.value[0] || null
+      if (orgs.value[0]) {
+        tableRef.value?.setCurrentRow(orgs.value[0])
+      }
+    }
     loadData()
   } catch {
     // user cancel or error
@@ -698,20 +827,6 @@ const handleToggleStatus = async (org: OrgVO) => {
 const orgRules: FormRules = {
   orgName: [{ required: true, message: '请输入机构名称', trigger: 'blur' }],
 }
-
-// ========== 监听搜索和筛选变化 ==========
-watch([searchText, filterOrgType, filterStatus], () => {
-  pageInfo.currentPage = 1
-})
-
-watch(() => pageInfo.currentPage, () => {
-  loadData()
-})
-
-// ========== 生命周期 ==========
-onMounted(() => {
-  loadData()
-})
 </script>
 
 <style lang="scss" scoped>
@@ -741,18 +856,20 @@ onMounted(() => {
   }
 }
 
-.action-btns {
-  display: flex;
+.org-type-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 0;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #64748b;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 
-.mono-text {
-  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-  font-size: 12px;
-}
-
-// ── 详情弹窗内部 ──
+// ── 详情弹窗内部样式 ──
 .org-detail-dialog-shell {
   padding: 4px 0;
 }

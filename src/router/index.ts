@@ -133,12 +133,13 @@ const HospitalTemplateRoute: RouteRecordRaw = {
   component: () => import("@/views/customer/hospitalTemplate.vue"),
   meta: { title: "医院模版管理", icon: "&#xe609;", sort: 15 },
 };
-const DepartmentRoute: RouteRecordRaw = {
-  path: "/department",
-  name: "department",
-  component: () => import("@/views/customer/department.vue"),
+const HospitalDeptRoute: RouteRecordRaw = {
+  path: "/hospitalDept",
+  name: "hospitalDept",
+  component: () => import("@/views/customer/hospitalDept.vue"),
   meta: { title: "科室管理", icon: "&#xe60a;", sort: 16 },
 };
+
 const DoctorRoute: RouteRecordRaw = {
   path: "/doctor",
   name: "doctor",
@@ -150,7 +151,7 @@ const CustomerGroupRoute: RouteRecordRaw = {
   name: "/customer-group",
   redirect: "/dict",
   meta: { title: "客户管理", icon: "&#xe609;", sort: 20 },
-  children: [HospitalRoute, DepartmentRoute, DoctorRoute, HospitalTemplateRoute],
+  children: [HospitalRoute, HospitalDeptRoute, DoctorRoute, HospitalTemplateRoute],
 };
 
 const SystemGroupRoute: RouteRecordRaw = {
@@ -168,11 +169,17 @@ const OrgRoute: RouteRecordRaw = {
   component: () => import("@/views/basicData/org.vue"),
   meta: { title: "机构管理", icon: "&#xe609;", sort: 5 },
 };
+const DepartmentRoute: RouteRecordRaw = {
+  path: "/department",
+  name: "department",
+  component: () => import("@/views/customer/department.vue"),
+  meta: { title: "部门管理", icon: "&#xe60a;", sort: 16 },
+};
 const ProjectRoute: RouteRecordRaw = {
   path: "/basicData/project",
   name: "basicDataProject",
   component: () => import("@/views/basicData/project.vue"),
-  meta: { title: "项目管理", icon: "&#xe60a;", sort: 7 },
+  meta: { title: "重建项目管理", icon: "&#xe60a;", sort: 7 },
 };
 const ProductRoute: RouteRecordRaw = {
   path: "/basicData/product",
@@ -191,7 +198,7 @@ const BasicDataGroupRoute: RouteRecordRaw = {
   name: "/basicData-group",
   redirect: "/basicData/org",
   meta: { title: "模块管理", icon: "&#xe609;", sort: 5 },
-  children: [OrgRoute, ProjectRoute, ProductRoute, RegistrationCertificateRoute],
+  children: [OrgRoute, DepartmentRoute, ProjectRoute, ProductRoute, RegistrationCertificateRoute],
 };
 
 /** ========== 根布局路由 ========== */

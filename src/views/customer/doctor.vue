@@ -29,11 +29,11 @@
             :data="paginatedDoctors"
             highlight-current-row
             @current-change="handleCurrentChange"
+            :row-class-name="getRowClassName"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             height="100%"
           >
-            <!-- 医生信息列 -->
             <el-table-column label="医生信息" min-width="200">
               <template #default="{ row }">
                 <div class="doctor-info-cell">
@@ -50,29 +50,25 @@
               </template>
             </el-table-column>
 
-            <!-- 所属医院 -->
-            <el-table-column label="所属医院" min-width="180" show-overflow-tooltip>
+            <el-table-column label="所属医院" prop="hospitalName" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="data-scope-text">{{ row.hospitalName || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 所属科室 -->
-            <el-table-column label="所属科室" width="140" show-overflow-tooltip>
+            <el-table-column label="所属科室" prop="hospitalDeptName" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="data-scope-text">{{ row.hospitalDeptName || '-' }}</span>
               </template>
             </el-table-column>
 
-            <!-- 关联订单 -->
             <el-table-column label="关联订单" width="100" align="center">
               <template #default="{ row }">
                 <span class="order-count-tag">{{ row.orderCount ?? 0 }}</span>
               </template>
             </el-table-column>
 
-            <!-- 状态 -->
-            <el-table-column label="状态" width="90">
+            <el-table-column label="状态" width="100">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -80,35 +76,34 @@
               </template>
             </el-table-column>
 
-            <!-- 创建时间 -->
-            <el-table-column label="创建时间" width="120">
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ formatDate(row.createTime) }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 操作 -->
-            <el-table-column label="操作" width="160" fixed="right">
-              <template #default="{ row }">
-                <div class="action-btns">
-                  <el-tooltip content="编辑" placement="top">
-                    <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="查看详情" placement="top">
-                    <el-button text :icon="View" @click="handleView(row)" />
-                  </el-tooltip>
-                  <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
-                    <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button text :icon="Delete" @click="handleDelete(row)" style="color: var(--el-color-danger)" />
-                  </el-tooltip>
-                </div>
+                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="edit">
+                        <el-icon><Edit /></el-icon>编辑医生
+                      </el-dropdown-item>
+                      <el-dropdown-item command="view">
+                        <el-icon><View /></el-icon>查看详情
+                      </el-dropdown-item>
+                      <el-dropdown-item command="toggle" :divided="true">
+                        <el-icon><Switch /></el-icon>
+                        {{ row.status === 1 ? '停用医生' : '启用医生' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item command="delete" divided>
+                        <span style="color: #e11d48">
+                          <el-icon><Delete /></el-icon>删除医生
+                        </span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
         </div>
-
         <page-box
           :currentPage="pageInfo.currentPage"
           :pageSize="pageInfo.pageSize"
@@ -116,6 +111,72 @@
           @current-change="currentChange"
         />
       </el-card>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="page-body-panel panel-flex-1 ml-10">
+      <div class="detail-column" :class="{ 'detail-column--empty': !selectedDoctor }">
+        <!-- 空状态 -->
+        <div v-if="!selectedDoctor" class="detail-empty">
+          <el-empty description="请从左侧选择一位医生" :image-size="80" />
+        </div>
+
+        <!-- 已选医生详情 -->
+        <el-card v-if="selectedDoctor" class="detail-card">
+          <template #header>
+            <div class="card-header">
+              <div class="card-title">医生详情</div>
+            </div>
+          </template>
+
+          <div class="role-detail">
+            <div class="detail-header">
+              <div class="detail-role-name">{{ selectedDoctor.doctorName }}</div>
+              <span class="status-badge"
+                :class="selectedDoctor.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ selectedDoctor.statusName }}
+              </span>
+            </div>
+
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">所属医院</p>
+                <p class="detail-value">{{ selectedDoctor.hospitalName || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">所属科室</p>
+                <p class="detail-value">{{ selectedDoctor.hospitalDeptName || '-' }}</p>
+              </div>
+            </div>
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">联系电话</p>
+                <p class="detail-value mono">{{ selectedDoctor.doctorPhone || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">关联订单</p>
+                <p class="detail-value">{{ selectedDoctor.orderCount ?? 0 }} 单</p>
+              </div>
+            </div>
+            <div class="detail-item" v-if="selectedDoctor.remark">
+              <p class="detail-label">备注说明</p>
+              <p class="detail-value">{{ selectedDoctor.remark }}</p>
+            </div>
+            <div class="detail-item">
+              <p class="detail-label">创建时间</p>
+              <p class="detail-value mono">{{ formatDate(selectedDoctor.createTime) }}</p>
+            </div>
+            <div class="detail-actions">
+              <el-button style="flex: 1" @click="handleEdit(selectedDoctor)">
+                <el-icon><Edit /></el-icon>编辑
+              </el-button>
+              <el-button style="flex: 1" @click="handleView(selectedDoctor)">
+                <el-icon><View /></el-icon>查看详情
+              </el-button>
+            </div>
+          </div>
+        </el-card>
+      </div>
     </div>
   </list-template>
 
@@ -154,7 +215,7 @@
                 style="width: 100%"
                 @change="handleFormHospitalChange"
               >
-                <el-option v-for="h in hospitalOptions" :key="h.id" :label="h.name" :value="h.id" />
+                <el-option v-for="h in hospitalSelectOptions" :key="h.id" :label="h.name" :value="h.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -247,7 +308,7 @@
         <div class="detail-grid-2">
           <div class="detail-item">
             <span class="detail-label">创建时间</span>
-            <span class="detail-value mono">{{ viewingDoctor.createTime }}</span>
+            <span class="detail-value mono">{{ formatDate(viewingDoctor.createTime) }}</span>
           </div>
         </div>
       </div>
@@ -258,13 +319,15 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import {
+  Plus,
   Edit,
   Delete,
   Switch,
   View,
-  Plus,
+  MoreFilled,
   OfficeBuilding,
   User,
+  CircleCheck,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -282,7 +345,9 @@ import {
   type UpdateDoctorDTO,
 } from '@/api/doctor'
 import { hospitalOptions as hospitalOptionsAPI } from '@/api/hospital'
-import { hospitalDeptList as hospitalDeptListAPI } from '@/api/department'
+import { hospitalDeptList as hospitalDeptListAPI } from '@/api/hospitalDept'
+
+export type DoctorCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
 // ========== 数据类型 ==========
 interface DoctorForm {
@@ -299,6 +364,7 @@ const searchText = ref('')
 const filterHospitalId = ref<number | undefined>()
 const filterHospitalDeptId = ref<number | undefined>()
 const filterStatus = ref<number | undefined>()
+const selectedDoctor = ref<DoctorVO | null>(null)
 const tableRef = ref()
 
 const doctorDialogVisible = ref(false)
@@ -322,15 +388,15 @@ const doctorForm = ref<DoctorForm>({
 })
 
 // ========== 医院/科室下拉选项 ==========
-interface HospitalOption { id: number; name: string }
-interface DeptOption { id: number; name: string; hospitalId: number }
+interface HospitalSelectOption { id: number; name: string }
+interface DeptSelectOption { id: number; name: string; hospitalId: number }
 
-const hospitalOptions = ref<HospitalOption[]>([])
-const deptOptions = ref<DeptOption[]>([])
+const hospitalSelectOptions = ref<HospitalSelectOption[]>([])
+const deptSelectOptions = ref<DeptSelectOption[]>([])
 
 const formFilteredDeptOptions = computed(() => {
-  if (!doctorForm.value.hospitalId) return deptOptions.value
-  return deptOptions.value.filter(d => d.hospitalId === doctorForm.value.hospitalId)
+  if (!doctorForm.value.hospitalId) return deptSelectOptions.value
+  return deptSelectOptions.value.filter(d => d.hospitalId === doctorForm.value.hospitalId)
 })
 
 // ========== 医生列表数据 ==========
@@ -338,10 +404,30 @@ const doctors = ref<DoctorVO[]>([])
 
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
-  { label: '医生总数', value: doctors.value.length.toString(), icon: User },
-  { label: '合作医院', value: new Set(doctors.value.map(d => d.hospitalId)).size.toString(), icon: OfficeBuilding },
-  { label: '本月新增', value: doctors.value.filter(d => d.createTime?.startsWith(new Date().toISOString().slice(0, 7))).length.toString(), icon: Plus },
-  { label: '禁用医生', value: doctors.value.filter(d => d.status === 0).length.toString(), icon: Delete },
+  {
+    label: '医生总数',
+    value: doctors.value.length.toString(),
+    icon: User,
+  },
+  {
+    label: '合作医院',
+    value: new Set(doctors.value.map(d => d.hospitalId)).size.toString(),
+    icon: OfficeBuilding,
+  },
+  {
+    label: '正常医生',
+    value: doctors.value.filter(d => d.status === 1).length.toString(),
+    icon: CircleCheck,
+  },
+  {
+    label: '本月新增',
+    value: doctors.value.filter(d => {
+      const cd = new Date(d.createTime)
+      const now = new Date()
+      return cd.getMonth() === now.getMonth() && cd.getFullYear() === now.getFullYear()
+    }).length.toString(),
+    icon: Plus,
+  },
 ])
 
 // ========== 筛选项配置 ==========
@@ -349,12 +435,12 @@ const filterSelects = computed(() => [
   {
     modelKey: 'hospitalId',
     placeholder: '所属医院',
-    options: hospitalOptions.value.map(h => ({ label: h.name, value: h.id })),
+    options: hospitalSelectOptions.value.map(h => ({ label: h.name, value: h.id })),
   },
   {
     modelKey: 'hospitalDeptId',
     placeholder: '所属科室',
-    options: deptOptions.value.map(d => ({ label: d.name, value: d.id })),
+    options: deptSelectOptions.value.map(d => ({ label: d.name, value: d.id })),
   },
   {
     modelKey: 'status',
@@ -366,23 +452,43 @@ const filterSelects = computed(() => [
   },
 ])
 
-const onFilterChange = (key: string, val: any) => {
-  if (key === 'hospitalId') filterHospitalId.value = val
-  if (key === 'hospitalDeptId') filterHospitalDeptId.value = val
-  if (key === 'status') filterStatus.value = val
+const onFilterChange = (key: string, value: any) => {
+  if (key === 'hospitalId') filterHospitalId.value = value
+  if (key === 'hospitalDeptId') filterHospitalDeptId.value = value
+  if (key === 'status') filterStatus.value = value
 }
 
 // ========== 计算属性 ==========
 const paginatedDoctors = computed(() => doctors.value)
 
+// ========== 生命周期 ==========
+onMounted(() => {
+  loadData()
+  loadHospitalOptions()
+  loadDeptOptions()
+})
+
+// ========== 监听搜索和筛选变化 ==========
+watch([searchText, filterHospitalId, filterHospitalDeptId, filterStatus], () => {
+  pageInfo.currentPage = 1
+})
+
+watch(() => pageInfo.currentPage, () => {
+  loadData()
+})
+
 // ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
   if (!dateStr) return '--'
-  return dateStr.slice(0, 10)
+  const d = new Date(dateStr)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
 }
 
 const getAvatarBg = (name: string): string => {
-  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#20b2aa', '#f08080']
+  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#f08080', '#20b2aa']
   let hash = 0
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash)
@@ -409,6 +515,10 @@ const loadData = async () => {
     })
     doctors.value = res.records || []
     pageInfo.totalCount = res.total || 0
+    if (!selectedDoctor.value && doctors.value.length > 0) {
+      selectedDoctor.value = doctors.value[0]
+      tableRef.value?.setCurrentRow(doctors.value[0])
+    }
   } catch {
     // error handled by http interceptor
   } finally {
@@ -419,7 +529,7 @@ const loadData = async () => {
 const loadHospitalOptions = async () => {
   try {
     const res: any = await hospitalOptionsAPI()
-    hospitalOptions.value = (res || []).map((h: any) => ({ id: h.id, name: h.hospitalName }))
+    hospitalSelectOptions.value = (res || []).map((h: any) => ({ id: h.id, name: h.hospitalName }))
   } catch {
     // error handled by http interceptor
   }
@@ -428,7 +538,7 @@ const loadHospitalOptions = async () => {
 const loadDeptOptions = async () => {
   try {
     const res: any = await hospitalDeptListAPI({ status: 1 })
-    deptOptions.value = (res || []).map((d: any) => ({
+    deptSelectOptions.value = (res || []).map((d: any) => ({
       id: d.id,
       name: d.hospitalDeptName,
       hospitalId: d.hospitalId,
@@ -450,8 +560,29 @@ const currentChange = (val: number) => {
   pageInfo.currentPage = val
 }
 
-const handleCurrentChange = (_row: DoctorVO | null) => {
-  // 医生管理暂不做右侧详情联动
+const handleCurrentChange = (row: DoctorVO | null) => {
+  selectedDoctor.value = row
+}
+
+const getRowClassName = ({ row }: { row: DoctorVO }) => {
+  return selectedDoctor.value?.id === row.id ? 'selected-row' : ''
+}
+
+const handleCommand = (command: DoctorCommand, row: DoctorVO) => {
+  switch (command) {
+    case 'edit':
+      handleEdit(row)
+      break
+    case 'view':
+      handleView(row)
+      break
+    case 'toggle':
+      handleToggleStatus(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
+  }
 }
 
 const handleCreate = () => {
@@ -536,6 +667,12 @@ const handleDelete = async (doctor: DoctorVO) => {
     )
     await doctorDelete(doctor.id)
     ElMessage.success('删除成功')
+    if (selectedDoctor.value?.id === doctor.id) {
+      selectedDoctor.value = doctors.value[0] || null
+      if (doctors.value[0]) {
+        tableRef.value?.setCurrentRow(doctors.value[0])
+      }
+    }
     loadData()
   } catch {
     // user cancel or error
@@ -567,22 +704,6 @@ const doctorRules: FormRules = {
   doctorName: [{ required: true, message: '请输入医生姓名', trigger: 'blur' }],
   hospitalId: [{ required: true, message: '请选择所属医院', trigger: 'change' }],
 }
-
-// ========== 监听搜索和筛选变化 ==========
-watch([searchText, filterHospitalId, filterHospitalDeptId, filterStatus], () => {
-  pageInfo.currentPage = 1
-})
-
-watch(() => pageInfo.currentPage, () => {
-  loadData()
-})
-
-// ========== 生命周期 ==========
-onMounted(() => {
-  loadData()
-  loadHospitalOptions()
-  loadDeptOptions()
-})
 </script>
 
 <style lang="scss" scoped>
@@ -625,13 +746,7 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.action-btns {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-// ── 详情弹窗内部 ──
+// ── 详情弹窗内部样式 ──
 .doctor-detail-dialog-shell {
   padding: 4px 0;
 }
