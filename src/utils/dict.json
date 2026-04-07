@@ -1,0 +1,832 @@
+{
+    "data": [
+        {
+            "id": 1,
+            "parentId": 0,
+            "dictCode": "1",
+            "dictName": "机构类型",
+            "level": 1,
+            "sort": 1,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 2,
+                    "parentId": 1,
+                    "dictCode": "1.1",
+                    "dictName": "生产企业",
+                    "dictValue": "production",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 3,
+                    "parentId": 1,
+                    "dictCode": "1.2",
+                    "dictName": "经销商",
+                    "dictValue": "distributor",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 4,
+                    "parentId": 1,
+                    "dictCode": "1.3",
+                    "dictName": "医疗机构",
+                    "dictValue": "medical",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 5,
+                    "parentId": 1,
+                    "dictCode": "1.4",
+                    "dictName": "其他",
+                    "dictValue": "other",
+                    "level": 2,
+                    "sort": 4,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 6,
+            "parentId": 0,
+            "dictCode": "2",
+            "dictName": "机构编码前缀",
+            "level": 1,
+            "sort": 2,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 7,
+                    "parentId": 6,
+                    "dictCode": "2.1",
+                    "dictName": "生产企业编码前缀",
+                    "dictValue": "ORG-P-",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 8,
+                    "parentId": 6,
+                    "dictCode": "2.2",
+                    "dictName": "经销商编码前缀",
+                    "dictValue": "ORG-D-",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 9,
+                    "parentId": 6,
+                    "dictCode": "2.3",
+                    "dictName": "医疗机构编码前缀",
+                    "dictValue": "ORG-H-",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 10,
+                    "parentId": 6,
+                    "dictCode": "2.4",
+                    "dictName": "其他编码前缀",
+                    "dictValue": "ORG-O-",
+                    "level": 2,
+                    "sort": 4,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 11,
+            "parentId": 0,
+            "dictCode": "3",
+            "dictName": "医院等级",
+            "level": 1,
+            "sort": 3,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 12,
+                    "parentId": 11,
+                    "dictCode": "3.1",
+                    "dictName": "三甲",
+                    "dictValue": "1",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 13,
+                    "parentId": 11,
+                    "dictCode": "3.2",
+                    "dictName": "三乙",
+                    "dictValue": "2",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 14,
+                    "parentId": 11,
+                    "dictCode": "3.3",
+                    "dictName": "二甲",
+                    "dictValue": "3",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 15,
+                    "parentId": 11,
+                    "dictCode": "3.4",
+                    "dictName": "二乙",
+                    "dictValue": "4",
+                    "level": 2,
+                    "sort": 4,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 16,
+                    "parentId": 11,
+                    "dictCode": "3.5",
+                    "dictName": "其他",
+                    "dictValue": "5",
+                    "level": 2,
+                    "sort": 5,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 17,
+            "parentId": 0,
+            "dictCode": "4",
+            "dictName": "医院类型",
+            "level": 1,
+            "sort": 4,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 18,
+                    "parentId": 17,
+                    "dictCode": "4.1",
+                    "dictName": "综合",
+                    "dictValue": "1",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 19,
+                    "parentId": 17,
+                    "dictCode": "4.2",
+                    "dictName": "专科",
+                    "dictValue": "2",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 20,
+            "parentId": 0,
+            "dictCode": "5",
+            "dictName": "代理产品线",
+            "level": 1,
+            "sort": 5,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 21,
+                    "parentId": 20,
+                    "dictCode": "5.1",
+                    "dictName": "医疗器械",
+                    "dictValue": "medical_device",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 22,
+                    "parentId": 20,
+                    "dictCode": "5.2",
+                    "dictName": "药品",
+                    "dictValue": "drug",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 23,
+                    "parentId": 20,
+                    "dictCode": "5.3",
+                    "dictName": "耗材",
+                    "dictValue": "consumable",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 24,
+                    "parentId": 20,
+                    "dictCode": "5.4",
+                    "dictName": "设备",
+                    "dictValue": "equipment",
+                    "level": 2,
+                    "sort": 4,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 25,
+            "parentId": 0,
+            "dictCode": "6",
+            "dictName": "账户分类",
+            "level": 1,
+            "sort": 6,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 26,
+                    "parentId": 25,
+                    "dictCode": "6.1",
+                    "dictName": "内部用户",
+                    "dictValue": "1",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 27,
+                    "parentId": 25,
+                    "dictCode": "6.2",
+                    "dictName": "外部用户",
+                    "dictValue": "2",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 28,
+            "parentId": 0,
+            "dictCode": "7",
+            "dictName": "专业方向",
+            "level": 1,
+            "sort": 7,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 29,
+                    "parentId": 28,
+                    "dictCode": "7.1",
+                    "dictName": "头部方向",
+                    "dictValue": "1",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 30,
+                    "parentId": 28,
+                    "dictCode": "7.2",
+                    "dictName": "颈部方向",
+                    "dictValue": "2",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 31,
+                    "parentId": 28,
+                    "dictCode": "7.3",
+                    "dictName": "胸部方向",
+                    "dictValue": "3",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 32,
+                    "parentId": 28,
+                    "dictCode": "7.4",
+                    "dictName": "腹部方向",
+                    "dictValue": "4",
+                    "level": 2,
+                    "sort": 4,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 33,
+                    "parentId": 28,
+                    "dictCode": "7.5",
+                    "dictName": "四肢方向",
+                    "dictValue": "5",
+                    "level": 2,
+                    "sort": 5,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 34,
+                    "parentId": 28,
+                    "dictCode": "7.6",
+                    "dictName": "背部方向",
+                    "dictValue": "6",
+                    "level": 2,
+                    "sort": 6,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 35,
+                    "parentId": 28,
+                    "dictCode": "7.7",
+                    "dictName": "其他",
+                    "dictValue": "7",
+                    "level": 2,
+                    "sort": 7,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 36,
+            "parentId": 0,
+            "dictCode": "8",
+            "dictName": "结算类型",
+            "level": 1,
+            "sort": 8,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 37,
+                    "parentId": 36,
+                    "dictCode": "8.1",
+                    "dictName": "月薪制",
+                    "dictValue": "1",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 38,
+                    "parentId": 36,
+                    "dictCode": "8.2",
+                    "dictName": "提成制",
+                    "dictValue": "2",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 39,
+                    "parentId": 36,
+                    "dictCode": "8.3",
+                    "dictName": "混合制",
+                    "dictValue": "3",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 40,
+            "parentId": 0,
+            "dictCode": "9",
+            "dictName": "性别",
+            "level": 1,
+            "sort": 9,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 41,
+                    "parentId": 40,
+                    "dictCode": "9.1",
+                    "dictName": "男",
+                    "dictValue": "1",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 42,
+                    "parentId": 40,
+                    "dictCode": "9.2",
+                    "dictName": "女",
+                    "dictValue": "0",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 50,
+            "parentId": 0,
+            "dictCode": "10",
+            "dictName": "文件业务类型",
+            "level": 1,
+            "sort": 10,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 51,
+                    "parentId": 50,
+                    "dictCode": "10.1",
+                    "dictName": "影像数据",
+                    "dictValue": "10.1",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 52,
+                    "parentId": 50,
+                    "dictCode": "10.2",
+                    "dictName": "影像报告",
+                    "dictValue": "10.2",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 53,
+                    "parentId": 50,
+                    "dictCode": "10.3",
+                    "dictName": "订单其他附件",
+                    "dictValue": "10.3",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 54,
+                    "parentId": 50,
+                    "dictCode": "10.4",
+                    "dictName": "打印文件包",
+                    "dictValue": "10.4",
+                    "level": 2,
+                    "sort": 4,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 55,
+                    "parentId": 50,
+                    "dictCode": "10.5",
+                    "dictName": "设计报告",
+                    "dictValue": "10.5",
+                    "level": 2,
+                    "sort": 5,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 56,
+                    "parentId": 50,
+                    "dictCode": "10.6",
+                    "dictName": "可视化模型",
+                    "dictValue": "10.6",
+                    "level": 2,
+                    "sort": 6,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 57,
+                    "parentId": 50,
+                    "dictCode": "10.7",
+                    "dictName": "图纸文件",
+                    "dictValue": "10.7",
+                    "level": 2,
+                    "sort": 7,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 58,
+                    "parentId": 50,
+                    "dictCode": "10.8",
+                    "dictName": "指令单文件",
+                    "dictValue": "10.8",
+                    "level": 2,
+                    "sort": 8,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 59,
+                    "parentId": 50,
+                    "dictCode": "10.9",
+                    "dictName": "签名图片",
+                    "dictValue": "10.9",
+                    "level": 2,
+                    "sort": 9,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 60,
+                    "parentId": 50,
+                    "dictCode": "10.10",
+                    "dictName": "医生资质证明",
+                    "dictValue": "10.10",
+                    "level": 2,
+                    "sort": 10,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 61,
+                    "parentId": 50,
+                    "dictCode": "10.11",
+                    "dictName": "医生头像",
+                    "dictValue": "10.11",
+                    "level": 2,
+                    "sort": 11,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 62,
+                    "parentId": 50,
+                    "dictCode": "10.12",
+                    "dictName": "医院资质文件",
+                    "dictValue": "10.12",
+                    "level": 2,
+                    "sort": 12,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 63,
+                    "parentId": 50,
+                    "dictCode": "10.13",
+                    "dictName": "医院图片",
+                    "dictValue": "10.13",
+                    "level": 2,
+                    "sort": 13,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 64,
+                    "parentId": 50,
+                    "dictCode": "10.14",
+                    "dictName": "产品图片",
+                    "dictValue": "10.14",
+                    "level": 2,
+                    "sort": 14,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 65,
+                    "parentId": 50,
+                    "dictCode": "10.15",
+                    "dictName": "注册证扫描件",
+                    "dictValue": "10.15",
+                    "level": 2,
+                    "sort": 15,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 66,
+                    "parentId": 50,
+                    "dictCode": "10.16",
+                    "dictName": "模板附件",
+                    "dictValue": "10.16",
+                    "level": 2,
+                    "sort": 16,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 67,
+                    "parentId": 50,
+                    "dictCode": "10.17",
+                    "dictName": "通用文件",
+                    "dictValue": "10.17",
+                    "level": 2,
+                    "sort": 17,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 68,
+            "parentId": 0,
+            "dictCode": "11",
+            "dictName": "订单业务类型",
+            "level": 1,
+            "sort": 11,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 69,
+                    "parentId": 68,
+                    "dictCode": "11.1",
+                    "dictName": "业务",
+                    "dictValue": "business",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 70,
+                    "parentId": 68,
+                    "dictCode": "11.2",
+                    "dictName": "测试",
+                    "dictValue": "test",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 71,
+                    "parentId": 68,
+                    "dictCode": "11.3",
+                    "dictName": "试用",
+                    "dictValue": "trial",
+                    "level": 2,
+                    "sort": 3,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 72,
+                    "parentId": 68,
+                    "dictCode": "11.4",
+                    "dictName": "代理",
+                    "dictValue": "agent",
+                    "level": 2,
+                    "sort": 4,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        },
+        {
+            "id": 73,
+            "parentId": 0,
+            "dictCode": "12",
+            "dictName": "患者性别",
+            "level": 1,
+            "sort": 12,
+            "status": 1,
+            "createTime": "2026-04-02T16:53:23",
+            "updateTime": "2026-04-02T16:53:23",
+            "children": [
+                {
+                    "id": 74,
+                    "parentId": 73,
+                    "dictCode": "12.1",
+                    "dictName": "男",
+                    "dictValue": "male",
+                    "level": 2,
+                    "sort": 1,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                },
+                {
+                    "id": 75,
+                    "parentId": 73,
+                    "dictCode": "12.2",
+                    "dictName": "女",
+                    "dictValue": "female",
+                    "level": 2,
+                    "sort": 2,
+                    "status": 1,
+                    "createTime": "2026-04-02T16:53:23",
+                    "updateTime": "2026-04-02T16:53:23"
+                }
+            ]
+        }
+    ]
+}

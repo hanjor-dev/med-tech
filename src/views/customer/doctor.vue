@@ -1,417 +1,697 @@
 <template>
-  <div class="doctor-customer">
-    <div class="search-bar">
-      <el-form :inline="true" :model="searchParam">
-        <el-form-item label="所属医院">
-          <el-select v-model="searchParam.hospitalId" placeholder="请选择医院" clearable filterable @change="onHospitalChange">
-            <el-option v-for="h in hospitalOptions" :key="h.id" :label="h.name" :value="h.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="所属科室">
-          <el-select v-model="searchParam.deptId" placeholder="请选择科室" clearable filterable>
-            <el-option v-for="d in filteredDepts" :key="d.id" :label="d.name" :value="d.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="医生姓名">
-          <el-input v-model="searchParam.name" placeholder="请输入医生姓名" clearable />
-        </el-form-item>
-        <el-form-item label="职称">
-          <el-select v-model="searchParam.title" placeholder="请选择职称" clearable>
-            <el-option v-for="t in titleOptions" :key="t.value" :label="t.label" :value="t.value" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div class="action-bar">
-      <el-button type="primary" @click="openDialog('add')">新增医生</el-button>
-      <el-button @click="openTitleDialog">管理职称</el-button>
-      <el-button @click="exportData">导出数据</el-button>
-    </div>
-
-    <div class="table-content">
-      <el-table :data="tableData" style="width: 100%" empty-text="暂无数据">
-        <el-table-column prop="code" label="工号" width="100" />
-        <el-table-column prop="name" label="医生姓名" width="100" />
-        <el-table-column prop="avatar" label="头像" width="70" align="center">
-          <template #default="{ row }">
-            <el-avatar :size="40" :src="row.avatar" />
-          </template>
-        </el-table-column>
-        <el-table-column prop="hospitalName" label="所属医院" min-width="180" />
-        <el-table-column prop="deptName" label="所属科室" width="120" />
-        <el-table-column prop="titleName" label="职称" width="100" />
-        <el-table-column prop="specialty" label="专业特长" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="phone" label="联系电话" width="120" />
-        <el-table-column label="操作" width="180" align="center" fixed="right">
-          <template #default="{ row }">
-            <el-button type="primary" link @click="openDialog('edit', row)">编辑</el-button>
-            <el-button type="primary" link @click="viewDetail(row)">详情</el-button>
-            <el-button type="danger" link @click="deleteRow(row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
-
-    <!-- 新增/编辑弹窗 -->
-    <DialogModal :visible.sync="dialogVisible" :title="dialogTitle" width="800px" @modal-close="closeDialog" @modal-confirm="confirm">
-      <template #default>
-        <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item label="医生姓名" prop="name">
-                <el-input v-model="form.name" placeholder="请输入医生姓名" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="性别">
-                <el-radio-group v-model="form.gender">
-                  <el-radio label="male">男</el-radio>
-                  <el-radio label="female">女</el-radio>
-                </el-radio-group>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="所属医院" prop="hospitalId">
-                <el-select v-model="form.hospitalId" placeholder="请选择医院" @change="onFormHospitalChange">
-                  <el-option v-for="h in hospitalOptions" :key="h.id" :label="h.name" :value="h.id" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="所属科室" prop="deptId">
-                <el-select v-model="form.deptId" placeholder="请选择科室">
-                  <el-option v-for="d in formFilteredDepts" :key="d.id" :label="d.name" :value="d.id" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="职称" prop="title">
-                <el-select v-model="form.title" placeholder="请选择职称">
-                  <el-option v-for="t in titleOptions" :key="t.value" :label="t.label" :value="t.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="工号">
-                <el-input v-model="form.code" placeholder="请输入工号" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="联系电话" prop="phone">
-                <el-input v-model="form.phone" placeholder="请输入联系电话" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="身份证号">
-                <el-input v-model="form.idCard" placeholder="请输入身份证号" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="24">
-              <el-form-item label="专业特长">
-                <el-input v-model="form.specialty" type="textarea" :rows="2" placeholder="请输入专业特长" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="24">
-              <el-form-item label="个人简介">
-                <el-input v-model="form.bio" type="textarea" :rows="3" placeholder="请输入个人简介" clearable />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </el-form>
-      </template>
-    </DialogModal>
-
-    <!-- 详情弹窗 -->
-    <DialogModal :visible.sync="detailDialogVisible" title="医生详情" width="800px" @modal-close="detailDialogVisible = false">
-      <template #default>
-        <el-descriptions :column="2" border>
-          <el-descriptions-item label="工号">{{ currentRow?.code }}</el-descriptions-item>
-          <el-descriptions-item label="医生姓名">{{ currentRow?.name }}</el-descriptions-item>
-          <el-descriptions-item label="性别">{{ currentRow?.gender === 'male' ? '男' : '女' }}</el-descriptions-item>
-          <el-descriptions-item label="联系电话">{{ currentRow?.phone }}</el-descriptions-item>
-          <el-descriptions-item label="所属医院">{{ currentRow?.hospitalName }}</el-descriptions-item>
-          <el-descriptions-item label="所属科室">{{ currentRow?.deptName }}</el-descriptions-item>
-          <el-descriptions-item label="职称">{{ currentRow?.titleName }}</el-descriptions-item>
-          <el-descriptions-item label="身份证号">{{ currentRow?.idCard }}</el-descriptions-item>
-          <el-descriptions-item label="专业特长" :span="2">{{ currentRow?.specialty }}</el-descriptions-item>
-          <el-descriptions-item label="个人简介" :span="2">{{ currentRow?.bio }}</el-descriptions-item>
-        </el-descriptions>
-      </template>
-    </DialogModal>
-
-    <!-- 职称管理弹窗 -->
-    <DialogModal :visible.sync="titleDialogVisible" title="管理医生职称" width="500px" @modal-close="titleDialogVisible = false">
-      <template #default>
-        <div class="category-manage">
-          <div class="category-add">
-            <el-input v-model="newTitleName" placeholder="请输入新职称名称" style="width: 200px" />
-            <el-button type="primary" @click="addTitle">添加</el-button>
+  <list-template
+    page-class="doctor"
+    hero-eyebrow="客户管理"
+    hero-title="医生管理"
+    hero-desc="维护医院下医生信息，支持按医院、科室、姓名等条件筛选。"
+    :stats="stats"
+    filter-searchable
+    filter-search-placeholder="搜索医生姓名..."
+    :filter-selects="filterSelects"
+    filter-create-label="新建医生"
+    @filter-search="searchText = $event"
+    @filter-reset="handleReset"
+    @filter-create="handleCreate"
+    @filter-change="onFilterChange"
+  >
+    <!-- Table Panel -->
+    <div class="page-body-panel panel-flex-2">
+      <el-card class="list-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-title">医生列表</div>
           </div>
-          <el-table :data="titleOptions" style="width: 100%" max-height="350">
-            <el-table-column prop="label" label="职称名称" />
-            <el-table-column prop="value" label="编码" width="120" />
-            <el-table-column label="操作" width="120" align="center">
+        </template>
+
+        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+          <el-table
+            ref="tableRef"
+            :data="paginatedDoctors"
+            highlight-current-row
+            @current-change="handleCurrentChange"
+            v-loading="loading"
+            :header-cell-style="{ background: '#f9fafb' }"
+            height="100%"
+          >
+            <!-- 医生信息列 -->
+            <el-table-column label="医生信息" min-width="200">
               <template #default="{ row }">
-                <el-button type="primary" link @click="editTitle(row)">编辑</el-button>
-                <el-button type="danger" link @click="deleteTitle(row)">删除</el-button>
+                <div class="doctor-info-cell">
+                  <div class="doctor-avatar" :style="{ background: getAvatarBg(row.doctorName) }">
+                    {{ getAvatarText(row.doctorName) }}
+                  </div>
+                  <div class="doctor-detail">
+                    <div class="role-name">{{ row.doctorName }}</div>
+                    <div class="role-description">
+                      <span class="role-code-tag" style="font-size: 11px">{{ row.doctorPhone || '-' }}</span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </el-table-column>
+
+            <!-- 所属医院 -->
+            <el-table-column label="所属医院" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span class="data-scope-text">{{ row.hospitalName || '-' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 所属科室 -->
+            <el-table-column label="所属科室" width="140" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span class="data-scope-text">{{ row.hospitalDeptName || '-' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 关联订单 -->
+            <el-table-column label="关联订单" width="100" align="center">
+              <template #default="{ row }">
+                <span class="order-count-tag">{{ row.orderCount ?? 0 }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 状态 -->
+            <el-table-column label="状态" width="90">
+              <template #default="{ row }">
+                <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                  {{ row.statusName }}
+                </span>
+              </template>
+            </el-table-column>
+
+            <!-- 创建时间 -->
+            <el-table-column label="创建时间" width="120">
+              <template #default="{ row }">
+                <span class="data-scope-text">{{ formatDate(row.createTime) }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 操作 -->
+            <el-table-column label="操作" width="160" fixed="right">
+              <template #default="{ row }">
+                <div class="action-btns">
+                  <el-tooltip content="编辑" placement="top">
+                    <el-button text :icon="Edit" @click="handleEdit(row)" />
+                  </el-tooltip>
+                  <el-tooltip content="查看详情" placement="top">
+                    <el-button text :icon="View" @click="handleView(row)" />
+                  </el-tooltip>
+                  <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
+                    <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
+                  </el-tooltip>
+                  <el-tooltip content="删除" placement="top">
+                    <el-button text :icon="Delete" @click="handleDelete(row)" style="color: var(--el-color-danger)" />
+                  </el-tooltip>
+                </div>
               </template>
             </el-table-column>
           </el-table>
         </div>
-      </template>
-    </DialogModal>
 
-    <!-- 职称编辑弹窗 -->
-    <DialogModal :visible.sync="titleEditDialogVisible" title="编辑职称" width="400px" @modal-close="titleEditDialogVisible = false" @modal-confirm="saveTitleEdit">
-      <template #default>
-        <el-form label-width="80px">
-          <el-form-item label="职称名称">
-            <el-input v-model="editingTitle.label" placeholder="请输入职称名称" />
-          </el-form-item>
-        </el-form>
-      </template>
-    </DialogModal>
-  </div>
+        <page-box
+          :currentPage="pageInfo.currentPage"
+          :pageSize="pageInfo.pageSize"
+          :totalCount="pageInfo.totalCount"
+          @current-change="currentChange"
+        />
+      </el-card>
+    </div>
+  </list-template>
+
+  <!-- 新建/编辑医生弹窗 -->
+  <dialog-modal
+    v-model="doctorDialogVisible"
+    :title="editingDoctor ? '编辑医生' : '新建医生'"
+    subtitle="配置医生基本信息"
+    width="560px"
+    @modal-close="handleClose"
+    @modal-confirm="handleSave"
+  >
+    <div class="doctor-dialog-shell">
+      <el-form :model="doctorForm" label-position="top" :rules="doctorRules" ref="doctorFormRef" class="auth-dialog-form">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="医生姓名" prop="doctorName">
+              <el-input v-model="doctorForm.doctorName" placeholder="请输入医生姓名" clearable maxlength="32" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="联系电话">
+              <el-input v-model="doctorForm.doctorPhone" placeholder="请输入联系电话" clearable maxlength="20" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="所属医院" prop="hospitalId">
+              <el-select
+                v-model="doctorForm.hospitalId"
+                placeholder="请选择医院"
+                clearable
+                filterable
+                style="width: 100%"
+                @change="handleFormHospitalChange"
+              >
+                <el-option v-for="h in hospitalOptions" :key="h.id" :label="h.name" :value="h.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="所属科室">
+              <el-select
+                v-model="doctorForm.hospitalDeptId"
+                placeholder="请选择科室"
+                clearable
+                filterable
+                style="width: 100%"
+              >
+                <el-option v-for="d in formFilteredDeptOptions" :key="d.id" :label="d.name" :value="d.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="24">
+            <el-form-item label="备注">
+              <el-input
+                v-model="doctorForm.remark"
+                type="textarea"
+                :rows="3"
+                maxlength="512"
+                show-word-limit
+                placeholder="请输入备注（选填）"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </div>
+  </dialog-modal>
+
+  <!-- 医生详情弹窗 -->
+  <dialog-modal
+    v-model="detailDialogVisible"
+    title="医生详情"
+    :subtitle="viewingDoctor?.doctorName || ''"
+    width="560px"
+    @modal-close="detailDialogVisible = false"
+    @modal-confirm="detailDialogVisible = false"
+  >
+    <div class="doctor-detail-dialog-shell" v-if="viewingDoctor">
+      <div class="detail-section">
+        <div class="detail-section-title">基本信息</div>
+        <div class="detail-grid-2">
+          <div class="detail-item">
+            <span class="detail-label">医生姓名</span>
+            <span class="detail-value strong">{{ viewingDoctor.doctorName }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">联系电话</span>
+            <span class="detail-value mono">{{ viewingDoctor.doctorPhone || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">所属医院</span>
+            <span class="detail-value">{{ viewingDoctor.hospitalName || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">所属科室</span>
+            <span class="detail-value">{{ viewingDoctor.hospitalDeptName || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">关联订单</span>
+            <span class="detail-value">{{ viewingDoctor.orderCount ?? 0 }} 单</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">状态</span>
+            <span class="status-badge" :class="viewingDoctor.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+              {{ viewingDoctor.statusName }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section" v-if="viewingDoctor.remark">
+        <div class="detail-section-title">备注说明</div>
+        <div class="detail-item">
+          <span class="detail-value" style="color: var(--el-text-color-secondary); line-height: 1.7">
+            {{ viewingDoctor.remark }}
+          </span>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">时间记录</div>
+        <div class="detail-grid-2">
+          <div class="detail-item">
+            <span class="detail-label">创建时间</span>
+            <span class="detail-value mono">{{ viewingDoctor.createTime }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog-modal>
 </template>
 
-<script lang="ts" setup>
-import { reactive, ref, computed } from 'vue';
-import DialogModal from '@/components/dialogModal.vue';
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import {
+  Edit,
+  Delete,
+  Switch,
+  View,
+  Plus,
+  OfficeBuilding,
+  User,
+} from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import dialogModal from '@/components/dialogModal.vue'
+import PageBox, { type PageProps } from '@/components/pageBox.vue'
+import listTemplate from '@/components/listTemplate.vue'
+import {
+  doctorPage,
+  doctorDetail,
+  doctorCreate,
+  doctorUpdate,
+  doctorDelete,
+  doctorChangeStatus,
+  type DoctorVO,
+  type CreateDoctorDTO,
+  type UpdateDoctorDTO,
+} from '@/api/doctor'
+import { hospitalOptions as hospitalOptionsAPI } from '@/api/hospital'
+import { hospitalDeptList as hospitalDeptListAPI } from '@/api/department'
 
-const searchParam = reactive({
-  hospitalId: '',
-  deptId: '',
-  name: '',
-  title: '',
-});
-
-const hospitalOptions = ref([
-  { id: 'H001', name: '北京协和医院' },
-  { id: 'H002', name: '上海第九人民医院' },
-  { id: 'H003', name: '广州华美医疗美容医院' },
-  { id: 'H004', name: '成都华西医院' },
-  { id: 'H005', name: '杭州美莱医疗美容医院' },
-  { id: 'H006', name: '深圳鹏爱医疗美容医院' },
-  { id: 'H007', name: '南京鼓楼医院' },
-  { id: 'H008', name: '武汉五洲莱美整形医院' },
-]);
-
-const deptOptions = ref([
-  { id: 'DEPT001', name: '整形外科', hospitalId: 'H001' },
-  { id: 'DEPT002', name: '皮肤科', hospitalId: 'H001' },
-  { id: 'DEPT003', name: '整复外科', hospitalId: 'H002' },
-  { id: 'DEPT004', name: '口腔颌面外科', hospitalId: 'H002' },
-  { id: 'DEPT005', name: '美容外科', hospitalId: 'H003' },
-  { id: 'DEPT006', name: '美容皮肤科', hospitalId: 'H003' },
-  { id: 'DEPT007', name: '美容外科', hospitalId: 'H005' },
-  { id: 'DEPT008', name: '神经内科', hospitalId: 'H004' },
-]);
-
-const filteredDepts = computed(() => {
-  if (!searchParam.hospitalId) return deptOptions.value;
-  return deptOptions.value.filter(d => d.hospitalId === searchParam.hospitalId);
-});
-
-const formFilteredDepts = computed(() => {
-  if (!form.hospitalId) return deptOptions.value;
-  return deptOptions.value.filter(d => d.hospitalId === form.hospitalId);
-});
-
-const titleOptions = ref([
-  { label: '主任医师', value: 'chief' },
-  { label: '副主任医师', value: 'deputy_chief' },
-  { label: '主治医师', value: 'attending' },
-  { label: '住院医师', value: 'resident' },
-  { label: '教授', value: 'professor' },
-  { label: '副教授', value: 'associate_professor' },
-]);
-
-interface Doctor {
-  id: string;
-  code: string;
-  name: string;
-  gender: string;
-  hospitalId: string;
-  hospitalName: string;
-  deptId: string;
-  deptName: string;
-  title: string;
-  titleName: string;
-  specialty: string;
-  phone: string;
-  idCard: string;
-  avatar: string;
-  bio: string;
-  createTime: string;
+// ========== 数据类型 ==========
+interface DoctorForm {
+  doctorName: string
+  doctorPhone: string
+  hospitalId: number | null
+  hospitalDeptId: number | null
+  remark: string
 }
 
-const tableData = ref<Doctor[]>([
-  { id: 'DOC001', code: 'PUMCH001', name: '龙笑', gender: 'female', hospitalId: 'H001', hospitalName: '北京协和医院', deptId: 'DEPT001', deptName: '整形外科', title: 'chief', titleName: '主任医师', specialty: '面部轮廓整形、眼部整形、鼻部整形、乳房整形、脂肪移植', phone: '13800138001', idCard: '110101198001011234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '医学博士，教授，博士生导师。从事整形外科临床工作20余年。', createTime: '2024-01-10' },
-  { id: 'DOC002', code: 'PUMCH002', name: '刘跃华', gender: 'male', hospitalId: 'H001', hospitalName: '北京协和医院', deptId: 'DEPT002', deptName: '皮肤科', title: 'chief', titleName: '主任医师', specialty: '皮肤肿瘤、激光美容、注射微整、白癜风治疗', phone: '13800138002', idCard: '110101197505051234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '教授，博士生导师。中华医学会皮肤科分会委员。', createTime: '2024-01-10' },
-  { id: 'DOC003', code: '9H001', name: '李青峰', gender: 'male', hospitalId: 'H002', hospitalName: '上海第九人民医院', deptId: 'DEPT003', deptName: '整复外科', title: 'chief', titleName: '主任医师', specialty: '面部重建、鼻整形、乳房整形、烧伤修复', phone: '13900139001', idCard: '310101197201011234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '国家杰出青年基金获得者，长江学者。', createTime: '2024-01-11' },
-  { id: 'DOC004', code: '9H002', name: '沈国芳', gender: 'male', hospitalId: 'H002', hospitalName: '上海第九人民医院', deptId: 'DEPT004', deptName: '口腔颌面外科', title: 'deputy_chief', titleName: '副主任医师', specialty: '正颌外科、面部轮廓整形、颧骨下颌角整形', phone: '13900139002', idCard: '310101197808081234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '医学博士，副教授。', createTime: '2024-01-11' },
-  { id: 'DOC005', code: 'GZHM001', name: '高建华', gender: 'female', hospitalId: 'H003', hospitalName: '广州华美医疗美容医院', deptId: 'DEPT005', deptName: '美容外科', title: 'attending', titleName: '主治医师', specialty: '眼部整形、鼻部整形、胸部整形', phone: '13600136001', idCard: '440101198501011234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '从事美容外科工作10余年。', createTime: '2024-01-12' },
-  { id: 'DOC006', code: 'GZHM002', name: '李伟', gender: 'male', hospitalId: 'H003', hospitalName: '广州华美医疗美容医院', deptId: 'DEPT006', deptName: '美容皮肤科', title: 'deputy_chief', titleName: '副主任医师', specialty: '激光祛斑、嫩肤美白、面部年轻化', phone: '13600136002', idCard: '440101198203031234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '中华医学会激光医学分会委员。', createTime: '2024-01-12' },
-  { id: 'DOC007', code: 'HZML001', name: '王志刚', gender: 'male', hospitalId: 'H005', hospitalName: '杭州美莱医疗美容医院', deptId: 'DEPT007', deptName: '美容外科', title: 'attending', titleName: '主治医师', specialty: '眼部整形、鼻部整形、玻尿酸注射', phone: '13500135001', idCard: '330101198603031234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '专注眼鼻整形多年。', createTime: '2024-01-13' },
-  { id: 'DOC008', code: 'HX001', name: '刘不放', gender: 'male', hospitalId: 'H004', hospitalName: '成都华西医院', deptId: 'DEPT008', deptName: '神经内科', title: 'chief', titleName: '主任医师', specialty: '脑血管疾病、癫痫、帕金森病、神经免疫疾病', phone: '13800138008', idCard: '510101197003031234', avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png', bio: '教授，博士生导师。', createTime: '2024-01-14' },
-]);
+// ========== 状态 ==========
+const loading = ref(false)
+const searchText = ref('')
+const filterHospitalId = ref<number | undefined>()
+const filterHospitalDeptId = ref<number | undefined>()
+const filterStatus = ref<number | undefined>()
+const tableRef = ref()
 
-const dialogVisible = ref(false);
-const detailDialogVisible = ref(false);
-const titleDialogVisible = ref(false);
-const titleEditDialogVisible = ref(false);
-const dialogTitle = ref('新增医生');
-const formRef = ref();
-const currentRow = ref<Doctor>();
+const doctorDialogVisible = ref(false)
+const detailDialogVisible = ref(false)
+const doctorFormRef = ref<FormInstance>()
+const editingDoctor = ref<DoctorVO | null>(null)
+const viewingDoctor = ref<DoctorVO | null>(null)
 
-const newTitleName = ref('');
-const editingTitle = reactive({ value: '', label: '' });
+const pageInfo = reactive<PageProps>({
+  totalCount: 0,
+  currentPage: 1,
+  pageSize: 10,
+})
 
-const form = reactive({
-  name: '',
-  gender: 'male',
-  hospitalId: '',
-  deptId: '',
-  title: '',
-  code: '',
-  phone: '',
-  idCard: '',
-  specialty: '',
-  bio: '',
-});
+const doctorForm = ref<DoctorForm>({
+  doctorName: '',
+  doctorPhone: '',
+  hospitalId: null,
+  hospitalDeptId: null,
+  remark: '',
+})
 
-const rules = reactive({
-  name: [{ required: true, message: '请输入医生姓名', trigger: 'blur' }],
-  hospitalId: [{ required: true, message: '请选择所属医院', trigger: 'change' }],
-  deptId: [{ required: true, message: '请选择所属科室', trigger: 'change' }],
-  title: [{ required: true, message: '请选择职称', trigger: 'change' }],
-  phone: [{ required: true, message: '请输入联系电话', trigger: 'blur' }],
-});
+// ========== 医院/科室下拉选项 ==========
+interface HospitalOption { id: number; name: string }
+interface DeptOption { id: number; name: string; hospitalId: number }
 
-const onHospitalChange = () => {
-  searchParam.deptId = '';
-};
+const hospitalOptions = ref<HospitalOption[]>([])
+const deptOptions = ref<DeptOption[]>([])
 
-const onFormHospitalChange = () => {
-  form.deptId = '';
-};
+const formFilteredDeptOptions = computed(() => {
+  if (!doctorForm.value.hospitalId) return deptOptions.value
+  return deptOptions.value.filter(d => d.hospitalId === doctorForm.value.hospitalId)
+})
 
-const openDialog = (type: string, row?: Doctor) => {
-  if (type === 'add') {
-    dialogTitle.value = '新增医生';
-    resetForm();
-  } else {
-    dialogTitle.value = '编辑医生';
-    Object.assign(form, {
-      name: row?.name,
-      gender: row?.gender,
-      hospitalId: row?.hospitalId,
-      deptId: row?.deptId,
-      title: row?.title,
-      code: row?.code,
-      phone: row?.phone,
-      idCard: row?.idCard,
-      specialty: row?.specialty,
-      bio: row?.bio,
-    });
+// ========== 医生列表数据 ==========
+const doctors = ref<DoctorVO[]>([])
+
+// ========== 统计数据（Stats） ==========
+const stats = computed(() => [
+  { label: '医生总数', value: doctors.value.length.toString(), icon: User },
+  { label: '合作医院', value: new Set(doctors.value.map(d => d.hospitalId)).size.toString(), icon: OfficeBuilding },
+  { label: '本月新增', value: doctors.value.filter(d => d.createTime?.startsWith(new Date().toISOString().slice(0, 7))).length.toString(), icon: Plus },
+  { label: '禁用医生', value: doctors.value.filter(d => d.status === 0).length.toString(), icon: Delete },
+])
+
+// ========== 筛选项配置 ==========
+const filterSelects = computed(() => [
+  {
+    modelKey: 'hospitalId',
+    placeholder: '所属医院',
+    options: hospitalOptions.value.map(h => ({ label: h.name, value: h.id })),
+  },
+  {
+    modelKey: 'hospitalDeptId',
+    placeholder: '所属科室',
+    options: deptOptions.value.map(d => ({ label: d.name, value: d.id })),
+  },
+  {
+    modelKey: 'status',
+    placeholder: '状态',
+    options: [
+      { label: '正常', value: 1 },
+      { label: '禁用', value: 0 },
+    ],
+  },
+])
+
+const onFilterChange = (key: string, val: any) => {
+  if (key === 'hospitalId') filterHospitalId.value = val
+  if (key === 'hospitalDeptId') filterHospitalDeptId.value = val
+  if (key === 'status') filterStatus.value = val
+}
+
+// ========== 计算属性 ==========
+const paginatedDoctors = computed(() => doctors.value)
+
+// ========== 工具函数 ==========
+const formatDate = (dateStr: string | undefined) => {
+  if (!dateStr) return '--'
+  return dateStr.slice(0, 10)
+}
+
+const getAvatarBg = (name: string): string => {
+  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#20b2aa', '#f08080']
+  let hash = 0
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash)
   }
-  dialogVisible.value = true;
-};
+  return colors[Math.abs(hash) % colors.length]
+}
 
-const closeDialog = () => {
-  dialogVisible.value = false;
-  resetForm();
-};
+const getAvatarText = (name: string): string => {
+  if (!name) return '?'
+  return name.length >= 2 ? name.slice(0, 2) : name[0]
+}
 
-const confirm = () => {
-  formRef.value?.validate((valid: boolean) => {
+// ========== 方法 ==========
+const loadData = async () => {
+  loading.value = true
+  try {
+    const res = await doctorPage({
+      pageNum: pageInfo.currentPage,
+      pageSize: pageInfo.pageSize,
+      doctorName: searchText.value.trim() || undefined,
+      hospitalId: filterHospitalId.value,
+      hospitalDeptId: filterHospitalDeptId.value,
+      status: filterStatus.value,
+    })
+    doctors.value = res.records || []
+    pageInfo.totalCount = res.total || 0
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadHospitalOptions = async () => {
+  try {
+    const res: any = await hospitalOptionsAPI()
+    hospitalOptions.value = (res || []).map((h: any) => ({ id: h.id, name: h.hospitalName }))
+  } catch {
+    // error handled by http interceptor
+  }
+}
+
+const loadDeptOptions = async () => {
+  try {
+    const res: any = await hospitalDeptListAPI({ status: 1 })
+    deptOptions.value = (res || []).map((d: any) => ({
+      id: d.id,
+      name: d.hospitalDeptName,
+      hospitalId: d.hospitalId,
+    }))
+  } catch {
+    // error handled by http interceptor
+  }
+}
+
+const handleReset = () => {
+  searchText.value = ''
+  filterHospitalId.value = undefined
+  filterHospitalDeptId.value = undefined
+  filterStatus.value = undefined
+  pageInfo.currentPage = 1
+}
+
+const currentChange = (val: number) => {
+  pageInfo.currentPage = val
+}
+
+const handleCurrentChange = (_row: DoctorVO | null) => {
+  // 医生管理暂不做右侧详情联动
+}
+
+const handleCreate = () => {
+  editingDoctor.value = null
+  doctorForm.value = {
+    doctorName: '',
+    doctorPhone: '',
+    hospitalId: null,
+    hospitalDeptId: null,
+    remark: '',
+  }
+  doctorDialogVisible.value = true
+}
+
+const handleEdit = (doctor: DoctorVO) => {
+  editingDoctor.value = doctor
+  doctorForm.value = {
+    doctorName: doctor.doctorName,
+    doctorPhone: doctor.doctorPhone || '',
+    hospitalId: doctor.hospitalId,
+    hospitalDeptId: doctor.hospitalDeptId || null,
+    remark: doctor.remark || '',
+  }
+  doctorDialogVisible.value = true
+}
+
+const handleView = async (doctor: DoctorVO) => {
+  try {
+    const res = await doctorDetail(doctor.id)
+    viewingDoctor.value = res
+    detailDialogVisible.value = true
+  } catch {
+    // error handled by http interceptor
+  }
+}
+
+const handleClose = () => {
+  doctorDialogVisible.value = false
+  editingDoctor.value = null
+}
+
+const handleSave = async () => {
+  if (!doctorFormRef.value) return
+  await doctorFormRef.value.validate(async (valid) => {
     if (valid) {
-      console.log('提交医生数据:', form);
-      dialogVisible.value = false;
-      resetForm();
+      try {
+        if (editingDoctor.value) {
+          const data: UpdateDoctorDTO = {
+            doctorName: doctorForm.value.doctorName,
+            doctorPhone: doctorForm.value.doctorPhone || undefined,
+            hospitalDeptId: doctorForm.value.hospitalDeptId ?? undefined,
+            remark: doctorForm.value.remark || undefined,
+          }
+          await doctorUpdate(editingDoctor.value.id, data)
+          ElMessage.success('修改成功')
+        } else {
+          const data: CreateDoctorDTO = {
+            doctorName: doctorForm.value.doctorName,
+            doctorPhone: doctorForm.value.doctorPhone || undefined,
+            hospitalId: doctorForm.value.hospitalId!,
+            hospitalDeptId: doctorForm.value.hospitalDeptId ?? undefined,
+            remark: doctorForm.value.remark || undefined,
+          }
+          await doctorCreate(data)
+          ElMessage.success('创建成功')
+        }
+        doctorDialogVisible.value = false
+        loadData()
+      } catch {
+        // error handled by http interceptor
+      }
     }
-  });
-};
+  })
+}
 
-const resetForm = () => {
-  form.name = '';
-  form.gender = 'male';
-  form.hospitalId = '';
-  form.deptId = '';
-  form.title = '';
-  form.code = '';
-  form.phone = '';
-  form.idCard = '';
-  form.specialty = '';
-  form.bio = '';
-};
-
-const viewDetail = (row: Doctor) => {
-  currentRow.value = row;
-  detailDialogVisible.value = true;
-};
-
-const deleteRow = (row: Doctor) => {
-  console.log('删除医生:', row);
-};
-
-const exportData = () => {
-  console.log('导出数据');
-};
-
-const openTitleDialog = () => {
-  titleDialogVisible.value = true;
-};
-
-const addTitle = () => {
-  if (!newTitleName.value) return;
-  const value = newTitleName.value;
-  titleOptions.value.push({ label: value, value });
-  newTitleName.value = '';
-};
-
-const editTitle = (row: any) => {
-  editingTitle.value = row.value;
-  editingTitle.label = row.label;
-  titleEditDialogVisible.value = true;
-};
-
-const saveTitleEdit = () => {
-  const index = titleOptions.value.findIndex(t => t.value === editingTitle.value);
-  if (index !== -1) {
-    titleOptions.value[index].label = editingTitle.label;
+const handleDelete = async (doctor: DoctorVO) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除医生「${doctor.doctorName}」吗？删除后不可恢复。`,
+      '提示',
+      { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
+    )
+    await doctorDelete(doctor.id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch {
+    // user cancel or error
   }
-  titleEditDialogVisible.value = false;
-};
+}
 
-const deleteTitle = (row: any) => {
-  const index = titleOptions.value.findIndex(t => t.value === row.value);
-  if (index !== -1) {
-    titleOptions.value.splice(index, 1);
+const handleToggleStatus = async (doctor: DoctorVO) => {
+  const newStatus = doctor.status === 1 ? 0 : 1
+  try {
+    await ElMessageBox.confirm(
+      `确定要${newStatus === 1 ? '启用' : '停用'}医生「${doctor.doctorName}」吗？`,
+      '提示',
+      { type: 'warning', customClass: 'auth-confirm-dialog' }
+    )
+    await doctorChangeStatus(doctor.id, newStatus)
+    ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
+    loadData()
+  } catch {
+    // user cancel or error
   }
-};
+}
+
+const handleFormHospitalChange = () => {
+  doctorForm.value.hospitalDeptId = null
+}
+
+// ========== 校验规则 ==========
+const doctorRules: FormRules = {
+  doctorName: [{ required: true, message: '请输入医生姓名', trigger: 'blur' }],
+  hospitalId: [{ required: true, message: '请选择所属医院', trigger: 'change' }],
+}
+
+// ========== 监听搜索和筛选变化 ==========
+watch([searchText, filterHospitalId, filterHospitalDeptId, filterStatus], () => {
+  pageInfo.currentPage = 1
+})
+
+watch(() => pageInfo.currentPage, () => {
+  loadData()
+})
+
+// ========== 生命周期 ==========
+onMounted(() => {
+  loadData()
+  loadHospitalOptions()
+  loadDeptOptions()
+})
 </script>
 
 <style lang="scss" scoped>
-.doctor-customer {
-  padding: 16px;
-  .search-bar {
-    margin-bottom: 16px;
+@use '@/assets/style/authCommon.scss' as *;
+
+// ── 医生信息列 ──
+.doctor-info-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .doctor-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
-  .action-bar {
-    margin-bottom: 16px;
-  }
-  .table-content {
-    margin-bottom: 60px;
+
+  .doctor-detail {
+    min-width: 0;
   }
 }
 
-.category-manage {
-  .category-add {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 16px;
+.order-count-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #3b82f6;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.action-btns {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+// ── 详情弹窗内部 ──
+.doctor-detail-dialog-shell {
+  padding: 4px 0;
+}
+
+.detail-section {
+  margin-bottom: 20px;
+
+  &:last-child {
+    margin-bottom: 0;
   }
+}
+
+.detail-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.detail-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  letter-spacing: 0.02em;
+}
+
+.detail-value {
+  font-size: 13px;
+  color: #111827;
+  font-weight: 500;
+
+  &.strong {
+    font-weight: 700;
+  }
+
+  &.mono {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    color: #6b7280;
+  }
+}
+
+// ── 弹窗 ──
+.doctor-dialog-shell {
+  padding: 8px 0;
 }
 </style>

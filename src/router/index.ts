@@ -3,7 +3,6 @@ import { useRoutes } from "@/stores/routes";
 import pinia from "@/stores";
 import authRoutes from "./auth";
 import customerRoutes from "./customer";
-import basicDataRoutes from "./basicData";
 // const routes: Array<RouteRecordRaw> = [
 //   {
 //     path: "/",
@@ -168,6 +167,13 @@ const HospitalRoute: RouteRecordRaw = {
   component: () => import("@/views/customer/hospital.vue"),
   meta: { title: "医院管理", icon: "&#xe609;", sort: 15 },
 };
+// 客户管理
+const HospitalTemplateRoute: RouteRecordRaw = {
+  path: "/hospitalTemplate",
+  name: "hospitalTemplate",
+  component: () => import("@/views/customer/hospitalTemplate.vue"),
+  meta: { title: "医院模版管理", icon: "&#xe609;", sort: 15 },
+};
 const DepartmentRoute: RouteRecordRaw = {
   path: "/department",
   name: "department",
@@ -185,7 +191,7 @@ const CustomerGroupRoute: RouteRecordRaw = {
   name: "/customer-group",
   redirect: "/dict",
   meta: { title: "客户管理", icon: "&#xe609;", sort: 20 },
-  children: [HospitalRoute, DepartmentRoute, DoctorRoute],
+  children: [HospitalRoute, DepartmentRoute, DoctorRoute, HospitalTemplateRoute],
 };
 
 const SystemGroupRoute: RouteRecordRaw = {
@@ -194,6 +200,45 @@ const SystemGroupRoute: RouteRecordRaw = {
   redirect: "/dict",
   meta: { title: "系统配置", icon: "&#xe636;", sort: 20 },
   children: [DictRoute, ProcessRoute, ParamRoute, LogRoute],
+};
+
+// ========== 基础数据 ==========
+const OrgRoute: RouteRecordRaw = {
+  path: "/basicData/org",
+  name: "basicDataOrg",
+  component: () => import("@/views/basicData/org.vue"),
+  meta: { title: "机构管理", icon: "&#xe609;", sort: 5 },
+};
+const ProjectRoute: RouteRecordRaw = {
+  path: "/basicData/project",
+  name: "basicDataProject",
+  component: () => import("@/views/basicData/project.vue"),
+  meta: { title: "项目管理", icon: "&#xe60a;", sort: 7 },
+};
+const ProductRoute: RouteRecordRaw = {
+  path: "/basicData/product",
+  name: "basicDataProduct",
+  component: () => import("@/views/basicData/product.vue"),
+  meta: { title: "产品管理", icon: "&#xe60a;", sort: 8 },
+};
+const RegistrationCertificateRoute: RouteRecordRaw = {
+  path: "/basicData/registrationCertificate",
+  name: "basicDataRegistrationCertificate",
+  component: () => import("@/views/basicData/registrationCertificate.vue"),
+  meta: { title: "注册证管理", icon: "&#xe60a;", sort: 9 },
+};
+const MaterialRoute: RouteRecordRaw = {
+  path: "/basicData/material",
+  name: "basicDataMaterial",
+  component: () => import("@/views/basicData/material.vue"),
+  meta: { title: "物料管理", icon: "&#xe60a;", sort: 10 },
+};
+const BasicDataGroupRoute: RouteRecordRaw = {
+  path: "/basicData",
+  name: "/basicData-group",
+  redirect: "/basicData/org",
+  meta: { title: "模块管理", icon: "&#xe609;", sort: 5 },
+  children: [OrgRoute, ProjectRoute, ProductRoute, RegistrationCertificateRoute, MaterialRoute],
 };
 
 /** ========== 根布局路由 ========== */
@@ -208,9 +253,11 @@ const rootRoute: RouteRecordRaw = {
     BusinessGroupRoute,
     AuthGroupRoute,
     SystemGroupRoute,
-		CustomerGroupRoute
+    CustomerGroupRoute,
+    BasicDataGroupRoute,
   ],
 };
+
 
 const LoginRoute: RouteRecordRaw = {
   path: "/login",

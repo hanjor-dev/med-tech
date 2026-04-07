@@ -1,0 +1,179 @@
+import $axios from "@/utils/http";
+
+// ========== 数据结构 ==========
+
+/** 重建项目树形节点 */
+export interface RebuildProjectVO {
+  id: number
+  parentId: number
+  bodyPartId: number
+  bodyPartName?: string
+  name: string
+  code: string
+  level: number
+  standardPrice?: number
+  urgentPrice?: number
+  category?: string
+  estimatedHours?: number
+  description?: string
+  formingRequirements?: string
+  sort?: number
+  status: number
+  statusName: string
+  remark?: string
+  createTime: string
+  updateTime: string
+  children?: RebuildProjectVO[]
+}
+
+/** 项目下拉选项分组 */
+export interface RebuildProjectOptionGroupVO {
+  bodyPartId: number
+  bodyPartName: string
+  children: ProjectOptionItemVO[]
+}
+
+/** 项目下拉选项子项 */
+export interface ProjectOptionItemVO {
+  id: number
+  parentId: number
+  name: string
+  code: string
+  level: number
+  children?: ProjectOptionItemVO[]
+}
+
+/** 项目详情 */
+export interface RebuildProjectDetailVO {
+  id: number
+  bodyPartId: number
+  bodyPartName?: string
+  parentId: number
+  parentName?: string
+  name: string
+  code: string
+  level: number
+  standardPrice?: number
+  urgentPrice?: number
+  category?: string
+  estimatedHours?: number
+  description?: string
+  formingRequirements?: string
+  sort?: number
+  status: number
+  statusName: string
+  remark?: string
+  createTime: string
+  updateTime: string
+}
+
+/** 创建项目请求 */
+export interface CreateRebuildProjectDTO {
+  bodyPartId: number
+  parentId: number
+  name: string
+  standardPrice?: number
+  urgentPrice?: number
+  category?: string
+  estimatedHours?: number
+  description?: string
+  formingRequirements?: string
+  sort?: number
+  status?: number
+  remark?: string
+}
+
+/** 更新项目请求 */
+export interface UpdateRebuildProjectDTO {
+  bodyPartId?: number
+  parentId?: number
+  name?: string
+  standardPrice?: number
+  urgentPrice?: number
+  category?: string
+  estimatedHours?: number
+  description?: string
+  formingRequirements?: string
+  sort?: number
+  status?: number
+  remark?: string
+}
+
+// ========== API 函数 ==========
+
+/**
+ * 获取项目树形结构
+ * POST /basic/rebuild-project/tree
+ */
+export async function rebuildProjectTree(category?: string): Promise<RebuildProjectVO[]> {
+  const res: any = await $axios('/basic/rebuild-project/tree', {
+    method: 'post',
+    data: category ? { category } : {},
+  })
+  return res as RebuildProjectVO[]
+}
+
+/**
+ * 根据部位ID获取项目列表
+ * POST /basic/rebuild-project/by-body-part
+ */
+export async function rebuildProjectByBodyPart(bodyPartId: number, category?: string): Promise<RebuildProjectVO[]> {
+  const res: any = await $axios('/basic/rebuild-project/by-body-part', {
+    method: 'post',
+    data: category ? { bodyPartId, category } : { bodyPartId },
+  })
+  return res as RebuildProjectVO[]
+}
+
+/**
+ * 获取项目下拉选项
+ * POST /basic/rebuild-project/options
+ */
+export async function rebuildProjectOptions(bodyPartId?: number, category?: string): Promise<RebuildProjectOptionGroupVO[]> {
+  const data: Record<string, any> = {}
+  if (bodyPartId !== undefined) data.bodyPartId = bodyPartId
+  if (category) data.category = category
+  const res: any = await $axios('/basic/rebuild-project/options', { method: 'post', data })
+  return res as RebuildProjectOptionGroupVO[]
+}
+
+/**
+ * 查询项目详情
+ * GET /basic/rebuild-project/{id}
+ */
+export async function rebuildProjectDetail(id: number): Promise<RebuildProjectDetailVO> {
+  const res: any = await $axios(`/basic/rebuild-project/${id}`, { method: 'get' })
+  return res as RebuildProjectDetailVO
+}
+
+/**
+ * 创建重建项目
+ * POST /basic/rebuild-project
+ */
+export function rebuildProjectCreate(data: CreateRebuildProjectDTO) {
+  return $axios('/basic/rebuild-project', { method: 'post', data })
+}
+
+/**
+ * 更新重建项目
+ * PUT /basic/rebuild-project/{id}
+ */
+export function rebuildProjectUpdate(id: number, data: UpdateRebuildProjectDTO) {
+  return $axios(`/basic/rebuild-project/${id}`, { method: 'put', data })
+}
+
+/**
+ * 删除重建项目
+ * DELETE /basic/rebuild-project/{id}
+ */
+export function rebuildProjectDelete(id: number) {
+  return $axios(`/basic/rebuild-project/${id}`, { method: 'delete' })
+}
+
+/**
+ * 修改重建项目状态
+ * PUT /basic/rebuild-project/{id}/status?status=0|1
+ */
+export function rebuildProjectChangeStatus(id: number, status: number) {
+  return $axios(`/basic/rebuild-project/${id}/status?status=${status}`, { method: 'put' })
+}

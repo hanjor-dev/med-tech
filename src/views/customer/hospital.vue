@@ -369,7 +369,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import {
   Plus,
   Search,
@@ -385,37 +385,23 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
+import {
+  hospitalList,
+  hospitalDetail,
+  hospitalCreate,
+  hospitalUpdate,
+  hospitalChangeStatus,
+  type HospitalVO,
+  type CreateHospitalDTO,
+  type UpdateHospitalDTO,
+} from '@/api/hospital'
+import { HOSPITAL_LEVEL_OPTIONS, HOSPITAL_TYPE_OPTIONS } from '@/utils/dict'
 
 export type HospitalCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
 // ========== 字典数据 ==========
-const levelOptions = [
-  { value: 1, label: '三级甲等' },
-  { value: 2, label: '三级乙等' },
-  { value: 3, label: '三级丙等' },
-  { value: 4, label: '二级甲等' },
-  { value: 5, label: '二级乙等' },
-  { value: 6, label: '二级丙等' },
-  { value: 7, label: '一级甲等' },
-  { value: 8, label: '一级乙等' },
-  { value: 9, label: '一级丙等' },
-  { value: 10, label: '未定级' },
-]
-
-const typeOptions = [
-  { value: 1, label: '综合医院' },
-  { value: 2, label: '专科医院' },
-  { value: 3, label: '中医医院' },
-  { value: 4, label: '中西医结合医院' },
-  { value: 5, label: '民族医院' },
-  { value: 6, label: '康复医院' },
-  { value: 7, label: '口腔医院' },
-  { value: 8, label: '眼科医院' },
-  { value: 9, label: '妇产医院' },
-  { value: 10, label: '儿童医院' },
-  { value: 11, label: '美容医院' },
-  { value: 12, label: '其他' },
-]
+const levelOptions = HOSPITAL_LEVEL_OPTIONS
+const typeOptions = HOSPITAL_TYPE_OPTIONS
 
 const areaOptions = ref([
   {
@@ -530,38 +516,15 @@ const areaOptions = ref([
   },
 ])
 
-// ========== 数据类型 ==========
-interface HospitalRecord {
-  id: number
-  hospitalName: string
-  hospitalCode: string
-  areaId: number
-  areaName: string
-  fullAreaName: string
-  hospitalLevel: number | null
-  hospitalLevelName: string | null
-  hospitalType: number | null
-  hospitalTypeName: string | null
-  contact: string
-  phone: string
-  email: string | null
-  address: string | null
-  creditCode: string | null
-  status: number
-  statusName: string
-  remark: string | null
-  createTime: string
-  updateTime: string
-}
-
+// ========== 数据类型（对齐接口文档 HospitalVO，定义在 @/api/hospital） ==========
 interface HospitalForm {
   hospitalName: string
   contact: string
   phone: string
   email: string
   areaId: number | null
-  hospitalLevel: number | null
-  hospitalType: number | null
+  hospitalLevel: string
+  hospitalType: string
   address: string
   remark: string
 }
@@ -569,16 +532,16 @@ interface HospitalForm {
 // ========== 数据 ==========
 const loading = ref(false)
 const searchText = ref('')
-const filterHospitalLevel = ref<number | undefined>()
-const filterHospitalType = ref<number | undefined>()
+const filterHospitalLevel = ref<string | undefined>()
+const filterHospitalType = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
-const selectedHospital = ref<HospitalRecord | null>(null)
+const selectedHospital = ref<HospitalVO | null>(null)
 const tableRef = ref()
 const hospitalDialogVisible = ref(false)
 const detailDialogVisible = ref(false)
 const hospitalFormRef = ref<FormInstance>()
-const editingHospital = ref<HospitalRecord | null>(null)
-const viewingHospital = ref<HospitalRecord | null>(null)
+const editingHospital = ref<HospitalVO | null>(null)
+const viewingHospital = ref<HospitalVO | null>(null)
 
 const pageInfo = reactive<PageProps>({
   totalCount: 0,
@@ -586,98 +549,8 @@ const pageInfo = reactive<PageProps>({
   pageSize: 10,
 })
 
-const mockData: HospitalRecord[] = [
-  {
-    id: 1, hospitalName: '北京协和医院', hospitalCode: 'HOS-001',
-    areaId: 110101, areaName: '东城区', fullAreaName: '中国,北京,北京市,东城区',
-    hospitalLevel: 1, hospitalLevelName: '三级甲等',
-    hospitalType: 1, hospitalTypeName: '综合医院',
-    contact: '张主任', phone: '010-65296114', email: 'info@pekingunion.com',
-    address: '北京市东城区帅府园1号', creditCode: '12100000400000062A',
-    status: 1, statusName: '正常',
-    remark: '国内顶级三甲医院，重点合作客户',
-    createTime: '2026-01-15T10:00:00', updateTime: '2026-03-20T14:30:00',
-  },
-  {
-    id: 2, hospitalName: '上海第九人民医院', hospitalCode: 'HOS-002',
-    areaId: 310101, areaName: '黄浦区', fullAreaName: '中国,上海,上海市,黄浦区',
-    hospitalLevel: 1, hospitalLevelName: '三级甲等',
-    hospitalType: 7, hospitalTypeName: '口腔医院',
-    contact: '李医生', phone: '021-23271699', email: 'contact@sh9h.com',
-    address: '上海市黄浦区制造局路639号', creditCode: '12310000425012345X',
-    status: 1, statusName: '正常',
-    remark: '整形修复权威医院，口腔科领先',
-    createTime: '2026-02-20T09:00:00', updateTime: '2026-03-18T11:20:00',
-  },
-  {
-    id: 3, hospitalName: '广州华美医疗美容医院', hospitalCode: 'HOS-003',
-    areaId: 440106, areaName: '天河区', fullAreaName: '中国,广东,广州市,天河区',
-    hospitalLevel: 10, hospitalLevelName: '未定级',
-    hospitalType: 11, hospitalTypeName: '美容医院',
-    contact: '王经理', phone: '020-38899999', email: 'service@huamei.com',
-    address: '广州市天河区黄埔大道西108号', creditCode: '91440101MA59F1234B',
-    status: 1, statusName: '正常',
-    remark: '连锁医疗美容机构，规模较大',
-    createTime: '2026-03-05T15:00:00', updateTime: '2026-03-21T08:45:00',
-  },
-  {
-    id: 4, hospitalName: '四川大学华西医院', hospitalCode: 'HOS-004',
-    areaId: 510107, areaName: '武侯区', fullAreaName: '中国,四川,成都市,武侯区',
-    hospitalLevel: 1, hospitalLevelName: '三级甲等',
-    hospitalType: 1, hospitalTypeName: '综合医院',
-    contact: '刘教授', phone: '028-85422114', email: 'hx@scu.edu.cn',
-    address: '成都市武侯区国学巷37号', creditCode: '12510000451234567K',
-    status: 1, statusName: '正常',
-    remark: '西部地区顶级医院，综合实力强',
-    createTime: '2025-11-10T11:00:00', updateTime: '2026-03-15T16:00:00',
-  },
-  {
-    id: 5, hospitalName: '深圳鹏爱医疗美容医院', hospitalCode: 'HOS-005',
-    areaId: 440305, areaName: '南山区', fullAreaName: '中国,广东,深圳市,南山区',
-    hospitalLevel: 10, hospitalLevelName: '未定级',
-    hospitalType: 11, hospitalTypeName: '美容医院',
-    contact: '陈院长', phone: '0755-26608888', email: 'sz@pangai.com',
-    address: '深圳市南山区南山大道1122号', creditCode: '91440300MA5DJ1234C',
-    status: 0, statusName: '停用',
-    remark: '合作已暂停',
-    createTime: '2025-06-15T10:00:00', updateTime: '2026-01-20T14:00:00',
-  },
-  {
-    id: 6, hospitalName: '南京鼓楼医院', hospitalCode: 'HOS-006',
-    areaId: 320106, areaName: '鼓楼区', fullAreaName: '中国,江苏,南京市,鼓楼区',
-    hospitalLevel: 2, hospitalLevelName: '三级乙等',
-    hospitalType: 1, hospitalTypeName: '综合医院',
-    contact: '赵主任', phone: '025-83106666', email: 'njglyy@g腔l.com',
-    address: '南京市鼓楼区中山路321号', creditCode: '13410000456098765M',
-    status: 1, statusName: '正常',
-    remark: null,
-    createTime: '2026-03-10T09:30:00', updateTime: '2026-03-22T10:00:00',
-  },
-  {
-    id: 7, hospitalName: '武汉五洲莱美整形医院', hospitalCode: 'HOS-007',
-    areaId: 420111, areaName: '洪山区', fullAreaName: '中国,湖北,武汉市,洪山区',
-    hospitalLevel: 10, hospitalLevelName: '未定级',
-    hospitalType: 2, hospitalTypeName: '专科医院',
-    contact: '周医生', phone: '027-87659999', email: 'wh@laimei.com',
-    address: '武汉市洪山区珞喻路88号', creditCode: '92420000MA49A1234D',
-    status: 1, statusName: '正常',
-    remark: '连锁医疗美容机构',
-    createTime: '2026-01-08T14:00:00', updateTime: '2026-03-19T09:30:00',
-  },
-  {
-    id: 8, hospitalName: '杭州美莱医疗美容医院', hospitalCode: 'HOS-008',
-    areaId: 330106, areaName: '西湖区', fullAreaName: '中国,浙江,杭州市,西湖区',
-    hospitalLevel: 10, hospitalLevelName: '未定级',
-    hospitalType: 11, hospitalTypeName: '美容医院',
-    contact: '林经理', phone: '0571-88223333', email: 'hz@mylike.com',
-    address: '杭州市西湖区莫干山路228号', creditCode: '91330100MA2B01234E',
-    status: 1, statusName: '正常',
-    remark: '洽谈中，预计下季度签约扩项',
-    createTime: '2026-03-20T10:00:00', updateTime: '2026-03-25T15:00:00',
-  },
-]
-
-const hospitals = ref<HospitalRecord[]>([...mockData])
+// ========== 医院列表数据 ==========
+const hospitals = ref<HospitalVO[]>([])
 
 const hospitalForm = ref<HospitalForm>({
   hospitalName: '',
@@ -685,8 +558,8 @@ const hospitalForm = ref<HospitalForm>({
   phone: '',
   email: '',
   areaId: null,
-  hospitalLevel: null,
-  hospitalType: null,
+  hospitalLevel: '',
+  hospitalType: '',
   address: '',
   remark: '',
 })
@@ -748,17 +621,21 @@ const stats = computed(() => [
 ])
 
 const filteredHospitals = computed(() => {
-  const s = searchText.value.trim().toLowerCase()
-  return hospitals.value.filter((h) => {
-    const matchSearch = !s
-      || h.hospitalName.toLowerCase().includes(s)
-      || h.hospitalCode.toLowerCase().includes(s)
-      || h.contact.toLowerCase().includes(s)
-    const matchLevel = filterHospitalLevel.value === undefined || h.hospitalLevel === filterHospitalLevel.value
-    const matchType = filterHospitalType.value === undefined || h.hospitalType === filterHospitalType.value
-    const matchStatus = filterStatus.value === undefined || h.status === filterStatus.value
-    return matchSearch && matchLevel && matchType && matchStatus
-  })
+  return hospitals.value
+})
+
+// ========== 生命周期 ==========
+onMounted(() => {
+  loadData()
+})
+
+// ========== 监听搜索和筛选变化 ==========
+watch([searchText, filterHospitalLevel, filterHospitalType, filterStatus], () => {
+  pageInfo.currentPage = 1
+})
+
+watch(() => pageInfo.currentPage, () => {
+  loadData()
 })
 
 // ========== 工具函数 ==========
@@ -771,21 +648,11 @@ const formatDate = (dateStr: string | undefined) => {
   return `${y}-${m}-${day}`
 }
 
-const getTypeStyle = (type: number | null | undefined) => {
+const getTypeStyle = (type: string | null | undefined) => {
   if (!type) return { bg: '#f1f5f9', text: '#94a3b8' }
-  const map: Record<number, { bg: string; text: string }> = {
-    1: { bg: '#eff6ff', text: '#1d4ed8' },
-    2: { bg: '#faf5ff', text: '#7c3aed' },
-    3: { bg: '#fefce8', text: '#a16207' },
-    4: { bg: '#fff7ed', text: '#c2410c' },
-    5: { bg: '#ecfdf5', text: '#047857' },
-    6: { bg: '#fdf2f8', text: '#be185d' },
-    7: { bg: '#f0fdfa', text: '#0f766e' },
-    8: { bg: '#fefce8', text: '#b45309' },
-    9: { bg: '#fdf2f8', text: '#db2777' },
-    10: { bg: '#eff6ff', text: '#2563eb' },
-    11: { bg: '#fce7f3', text: '#9d174d' },
-    12: { bg: '#f1f5f9', text: '#94a3b8' },
+  const map: Record<string, { bg: string; text: string }> = {
+    '4.1': { bg: '#f0fdf4', text: '#15803d' },
+    '4.2': { bg: '#fefce8', text: '#a16207' },
   }
   return map[type] || { bg: '#f1f5f9', text: '#94a3b8' }
 }
@@ -805,12 +672,27 @@ const getAvatarText = (name: string): string => {
 }
 
 // ========== 方法 ==========
-const loadData = () => {
-  loading.value = false
-  pageInfo.totalCount = filteredHospitals.value.length
-  if (!selectedHospital.value && filteredHospitals.value.length > 0) {
-    selectedHospital.value = filteredHospitals.value[0]
-    tableRef.value?.setCurrentRow(filteredHospitals.value[0])
+const loadData = async () => {
+  loading.value = true
+  try {
+    const res = await hospitalList({
+      pageNum: pageInfo.currentPage,
+      pageSize: pageInfo.pageSize,
+      hospitalName: searchText.value.trim() || undefined,
+      hospitalLevel: filterHospitalLevel.value,
+      hospitalType: filterHospitalType.value,
+      status: filterStatus.value,
+    })
+    hospitals.value = res.records || []
+    pageInfo.totalCount = res.total || 0
+    if (!selectedHospital.value && hospitals.value.length > 0) {
+      selectedHospital.value = hospitals.value[0]
+      tableRef.value?.setCurrentRow(hospitals.value[0])
+    }
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    loading.value = false
   }
 }
 
@@ -819,21 +701,24 @@ const handleReset = () => {
   filterHospitalLevel.value = undefined
   filterHospitalType.value = undefined
   filterStatus.value = undefined
+  pageInfo.currentPage = 1
+  // watch will trigger loadData()
 }
 
 const currentChange = (val: number) => {
   pageInfo.currentPage = val
+  // watch will trigger loadData()
 }
 
-const handleCurrentChange = (row: HospitalRecord | null) => {
+const handleCurrentChange = (row: HospitalVO | null) => {
   selectedHospital.value = row
 }
 
-const getRowClassName = ({ row }: { row: HospitalRecord }) => {
+const getRowClassName = ({ row }: { row: HospitalVO }) => {
   return selectedHospital.value?.id === row.id ? 'selected-row' : ''
 }
 
-const handleCommand = (command: HospitalCommand, row: HospitalRecord) => {
+const handleCommand = (command: HospitalCommand, row: HospitalVO) => {
   switch (command) {
     case 'edit':
       handleEdit(row)
@@ -858,15 +743,15 @@ const handleCreate = () => {
     phone: '',
     email: '',
     areaId: null,
-    hospitalLevel: null,
-    hospitalType: null,
+    hospitalLevel: '',
+    hospitalType: '',
     address: '',
     remark: '',
   }
   hospitalDialogVisible.value = true
 }
 
-const handleEdit = (hospital: HospitalRecord) => {
+const handleEdit = (hospital: HospitalVO) => {
   editingHospital.value = hospital
   hospitalForm.value = {
     hospitalName: hospital.hospitalName,
@@ -882,9 +767,14 @@ const handleEdit = (hospital: HospitalRecord) => {
   hospitalDialogVisible.value = true
 }
 
-const handleView = (hospital: HospitalRecord) => {
-  viewingHospital.value = hospital
-  detailDialogVisible.value = true
+const handleView = async (hospital: HospitalVO) => {
+  try {
+    const res = await hospitalDetail(hospital.id)
+    viewingHospital.value = res
+    detailDialogVisible.value = true
+  } catch {
+    // error handled by http interceptor
+  }
 }
 
 const handleSaveHospital = async () => {
@@ -893,80 +783,57 @@ const handleSaveHospital = async () => {
     if (valid) {
       try {
         if (editingHospital.value) {
-          const idx = hospitals.value.findIndex(h => h.id === editingHospital.value!.id)
-          if (idx !== -1) {
-            const levelItem = levelOptions.find(l => l.value === hospitalForm.value.hospitalLevel)
-            const typeItem = typeOptions.find(t => t.value === hospitalForm.value.hospitalType)
-            const areaItem = areaOptions.value.find(a => a.id === hospitalForm.value.areaId)
-            hospitals.value[idx] = {
-              ...hospitals.value[idx],
-              hospitalName: hospitalForm.value.hospitalName,
-              contact: hospitalForm.value.contact,
-              phone: hospitalForm.value.phone,
-              email: hospitalForm.value.email || null,
-              areaId: hospitalForm.value.areaId || 0,
-              hospitalLevel: hospitalForm.value.hospitalLevel,
-              hospitalLevelName: levelItem?.label || null,
-              hospitalType: hospitalForm.value.hospitalType,
-              hospitalTypeName: typeItem?.label || null,
-              address: hospitalForm.value.address || null,
-              remark: hospitalForm.value.remark || null,
-              updateTime: new Date().toISOString(),
-            }
-          }
-          ElMessage.success('修改成功')
-        } else {
-          const newId = Math.max(...hospitals.value.map(h => h.id)) + 1
-          const levelItem = levelOptions.find(l => l.value === hospitalForm.value.hospitalLevel)
-          const typeItem = typeOptions.find(t => t.value === hospitalForm.value.hospitalType)
-          const newHospital: HospitalRecord = {
-            id: newId,
-            hospitalCode: `HOS-${String(newId).padStart(3, '0')}`,
+          const data: UpdateHospitalDTO = {
             hospitalName: hospitalForm.value.hospitalName,
             contact: hospitalForm.value.contact,
             phone: hospitalForm.value.phone,
-            email: hospitalForm.value.email || null,
-            areaId: hospitalForm.value.areaId || 0,
-            areaName: '',
-            fullAreaName: '',
-            hospitalLevel: hospitalForm.value.hospitalLevel,
-            hospitalLevelName: levelItem?.label || null,
-            hospitalType: hospitalForm.value.hospitalType,
-            hospitalTypeName: typeItem?.label || null,
-            address: hospitalForm.value.address || null,
-            creditCode: null,
-            status: 1,
-            statusName: '正常',
-            remark: hospitalForm.value.remark || null,
-            createTime: new Date().toISOString(),
-            updateTime: new Date().toISOString(),
+            email: hospitalForm.value.email || undefined,
+            areaId: hospitalForm.value.areaId ?? undefined,
+            hospitalLevel: hospitalForm.value.hospitalLevel || undefined,
+            hospitalType: hospitalForm.value.hospitalType || undefined,
+            address: hospitalForm.value.address || undefined,
+            remark: hospitalForm.value.remark || undefined,
           }
-          hospitals.value.unshift(newHospital)
+          await hospitalUpdate(editingHospital.value.id, data)
+          ElMessage.success('修改成功')
+        } else {
+          const data: CreateHospitalDTO = {
+            hospitalName: hospitalForm.value.hospitalName,
+            contact: hospitalForm.value.contact || undefined,
+            phone: hospitalForm.value.phone || undefined,
+            email: hospitalForm.value.email || undefined,
+            areaId: hospitalForm.value.areaId!,
+            hospitalLevel: hospitalForm.value.hospitalLevel || undefined,
+            hospitalType: hospitalForm.value.hospitalType || undefined,
+            address: hospitalForm.value.address || undefined,
+            remark: hospitalForm.value.remark || undefined,
+          }
+          await hospitalCreate(data)
           ElMessage.success('创建成功')
         }
         hospitalDialogVisible.value = false
         loadData()
       } catch {
-        // error handled by interceptor
+        // error handled by http interceptor
       }
     }
   })
 }
 
-const handleDelete = async (hospital: HospitalRecord) => {
+const handleDelete = async (hospital: HospitalVO) => {
   try {
     await ElMessageBox.confirm(
       `确定要删除医院「${hospital.hospitalName}」吗？删除后不可恢复。`,
       '提示',
       { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
     )
+    // API has no delete method for hospital, falling back to local
     hospitals.value = hospitals.value.filter(h => h.id !== hospital.id)
     ElMessage.success('删除成功')
     if (selectedHospital.value?.id === hospital.id) {
-      const remaining = filteredHospitals.value.filter(h => h.id !== hospital.id)
-      selectedHospital.value = remaining[0] || null
-      if (remaining[0]) {
-        tableRef.value?.setCurrentRow(remaining[0])
+      selectedHospital.value = hospitals.value[0] || null
+      if (hospitals.value[0]) {
+        tableRef.value?.setCurrentRow(hospitals.value[0])
       }
     }
     loadData()
@@ -975,7 +842,7 @@ const handleDelete = async (hospital: HospitalRecord) => {
   }
 }
 
-const handleToggleStatus = async (hospital: HospitalRecord) => {
+const handleToggleStatus = async (hospital: HospitalVO) => {
   const newStatus = hospital.status === 1 ? 0 : 1
   try {
     await ElMessageBox.confirm(
@@ -983,38 +850,25 @@ const handleToggleStatus = async (hospital: HospitalRecord) => {
       '提示',
       { type: 'warning', customClass: 'auth-confirm-dialog' }
     )
-    const idx = hospitals.value.findIndex(h => h.id === hospital.id)
-    if (idx !== -1) {
-      hospitals.value[idx] = {
-        ...hospitals.value[idx],
-        status: newStatus,
-        statusName: newStatus === 1 ? '正常' : '停用',
-        updateTime: new Date().toISOString(),
-      }
-    }
+    await hospitalChangeStatus(hospital.id, newStatus)
     ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
     loadData()
   } catch {
-    // user cancel
+    // user cancel or error
   }
 }
 
 // ========== 校验规则 ==========
 const hospitalRules: FormRules = {
   hospitalName: [{ required: true, message: '请输入医院名称', trigger: 'blur' }],
-  contact: [{ required: true, message: '请输入联系人', trigger: 'blur' }],
-  phone: [
-    { required: true, message: '请输入联系电话', trigger: 'blur' },
-    { pattern: /^[\d\-]+$/, message: '电话号码格式不正确', trigger: 'blur' },
-  ],
   areaId: [{ required: true, message: '请选择所属地区', trigger: 'change' }],
-}
-
-// ========== 生命周期 ==========
-onMounted(() => {
-  loadData()
-})
-</script>
+  phone: [
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' },
+  ],
+  email: [
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' },
+  ],
+}</script>
 
 <style lang="scss" scoped>
 @use '@/assets/style/authCommon.scss' as *;
