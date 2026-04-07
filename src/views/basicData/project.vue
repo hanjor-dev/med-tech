@@ -42,32 +42,27 @@
             default-expand-all
             height="100%"
           >
-            <el-table-column label="名称" min-width="220">
+            <el-table-column label="名称" min-width="280">
               <template #default="{ row }">
-                <div class="tree-info-cell">
-                  <div class="tree-avatar" :style="{ background: getAvatarBg(row.name) }">
-                    {{ getAvatarText(row.name) }}
-                  </div>
-                  <div class="tree-detail">
-                    <div class="tree-name">{{ row.name }}</div>
-                    <div class="tree-meta">
-                      <span class="tree-code-tag" v-if="row.code">{{ row.code }}</span>
-                      <span class="tree-level-tag" :class="getLevelClass(row.level)">
-                        {{ getLevelLabel(row.level) }}
-                      </span>
-                    </div>
-                  </div>
+                <div class="project-tree-name-cell">
+                  <i class="iconfont project-tree-icon" :class="getTreeIconClass(row)">&#xe641;</i>
+                  <span class="project-tree-name-cell__label">{{ row.name }}</span>
+                  <el-tag v-if="row.code" size="small" effect="plain" class="project-tree-code-tag">{{ row.code }}</el-tag>
+                  <span v-if="row.children?.length" class="project-tree-name-cell__count">{{ row.children.length }}</span>
                 </div>
               </template>
             </el-table-column>
 
-            <el-table-column label="分类" width="100" v-if="false">
+            <el-table-column label="分类" width="100">
               <template #default="{ row }">
-                <span class="tree-code-tag">{{ row.categoryName || '-' }}</span>
+                <span v-if="row.categoryName" class="project-category-tag">{{ row.categoryName }}</span>
+                <span v-else class="project-level-tag" :class="getLevelClass(row.level)">
+                  {{ getLevelLabel(row.level) }}
+                </span>
               </template>
             </el-table-column>
 
-            <el-table-column label="标准价格" width="120" align="right">
+            <!-- <el-table-column label="标准价格" width="120" align="right">
               <template #default="{ row }">
                 <span class="price-text" v-if="row.standardPrice != null">
                   ¥{{ Number(row.standardPrice).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
@@ -83,34 +78,30 @@
                 </span>
                 <span class="data-scope-text" v-else>-</span>
               </template>
-            </el-table-column>
+            </el-table-column> -->
 
             <el-table-column label="排序" width="70" align="center">
               <template #default="{ row }">
-                <span class="tree-code-tag">{{ row.sort ?? 0 }}</span>
+                <span class="project-sort-num">{{ row.sort ?? 0 }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" width="90">
+            <el-table-column label="状态" width="100">
               <template #default="{ row }">
-                <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-                  {{ row.statusName }}
-                </span>
+                <div class="status-cell">
+                  <el-switch :model-value="row.status === 1" @change="handleToggleStatus(row)" />
+                  <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                    {{ row.statusName }}
+                  </span>
+                </div>
               </template>
             </el-table-column>
 
-            <el-table-column label="操作" width="180" fixed="right">
+            <el-table-column label="操作" width="120" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
-                  <el-button
-                    v-if="row.entityType === 'bodyPart' || row.level === 2"
-                    text :icon="Plus"
-                    title="新增子项"
-                    @click="handleCreateChild(row)"
-                  />
+                  <el-button v-if="row.entityType === 'bodyPart' || row.level === 2" text :icon="Plus" title="新增子项" @click="handleCreateChild(row)" />
                   <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  <el-button text :icon="View" @click="handleView(row)" />
-                  <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
                   <el-button text :icon="Delete" style="color: #f56c6c" @click="handleDelete(row)" />
                 </div>
               </template>
@@ -542,7 +533,6 @@ import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import {
   Edit,
   Delete,
-  Switch,
   View,
   Plus,
   OfficeBuilding,
@@ -787,6 +777,12 @@ const getLevelClass = (level: number): string => {
   if (level === 2) return 'level-project'
   if (level === 3) return 'level-sub'
   return ''
+}
+
+const getTreeIconClass = (row: any): string => {
+  if (row.level === 1 || row.entityType === 'bodyPart') return 'icon-level-part'
+  if (row.level === 2) return 'icon-level-project'
+  return 'icon-level-sub'
 }
 
 const getLevelTagType = (level: number): string => {
@@ -1107,57 +1103,64 @@ const projectRules: FormRules = {
 <style lang="scss" scoped>
 @use '@/assets/style/authCommon.scss' as *;
 
-// ── 树节点信息列 ──
-.tree-info-cell {
-  display: flex;
+// ── 树形节点名称列样式（参考 resource.vue） ──
+.project-tree-name-cell {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-height: 22px;
 
-  .tree-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
+  .project-tree-icon {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: #2f5bff;
+
+    &.icon-level-part {
+      color: #2f5bff;
+    }
+
+    &.icon-level-project {
+      color: #67c23a;
+    }
+
+    &.icon-level-sub {
+      color: #909399;
+    }
+  }
+
+  &__label {
+    font-size: 14px;
+    color: var(--el-text-color-primary);
+    line-height: 1.4;
+  }
+
+  &__count {
+    margin-left: 4px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #606266;
+    background: #eef0f3;
+    border-radius: 999px;
   }
-
-  .tree-detail {
-    min-width: 0;
-  }
 }
 
-.tree-name {
-  font-size: 14px;
-  color: var(--el-text-color-primary);
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.tree-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 2px;
-  flex-wrap: wrap;
-}
-
-.tree-code-tag {
-  font-size: 11px;
+.project-tree-code-tag {
+  font-size: 10px;
   font-weight: 600;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 4px;
   background: #f1f5f9;
   color: #64748b;
   letter-spacing: 0.02em;
-  white-space: nowrap;
 }
 
-.tree-level-tag {
+.project-level-tag {
   font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
@@ -1179,6 +1182,23 @@ const projectRules: FormRules = {
     background: #fef9c3;
     color: #854d0e;
   }
+}
+
+.project-category-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.project-sort-num {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
 }
 
 // ── 价格 ──
