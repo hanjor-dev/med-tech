@@ -22,13 +22,17 @@
   max-height: 280px !important;
 }
 
-// 全局输入类组件统一灰色底（Input / Select / InputNumber / Textarea）
-// .el-input__wrapper,
-// .el-select__wrapper,
-// .el-input-number .el-input__wrapper,
-// .el-textarea__inner {
-//   background-color: #f5f7fa !important;
-// }
+/* 全局输入类组件统一底色 #FAFAF9（Input / Select / InputNumber / Textarea） */
+/* Dialog / Drawer 弹框内的表单输入 */
+.el-dialog,
+.el-drawer {
+  .el-input__wrapper,
+  .el-select__wrapper,
+  .el-input-number .el-input__wrapper,
+  .el-textarea__inner {
+    background-color: #FAFAF9 !important;
+  }
+}
 
 /* Form 表单
 ------------------------------- */

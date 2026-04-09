@@ -14,7 +14,7 @@
         <div class="roles-list-wrap">
           <el-table ref="tableRef" :data="filteredRoles" highlight-current-row @current-change="handleCurrentChange"
             :row-class-name="getRowClassName" :header-cell-style="{ background: '#f9fafb' }" height="100%">
-            <el-table-column label="角色名称" min-width="200">
+            <el-table-column label="角色名称" min-width="160">
               <template #default="{ row }">
                 <div>
                   <div class="role-name">{{ row.roleName }}</div>
@@ -22,23 +22,23 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="角色编码" width="160">
+            <el-table-column label="角色编码">
               <template #default="{ row }">
                 <span class="role-code-tag">{{ row.roleCode }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="账户类型" width="120">
+            <el-table-column label="账户类型">
               <template #default="{ row }">
                 <el-tag :type="row.accountType === 1 ? 'primary' : 'warning'" size="small" effect="plain">{{
                   row.accountTypeName }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="数据范围" width="100">
+            <el-table-column label="数据权限">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.dataScopeName }}</span>
+                <span>{{ row.dataScopeTypeName }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="100">
+            <el-table-column label="状态">
               <template #default="{ row }">
                 <span class="status-badge"
                   :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
@@ -46,9 +46,9 @@
                 </span>
               </template>
             </el-table-column>
-            <el-table-column label="创建时间" width="120">
+            <el-table-column label="创建时间" width="180">
               <template #default="{ row }">
-                <span class="date-text">{{ row.createTime }}</span>
+                <span class="date-text">{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="60" fixed="right">
@@ -65,9 +65,9 @@
                       <el-dropdown-item command="permissions">
                         <el-icon>
                           <Lock />
-                        </el-icon>配置权限
+                        </el-icon>资源权限
                       </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true">
+                      <el-dropdown-item command="toggle" divided>
                         <el-icon>
                           <Switch />
                         </el-icon>{{ row.status === 1 ? '禁用角色' : '启用角色' }}
@@ -110,7 +110,7 @@
               </span>
             </div>
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedRole.roleCode
-              }}</span>
+            }}</span>
             <div class="detail-item">
               <p class="detail-label">角色描述</p>
               <p class="detail-value">{{ selectedRole.roleDesc || '-' }}</p>
@@ -121,33 +121,36 @@
                 <p class="detail-value">{{ selectedRole.accountTypeName }}</p>
               </div>
               <div class="detail-stat">
-                <p class="detail-label">数据范围</p>
-                <p class="detail-value">{{ selectedRole.dataScopeName }}</p>
+                <p class="detail-label">数据权限</p>
+                <p class="detail-value">{{ selectedRole.dataScopeTypeName }}</p>
               </div>
             </div>
             <div class="detail-item">
+              <p class="detail-label">菜单权限</p>
+              <div class="perm-tree-tags" v-if="detailPermTags.length > 0">
+                <div v-for="group in detailPermTags" :key="group.type" class="perm-tree-tag-group">
+                  <span class="perm-tree-tag-type">{{ group.typeName }}</span>
+                  <div class="perm-tree-tag-list">
+                    <el-tag v-for="item in group.items" :key="item.id" size="small"
+                      :class="'perm-tree-tag perm-tree-tag--' + group.type">
+                      {{ item.resourceName }}
+                    </el-tag>
+                  </div>
+                </div>
+              </div>
+              <span v-else class="detail-value detail-value--empty">暂无权限</span>
+            </div>
+            <div class="detail-item">
               <p class="detail-label">创建时间</p>
-              <p class="detail-value">{{ selectedRole.createTime }}</p>
+              <p class="detail-value">{{ dayjs(selectedRole.createTime).format('YYYY-MM-DD HH:mm:ss') }}</p>
             </div>
             <div class="detail-item">
               <p class="detail-label">更新时间</p>
-              <p class="detail-value">{{ selectedRole.updateTime }}</p>
+              <p class="detail-value">{{ dayjs(selectedRole.updateTime).format('YYYY-MM-DD HH:mm:ss') }}</p>
             </div>
             <div class="detail-item">
               <p class="detail-label">备注</p>
               <p class="detail-value">{{ selectedRole.remark || '-' }}</p>
-            </div>
-            <div class="detail-actions">
-              <el-button style="flex:1" @click="handleEdit(selectedRole)">
-                <el-icon>
-                  <Edit />
-                </el-icon>编辑
-              </el-button>
-              <el-button style="flex:1" @click="handleConfigPermissions(selectedRole)">
-                <el-icon>
-                  <Lock />
-                </el-icon>权限
-              </el-button>
             </div>
           </div>
         </el-card>
@@ -172,11 +175,11 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="角色编码" prop="roleCode">
-              <el-input v-model="roleForm.roleCode" placeholder="如: normal_user" maxlength="32" />
+              <el-input v-model="roleForm.roleCode" placeholder="请输入角色编码" maxlength="32" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="账户分类" prop="accountType">
+            <el-form-item label="账户类型" prop="accountType">
               <el-select v-model="roleForm.accountType" placeholder="选择账户分类" style="width: 100%">
                 <el-option v-for="item in accountTypeOptions" :key="item.value" :label="item.label"
                   :value="item.value" />
@@ -184,9 +187,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="数据范围">
-              <el-select v-model="roleForm.dataScope" placeholder="选择数据范围" style="width: 100%">
-                <el-option v-for="item in dataScopeOptions" :key="item.value" :label="item.label" :value="item.value" />
+            <el-form-item label="数据权限" prop="dataScopeType">
+              <el-select v-model="roleForm.dataScopeType" placeholder="选择数据权限" style="width: 100%">
+                <el-option v-for="item in dataScopeTypeOptions" :key="item.value" :label="item.label"
+                  :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -198,7 +202,7 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="备注">
-              <el-input v-model="roleForm.remark" type="textarea" :rows="2" placeholder="请输入备注信息" maxlength="512"
+              <el-input v-model="roleForm.remark" type="textarea" :rows="3" placeholder="请输入角色备注" maxlength="256"
                 show-word-limit />
             </el-form-item>
           </el-col>
@@ -318,8 +322,7 @@
       </div>
 
     </div>
-
-    <template #footer>
+    <template #footer-btn>
       <div class="perm-dialog-footer">
         <span class="perm-footer-stat">
           已选择 <strong style="color:#2f5bff">{{ checkedPermCount }}</strong> 项权限
@@ -334,7 +337,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type ElTree } from 'element-plus'
 import {
   Search,
@@ -347,25 +350,27 @@ import {
 import dialogModal from '@/components/dialogModal.vue'
 import pageBox from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import { getRoleList, getRoleDetail, createRole, updateRole, deleteRole, changeRoleStatus, type RoleVO, type RoleFormData } from '@/api/role'
+import { getRoleList, getRoleDetail, createRole, updateRole, deleteRole, changeRoleStatus, getDataScopeTypes, type RoleVO, type RoleFormData } from '@/api/role'
 import { getAllResourceTree, getRoleResourceIds, assignRoleResources } from '@/api/resource'
+import { dictOptions } from '@/api/dict'
+import dayjs from 'dayjs'
 
 // ========== Interface ==========
 export interface Role {
   id: number
-  roleName: string
-  roleCode: string
-  roleDesc: string
-  accountType: number
-  accountTypeName: string
-  dataScope: number
-  dataScopeName: string
-  status: number
-  statusName: string
-  remark: string
-  createTime: string
-  updateTime: string
-  resourceIds: number[]
+  roleName?: string
+  roleCode?: string
+  roleDesc?: string
+  accountType?: number
+  accountTypeName?: string
+  dataScopeType?: string
+  dataScopeTypeName?: string
+  status?: number
+  statusName?: string
+  remark?: string
+  createTime?: string
+  updateTime?: string
+  resourceIds?: number[]
 }
 
 export type RoleCommand = 'edit' | 'permissions' | 'toggle' | 'delete'
@@ -387,33 +392,56 @@ export interface ResourceNode {
   children?: ResourceNode[]
 }
 
-// 角色表单
-export interface RoleForm {
-  roleName: string
-  roleCode: string
-  roleDesc: string
-  accountType: number
-  dataScope: number
-  remark: string
-}
-
 // ========== Data ==========
 const searchText = ref('')
-const filterOrg = ref('')
+const filterAccountType = ref('')
 const filterStatus = ref('')
 const activeTab = ref('all')
 const selectedRole = ref<Role | null>(null)
 const tableRef = ref()
 
+// 详情区：已加载的完整资源树（用于渲染权限标签名）
+const detailResourceTree = ref<ResourceNode[]>([])
+
+// 详情区：根据 resourceIds + 全量树渲染分组权限标签
+const detailPermTags = computed(() => {
+  if (!selectedRole.value?.resourceIds?.length || !detailResourceTree.value.length) return []
+  const ids = new Set(selectedRole.value.resourceIds)
+  const flat = flattenResourceTree(detailResourceTree.value)
+  const matched = flat.filter(n => ids.has(n.id))
+  const byType: Record<number, ResourceNode[]> = {}
+  for (const node of matched) {
+    if (!byType[node.resourceType]) byType[node.resourceType] = []
+    byType[node.resourceType].push(node)
+  }
+  return Object.entries(byType).map(([type, items]) => ({
+    type: Number(type),
+    typeName: items[0].resourceTypeName,
+    items
+  }))
+})
+
+watch(selectedRole, async (role) => {
+  if (!role?.resourceIds?.length) {
+    detailResourceTree.value = []
+    return
+  }
+  try {
+    const res: any = await getAllResourceTree()
+    detailResourceTree.value = res || []
+  } catch {
+    detailResourceTree.value = []
+  }
+}, { immediate: true })
+
 // 筛选下拉选项（与 listTemplate filter-selects 对应）
-const filterSelects = [
+const filterSelects = computed(() => [
   {
-    modelKey: 'org',
-    placeholder: '全部机构',
+    modelKey: 'accountType',
+    placeholder: '全部账户类型',
     options: [
-      { label: '全部机构', value: '' },
-      { label: '医工宝科技', value: '医工宝科技' },
-      { label: '北京协和医院', value: '北京协和医院' },
+      { label: '全部账户类型', value: '' },
+      ...accountTypeOptions.value.map(item => ({ label: item.label, value: String(item.value) })),
     ]
   },
   {
@@ -421,15 +449,15 @@ const filterSelects = [
     placeholder: '全部状态',
     options: [
       { label: '全部状态', value: '' },
-      { label: '启用', value: '1' },
+      { label: '正常', value: '1' },
       { label: '停用', value: '0' },
     ]
   }
-]
+])
 
 // 处理 listTemplate 筛选项变化
 const onFilterChange = (key: string, value: any) => {
-  if (key === 'org') filterOrg.value = value
+  if (key === 'accountType') filterAccountType.value = value
   if (key === 'status') filterStatus.value = value
 }
 
@@ -504,6 +532,19 @@ const extractPermTags = (nodes: ResourceNode[]) => {
   return { menus, subMenus, btns }
 }
 
+// 递归扁平化资源树（用于详情区 id→name 映射）
+const flattenResourceTree = (nodes: ResourceNode[]): ResourceNode[] => {
+  const result: ResourceNode[] = []
+  const walk = (list: ResourceNode[]) => {
+    for (const node of list) {
+      result.push(node)
+      if (node.children?.length) walk(node.children)
+    }
+  }
+  walk(nodes)
+  return result
+}
+
 // 递归给节点注入 checked 状态（根据当前已勾选 IDs）
 const injectChecked = (nodes: ResourceNode[], checkedIds: number[]): ResourceNode[] => {
   return nodes.map(node => ({
@@ -537,13 +578,13 @@ const togglePermTreeExpand = () => {
 }
 
 // 角色表单
-const roleForm = ref<RoleForm>({
+const roleForm = ref<Partial<Role>>({
   roleName: '',
   roleCode: '',
   roleDesc: '',
   accountType: 1,
-  dataScope: 3,
-  remark: ''
+  dataScopeType: '',
+  resourceIds: []
 })
 
 // 表单验证规则
@@ -554,26 +595,38 @@ const roleRules: FormRules = {
 }
 
 // 账户分类选项
-const accountTypeOptions = [
-  { label: '内部用户', value: 1 },
-  { label: '外部用户', value: 2 }
-]
+const accountTypeOptions = ref<{ label: string; value: number }[]>([])
 
-// 数据范围选项
-const dataScopeOptions = [
-  { label: '全部', value: 1 },
-  { label: '本机构', value: 2 },
-  { label: '仅自己', value: 3 },
-  { label: '医院范围', value: 4 }
-]
+const fetchAccountTypeOptions = async () => {
+  try {
+    const res: any = await dictOptions('6')
+    if (Array.isArray(res)) {
+      accountTypeOptions.value = res.map((item: any) => ({
+        label: item.dictName,
+        value: Number(item.dictValue),
+      }))
+    }
+  } catch {
+    accountTypeOptions.value = []
+  }
+}
 
-// recentUsers 保留（用于右侧详情面板）
-const recentUsers = [
-  { name: '张医生', role: '医生', department: '内科', avatar: '张' },
-  { name: '李护士', role: '护士', department: '外科', avatar: '李' },
-  { name: '王工程师', role: '技术人员', department: '信息科', avatar: '王' },
-  { name: '赵会计', role: '财务人员', department: '财务部', avatar: '赵' }
-]
+// 数据权限选项
+const dataScopeTypeOptions = ref<{ label: string; value: string }[]>([])
+
+const fetchDataScopeTypeOptions = async () => {
+  try {
+    const res: any = await getDataScopeTypes()
+    if (Array.isArray(res)) {
+      dataScopeTypeOptions.value = res.map((item: any) => ({
+        label: item.dataScopeName || item.label || item.name || item,
+        value: String(item.dataScope || item.value || item.id || item),
+      }))
+    }
+  } catch {
+    dataScopeTypeOptions.value = []
+  }
+}
 
 // ========== Computed ==========
 const stats = computed(() => [
@@ -606,544 +659,62 @@ const filteredRoles = computed(() => {
     const search = searchText.value.toLowerCase()
     result = result.filter(
       role =>
-        role.roleName.toLowerCase().includes(search) ||
-        role.roleCode.toLowerCase().includes(search)
+        role.roleName?.toLowerCase().includes(search) ||
+        role.roleCode?.toLowerCase().includes(search)
     )
   }
   if (filterStatus.value) {
     result = result.filter(role => String(role.status) === filterStatus.value)
   }
+  if (filterAccountType.value) {
+    result = result.filter(role => String(role.accountType) === filterAccountType.value)
+  }
   return result
 })
 
-const permissionCategories = computed(() => {
-  if (!selectedRole.value) return []
-
-  const roleId = String(selectedRole.value.id)
-  const categories = [
-    { name: '订单管理', total: 12 },
-    { name: '工单管理', total: 15 },
-    { name: '用户管理', total: 10 },
-    { name: '权限管理', total: 8 },
-    { name: '数据报表', total: 10 },
-    { name: '系统设置', total: 12 }
-  ]
-
-  return categories.map(cat => {
-    let granted = 0
-    switch (roleId) {
-      case 'admin':
-        granted = cat.total
-        break
-      case 'dept-admin':
-        granted = cat.name === '权限管理' ? 0 : Math.floor(cat.total * 0.6)
-        break
-      case 'doctor':
-        granted = cat.name === '订单管理' ? 8 : cat.name === '工单管理' ? 6 : 3
-        break
-      case 'technician':
-        granted = cat.name === '工单管理' ? 12 : 2
-        break
-      case 'finance':
-        granted = cat.name === '数据报表' ? 8 : cat.name === '订单管理' ? 5 : 2
-        break
-      default:
-        granted = Math.floor(cat.total * 0.3)
-    }
-    return { ...cat, granted }
-  })
-})
-
-// ========== Mock Data ==========
-const mockRoles: Role[] = [
-  {
-    id: 1,
-    roleName: '超级管理员',
-    roleCode: 'super_admin',
-    roleDesc: '拥有系统所有权限，可管理系统所有功能和数据',
-    accountType: 1,
-    accountTypeName: '内部用户',
-    dataScope: 1,
-    dataScopeName: '全部',
-    status: 1,
-    statusName: '正常',
-    remark: '系统内置角色，不可删除',
-    createTime: '2024-01-15 10:30',
-    updateTime: '2024-03-15 14:20',
-    resourceIds: []
-  },
-  {
-    id: 2,
-    roleName: '部门管理员',
-    roleCode: 'dept_admin',
-    roleDesc: '管理本部门的订单、工单和人员，可查看本机构数据',
-    accountType: 1,
-    accountTypeName: '内部用户',
-    dataScope: 2,
-    dataScopeName: '本机构',
-    status: 1,
-    statusName: '正常',
-    remark: '默认分配给各科室负责人',
-    createTime: '2024-01-20 09:15',
-    updateTime: '2024-03-18 11:30',
-    resourceIds: []
-  },
-  {
-    id: 3,
-    roleName: '医生',
-    roleCode: 'doctor',
-    roleDesc: '可查看和处理患者订单，创建检查和治疗工单',
-    accountType: 1,
-    accountTypeName: '内部用户',
-    dataScope: 3,
-    dataScopeName: '仅自己',
-    status: 1,
-    statusName: '正常',
-    remark: '临床科室医生默认角色',
-    createTime: '2024-01-20 09:20',
-    updateTime: '2024-03-10 16:45',
-    resourceIds: []
-  },
-  {
-    id: 4,
-    roleName: '护士',
-    roleCode: 'nurse',
-    roleDesc: '协助医生处理订单，执行医嘱和护理工单',
-    accountType: 1,
-    accountTypeName: '内部用户',
-    dataScope: 3,
-    dataScopeName: '仅自己',
-    status: 1,
-    statusName: '正常',
-    remark: '护理部门使用',
-    createTime: '2024-01-20 09:25',
-    updateTime: '2024-02-28 10:15',
-    resourceIds: []
-  },
-  {
-    id: 5,
-    roleName: '技术人员',
-    roleCode: 'technician',
-    roleDesc: '处理设备维修、系统维护等技术工单',
-    accountType: 1,
-    accountTypeName: '内部用户',
-    dataScope: 2,
-    dataScopeName: '本机构',
-    status: 1,
-    statusName: '正常',
-    remark: '信息科/设备科工程师',
-    createTime: '2024-01-25 14:30',
-    updateTime: '2024-03-05 09:20',
-    resourceIds: []
-  },
-  {
-    id: 6,
-    roleName: '财务人员',
-    roleCode: 'finance',
-    roleDesc: '查看和管理订单财务数据，处理费用相关工单',
-    accountType: 1,
-    accountTypeName: '内部用户',
-    dataScope: 2,
-    dataScopeName: '本机构',
-    status: 1,
-    statusName: '正常',
-    remark: '财务部门使用',
-    createTime: '2024-02-01 10:00',
-    updateTime: '2024-03-12 15:30',
-    resourceIds: []
-  },
-  {
-    id: 7,
-    roleName: '外部医生',
-    roleCode: 'external_doctor',
-    roleDesc: '外部合作医院医生，可查看关联医院数据',
-    accountType: 2,
-    accountTypeName: '外部用户',
-    dataScope: 4,
-    dataScopeName: '医院范围',
-    status: 1,
-    statusName: '正常',
-    remark: '合作医疗机构医生账号',
-    createTime: '2024-02-10 11:00',
-    updateTime: '2024-03-01 09:00',
-    resourceIds: []
-  },
-  {
-    id: 8,
-    roleName: '访客',
-    roleCode: 'guest',
-    roleDesc: '仅可查看基本信息，无操作权限',
-    accountType: 2,
-    accountTypeName: '外部用户',
-    dataScope: 3,
-    dataScopeName: '仅自己',
-    status: 0,
-    statusName: '禁用',
-    remark: '临时账号',
-    createTime: '2024-02-15 11:30',
-    updateTime: '2024-02-15 11:30',
-    resourceIds: []
-  }
-]
-
-// ========== Mock Resource Tree ==========
-// 模拟资源树数据结构（对应 /api/system/resource/tree/all）
-const mockResourceTree = [
-  {
-    id: 1,
-    parentId: 0,
-    resourceName: '系统管理',
-    resourceCode: 'system',
-    resourceType: 1,
-    resourceTypeName: '一级菜单',
-    icon: 'Setting',
-    path: '/system',
-    component: 'Layout',
-    sort: 1,
-    visible: 1,
-    visibleName: '显示',
-    status: 1,
-    statusName: '正常',
-    children: [
-      {
-        id: 2,
-        parentId: 1,
-        resourceName: '用户管理',
-        resourceCode: 'system:user',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'User',
-        path: '/system/user',
-        component: '/system/user/index',
-        sort: 1,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 3, parentId: 2, resourceName: '查看用户', resourceCode: 'system:user:list', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 4, parentId: 2, resourceName: '新建用户', resourceCode: 'system:user:create', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 5, parentId: 2, resourceName: '编辑用户', resourceCode: 'system:user:update', resourceType: 3, resourceTypeName: '按钮', sort: 3, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 6, parentId: 2, resourceName: '删除用户', resourceCode: 'system:user:delete', resourceType: 3, resourceTypeName: '按钮', sort: 4, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 7, parentId: 2, resourceName: '导出用户', resourceCode: 'system:user:export', resourceType: 3, resourceTypeName: '按钮', sort: 5, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-      {
-        id: 8,
-        parentId: 1,
-        resourceName: '角色管理',
-        resourceCode: 'system:role',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'Lock',
-        path: '/system/role',
-        component: '/system/role/index',
-        sort: 2,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 9, parentId: 8, resourceName: '查看角色', resourceCode: 'system:role:list', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 10, parentId: 8, resourceName: '新建角色', resourceCode: 'system:role:create', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 11, parentId: 8, resourceName: '编辑角色', resourceCode: 'system:role:update', resourceType: 3, resourceTypeName: '按钮', sort: 3, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 12, parentId: 8, resourceName: '删除角色', resourceCode: 'system:role:delete', resourceType: 3, resourceTypeName: '按钮', sort: 4, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-      {
-        id: 13,
-        parentId: 1,
-        resourceName: '资源管理',
-        resourceCode: 'system:resource',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'Grid',
-        path: '/system/resource',
-        component: '/system/resource/index',
-        sort: 3,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 14, parentId: 13, resourceName: '查看资源', resourceCode: 'system:resource:list', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 15, parentId: 13, resourceName: '新建资源', resourceCode: 'system:resource:create', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 16, parentId: 13, resourceName: '编辑资源', resourceCode: 'system:resource:update', resourceType: 3, resourceTypeName: '按钮', sort: 3, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 17, parentId: 13, resourceName: '删除资源', resourceCode: 'system:resource:delete', resourceType: 3, resourceTypeName: '按钮', sort: 4, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-    ]
-  },
-  {
-    id: 18,
-    parentId: 0,
-    resourceName: '订单管理',
-    resourceCode: 'order',
-    resourceType: 1,
-    resourceTypeName: '一级菜单',
-    icon: 'Document',
-    path: '/order',
-    component: 'Layout',
-    sort: 2,
-    visible: 1,
-    visibleName: '显示',
-    status: 1,
-    statusName: '正常',
-    children: [
-      {
-        id: 19,
-        parentId: 18,
-        resourceName: '订单列表',
-        resourceCode: 'order:list',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'List',
-        path: '/order/list',
-        component: '/order/list/index',
-        sort: 1,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 20, parentId: 19, resourceName: '查看订单', resourceCode: 'order:list:view', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 21, parentId: 19, resourceName: '新建订单', resourceCode: 'order:list:create', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 22, parentId: 19, resourceName: '编辑订单', resourceCode: 'order:list:update', resourceType: 3, resourceTypeName: '按钮', sort: 3, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 23, parentId: 19, resourceName: '删除订单', resourceCode: 'order:list:delete', resourceType: 3, resourceTypeName: '按钮', sort: 4, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 24, parentId: 19, resourceName: '导出订单', resourceCode: 'order:list:export', resourceType: 3, resourceTypeName: '按钮', sort: 5, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-      {
-        id: 25,
-        parentId: 18,
-        resourceName: '订单统计',
-        resourceCode: 'order:stats',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'DataAnalysis',
-        path: '/order/stats',
-        component: '/order/stats/index',
-        sort: 2,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 26, parentId: 25, resourceName: '查看统计', resourceCode: 'order:stats:view', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 27, parentId: 25, resourceName: '导出统计', resourceCode: 'order:stats:export', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-    ]
-  },
-  {
-    id: 28,
-    parentId: 0,
-    resourceName: '工单管理',
-    resourceCode: 'workorder',
-    resourceType: 1,
-    resourceTypeName: '一级菜单',
-    icon: 'Tickets',
-    path: '/workorder',
-    component: 'Layout',
-    sort: 3,
-    visible: 1,
-    visibleName: '显示',
-    status: 1,
-    statusName: '正常',
-    children: [
-      {
-        id: 29,
-        parentId: 28,
-        resourceName: '工单列表',
-        resourceCode: 'workorder:list',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'List',
-        path: '/workorder/list',
-        component: '/workorder/list/index',
-        sort: 1,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 30, parentId: 29, resourceName: '查看工单', resourceCode: 'workorder:list:view', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 31, parentId: 29, resourceName: '新建工单', resourceCode: 'workorder:list:create', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 32, parentId: 29, resourceName: '处理工单', resourceCode: 'workorder:list:process', resourceType: 3, resourceTypeName: '按钮', sort: 3, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 33, parentId: 29, resourceName: '关闭工单', resourceCode: 'workorder:list:close', resourceType: 3, resourceTypeName: '按钮', sort: 4, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-    ]
-  },
-  {
-    id: 34,
-    parentId: 0,
-    resourceName: '数据分析',
-    resourceCode: 'analytics',
-    resourceType: 1,
-    resourceTypeName: '一级菜单',
-    icon: 'DataLine',
-    path: '/analytics',
-    component: 'Layout',
-    sort: 4,
-    visible: 1,
-    visibleName: '显示',
-    status: 1,
-    statusName: '正常',
-    children: [
-      {
-        id: 35,
-        parentId: 34,
-        resourceName: '数据报表',
-        resourceCode: 'analytics:report',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'TrendCharts',
-        path: '/analytics/report',
-        component: '/analytics/report/index',
-        sort: 1,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 36, parentId: 35, resourceName: '查看报表', resourceCode: 'analytics:report:view', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 37, parentId: 35, resourceName: '导出报表', resourceCode: 'analytics:report:export', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-    ]
-  },
-  {
-    id: 38,
-    parentId: 0,
-    resourceName: '系统设置',
-    resourceCode: 'settings',
-    resourceType: 1,
-    resourceTypeName: '一级菜单',
-    icon: 'Tools',
-    path: '/settings',
-    component: 'Layout',
-    sort: 5,
-    visible: 1,
-    visibleName: '显示',
-    status: 1,
-    statusName: '正常',
-    children: [
-      {
-        id: 39,
-        parentId: 38,
-        resourceName: '字典管理',
-        resourceCode: 'settings:dict',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'Dictionary',
-        path: '/settings/dict',
-        component: '/settings/dict/index',
-        sort: 1,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 40, parentId: 39, resourceName: '查看字典', resourceCode: 'settings:dict:view', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 41, parentId: 39, resourceName: '新建字典', resourceCode: 'settings:dict:create', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 42, parentId: 39, resourceName: '编辑字典', resourceCode: 'settings:dict:update', resourceType: 3, resourceTypeName: '按钮', sort: 3, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 43, parentId: 39, resourceName: '删除字典', resourceCode: 'settings:dict:delete', resourceType: 3, resourceTypeName: '按钮', sort: 4, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-      {
-        id: 44,
-        parentId: 38,
-        resourceName: '配置管理',
-        resourceCode: 'settings:config',
-        resourceType: 2,
-        resourceTypeName: '二级菜单',
-        icon: 'Setting',
-        path: '/settings/config',
-        component: '/settings/config/index',
-        sort: 2,
-        visible: 1,
-        visibleName: '显示',
-        status: 1,
-        statusName: '正常',
-        children: [
-          { id: 45, parentId: 44, resourceName: '查看配置', resourceCode: 'settings:config:view', resourceType: 3, resourceTypeName: '按钮', sort: 1, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 46, parentId: 44, resourceName: '新建配置', resourceCode: 'settings:config:create', resourceType: 3, resourceTypeName: '按钮', sort: 2, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 47, parentId: 44, resourceName: '编辑配置', resourceCode: 'settings:config:update', resourceType: 3, resourceTypeName: '按钮', sort: 3, visible: 1, status: 1, statusName: '正常', children: null },
-          { id: 48, parentId: 44, resourceName: '删除配置', resourceCode: 'settings:config:delete', resourceType: 3, resourceTypeName: '按钮', sort: 4, visible: 1, status: 1, statusName: '正常', children: null },
-        ]
-      },
-    ]
-  },
-]
-
-// 超级管理员已有全部权限 IDs
-const mockSuperAdminResourceIds = [
-  1, 2, 3, 4, 5, 6, 7,
-  8, 9, 10, 11, 12,
-  13, 14, 15, 16, 17,
-  18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-  28, 29, 30, 31, 32, 33,
-  34, 35, 36, 37,
-  38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
-]
-
-// 部门管理员已有权限 IDs（无删除/系统设置）
-const mockDeptAdminResourceIds = [
-  1, 2, 3, 4, 5, 6,
-  8, 9, 10, 11,
-  18, 19, 20, 21, 22,
-  28, 29, 30, 31,
-]
-
-// 根据角色 ID 返回 Mock 已选权限
-const getMockRoleResourceIds = (roleId: number): number[] => {
-  switch (roleId) {
-    case 1: return mockSuperAdminResourceIds
-    case 2: return mockDeptAdminResourceIds
-    default: return [1, 2, 3, 4, 5, 6, 7, 8, 9]
-  }
-}
-
 // ========== API ==========
 const fetchRoleList = async (): Promise<void> => {
-  // 真实接口（后端就绪后启用）
-  // try {
-  //   const res: any = await $axios('/api/system/role/list', {
-  //     method: 'GET',
-  //     params: { pageNum: pageNum.value, pageSize: pageSize.value }
-  //   })
-  //   if (res.code === 200) {
-  //     roles.value = res.data.records || []
-  //     totalCount.value = res.data.total || 0
-  //   }
-  // } catch {
-  //   roles.value = []
-  // }
-
-  // Mock 数据
-  roles.value = mockRoles
-  totalCount.value = mockRoles.length
+  try {
+    const payload = {
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
+      roleName: searchText.value || undefined,
+      accountType: filterAccountType.value ? Number(filterAccountType.value) : undefined,
+      status: filterStatus.value ? Number(filterStatus.value) : undefined,
+    }
+    const res: any = await getRoleList(payload)
+    const { records, current, total } = res
+    roles.value = records
+    currentPage.value = current
+    totalCount.value = total
+    if (!selectedRole.value && records.length > 0) {
+      selectedRole.value = records[0]
+      fetchRoleDetail(records[0].id)
+      nextTick(() => tableRef.value?.setCurrentRow(records[0]))
+    }
+  } catch {
+    roles.value = []
+    selectedRole.value = null
+  }
 }
 
 const fetchRoleDetail = async (id: number) => {
-  // 真实接口（后端就绪后启用）
-  // try {
-  //   const res: any = await $axios(`/api/system/role/${id}`, { method: 'GET' })
-  //   if (res.code === 200) {
-  //     selectedRole.value = res.data
-  //   }
-  // } catch {
-  //   // ignore
-  // }
-
-  // Mock 数据
-  selectedRole.value = mockRoles.find(r => r.id === id) || null
+  try {
+    const res = await getRoleDetail(id) as any
+    selectedRole.value = res || null
+  } catch {
+    selectedRole.value = null
+  }
 }
 
 // ========== Methods ==========
-const handleCurrentChange = (row: Role | null) => {
-  selectedRole.value = row
+const handleCurrentChange = async (row: Role | null) => {
+  if (row && row.id) {
+    const res = await fetchRoleDetail(row.id) as any
+    selectedRole.value = res
+  } else {
+    selectedRole.value = null
+  }
 }
 
 // 新建角色
@@ -1154,23 +725,21 @@ const handleCreate = () => {
     roleCode: '',
     roleDesc: '',
     accountType: 1,
-    dataScope: 3,
-    remark: ''
+    dataScopeType: '',
+    resourceIds: []
   }
   roleDialogVisible.value = true
 }
 
 // 编辑角色
-const handleEdit = (row: Role) => {
-  editingRole.value = row
+const handleEdit = async (id: number) => {
+  const res = await getRoleDetail(id) as any
   roleForm.value = {
-    roleName: row.roleName,
-    roleCode: row.roleCode,
-    roleDesc: row.roleDesc || '',
-    accountType: row.accountType,
-    dataScope: row.dataScope,
-    remark: row.remark || ''
+    roleName: res?.roleName ?? '',
+    roleCode: res?.roleCode ?? '',
+    roleDesc: res?.roleDesc,
   }
+  editingRole.value = res
   roleDialogVisible.value = true
 }
 
@@ -1208,7 +777,7 @@ const handleToggleStatus = async (row: Role) => {
       { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消', customClass: 'auth-confirm-dialog' }
     )
     // 真实接口
-    const res: any = await changeRoleStatus(row.id, { status: newStatus })
+    const res: any = await changeRoleStatus(row.id, newStatus)
     if (res.code === 200) {
       ElMessage.success(`${actionText}成功`)
       row.status = newStatus
@@ -1225,7 +794,7 @@ const handleToggleStatus = async (row: Role) => {
 // 重置筛选
 const handleReset = () => {
   searchText.value = ''
-  filterOrg.value = ''
+  filterAccountType.value = ''
   filterStatus.value = ''
   activeTab.value = 'all'
 }
@@ -1235,114 +804,49 @@ const handleSaveRole = async () => {
   if (!roleFormRef.value) return
   await roleFormRef.value.validate(async (valid) => {
     if (!valid) return
-    // 真实接口
     try {
       let res: any
       if (editingRole.value) {
+        ElMessage.success('修改成功')
         res = await updateRole(editingRole.value.id, roleForm.value)
       } else {
+        ElMessage.success('创建成功')
         res = await createRole(roleForm.value)
       }
-      if (res.code === 200) {
-        ElMessage.success(editingRole.value ? '修改成功' : '创建成功')
-        roleDialogVisible.value = false
-        fetchRoleList()
-      } else {
-        ElMessage.error(res.message || '操作失败')
-      }
+      roleDialogVisible.value = false
+      fetchRoleList()
     } catch {
       ElMessage.error('操作失败')
     }
-
-    // Mock：本地操作
-    if (editingRole.value) {
-      const idx = mockRoles.findIndex(r => r.id === editingRole.value!.id)
-      if (idx !== -1) {
-        Object.assign(mockRoles[idx], {
-          roleName: roleForm.value.roleName,
-          roleCode: roleForm.value.roleCode,
-          roleDesc: roleForm.value.roleDesc,
-          accountType: roleForm.value.accountType,
-          accountTypeName: roleForm.value.accountType === 1 ? '内部用户' : '外部用户',
-          dataScope: roleForm.value.dataScope,
-          dataScopeName: dataScopeOptions.find(o => o.value === roleForm.value.dataScope)?.label || '',
-          remark: roleForm.value.remark
-        })
-        const localIdx = roles.value.findIndex(r => r.id === editingRole.value!.id)
-        if (localIdx !== -1) Object.assign(roles.value[localIdx], mockRoles[idx])
-        if (selectedRole.value?.id === editingRole.value!.id) Object.assign(selectedRole.value, mockRoles[idx])
-      }
-      ElMessage.success('修改成功')
-    } else {
-      const newRole: Role = {
-        id: Math.max(...mockRoles.map(r => r.id)) + 1,
-        roleName: roleForm.value.roleName,
-        roleCode: roleForm.value.roleCode,
-        roleDesc: roleForm.value.roleDesc,
-        accountType: roleForm.value.accountType,
-        accountTypeName: roleForm.value.accountType === 1 ? '内部用户' : '外部用户',
-        dataScope: roleForm.value.dataScope,
-        dataScopeName: dataScopeOptions.find(o => o.value === roleForm.value.dataScope)?.label || '',
-        status: 1,
-        statusName: '正常',
-        remark: roleForm.value.remark,
-        createTime: new Date().toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/\//g, '-'),
-        updateTime: '',
-        resourceIds: []
-      }
-      mockRoles.push(newRole)
-      roles.value.push(newRole)
-      totalCount.value = mockRoles.length
-      ElMessage.success('创建成功')
-    }
-    roleDialogVisible.value = false
   })
 }
 
 // 配置权限
 const handleConfigPermissions = async (row: Role) => {
-  selectedRole.value = row
-  permSearchKeyword.value = ''
-  permTreeAllExpanded.value = false
-  selectedPermMenuTags.value = []
-  selectedPermSubMenuTags.value = []
-  selectedPermBtnTags.value = []
-  try {
-    // 获取全部资源树
-    const treeRes: any = await getAllResourceTree()
-    if (treeRes.code === 200) {
-      allResourceTree.value = treeRes.data || []
-    } else {
-      // Mock 降级
-      allResourceTree.value = JSON.parse(JSON.stringify(mockResourceTree))
+  if (row && row.id) {
+    const res = await fetchRoleDetail(row.id) as any
+    selectedRole.value = res
+    permSearchKeyword.value = ''
+    permTreeAllExpanded.value = false
+    selectedPermMenuTags.value = []
+    selectedPermSubMenuTags.value = []
+    selectedPermBtnTags.value = []
+    try {
+      // 获取全部资源树
+      const treeRes: any = await getAllResourceTree()
+      allResourceTree.value = treeRes || []
+      currentRoleResourceIds.value = res.resourceIds || []
+      permissionDialogVisible.value = true
+      // 弹框打开后用 nextTick 回显选中状态
+      setTimeout(() => {
+        if (permissionTreeRef.value) {
+          permissionTreeRef.value.setCheckedKeys(currentRoleResourceIds.value)
+          onPermCheckChange()
+        }
+      }, 150)
+    } catch {
+
     }
-    // 获取当前角色已有资源
-    const assignedRes: any = await getRoleResourceIds(row.id)
-    if (assignedRes.code === 200) {
-      currentRoleResourceIds.value = assignedRes.data || []
-    } else {
-      // Mock 降级：根据角色 ID 返回预设权限
-      currentRoleResourceIds.value = getMockRoleResourceIds(row.id)
-    }
-    permissionDialogVisible.value = true
-    // 弹框打开后用 nextTick 回显选中状态
-    setTimeout(() => {
-      if (permissionTreeRef.value) {
-        permissionTreeRef.value.setCheckedKeys(currentRoleResourceIds.value)
-        onPermCheckChange()
-      }
-    }, 150)
-  } catch {
-    // 网络错误时使用 Mock 数据
-    allResourceTree.value = JSON.parse(JSON.stringify(mockResourceTree))
-    currentRoleResourceIds.value = getMockRoleResourceIds(row.id)
-    permissionDialogVisible.value = true
-    setTimeout(() => {
-      if (permissionTreeRef.value) {
-        permissionTreeRef.value.setCheckedKeys(currentRoleResourceIds.value)
-        onPermCheckChange()
-      }
-    }, 150)
   }
 }
 
@@ -1351,32 +855,15 @@ const handleSavePermissions = async () => {
   if (!selectedRole.value) return
   const checkedIds = permissionTreeRef.value?.getCheckedKeys(false) as number[]
   try {
-    const res: any = await assignRoleResources(selectedRole.value.id, checkedIds)
-    if (res.code === 200) {
-      ElMessage.success('权限配置成功')
-      permissionDialogVisible.value = false
-    } else {
-      throw new Error(res.message)
-    }
-  } catch {
-    // Mock 降级：本地更新
-    const roleId = selectedRole.value.id
-    const roleInList = roles.value.find(r => r.id === roleId)
-    if (roleInList) roleInList.resourceIds = checkedIds
-    const mockRole = mockRoles.find(r => r.id === roleId)
-    if (mockRole) mockRole.resourceIds = checkedIds
-    ElMessage.success('权限配置成功')
+    await assignRoleResources(selectedRole.value.id, checkedIds)
+    ElMessage.success('权限保存成功')
     permissionDialogVisible.value = false
+    fetchRoleList()
+  } catch {
+    ElMessage.error('权限保存失败')
   }
 }
 
-// 初始化加载角色列表
-fetchRoleList().then(() => {
-  if (roles.value.length > 0 && !selectedRole.value) {
-    selectedRole.value = roles.value[0]
-    tableRef.value?.setCurrentRow(roles.value[0])
-  }
-})
 
 const getRowClassName = ({ row }: { row: Role }) => {
   return selectedRole.value?.id === row.id ? 'selected-row' : ''
@@ -1385,19 +872,26 @@ const getRowClassName = ({ row }: { row: Role }) => {
 const handleCommand = (command: RoleCommand, row: Role) => {
   switch (command) {
     case 'edit':
-      handleEdit(row)
-      break
-    case 'permissions':
-      handleConfigPermissions(row)
+      handleEdit(row.id)
       break
     case 'toggle':
       handleToggleStatus(row)
+      break
+    case 'permissions':
+      handleConfigPermissions(row)
       break
     case 'delete':
       handleDelete(row)
       break
   }
 }
+
+
+onMounted(() => {
+  fetchAccountTypeOptions()
+  fetchDataScopeTypeOptions()
+  fetchRoleList()
+})
 </script>
 
 <style lang="scss">
@@ -1577,6 +1071,4 @@ const handleCommand = (command: RoleCommand, row: Role) => {
     font-weight: 700;
   }
 }
-
-
 </style>

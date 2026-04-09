@@ -38,8 +38,8 @@ export interface RoleStatusData {
 
 // ========== 接口函数 ==========
 /** 4.1 分页查询角色列表 */
-export function getRoleList(params: RoleListParams) {
-  return $axios('/api/system/role/list', { method: 'get', params })
+export function getRoleList(data: RoleListParams) {
+  return $axios('/api/system/role/list', { method: 'post', data })
 }
 
 /** 4.2 查询角色详情 */
@@ -48,7 +48,7 @@ export function getRoleDetail(id: number) {
 }
 
 /** 4.3 创建角色 */
-export function createRole(data: RoleFormData) {
+export function createRole(data: Partial<RoleVO>) {
   return $axios('/api/system/role', { method: 'post', data })
 }
 
@@ -63,6 +63,12 @@ export function deleteRole(id: number) {
 }
 
 /** 4.6 修改角色状态 */
-export function changeRoleStatus(id: number, data: RoleStatusData) {
-  return $axios(`/api/system/role/${id}/status`, { method: 'put', data })
+export function changeRoleStatus(id: number, status: number) {
+  return $axios(`/api/system/role/${id}/${status}`, { method: 'put' })
 }
+
+/** 4.7 获取数据权限类型 */
+export function getDataScopeTypes() {
+  return $axios('/api/system/select/data-scope-types', { method: 'post' })
+}
+

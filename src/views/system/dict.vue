@@ -7,7 +7,7 @@
         <template #header>
           <div class="card-header">
             <span class="card-title">字典类型</span>
-            <el-button type="primary" size="small" @click="handleCreateType">
+              <el-button type="primary" size="small" @click="handleCreate('type')">
               <el-icon>
                 <Plus />
               </el-icon>
@@ -19,25 +19,27 @@
           <el-input v-model="typeSearchKeyword" placeholder="搜索字典类型..." clearable :prefix-icon="Search" />
         </div>
         <div class="type-list">
-          <div v-for="item in filteredTypeList" :key="item.id" class="type-item"
-            :class="{ 'is-active': selectedType?.id === item.id }" @click="handleSelectType(item)">
-            <div class="type-item__icon">
-              <el-icon>
-                <FolderOpened />
-              </el-icon>
+          <div v-for="item in filteredTypeList" :key="item.id" class="type-card"
+            :class="{ 'is-active': selectedId === item.id }" @click="handleSelectType(item.id, item.dictName, item.dictCode)">
+            <div class="type-card__top">
+              <div class="type-card__left">
+                <div class="type-card__name">{{ item.dictName }}</div>
+              </div>
+              <div class="type-card__right">
+                <el-switch :model-value="item.status === 1" size="small"
+                  @click.stop @change="handleToggleStatus(item)" />
+              </div>
             </div>
-            <div class="type-item__info">
-              <div class="type-item__name">{{ item.dictName }}</div>
-              <div class="type-item__count">{{ item.children?.length || 0 }} 个字典项</div>
-            </div>
-            <div class="type-item__actions" @click.stop>
-              <el-tooltip content="编辑" placement="top" :show-after="400">
-                <el-button text :icon="Edit" size="small" class="action-btn" @click="handleEditType(item)" />
-              </el-tooltip>
-              <el-tooltip content="删除" placement="top" :show-after="400">
-                <el-button text :icon="Delete" size="small" class="action-btn action-btn--danger"
-                  @click="handleDeleteType(item)" />
-              </el-tooltip>
+            <div class="type-card__footer">
+              <div class="type-card__meta" style="align-items: self-start;gap:8px;">
+                <el-tag size="small" type="info">{{ item.dictCode }}</el-tag>
+                <span v-if="item.remark" class="type-card__remark">备注：{{ item.remark }}</span>
+                <span v-if="item.createTime" class="type-card__time">{{ dayjs(item.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
+              </div>
+              <div class="type-card__actions" @click.stop>
+                <el-button text size="small" class="action-btn" @click="handleEdit(item)"><span class="iconfont icon-bianji"></span></el-button>
+                <el-button text size="small" class="action-btn action-btn--danger" @click="handleDeleteType(item)"><span class="iconfont icon-shanchu"></span></el-button>
+              </div>
             </div>
           </div>
           <el-empty v-if="filteredTypeList.length === 0" :description="typeSearchKeyword ? '未找到匹配的类型' : '暂无字典类型'"
@@ -50,10 +52,10 @@
         <template #header>
           <div class="card-header">
             <div class="card-header__left">
-              <span class="card-title">{{ selectedType ? selectedType.dictName : '字典数据' }}</span>
-              <span v-if="selectedType" class="card-header__sub">字典数据</span>
+              <span class="card-title">{{ selectedId ? selectedDictName : '字典数据' }}</span>
+              <span v-if="selectedId" class="card-header__sub">字典数据</span>
             </div>
-            <el-button v-if="selectedType" type="primary" size="small" @click="handleCreateData">
+            <el-button v-if="selectedId" type="primary" size="small" @click="handleCreate('data')">
               <el-icon>
                 <Plus />
               </el-icon>
@@ -63,20 +65,20 @@
         </template>
 
         <!-- 有选中类型：显示数据表格 -->
-        <div v-if="selectedType" class="list-table-wrap">
-          <el-table :data="selectedTypeChildren" :header-cell-style="{ background: '#f9fafb' }">
-            <el-table-column label="数据标签" prop="dictName" min-width="160">
+        <div v-if="selectedId" class="list-table-wrap">
+          <el-table :data="selectedTypeChildren" :header-cell-style="{ background: '#f9fafb' }" v-loading="dataLoading">
+            <el-table-column label="数据标签" prop="dictName">
               <template #default="{ row }">
                 <i class="iconfont">&#xe63d;</i>&nbsp;{{ row.dictName }}
               </template>
             </el-table-column>
-            <el-table-column label="数据值" prop="dictValue" min-width="120">
+            <el-table-column label="数据值" prop="dictValue">
               <template #default="{ row }">
-                <code class="dict-value-tag">{{ row.dictValue ?? '—' }}</code>
+                <el-tag>{{ row.dictValue ?? '—' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="排序" prop="sort" min-width="80" align="center" />
-            <el-table-column label="状态" width="100">
+            <el-table-column label="排序" prop="sort"  align="center" />
+            <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <span class="status-badge"
                   :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
@@ -84,12 +86,16 @@
                 </span>
               </template>
             </el-table-column>
-            <el-table-column label="创建时间" prop="createTime" min-width="140" />
-            <el-table-column label="操作" min-width="100" fixed="right">
+            <el-table-column label="创建时间" prop="createTime" >
+              <template #default="{ row }">
+                <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
-                  <el-button text :icon="Edit" class="action-btn" @click="handleEditData(row)" />
-                  <el-button text :icon="Delete" class="action-btn action-btn--danger" @click="handleDeleteData(row)" />
+                  <el-button text class="action-btn" @click="handleEdit(row)"><span class="iconfont icon-bianji"></span></el-button>
+                  <el-button text class="action-btn action-btn--danger" @click="handleDeleteData(row)"><span class="iconfont icon-shanchu"></span></el-button>
                 </div>
               </template>
             </el-table-column>
@@ -104,63 +110,41 @@
     </div>
   </list-template>
 
-  <!-- 字典类型弹窗（新建 / 编辑） -->
-  <dialog-modal v-model="typeDialogVisible" :title="editingType ? '编辑字典类型' : '新建字典类型'" subtitle="字典类型用于分组管理同类字典数据"
-    width="600px" @modal-close="typeDialogVisible = false" @modal-confirm="handleSaveType">
+  <!-- 字典弹框（新建/编辑类型 + 数据共用） -->
+  <dialog-modal v-model="dictDialogVisible"
+    :title="editingDict ? '编辑字典' : '新建字典'"
+    :subtitle="dialogMode === 'data' && selectedId ? `所属类型：${selectedDictName}` : ''"
+    width="600px" @modal-close="dictDialogVisible = false" @modal-confirm="handleSave">
     <div class="dialog-shell">
-      <el-form :model="typeForm" label-position="top" :rules="typeRules" ref="typeFormRef">
+      <el-form :model="dictForm" label-position="top" :rules="dictRules" ref="dictFormRef">
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="类型名称" prop="dictName">
-              <el-input v-model="typeForm.dictName" placeholder="请输入字典类型名称，如：性别" clearable />
+            <el-form-item :label="dialogMode === 'type' ? '类型名称' : '数据标签'" prop="dictName">
+              <el-input v-model="dictForm.dictName"
+                :placeholder="dialogMode === 'type' ? '请输入字典类型名称' : '请输入数据标签'"
+                clearable />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-switch v-model="typeForm.status" :active-value="1" :inactive-value="0" active-text="启用" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="备注说明" prop="remark">
-              <el-input v-model="typeForm.remark" type="textarea" :rows="3" placeholder="请输入备注说明（可选）" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-    </div>
-  </dialog-modal>
-
-  <!-- 字典数据弹窗（新建 / 编辑） -->
-  <dialog-modal v-model="dataDialogVisible" :title="editingData ? '编辑字典数据' : '新建字典数据'"
-    :subtitle="selectedType ? `所属类型：${selectedType.dictName}` : ''" width="600px"
-    @modal-close="dataDialogVisible = false" @modal-confirm="handleSaveData">
-    <div class="dialog-shell">
-      <el-form :model="dataForm" label-position="top" :rules="dataRules" ref="dataFormRef">
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="数据标签" prop="dictName">
-              <el-input v-model="dataForm.dictName" placeholder="请输入字典名称，如：男" clearable />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="数据值" prop="dictValue">
-              <el-input v-model="dataForm.dictValue" placeholder="请输入字典值，如：1" clearable />
+            <el-form-item :label="dialogMode === 'type' ? '类型编码' : '数据值'" prop="dictValue">
+              <el-input v-model="dictForm.dictValue"
+                :placeholder="dialogMode === 'type' ? '请输入字典类型编码' : '请输入数据值'"
+                clearable />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="排序" prop="sort">
-              <el-input-number v-model="dataForm.sort" :min="0" :max="9999" controls-position="right"
-                style="width: 100%" />
+              <el-input-number v-model="dictForm.sort" :min="0" :max="9999" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="状态" prop="status">
-              <el-switch v-model="dataForm.status" :active-value="1" :inactive-value="0" active-text="启用" />
+              <el-switch v-model="dictForm.status" :active-value="1" :inactive-value="0" active-text="启用" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
             <el-form-item label="备注说明" prop="remark">
-              <el-input v-model="dataForm.remark" type="textarea" :rows="3" placeholder="请输入备注说明（可选）" />
+              <el-input v-model="dictForm.remark" type="textarea" :rows="3" placeholder="请输入备注说明" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -172,7 +156,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, Edit, Delete, FolderOpened, Search } from '@element-plus/icons-vue'
+import { Plus, FolderOpened, Search } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import {
@@ -181,8 +165,10 @@ import {
   dictUpdate,
   dictDelete,
   dictChangeStatus,
+  dictTypeList,
+  dictOptions,
 } from '@/api/dict'
-
+import dayjs from 'dayjs'
 // ── Interfaces ──────────────────────────────────────────────────────────────
 export interface DictItem {
   id: number
@@ -201,23 +187,19 @@ export interface DictItem {
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 const typeList = ref<DictItem[]>([])
-const selectedType = ref<DictItem | null>(null)
+let selectedId = ref<number>(0)
+let selectedDictName = ref<string>('')
+let selectedCode = ref<string>('')
+const selectedTypeChildren = ref<DictItem[]>([])
+const dataLoading = ref(false)
 const typeSearchKeyword = ref('')
 
-const typeDialogVisible = ref(false)
-const dataDialogVisible = ref(false)
-const typeFormRef = ref<FormInstance>()
-const dataFormRef = ref<FormInstance>()
-const editingType = ref<DictItem | null>(null)
-const editingData = ref<DictItem | null>(null)
+const dictDialogVisible = ref(false)
+const dialogMode = ref<'type' | 'data'>('type')
+const dictFormRef = ref<FormInstance>()
+const editingDict = ref<DictItem | null>(null)
 
-const typeForm = ref({
-  dictName: '',
-  remark: '',
-  status: 1,
-})
-
-const dataForm = ref({
+const dictForm = ref({
   dictName: '',
   dictValue: '',
   sort: 1,
@@ -226,17 +208,13 @@ const dataForm = ref({
 })
 
 // ── Form Rules ───────────────────────────────────────────────────────────────
-const typeRules: FormRules = {
-  dictName: [{ required: true, message: '请输入字典类型名称', trigger: 'blur' }],
-}
-
-const dataRules: FormRules = {
-  dictName: [{ required: true, message: '请输入字典名称', trigger: 'blur' }],
-  dictValue: [{ required: true, message: '请输入字典值', trigger: 'blur' }],
-}
+const dictRules = computed<FormRules>(() => ({
+  dictName: [{ required: true, message: dialogMode.value === 'type' ? '请输入字典类型名称' : '请输入数据标签', trigger: 'blur' }],
+  dictValue: [{ required: true, message: dialogMode.value === 'type' ? '请输入字典类型编码' : '请输入数据值', trigger: 'blur' }],
+  sort: [{ required: dialogMode.value === 'data', message: '请输入排序', trigger: 'blur' }],
+}))
 
 // ── Computed ─────────────────────────────────────────────────────────────────
-const selectedTypeChildren = computed(() => selectedType.value?.children || [])
 
 const filteredTypeList = computed(() => {
   const kw = typeSearchKeyword.value.trim().toLowerCase()
@@ -280,47 +258,59 @@ const stats = computed(() => [
 ])
 
 // ── Methods ──────────────────────────────────────────────────────────────────
-const handleSelectType = (item: DictItem) => {
-  selectedType.value = item
+const handleSelectType = (id: number, name: string, code: string) => {
+  selectedId.value = id
+  selectedDictName.value = name
+  selectedCode.value = code
+  handleDictDetail(code)
 }
 
-const handleCreateType = () => {
-  editingType.value = null
-  typeForm.value = { dictName: '', remark: '', status: 1 }
-  typeDialogVisible.value = true
+const handleCreate = (mode: 'type' | 'data') => {
+  editingDict.value = null
+  dialogMode.value = mode
+  dictForm.value = { dictName: '', dictValue: '', sort: 1, status: 1, remark: '' }
+  dictDialogVisible.value = true
 }
 
-const handleEditType = (item: DictItem) => {
-  editingType.value = item
-  typeForm.value = {
+const handleEdit = (item: DictItem) => {
+  editingDict.value = item
+  dialogMode.value = item.parentId === 0 || item.parentId === null ? 'type' : 'data'
+  dictForm.value = {
     dictName: item.dictName,
+    dictValue: item.parentId === 0 || item.parentId === null ? (item.dictCode || '') : (item.dictValue || ''),
+    sort: item.sort,
     remark: item.remark || '',
     status: item.status,
   }
-  typeDialogVisible.value = true
+  dictDialogVisible.value = true
 }
 
-const handleSaveType = async () => {
-  if (!typeFormRef.value) return
-  await typeFormRef.value.validate(async (valid) => {
+const handleSave = async () => {
+  if (!dictFormRef.value) return
+  await dictFormRef.value.validate(async (valid) => {
     if (!valid) return
     try {
-      if (editingType.value) {
-        await dictUpdate(editingType.value.id, typeForm.value)
+      if (editingDict.value) {
+        await dictUpdate(editingDict.value.id, dictForm.value)
         ElMessage.success('修改成功')
-        const idx = typeList.value.findIndex(t => t.id === editingType.value!.id)
+        const idx = typeList.value.findIndex(t => t.id === editingDict.value!.id)
         if (idx > -1) {
-          typeList.value[idx] = { ...typeList.value[idx], ...typeForm.value }
-          if (selectedType.value?.id === editingType.value.id) {
-            selectedType.value = typeList.value[idx]
+          typeList.value[idx] = { ...typeList.value[idx], ...dictForm.value }
+          if (selectedId.value === editingDict.value.id) {
+            const { id, dictName, dictCode } = typeList.value[idx]
+            selectedId.value = id
+            selectedDictName.value = dictName
+            selectedCode.value = dictCode
           }
         }
+        await fetchTypeList()
       } else {
-        await dictCreate({ parentId: 0, ...typeForm.value })
+        const parentId = dialogMode.value === 'data' ? selectedId.value : 0
+        await dictCreate({ parentId, ...dictForm.value })
         ElMessage.success('创建成功')
         await fetchTypeList()
       }
-      typeDialogVisible.value = false
+      dictDialogVisible.value = false
     } catch {
       // error handled by http interceptors
     }
@@ -340,56 +330,12 @@ const handleDeleteType = async (item: DictItem) => {
     await dictDelete(item.id)
     ElMessage.success('删除成功')
     typeList.value = typeList.value.filter(t => t.id !== item.id)
-    if (selectedType.value?.id === item.id) {
-      selectedType.value = null
+    if (selectedId.value === item.id) {
+      selectedId.value = 0
     }
   } catch {
     // user cancelled
   }
-}
-
-const handleCreateData = () => {
-  editingData.value = null
-  dataForm.value = { dictName: '', dictValue: '', sort: 1, status: 1, remark: '' }
-  dataDialogVisible.value = true
-}
-
-const handleEditData = (item: DictItem) => {
-  editingData.value = item
-  dataForm.value = {
-    dictName: item.dictName,
-    dictValue: item.dictValue || '',
-    sort: item.sort,
-    status: item.status,
-    remark: item.remark || '',
-  }
-  dataDialogVisible.value = true
-}
-
-const handleSaveData = async () => {
-  if (!dataFormRef.value || !selectedType.value) return
-  await dataFormRef.value.validate(async (valid) => {
-    if (!valid) return
-    try {
-      if (editingData.value) {
-        await dictUpdate(editingData.value.id, dataForm.value)
-        ElMessage.success('修改成功')
-      } else {
-        await dictCreate({
-          parentId: selectedType.value!.id,
-          ...dataForm.value,
-        })
-        ElMessage.success('创建成功')
-      }
-      dataDialogVisible.value = false
-      await fetchTypeList()
-      // restore selected type after reload
-      const restored = typeList.value.find(t => t.id === selectedType.value!.id)
-      if (restored) selectedType.value = restored
-    } catch {
-      // error handled by http interceptors
-    }
-  })
 }
 
 const handleDeleteData = async (item: DictItem) => {
@@ -401,8 +347,6 @@ const handleDeleteData = async (item: DictItem) => {
     await dictDelete(item.id)
     ElMessage.success('删除成功')
     await fetchTypeList()
-    const restored = typeList.value.find(t => t.id === selectedType.value!.id)
-    if (restored) selectedType.value = restored
   } catch {
     // user cancelled
   }
@@ -417,302 +361,41 @@ const handleToggleStatus = async (item: DictItem) => {
     await dictChangeStatus(item.id, newStatus)
     ElMessage.success(`${newStatus === 1 ? '启用' : '禁用'}成功`)
     await fetchTypeList()
-    const restored = typeList.value.find(t => t.id === selectedType.value!.id)
-    if (restored) selectedType.value = restored
   } catch {
     // user cancelled
+  }
+}
+
+const handleDictDetail = async (code: string) => {
+  dataLoading.value = true
+  try {
+    const res = await dictOptions(code) as any
+    selectedTypeChildren.value = res || []
+  } catch {
+    selectedTypeChildren.value = []
+  } finally {
+    dataLoading.value = false
   }
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 const fetchTypeList = async () => {
   try {
-    const res = await dictTree()
-    if (res.data && res.data.length > 0) {
-      typeList.value = res.data
-    } else {
-      // API 返回空数据时使用本地 mock
-      typeList.value = getMockData()
-    }
-    // restore selected type reference after reload, or auto-select first
+    const res = await dictTypeList() as any
+    typeList.value = res || []
     autoSelectFirst()
   } catch {
-    // API 请求失败时使用本地 mock
-    typeList.value = getMockData()
-    autoSelectFirst()
+   typeList.value = []
   }
 }
 
 const autoSelectFirst = () => {
-  if (selectedType.value) {
-    const restored = typeList.value.find(t => t.id === selectedType.value!.id)
-    if (restored) selectedType.value = restored
-  } else if (typeList.value.length > 0) {
-    selectedType.value = typeList.value[0]
-  }
+  const { dictCode, dictName, id } = typeList.value[0]
+  handleDictDetail(dictCode)
+  selectedId.value = id
+  selectedDictName.value = dictName
+  selectedCode.value = dictCode
 }
-
-const getMockData = (): DictItem[] => [
-  {
-    id: 1,
-    parentId: 0,
-    dictCode: 'sex',
-    dictName: '性别',
-    dictValue: null,
-    level: 1,
-    sort: 1,
-    status: 1,
-    createTime: '2024-01-15 10:30',
-    remark: '用户性别基础字典',
-    children: [
-      { id: 2, parentId: 1, dictCode: '1', dictName: '男', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-15 10:30' },
-      { id: 3, parentId: 1, dictCode: '2', dictName: '女', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-15 10:30' },
-      { id: 101, parentId: 1, dictCode: '0', dictName: '未知', dictValue: '0', level: 2, sort: 3, status: 0, createTime: '2024-01-15 10:30', remark: '性别未知时使用' },
-    ],
-  },
-  {
-    id: 4,
-    parentId: 0,
-    dictCode: 'user_status',
-    dictName: '用户状态',
-    dictValue: null,
-    level: 1,
-    sort: 2,
-    status: 1,
-    createTime: '2024-01-15 10:30',
-    remark: '系统用户账户状态',
-    children: [
-      { id: 5, parentId: 4, dictCode: '1', dictName: '正常', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-15 10:30' },
-      { id: 6, parentId: 4, dictCode: '0', dictName: '禁用', dictValue: '0', level: 2, sort: 2, status: 1, createTime: '2024-01-15 10:30' },
-      { id: 102, parentId: 4, dictCode: '2', dictName: '锁定', dictValue: '2', level: 2, sort: 3, status: 0, createTime: '2024-01-15 10:30', remark: '账户锁定中' },
-    ],
-  },
-  {
-    id: 7,
-    parentId: 0,
-    dictCode: 'org_type',
-    dictName: '机构类型',
-    dictValue: null,
-    level: 1,
-    sort: 3,
-    status: 1,
-    createTime: '2024-01-16 09:00',
-    remark: '医疗机构与供应商类型',
-    children: [
-      { id: 8, parentId: 7, dictCode: '1', dictName: '生产商', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-16 09:00' },
-      { id: 9, parentId: 7, dictCode: '2', dictName: '经销商', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-16 09:00' },
-      { id: 10, parentId: 7, dictCode: '3', dictName: '医疗机构', dictValue: '3', level: 2, sort: 3, status: 1, createTime: '2024-01-16 09:00' },
-      { id: 103, parentId: 7, dictCode: '4', dictName: '零售药店', dictValue: '4', level: 2, sort: 4, status: 1, createTime: '2024-01-16 09:00' },
-    ],
-  },
-  {
-    id: 11,
-    parentId: 0,
-    dictCode: 'hospital_level',
-    dictName: '医院等级',
-    dictValue: null,
-    level: 1,
-    sort: 4,
-    status: 1,
-    createTime: '2024-01-16 09:30',
-    remark: '依据国家医院等级评审标准',
-    children: [
-      { id: 12, parentId: 11, dictCode: '1', dictName: '三级甲等', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-16 09:30', remark: '三级甲等综合医院' },
-      { id: 13, parentId: 11, dictCode: '2', dictName: '三级乙等', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-16 09:30' },
-      { id: 14, parentId: 11, dictCode: '3', dictName: '二级甲等', dictValue: '3', level: 2, sort: 3, status: 1, createTime: '2024-01-16 09:30' },
-      { id: 15, parentId: 11, dictCode: '4', dictName: '二级乙等', dictValue: '4', level: 2, sort: 4, status: 1, createTime: '2024-01-16 09:30' },
-      { id: 16, parentId: 11, dictCode: '5', dictName: '一级医院', dictValue: '5', level: 2, sort: 5, status: 0, createTime: '2024-01-16 09:30', remark: '待评审' },
-    ],
-  },
-  {
-    id: 17,
-    parentId: 0,
-    dictCode: 'hospital_type',
-    dictName: '医院类型',
-    dictValue: null,
-    level: 1,
-    sort: 5,
-    status: 1,
-    createTime: '2024-01-16 10:00',
-    remark: '按专科类型区分',
-    children: [
-      { id: 18, parentId: 17, dictCode: '1', dictName: '综合医院', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-16 10:00' },
-      { id: 19, parentId: 17, dictCode: '2', dictName: '专科医院', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-16 10:00' },
-      { id: 20, parentId: 17, dictCode: '3', dictName: '社区医院', dictValue: '3', level: 2, sort: 3, status: 1, createTime: '2024-01-16 10:00' },
-      { id: 104, parentId: 17, dictCode: '4', dictName: '中医医院', dictValue: '4', level: 2, sort: 4, status: 1, createTime: '2024-01-16 10:00' },
-    ],
-  },
-  {
-    id: 21,
-    parentId: 0,
-    dictCode: 'settlement_type',
-    dictName: '结算类型',
-    dictValue: null,
-    level: 1,
-    sort: 6,
-    status: 1,
-    createTime: '2024-01-16 10:30',
-    remark: '医疗费用结算方式',
-    children: [
-      { id: 22, parentId: 21, dictCode: '1', dictName: '医保', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-16 10:30' },
-      { id: 23, parentId: 21, dictCode: '2', dictName: '自费', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-16 10:30' },
-      { id: 24, parentId: 21, dictCode: '3', dictName: '混合结算', dictValue: '3', level: 2, sort: 3, status: 0, createTime: '2024-01-16 10:30', remark: '部分医保部分自费' },
-    ],
-  },
-  {
-    id: 25,
-    parentId: 0,
-    dictCode: 'marital_status',
-    dictName: '婚姻状态',
-    dictValue: null,
-    level: 1,
-    sort: 7,
-    status: 1,
-    createTime: '2024-01-17 09:00',
-    remark: '患者婚姻状态登记',
-    children: [
-      { id: 26, parentId: 25, dictCode: '1', dictName: '未婚', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-17 09:00' },
-      { id: 27, parentId: 25, dictCode: '2', dictName: '已婚', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-17 09:00' },
-      { id: 28, parentId: 25, dictCode: '3', dictName: '离异', dictValue: '3', level: 2, sort: 3, status: 1, createTime: '2024-01-17 09:00' },
-      { id: 29, parentId: 25, dictCode: '4', dictName: '丧偶', dictValue: '4', level: 2, sort: 4, status: 1, createTime: '2024-01-17 09:00' },
-    ],
-  },
-  {
-    id: 30,
-    parentId: 0,
-    dictCode: 'blood_type',
-    dictName: '血型',
-    dictValue: null,
-    level: 1,
-    sort: 8,
-    status: 1,
-    createTime: '2024-01-17 09:30',
-    remark: '患者血型信息',
-    children: [
-      { id: 31, parentId: 30, dictCode: 'A', dictName: 'A型', dictValue: 'A', level: 2, sort: 1, status: 1, createTime: '2024-01-17 09:30' },
-      { id: 32, parentId: 30, dictCode: 'B', dictName: 'B型', dictValue: 'B', level: 2, sort: 2, status: 1, createTime: '2024-01-17 09:30' },
-      { id: 33, parentId: 30, dictCode: 'O', dictName: 'O型', dictValue: 'O', level: 2, sort: 3, status: 1, createTime: '2024-01-17 09:30' },
-      { id: 34, parentId: 30, dictCode: 'AB', dictName: 'AB型', dictValue: 'AB', level: 2, sort: 4, status: 1, createTime: '2024-01-17 09:30' },
-      { id: 105, parentId: 30, dictCode: 'UN', dictName: '未知', dictValue: 'UN', level: 2, sort: 5, status: 0, createTime: '2024-01-17 09:30' },
-    ],
-  },
-  {
-    id: 35,
-    parentId: 0,
-    dictCode: 'department',
-    dictName: '科室分类',
-    dictValue: null,
-    level: 1,
-    sort: 9,
-    status: 1,
-    createTime: '2024-01-17 10:00',
-    remark: '医院内部科室分类',
-    children: [
-      { id: 36, parentId: 35, dictCode: '1', dictName: '内科', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-17 10:00' },
-      { id: 37, parentId: 35, dictCode: '2', dictName: '外科', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-17 10:00' },
-      { id: 38, parentId: 35, dictCode: '3', dictName: '儿科', dictValue: '3', level: 2, sort: 3, status: 1, createTime: '2024-01-17 10:00' },
-      { id: 39, parentId: 35, dictCode: '4', dictName: '妇产科', dictValue: '4', level: 2, sort: 4, status: 1, createTime: '2024-01-17 10:00' },
-      { id: 40, parentId: 35, dictCode: '5', dictName: '急诊科', dictValue: '5', level: 2, sort: 5, status: 1, createTime: '2024-01-17 10:00' },
-      { id: 106, parentId: 35, dictCode: '6', dictName: '骨科', dictValue: '6', level: 2, sort: 6, status: 1, createTime: '2024-01-17 10:00' },
-      { id: 107, parentId: 35, dictCode: '7', dictName: '神经科', dictValue: '7', level: 2, sort: 7, status: 1, createTime: '2024-01-17 10:00' },
-    ],
-  },
-  {
-    id: 41,
-    parentId: 0,
-    dictCode: 'drug_form',
-    dictName: '药品剂型',
-    dictValue: null,
-    level: 1,
-    sort: 10,
-    status: 1,
-    createTime: '2024-01-17 10:30',
-    remark: '药品剂型分类',
-    children: [
-      { id: 42, parentId: 41, dictCode: '1', dictName: '片剂', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-17 10:30' },
-      { id: 43, parentId: 41, dictCode: '2', dictName: '胶囊剂', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-17 10:30' },
-      { id: 44, parentId: 41, dictCode: '3', dictName: '注射剂', dictValue: '3', level: 2, sort: 3, status: 1, createTime: '2024-01-17 10:30' },
-      { id: 45, parentId: 41, dictCode: '4', dictName: '口服液', dictValue: '4', level: 2, sort: 4, status: 1, createTime: '2024-01-17 10:30' },
-      { id: 108, parentId: 41, dictCode: '5', dictName: '颗粒剂', dictValue: '5', level: 2, sort: 5, status: 1, createTime: '2024-01-17 10:30' },
-      { id: 109, parentId: 41, dictCode: '6', dictName: '贴剂', dictValue: '6', level: 2, sort: 6, status: 1, createTime: '2024-01-17 10:30' },
-    ],
-  },
-  {
-    id: 46,
-    parentId: 0,
-    dictCode: 'order_status',
-    dictName: '订单状态',
-    dictValue: null,
-    level: 1,
-    sort: 11,
-    status: 1,
-    createTime: '2024-01-17 11:00',
-    remark: '采购与销售订单流转状态',
-    children: [
-      { id: 47, parentId: 46, dictCode: '0', dictName: '待处理', dictValue: '0', level: 2, sort: 1, status: 1, createTime: '2024-01-17 11:00' },
-      { id: 48, parentId: 46, dictCode: '1', dictName: '已确认', dictValue: '1', level: 2, sort: 2, status: 1, createTime: '2024-01-17 11:00' },
-      { id: 49, parentId: 46, dictCode: '2', dictName: '配货中', dictValue: '2', level: 2, sort: 3, status: 1, createTime: '2024-01-17 11:00' },
-      { id: 50, parentId: 46, dictCode: '3', dictName: '已发货', dictValue: '3', level: 2, sort: 4, status: 1, createTime: '2024-01-17 11:00' },
-      { id: 51, parentId: 46, dictCode: '4', dictName: '已完成', dictValue: '4', level: 2, sort: 5, status: 1, createTime: '2024-01-17 11:00' },
-      { id: 110, parentId: 46, dictCode: '5', dictName: '已取消', dictValue: '5', level: 2, sort: 6, status: 0, createTime: '2024-01-17 11:00' },
-    ],
-  },
-  {
-    id: 52,
-    parentId: 0,
-    dictCode: 'nation',
-    dictName: '民族',
-    dictValue: null,
-    level: 1,
-    sort: 12,
-    status: 1,
-    createTime: '2024-01-17 11:30',
-    remark: '患者民族信息',
-    children: [
-      { id: 53, parentId: 52, dictCode: '01', dictName: '汉族', dictValue: '01', level: 2, sort: 1, status: 1, createTime: '2024-01-17 11:30' },
-      { id: 54, parentId: 52, dictCode: '02', dictName: '蒙古族', dictValue: '02', level: 2, sort: 2, status: 1, createTime: '2024-01-17 11:30' },
-      { id: 55, parentId: 52, dictCode: '03', dictName: '回族', dictValue: '03', level: 2, sort: 3, status: 1, createTime: '2024-01-17 11:30' },
-      { id: 56, parentId: 52, dictCode: '04', dictName: '藏族', dictValue: '04', level: 2, sort: 4, status: 1, createTime: '2024-01-17 11:30' },
-      { id: 57, parentId: 52, dictCode: '05', dictName: '维吾尔族', dictValue: '05', level: 2, sort: 5, status: 1, createTime: '2024-01-17 11:30' },
-      { id: 111, parentId: 52, dictCode: '99', dictName: '其他', dictValue: '99', level: 2, sort: 6, status: 1, createTime: '2024-01-17 11:30' },
-    ],
-  },
-  {
-    id: 58,
-    parentId: 0,
-    dictCode: 'yes_no',
-    dictName: '是否标识',
-    dictValue: null,
-    level: 1,
-    sort: 13,
-    status: 1,
-    createTime: '2024-01-17 14:00',
-    remark: '通用是/否布尔选项',
-    children: [
-      { id: 59, parentId: 58, dictCode: '1', dictName: '是', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-17 14:00' },
-      { id: 60, parentId: 58, dictCode: '0', dictName: '否', dictValue: '0', level: 2, sort: 2, status: 1, createTime: '2024-01-17 14:00' },
-    ],
-  },
-  {
-    id: 61,
-    parentId: 0,
-    dictCode: 'device_type',
-    dictName: '设备类型',
-    dictValue: null,
-    level: 1,
-    sort: 14,
-    status: 1,
-    createTime: '2024-01-17 14:30',
-    remark: '医疗器械设备分类',
-    children: [
-      { id: 62, parentId: 61, dictCode: '1', dictName: '诊断类', dictValue: '1', level: 2, sort: 1, status: 1, createTime: '2024-01-17 14:30', remark: 'CT、MRI、B超等' },
-      { id: 63, parentId: 61, dictCode: '2', dictName: '治疗类', dictValue: '2', level: 2, sort: 2, status: 1, createTime: '2024-01-17 14:30', remark: '放疗设备、透析机等' },
-      { id: 64, parentId: 61, dictCode: '3', dictName: '监护类', dictValue: '3', level: 2, sort: 3, status: 1, createTime: '2024-01-17 14:30', remark: '心电监护、呼吸机等' },
-      { id: 65, parentId: 61, dictCode: '4', dictName: '检验类', dictValue: '4', level: 2, sort: 4, status: 1, createTime: '2024-01-17 14:30', remark: '生化分析仪、血球仪等' },
-      { id: 112, parentId: 61, dictCode: '5', dictName: '手术类', dictValue: '5', level: 2, sort: 5, status: 1, createTime: '2024-01-17 14:30' },
-    ],
-  },
-]
 onMounted(() => {
   fetchTypeList()
 })
@@ -732,4 +415,106 @@ onMounted(() => {
   }
 }
 
+// ── 字典卡片 ────────────────────────────────────────────────────────────────
+.type-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.type-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+
+  &:hover {
+    border-color: #2f5bff;
+    box-shadow: 0 2px 8px rgba(47, 91, 255, 0.1);
+  }
+
+  &.is-active {
+    border-color: #2f5bff;
+    background: #eff6ff;
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  &__right {
+    flex-shrink: 0;
+  }
+
+  &__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #eef2ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2f5bff;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  &__name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #6b7280;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  &__time {
+    font-size: 12px;
+    color: #9ca3af;
+  }
+
+  &__remark {
+    font-size: 12px;
+    color: #9ca3af;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 </style>

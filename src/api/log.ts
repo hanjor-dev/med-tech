@@ -45,15 +45,15 @@ export interface OperationLogVO {
 // ========== 接口函数 ==========
 
 /** 18.1 分页查询操作日志 */
-export function getOperationLogPage(params: OperationLogQueryDTO) {
-	return $axios('/api/basic/operation-log/page', { method: 'get', params })
+export function getOperationLogPage(data: OperationLogQueryDTO) {
+	return $axios('/api/basic/operation-log/page', { method: 'post', data })
 }
 
 /** 18.2 导出操作日志 */
-export function exportOperationLog(params?: Omit<OperationLogQueryDTO, 'pageNum' | 'pageSize'>) {
+export function exportOperationLog(data?: Omit<OperationLogQueryDTO, 'pageNum' | 'pageSize'>) {
 	return $axios('/api/basic/operation-log/export', {
-		method: 'get',
-		params,
+		method: 'post',
+		data,
 		responseType: 'blob',
 	})
 }

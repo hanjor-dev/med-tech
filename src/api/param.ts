@@ -32,6 +32,15 @@ export interface ConfigListParams {
   status?: 0 | 1
 }
 
+/** 分页响应结构 */
+export interface ConfigPageVO {
+  records: ConfigVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
 export interface CreateConfigDTO {
   configKey: string
   configName: string
@@ -58,8 +67,8 @@ export interface UpdateConfigDTO {
 
 // ========== 接口函数 ==========
 /** 9.1 分页查询配置列表 */
-export function getConfigList(params: ConfigListParams) {
-  return $axios('/api/system/config/list', { method: 'get', params })
+export function getConfigList(data: ConfigListParams): Promise<ConfigPageVO> {
+	return $axios('/api/system/config/list', { method: 'post', data })
 }
 
 /** 9.2 查询配置详情 */

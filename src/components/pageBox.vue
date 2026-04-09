@@ -6,9 +6,9 @@
       共 <strong>{{ totalCount }}</strong> 条，第 <strong>{{ currentPage }}</strong>/<strong>{{ totalPages }}</strong> 页
     </div>
     <div class="auth-pagination__controls">
-      <el-pagination :current-page="currentPage" :page-size="pageSize" :page-sizes="pageSizes"
-        :total="totalCount" :pager-count="pagerCount" layout=" prev, pager, next" background
-        @current-change="handleCurrentChange" @size-change="handleSizeChange" />
+      <el-pagination :current-page="currentPage" :page-size="pageSize" :page-sizes="pageSizes" :total="totalCount"
+        :pager-count="pagerCount" layout=" prev, pager, next" background @current-change="handleCurrentChange"
+        @size-change="handleSizeChange" />
     </div>
   </div>
 </template>
@@ -65,6 +65,11 @@ const handleCurrentChange = (val: number) => {
   border-top: 1px solid #f0f0ee;
   background: #f9fafb;
   border-radius: 0 0 12px 12px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
 }
 
 .auth-pagination__info {

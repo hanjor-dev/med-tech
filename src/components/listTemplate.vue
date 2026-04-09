@@ -62,18 +62,29 @@
           </el-select>
         </template>
 
+        <!-- Date Range 筛选项 -->
+        <div>
+          <template v-if="filterDateRanges && filterDateRanges.length">
+            <el-date-picker v-for="f in filterDateRanges" :key="f.modelKey" v-model="filterDateRangesData[f.modelKey]"
+              type="daterange" range-separator="至" :start-placeholder="f.startPlaceholder || '开始日期'"
+              :end-placeholder="f.endPlaceholder || '结束日期'" :value-format="f.valueFormat || 'YYYY-MM-DD'" clearable
+              @change="onDateRangeChange(f.modelKey)" />
+          </template>
+        </div>
+
+
         <!-- Slot: filter-extra-actions — 筛选栏右侧扩展操作 -->
         <slot name="filter-extra-actions">
           <div class="filter-actions">
             <el-button class="filter-btn" @click="handleFilterReset" v-if="showFilterReset">
               重置
             </el-button>
-            <el-button type="primary" @click="handleFilterReset" v-if="showFilterReset">
+            <!-- <el-button type="primary" @click="handleFilterReset" v-if="showFilterReset">
               <el-icon>
                 <Search />
               </el-icon>
               查询
-            </el-button>
+            </el-button> -->
             <slot name="filter-create-btn">
               <el-button type="primary" @click="$emit('filter-create')" class="table-btn-primary"
                 v-if="showFilterCreate">
@@ -88,8 +99,8 @@
         </slot>
       </div>
     </slot>
-    <!-- Slot: filter-bottom — 筛选栏下方额外内容（如 Tab 栏） -->
-    <div class="filter-bottom">
+    <!-- Slot: filter-bottom — 筛选栏下方额外内容（如 Tab 栏），无内容时不渲染容器 -->
+    <div v-if="$slots['filter-bottom']" class="filter-bottom">
       <slot name="filter-bottom" />
     </div>
     <!-- 主内容区 -->
@@ -100,8 +111,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, provide } from 'vue'
+import { ref, reactive, watch, provide, useSlots } from 'vue'
 import { Search, Plus } from '@element-plus/icons-vue'
+
+const slots = useSlots()
 
 // ── Stat Item ──
 export interface StatItem {
@@ -123,6 +136,18 @@ export interface FilterInput {
   /** v-model 绑定到的 key（必须唯一），emit 时作为字段名 */
   modelKey: string
   placeholder?: string
+}
+
+// ── Filter Date Range Item ──
+export interface FilterDateRange {
+  /** v-model 绑定到的 key（必须唯一），emit 时作为字段名 */
+  modelKey: string
+  startPlaceholder?: string
+  endPlaceholder?: string
+  /** 日期格式，默认为 YYYY-MM-DD */
+  valueFormat?: string
+  /** 默认宽度 */
+  width?: string
 }
 
 const props = withDefaults(defineProps<{
@@ -151,6 +176,8 @@ const props = withDefaults(defineProps<{
   filterInputs?: FilterInput[]
   /** Select 型筛选项 */
   filterSelects?: FilterSelect[]
+  /** 日期范围筛选项 */
+  filterDateRanges?: FilterDateRange[]
   showFilterReset?: boolean
   showFilterCreate?: boolean
   filterCreateLabel?: string
@@ -214,6 +241,18 @@ const onFilterSelectChange = (key: string) => {
   emit('filter-change', key, filterSelectsData[key])
 }
 
+// ── Filter Date Ranges ──
+const filterDateRangesData = reactive<Record<string, string[] | null>>({})
+if (props.filterDateRanges) {
+  props.filterDateRanges.forEach(f => {
+    filterDateRangesData[f.modelKey] = null
+  })
+}
+
+const onDateRangeChange = (key: string) => {
+  emit('filter-change', key, filterDateRangesData[key])
+}
+
 // ── Filter Reset ──
 const handleFilterReset = () => {
   filterSearchText.value = ''
@@ -227,6 +266,11 @@ const handleFilterReset = () => {
       filterSelectsData[f.modelKey] = undefined
     })
   }
+  if (props.filterDateRanges) {
+    props.filterDateRanges.forEach(f => {
+      filterDateRangesData[f.modelKey] = null
+    })
+  }
   emit('filter-reset')
 }
 
@@ -235,6 +279,7 @@ defineExpose({
   filterSearchText,
   filterSelectsData,
   filterInputsData,
+  filterDateRangesData,
   handleFilterReset,
 })
 </script>

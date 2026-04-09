@@ -56,8 +56,8 @@ export function getResourceTree() {
 }
 
 /** 5.2 分页查询资源列表 */
-export function getResourceList(params: ResourceListParams) {
-  return $axios('/api/system/resource/list', { method: 'get', params })
+export function getResourceList(data: ResourceListParams) {
+  return $axios('/api/system/resource/list', { method: 'post', data })
 }
 
 /** 5.3 查询资源详情 */
@@ -100,57 +100,7 @@ export function getAllResourceTree() {
   return $axios<ResourceItem[]>('/api/system/resource/tree/all', { method: 'get' })
 }
 
-// ========== 功能权限（Function Permission）==========
-export interface FunctionPermissionVO {
-  id: number
-  name: string
-  code: string
-  module: string
-  description: string
-  enabled: boolean
-  status: number
-  statusName: string
-  createTime: string
+export function switchResourceStatus(id: number, status: number) {
+  return $axios(`/api/system/resource/${id}/status`, { method: 'put', data: { status } })
 }
 
-export interface FunctionPermissionForm {
-  name: string
-  code: string
-  module: string
-  description?: string
-  enabled: boolean
-}
-
-export interface FunctionPermissionQuery {
-  pageNum?: number
-  pageSize?: number
-  name?: string
-  code?: string
-  module?: string
-  status?: number
-}
-
-/** 5.11 分页查询功能权限列表 */
-export function getFunctionPermissionList(params: FunctionPermissionQuery) {
-  return $axios('/api/system/function/list', { method: 'get', params })
-}
-
-/** 5.12 新增功能权限 */
-export function addFunctionPermission(data: FunctionPermissionForm) {
-  return $axios('/api/system/function', { method: 'post', data })
-}
-
-/** 5.13 更新功能权限 */
-export function updateFunctionPermission(id: number, data: Partial<FunctionPermissionForm>) {
-  return $axios(`/api/system/function/${id}`, { method: 'put', data })
-}
-
-/** 5.14 删除功能权限 */
-export function deleteFunctionPermission(id: number) {
-  return $axios(`/api/system/function/${id}`, { method: 'delete' })
-}
-
-/** 5.15 切换功能权限状态 */
-export function toggleFunctionPermissionStatus(id: number, enabled: boolean) {
-  return $axios(`/api/system/function/${id}/status`, { method: 'put', data: { enabled } })
-}

@@ -16,6 +16,70 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.icon-shanchu:before {
+  content: "\e612";
+}
+
+.icon-bianji:before {
+  content: "\e6d7";
+}
+
+.icon-caidanlan-shengchan-shengchanshenqing:before {
+  content: "\e662";
+}
+
+.icon-jigou:before {
+  content: "\e61a";
+}
+
+.icon-chanpin:before {
+  content: "\e601";
+}
+
+.icon-bumen:before {
+  content: "\e62b";
+}
+
+.icon-wuliao:before {
+  content: "\e65c";
+}
+
+.icon-mobanguanli:before {
+  content: "\e605";
+}
+
+.icon-xiangmu:before {
+  content: "\e620";
+}
+
+.icon-yisheng:before {
+  content: "\e813";
+}
+
+.icon-yiyuan:before {
+  content: "\e811";
+}
+
+.icon-keshiguanli:before {
+  content: "\e69f";
+}
+
+.icon-gerenzhongxin:before {
+  content: "\e651";
+}
+
+.icon-beifen:before {
+  content: "\e7a0";
+}
+
+.icon-baobiao:before {
+  content: "\e6d6";
+}
+
+.icon-zhuceshenhe:before {
+  content: "\e76a";
+}
+
 .icon-biaoqian:before {
   content: "\e63d";
 }

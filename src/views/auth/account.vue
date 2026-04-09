@@ -222,7 +222,7 @@
           </el-col>
           <el-col :span="12" v-if="!editingUser">
             <el-form-item label="登录密码" prop="password">
-              <el-input v-model="userForm.password" placeholder="默认密码 123456" show-password />
+              <el-input v-model="userForm.password" placeholder="请输入密码" show-password />
             </el-form-item>
           </el-col>
           <el-col :span="12">

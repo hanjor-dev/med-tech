@@ -19,7 +19,7 @@ export function dictTreeByType(typeCode: string) {
 
 /** 获取字典下拉选项（叶子节点） */
 export function dictOptions(typeCode: string) {
-  return $axios(`/api/system/dict/options/${typeCode}`, { method: 'get' })
+  return $axios('/api/system/dict/options', { method: 'post', data: { typeCode } })
 }
 
 /** 查询字典详情 */

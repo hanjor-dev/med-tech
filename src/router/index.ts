@@ -73,12 +73,12 @@ const DictRoute: RouteRecordRaw = {
   meta: { title: "字典管理", icon: "&#xe636;", sort: 20 },
 };
 
-const ProcessRoute: RouteRecordRaw = {
-  path: "/process",
-  name: "system-process",
-  component: () => import("@/views/system/process.vue"),
-  meta: { title: "流程配置管理", icon: "&#xe60c;", sort: 21 },
-};
+// const ProcessRoute: RouteRecordRaw = {
+//   path: "/process",
+//   name: "system-process",
+//   component: () => import("@/views/system/process.vue"),
+//   meta: { title: "流程配置管理", icon: "&#xe60c;", sort: 21 },
+// };
 
 const ParamRoute: RouteRecordRaw = {
   path: "/param",
@@ -159,7 +159,7 @@ const SystemGroupRoute: RouteRecordRaw = {
   name: "system-group",
   redirect: "/dict",
   meta: { title: "系统配置", icon: "&#xe636;", sort: 20 },
-  children: [DictRoute, ProcessRoute, ParamRoute, LogRoute],
+  children: [DictRoute, ParamRoute, LogRoute],
 };
 
 // ========== 基础数据 ==========

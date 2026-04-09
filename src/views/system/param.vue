@@ -10,10 +10,7 @@
 						<span class="card-title">配置分组</span>
 					</div>
 				</template>
-				<div class="type-search">
-					<el-input v-model="groupSearchText" placeholder="搜索分组..." clearable :prefix-icon="Search" />
-				</div>
-				<div class="type-list">
+				<div class="type-list" style="padding:0;">
 					<div v-for="group in filteredGroups" :key="group.value" class="type-item"
 						:class="{ 'is-active': activeGroup === group.value }" @click="handleSelectGroup(group.value)">
 						<div class="type-item__icon">
@@ -119,13 +116,13 @@
 							<template #default="{ row }">
 								<div class="table-actions">
 									<el-tooltip :content="row.isSystem === 1 ? '系统内置，不可编辑' : '编辑'" placement="top" :show-after="400">
-										<el-button text :icon="Edit" class="action-btn" :class="{ 'is-disabled': row.isSystem === 1 }"
-											:disabled="row.isSystem === 1" @click="handleEdit(row)" />
+										<el-button text class="action-btn" :class="{ 'is-disabled': row.isSystem === 1 }"
+											:disabled="row.isSystem === 1" @click="handleEdit(row)"><span class="iconfont icon-bianji"></span></el-button>
 									</el-tooltip>
 									<el-tooltip :content="row.isSystem === 1 ? '系统内置，不可删除' : '删除'" placement="top" :show-after="400">
-										<el-button text :icon="Delete" class="action-btn action-btn--danger"
+										<el-button text class="action-btn action-btn--danger"
 											:class="{ 'is-disabled': row.isSystem === 1 }" :disabled="row.isSystem === 1"
-											@click="handleDelete(row)" />
+											@click="handleDelete(row)"><span class="iconfont icon-shanchu"></span></el-button>
 									</el-tooltip>
 								</div>
 							</template>
@@ -135,6 +132,7 @@
 							<el-empty description="暂无配置数据" :image-size="80" />
 						</template>
 					</el-table>
+					
 				</div>
 
 				<!-- 未选中类型：空状态 -->
@@ -183,7 +181,7 @@
 							<el-input v-model="form.configName" placeholder="如：会话超时时间" clearable />
 						</el-form-item>
 					</el-col>
-					<el-col :span="12">
+					<el-col :span="24">
 						<el-form-item label="配置值" prop="configValue">
 							<el-input v-if="form.configType !== 'boolean'" v-model="form.configValue" :placeholder="valuePlaceholder"
 								clearable />
@@ -200,12 +198,6 @@
 							<div class="form-hint">升序排列，数值越小越靠前</div>
 						</el-form-item>
 					</el-col>
-					<el-col :span="24">
-						<el-form-item label="配置说明">
-							<el-input v-model="form.configDesc" type="textarea" :rows="3" placeholder="请输入配置说明或备注信息（可选）…"
-								maxlength="256" show-word-limit />
-						</el-form-item>
-					</el-col>
 					<el-col :span="12">
 						<el-form-item label="状态">
 							<el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="正常"
@@ -213,9 +205,29 @@
 						</el-form-item>
 					</el-col>
 					<el-col :span="12">
-						<el-form-item label="是否公开">
+						<el-form-item>
+							<template #label>
+								<span>是否公开
+									<span class="form-hint">(公开配置无需登录即可查询)</span>	
+								</span>
+							</template>
 							<el-switch v-model="form.isPublic" :active-value="1" :inactive-value="0" />
-							<div class="form-hint">公开配置无需登录即可查询</div>
+						</el-form-item>
+					</el-col>
+					<el-col :span="12">
+						<el-form-item>
+							<template #label>
+								<span>系统内置
+									<span class="form-hint">(系统内置配置不可删除)</span>	
+								</span>
+							</template>
+							<el-switch v-model="form.isSystem" :active-value="1" :inactive-value="0"/>
+						</el-form-item>
+					</el-col>
+					<el-col :span="24">
+						<el-form-item label="配置说明">
+							<el-input v-model="form.configDesc" type="textarea" :rows="3" placeholder="请输入配置说明或备注信息（可选）…"
+								maxlength="256" show-word-limit />
 						</el-form-item>
 					</el-col>
 				</el-row>
@@ -228,14 +240,14 @@
 import { ref, computed, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import {
-	Plus, Edit, Delete, Search, Lock, View, Hide, Refresh, Download,
+	Plus, Lock, View, Hide, Refresh, Download,
 	Setting, FolderOpened, Grid, Key,
 } from '@element-plus/icons-vue'
 import listTemplate, { type FilterSelect } from '@/components/listTemplate.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import {
 	getConfigList, createConfig, updateConfig, deleteConfig,
-	type ConfigVO, type CreateConfigDTO,
+	type ConfigVO,
 } from '@/api/param'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -274,7 +286,6 @@ const allData = ref<ConfigRow[]>([])
 const loading = ref(false)
 
 // Group sidebar
-const groupSearchText = ref('')
 const activeGroup = ref<ConfigGroup>('system')
 
 // Local filter state (mirrors listTemplate's filterSelects)
@@ -348,12 +359,7 @@ const filterSelects: FilterSelect[] = [
 ]
 
 // ── Computed ─────────────────────────────────────────────────────────────────
-const filteredGroups = computed(() => {
-	if (!groupSearchText.value.trim()) return ALL_GROUPS
-	return ALL_GROUPS.filter(g => g.label.includes(groupSearchText.value.trim()))
-})
-
-const defaultGroup = computed(() => filteredGroups.value[0]?.value ?? '')
+const filteredGroups = computed(() => ALL_GROUPS)
 
 const valuePlaceholder = computed(() => ({
 	string: '请输入配置值…',
@@ -394,8 +400,7 @@ const handleReset = () => {
 	filterSearchText.value = ''
 	filterConfigType.value = ''
 	filterStatus.value = ''
-	groupSearchText.value = ''
-	activeGroup.value = defaultGroup.value
+	activeGroup.value = 'system'
 	pagination.current = 1
 	listTemplateRef.value?.handleFilterReset()
 	doFetch()
@@ -449,53 +454,27 @@ const buildParams = () => ({
 	configName: filterSearchText.value || undefined,
 	configGroup: activeGroup.value || undefined,
 	configType: (filterConfigType.value as ConfigType) || undefined,
-	status: (filterStatus.value as 0 | 1) || undefined,
+	status: (filterStatus.value !== '' ? filterStatus.value : undefined) as 0 | 1 | undefined,
 })
 
 const doFetch = async () => {
 	loading.value = true
 	try {
-		const res: any = await getConfigList(buildParams())
-		if (res.code === 200 && res.data?.records) {
-			allData.value = res.data.records.map((d: ConfigVO) => ({
+		const res = await getConfigList(buildParams())
+		if (res?.records) {
+			allData.value = (res.records as ConfigVO[]).map((d: ConfigVO) => ({
 				...d,
 				_valueVisible: false,
 				_jsonExpanded: false,
 			}))
 			tableData.value = allData.value
-			pagination.total = res.data.total
-			pagination.pages = res.data.pages
-		} else {
-			useMockData()
+			pagination.total = res.total
+			pagination.pages = res.pages
 		}
-	} catch {
-		useMockData()
+		updateStats()
 	} finally {
 		loading.value = false
 	}
-}
-
-const loadData = () => doFetch()
-
-const useMockData = () => {
-	const mock: ConfigRow[] = [
-		{ id: 1, configKey: 'default.password', configName: '默认密码', configValue: '123456', configType: 'string', configGroup: 'security', configDesc: '新用户注册时的默认初始密码', isSystem: 1, isPublic: 0, sort: 1, status: 1, createTime: '2026-03-01 10:00:00', _valueVisible: false, _jsonExpanded: false },
-		{ id: 2, configKey: 'login.max.failures', configName: '最大连续登录失败次数', configValue: '5', configType: 'number', configGroup: 'security', configDesc: '连续失败后锁定账号次数', isSystem: 1, isPublic: 1, sort: 2, status: 1, createTime: '2026-03-01 10:00:00', _valueVisible: false, _jsonExpanded: false },
-		{ id: 3, configKey: 'login.lock.duration', configName: '登录锁定时长', configValue: '15', configType: 'number', configGroup: 'security', configDesc: '自动解锁时间，单位：分钟', isSystem: 1, isPublic: 0, sort: 3, status: 1, createTime: '2026-03-01 10:00:00', _valueVisible: false, _jsonExpanded: false },
-		{ id: 4, configKey: 'session.timeout', configName: '会话超时时间', configValue: '7200', configType: 'number', configGroup: 'system', configDesc: '用户无操作自动退出时长（秒），默认2小时', isSystem: 0, isPublic: 1, sort: 10, status: 1, createTime: '2026-03-05 09:00:00', _valueVisible: false, _jsonExpanded: false },
-		{ id: 5, configKey: 'system.name', configName: '系统名称', configValue: '医工宝管理系统', configType: 'string', configGroup: 'system', configDesc: '显示在登录页、页眉、邮件签名等位置', isSystem: 0, isPublic: 1, sort: 1, status: 1, createTime: '2026-03-05 09:00:00', _valueVisible: true, _jsonExpanded: false },
-		{ id: 6, configKey: 'system.logo', configName: '系统 Logo', configValue: '/static/logo.png', configType: 'string', configGroup: 'system', configDesc: '系统 Logo 图片路径', isSystem: 0, isPublic: 1, sort: 2, status: 1, createTime: '2026-03-05 09:00:00', _valueVisible: true, _jsonExpanded: false },
-		{ id: 7, configKey: 'mail.smtp.config', configName: '邮件服务配置', configValue: '{"host":"smtp.example.com","port":465,"username":"noreply@ygb.com"}', configType: 'json', configGroup: 'system', configDesc: 'SMTP 邮件发送服务完整参数', isSystem: 0, isPublic: 0, sort: 20, status: 1, createTime: '2026-03-08 14:00:00', _valueVisible: false, _jsonExpanded: false },
-		{ id: 8, configKey: 'sms.enabled', configName: '短信通知开关', configValue: 'true', configType: 'boolean', configGroup: 'security', configDesc: '是否启用订单状态变更短信通知', isSystem: 0, isPublic: 0, sort: 5, status: 1, createTime: '2026-03-08 14:00:00', _valueVisible: true, _jsonExpanded: false },
-		{ id: 9, configKey: 'upload.max.size', configName: '文件上传大小限制', configValue: '10485760', configType: 'number', configGroup: 'upload', configDesc: '单次上传文件的最大字节数，默认10MB', isSystem: 0, isPublic: 0, sort: 1, status: 0, createTime: '2026-03-10 11:00:00', _valueVisible: false, _jsonExpanded: false },
-		{ id: 10, configKey: 'sms.send.interval', configName: '短信发送间隔', configValue: '60', configType: 'number', configGroup: 'security', configDesc: '同一手机号发送间隔，单位：秒', isSystem: 1, isPublic: 0, sort: 4, status: 1, createTime: '2026-03-01 10:00:00', _valueVisible: false, _jsonExpanded: false },
-	]
-	activeGroup.value = defaultGroup.value
-	allData.value = mock
-	tableData.value = defaultGroup.value ? mock.filter(d => d.configGroup === defaultGroup.value) : mock
-	pagination.total = tableData.value.length
-	pagination.pages = 1
-	updateStats()
 }
 
 // ── Dialog ────────────────────────────────────────────────────────────────────
@@ -541,16 +520,12 @@ const handleSave = async () => {
 					sort: form.value.sort,
 					status: form.value.status,
 				}
-				const res: any = await updateConfig(editingConfig.value.id, payload)
-				if (res.code === 200) {
-					ElMessage.success('修改成功')
-					dialogVisible.value = false
-					doFetch()
-				} else {
-					ElMessage.error(res.message || '修改失败')
-				}
+				await updateConfig(editingConfig.value.id, payload)
+				ElMessage.success('修改成功')
+				dialogVisible.value = false
+				doFetch()
 			} else {
-				const payload: CreateConfigDTO = {
+				const payload = {
 					configKey: form.value.configKey,
 					configName: form.value.configName,
 					configValue: form.value.configValue || undefined,
@@ -561,14 +536,10 @@ const handleSave = async () => {
 					sort: form.value.sort,
 					status: form.value.status,
 				}
-				const res: any = await createConfig(payload)
-				if (res.code === 200) {
-					ElMessage.success('创建成功')
-					dialogVisible.value = false
-					doFetch()
-				} else {
-					ElMessage.error(res.message || '创建失败')
-				}
+				await createConfig(payload)
+				ElMessage.success('创建成功')
+				dialogVisible.value = false
+				doFetch()
 			}
 		} catch {
 			// handled by interceptor
@@ -584,20 +555,16 @@ const handleDelete = async (row: ConfigRow) => {
 			'删除确认',
 			{ type: 'error', confirmButtonText: '删除', cancelButtonText: '取消', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
 		)
-		const res: any = await deleteConfig(row.id)
-		if (res.code === 200) {
-			ElMessage.success('删除成功')
-			doFetch()
-		} else {
-			ElMessage.error(res.message || '删除失败')
-		}
+		await deleteConfig(row.id)
+		ElMessage.success('删除成功')
+		doFetch()
 	} catch {
 		// user cancelled
 	}
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
-onMounted(() => { useMockData() })
+onMounted(() => { doFetch() })
 </script>
 
 <style lang="scss" scoped>
