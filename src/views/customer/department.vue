@@ -299,7 +299,7 @@ import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
-import { type OrgVO } from '@/api/org'
+import { orgList } from '@/api/org'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
@@ -407,6 +407,7 @@ onMounted(() => {
 // ========== 监听搜索和筛选变化 ==========
 watch([searchText, filterStatus], () => {
   pageInfo.currentPage = 1
+  loadData()
 })
 
 watch(() => pageInfo.currentPage, () => {
@@ -460,16 +461,8 @@ const loadData = async () => {
 const loadOrgOptions = async () => {
   orgLoading.value = true
   try {
-    const res = await fetch('/api/system/org/list', {
-      method: 'post',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'b477591a-7620-49c6-ab17-8714a69050bf',
-      },
-      body: JSON.stringify({ pageNum: 1, pageSize: 1000 }),
-    })
-    const result = await res.json()
-    orgOptions.value = result.data?.records || []
+    const res = await orgList({ pageNum: 1, pageSize: 1000 })
+    orgOptions.value = res.records || []
   } catch {
     // error handled by http interceptor
   } finally {

@@ -554,10 +554,12 @@ onMounted(() => {
 // ========== 监听器 ==========
 watch(searchText, () => {
   pageInfo.currentPage = 1
+  loadData()
 })
 
 watch(filterStatus, () => {
   pageInfo.currentPage = 1
+  loadData()
 })
 
 watch(() => pageInfo.currentPage, () => {

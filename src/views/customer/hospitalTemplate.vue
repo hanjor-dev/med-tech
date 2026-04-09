@@ -663,6 +663,7 @@ const templateRules: FormRules = {
 // ========== 监听搜索和筛选变化 ==========
 watch([searchText, filterStatus], () => {
   pageInfo.currentPage = 1
+  loadData()
 })
 
 watch(() => pageInfo.currentPage, () => {

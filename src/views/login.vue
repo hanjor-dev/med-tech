@@ -471,7 +471,6 @@ onUnmounted(() => {
                 </span>
                 <input id="login-user" v-model="loginForm.username" class="field-input" type="text"
                   placeholder="请输入账户名称" autocomplete="username" @input="formError = ''" />
-                <span class="field-cursor" aria-hidden="true" />
               </div>
             </div>
 
