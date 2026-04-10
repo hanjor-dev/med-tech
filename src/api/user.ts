@@ -6,20 +6,22 @@ export interface UserVO {
   realName: string
   phone: string
   email: string
-  sex: number
+  sex: string
   sexName: string
   avatar: string | null
   accountType: number
   accountTypeName: string
+  dataScopeType: string
   orgId: number
   orgName: string
   deptId: number
   deptName: string
   roleId: number
   roleName: string
+  roleCode: string
   employeeNo: string
-  specialty: string
-  specialtyName: string
+  specialtyList: string[]
+  specialtyNameList: string
   qualification: string
   settlementType: number
   settlementTypeName: string
@@ -35,16 +37,17 @@ export interface UserForm {
   realName: string
   phone: string
   email?: string
-  sex?: number
+  sex?: string
   avatar?: string
   accountType: number
-  orgId: number
+  orgId?: number
   deptId?: number
   roleId?: number
   employeeNo?: string
-  specialty?: string
+  specialtyList?: string[]
   qualification?: string
   settlementType?: number
+  hospitalIds?: number[]
   remark?: string
 }
 
@@ -69,45 +72,45 @@ export interface PageResult<T> {
 
 /** 分页查询用户列表 */
 export function userList(data: UserQuery) {
-  return $axios<PageResult<UserVO>>('/api/system/user/list', { method: 'post', data })
+  return $axios<PageResult<UserVO>>('/system/user/list', { method: 'post', data })
 }
 
 /** 查询用户详情 */
 export function userDetail(id: number) {
-  return $axios<UserVO>(`/api/system/user/${id}`, { method: 'get' })
+  return $axios<UserVO>(`/system/user/${id}`, { method: 'get' })
 }
 
 /** 创建用户 */
 export function userCreate(data: UserForm) {
-  return $axios('/api/system/user', { method: 'post', data })
+  return $axios('/system/user', { method: 'post', data })
 }
 
 /** 更新用户 */
 export function userUpdate(id: number, data: Partial<UserForm>) {
-  return $axios(`/api/system/user/${id}`, { method: 'put', data })
+  return $axios(`/system/user/${id}`, { method: 'put', data })
 }
 
 /** 删除用户 */
 export function userDelete(id: number) {
-  return $axios(`/api/system/user/${id}`, { method: 'delete' })
+  return $axios(`/system/user/${id}`, { method: 'delete' })
 }
 
 /** 修改用户状态 */
 export function userChangeStatus(id: number, status: number) {
-  return $axios(`/api/system/user/${id}/status?status=${status}`, { method: 'put' })
+  return $axios(`/system/user/${id}/status?status=${status}`, { method: 'put' })
 }
 
 /** 重置用户密码 */
 export function userResetPassword(id: number, newPassword: string) {
-  return $axios(`/api/system/user/${id}/reset-password`, { method: 'put', data: { newPassword } })
+  return $axios(`/system/user/${id}/reset-password`, { method: 'put', data: { newPassword } })
 }
 
 /** 查询用户关联的医院列表 */
 export function userHospitals(userId: number) {
-  return $axios(`/api/system/user/${userId}/hospitals`, { method: 'get' })
+  return $axios(`/system/user/${userId}/hospitals`, { method: 'get' })
 }
 
 /** 分配用户医院范围 */
 export function userAssignHospitals(userId: number, hospitalIds: number[]) {
-  return $axios(`/api/system/user/${userId}/hospitals`, { method: 'put', data: { hospitalIds } })
+  return $axios(`/system/user/${userId}/hospitals`, { method: 'put', data: { hospitalIds } })
 }

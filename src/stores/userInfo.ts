@@ -46,18 +46,18 @@ export const useUserInfo = defineStore("userInfo", {
     },
     /** 登录 */
     async login(data: { username: string; password: string }) {
-      const res = await $axios.post("/api/system/auth/login", data) as any;
-      this.token = res.token;
+      const res = await $axios.post("/system/auth/login", data) as any;
+      this.token = res.token || "";
       Session.set("token", this.token);
       axios.defaults.headers.common["Authorization"] = `Bearer ${this.token}`;
     },
     async getUserInfo() {
-      const res = await $axios.get("/api/system/auth/info") as any;
+      const res = await $axios.get("/system/auth/info") as any;
       const { user, menus, permissions } = res.data || res;
       this.setInfos(user, menus, permissions);
     },
     async logout() {
-      await $axios.post("/api/system/auth/logout");
+      await $axios.post("/system/auth/logout");
       this.clearUserInfo();
     },
 

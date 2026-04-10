@@ -369,7 +369,7 @@
   }
 }
 .el-dialog__body {
-  max-height: calc(90vh - 111px) !important;
+  max-height: calc(90vh - 220px) !important;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -476,4 +476,68 @@
       border-top-right-radius: 6px;
     }
   }
+}
+
+// ── 通用弹出框表单样式 ─────────────────────────────────────────
+
+/* 表单网格 */
+.form-grid {
+  display: grid;
+  gap: 14px;
+
+  &--3col {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  &--2col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* 字段组 */
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  &--required .field-label::after {
+    content: '*';
+    color: #ef4444;
+    margin-left: 2px;
+    font-size: 12px;
+  }
+
+  :deep(.el-input__wrapper),
+  :deep(.el-select .el-input__wrapper) {
+    border-radius: 8px;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    border: 1px solid #e2e8f0;
+    box-shadow: none;
+
+    &:hover {
+      border-color: #94a3b8;
+    }
+
+    &.is-focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+  }
+
+  :deep(.el-input__inner) {
+    font-size: 13px;
+    color: #1e293b;
+
+    &::placeholder {
+      color: #cbd5e1;
+    }
+  }
+}
+
+/* 字段标签 */
+.field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  letter-spacing: 0.3px;
 }

@@ -46,12 +46,12 @@ export interface OperationLogVO {
 
 /** 18.1 分页查询操作日志 */
 export function getOperationLogPage(data: OperationLogQueryDTO) {
-	return $axios('/api/basic/operation-log/page', { method: 'post', data })
+	return $axios('/basic/operation-log/page', { method: 'post', data })
 }
 
 /** 18.2 导出操作日志 */
 export function exportOperationLog(data?: Omit<OperationLogQueryDTO, 'pageNum' | 'pageSize'>) {
-	return $axios('/api/basic/operation-log/export', {
+	return $axios('/basic/operation-log/export', {
 		method: 'post',
 		data,
 		responseType: 'blob',

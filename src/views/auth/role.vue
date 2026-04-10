@@ -128,8 +128,8 @@
             <div class="detail-item">
               <p class="detail-label">菜单权限</p>
               <div class="perm-tree-tags" v-if="detailPermTags.length > 0">
-                <div v-for="group in detailPermTags" :key="group.type" class="perm-tree-tag-group">
-                  <span class="perm-tree-tag-type">{{ group.typeName }}</span>
+                <div v-for="group in detailPermTags" :key="group.type" class="perm-tree-tag-group" :class="'group-type-' + group.type">
+                  <span class="perm-tree-tag-type">{{ getPermTypeName(group.type) }}</span>
                   <div class="perm-tree-tag-list">
                     <el-tag v-for="item in group.items" :key="item.id" size="small"
                       :class="'perm-tree-tag perm-tree-tag--' + group.type">
@@ -509,6 +509,7 @@ const filteredPermTree = computed(() => {
       return acc
     }, [])
   }
+
   return filterNode(allResourceTree.value)
 })
 
@@ -543,6 +544,11 @@ const flattenResourceTree = (nodes: ResourceNode[]): ResourceNode[] => {
   }
   walk(nodes)
   return result
+}
+
+// 权限类型名称映射（与资源权限弹框标签颜色对应）
+const getPermTypeName = (type: number): string => {
+  return { 1: '一级菜单', 2: '二级菜单', 3: '按钮' }[type] || `类型${type}`
 }
 
 // 递归给节点注入 checked 状态（根据当前已勾选 IDs）
@@ -710,8 +716,8 @@ const fetchRoleDetail = async (id: number) => {
 // ========== Methods ==========
 const handleCurrentChange = async (row: Role | null) => {
   if (row && row.id) {
-    const res = await fetchRoleDetail(row.id) as any
-    selectedRole.value = res
+    fetchRoleDetail(row.id) as any
+    console.log(selectedRole.value, '333')
   } else {
     selectedRole.value = null
   }
@@ -823,30 +829,29 @@ const handleSaveRole = async () => {
 
 // 配置权限
 const handleConfigPermissions = async (row: Role) => {
-  if (row && row.id) {
-    const res = await fetchRoleDetail(row.id) as any
-    selectedRole.value = res
-    permSearchKeyword.value = ''
-    permTreeAllExpanded.value = false
-    selectedPermMenuTags.value = []
-    selectedPermSubMenuTags.value = []
-    selectedPermBtnTags.value = []
-    try {
-      // 获取全部资源树
-      const treeRes: any = await getAllResourceTree()
-      allResourceTree.value = treeRes || []
-      currentRoleResourceIds.value = res.resourceIds || []
-      permissionDialogVisible.value = true
-      // 弹框打开后用 nextTick 回显选中状态
-      setTimeout(() => {
-        if (permissionTreeRef.value) {
-          permissionTreeRef.value.setCheckedKeys(currentRoleResourceIds.value)
-          onPermCheckChange()
-        }
-      }, 150)
-    } catch {
+  if (!row?.id) return
+  permSearchKeyword.value = ''
+  permTreeAllExpanded.value = false
+  selectedPermMenuTags.value = []
+  selectedPermSubMenuTags.value = []
+  selectedPermBtnTags.value = []
+  try {
+    // 先请求角色详情，获取最新的 resourceIds
+    const detailRes: any = await getRoleDetail(row.id)
+    currentRoleResourceIds.value = detailRes?.resourceIds || []
+    // 获取全部资源树
+    const treeRes: any = await getAllResourceTree()
+    allResourceTree.value = treeRes || []
+    permissionDialogVisible.value = true
+    // 等弹框 DOM 渲染完成后回显选中状态
+    nextTick(() => {
+      if (permissionTreeRef.value) {
+        permissionTreeRef.value.setCheckedKeys(currentRoleResourceIds.value)
+        onPermCheckChange()
+      }
+    })
+  } catch {
 
-    }
   }
 }
 
@@ -1038,6 +1043,67 @@ onMounted(() => {
 .perm-tags-row {
   display: flex;
   flex-wrap: wrap;
+}
+
+// ── 详情区权限标签 ──
+.perm-tree-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perm-tree-tag-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &.group-type-1 { --perm-type-color: #2f5bff; --perm-type-bg: rgba(47, 91, 255, 0.08); }
+  &.group-type-2 { --perm-type-color: #16a34a; --perm-type-bg: rgba(34, 197, 94, 0.08); }
+  &.group-type-3 { --perm-type-color: #b45309; --perm-type-bg: rgba(245, 158, 11, 0.08); }
+}
+
+.perm-tree-tag-type {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--perm-type-color);
+}
+
+.perm-tree-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+// 标签颜色与权限弹框保持一致：1=菜单(蓝), 2=子菜单(绿), 3=按钮(黄)
+.perm-tree-tag {
+  &--1,
+  &--menu {
+    background: rgba(47, 91, 255, 0.08) !important;
+    color: #2f5bff !important;
+    border: none !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+  }
+
+  &--2,
+  &--subMenu {
+    background: rgba(34, 197, 94, 0.08) !important;
+    color: #16a34a !important;
+    border: none !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+  }
+
+  &--3,
+  &--button {
+    background: rgba(245, 158, 11, 0.08) !important;
+    color: #b45309 !important;
+    border: none !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+  }
 }
 
 .perm-btn-wrap {

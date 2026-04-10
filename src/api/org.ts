@@ -55,11 +55,6 @@ export interface OrgOptions {
   value: number
 }
 
-/** 获取机构下拉选项列表 */
-export function getOrgOptions() {
-  return $axios<OrgOptions[]>('/api/system/org/options', { method: 'get' })
-}
-
 /** 创建机构请求 */
 export interface CreateOrgDTO {
   orgName: string
@@ -133,4 +128,12 @@ export function orgDelete(id: number) {
  */
 export function orgChangeStatus(id: number, status: number) {
   return $axios(`/system/org/${id}/status?status=${status}`, { method: 'put' })
+}
+
+/**
+ * 部门列表 不带分页
+ * GET
+ */
+export function orgAll() {
+  return $axios('/system/org/all', { method: 'get'})
 }

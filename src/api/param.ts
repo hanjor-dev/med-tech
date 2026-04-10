@@ -68,30 +68,30 @@ export interface UpdateConfigDTO {
 // ========== 接口函数 ==========
 /** 9.1 分页查询配置列表 */
 export function getConfigList(data: ConfigListParams): Promise<ConfigPageVO> {
-	return $axios('/api/system/config/list', { method: 'post', data })
+	return $axios('/system/config/list', { method: 'post', data })
 }
 
 /** 9.2 查询配置详情 */
 export function getConfigDetail(id: number) {
-  return $axios<ConfigVO>(`/api/system/config/${id}`, { method: 'get' })
+  return $axios<ConfigVO>(`/system/config/${id}`, { method: 'get' })
 }
 
 /** 9.3 创建配置 */
 export function createConfig(data: CreateConfigDTO) {
-  return $axios('/api/system/config', { method: 'post', data })
+  return $axios('/system/config', { method: 'post', data })
 }
 
 /** 9.4 更新配置 */
 export function updateConfig(id: number, data: UpdateConfigDTO) {
-  return $axios(`/api/system/config/${id}`, { method: 'put', data })
+  return $axios(`/system/config/${id}`, { method: 'put', data })
 }
 
 /** 9.5 删除配置 */
 export function deleteConfig(id: number) {
-  return $axios(`/api/system/config/${id}`, { method: 'delete' })
+  return $axios(`/system/config/${id}`, { method: 'delete' })
 }
 
 /** 9.6 获取所有公开配置（无需登录） */
 export function getPublicConfigList() {
-  return $axios<ConfigVO[]>('/api/system/config/public', { method: 'get' })
+  return $axios<ConfigVO[]>('/system/config/public', { method: 'get' })
 }

@@ -132,7 +132,8 @@
 							<el-empty description="暂无配置数据" :image-size="80" />
 						</template>
 					</el-table>
-					
+					<page-box :currentPage="pagination.current" :pageSize="pagination.size" :totalCount="pagination.total"
+          @current-change="handlePageChange" @size-change="handleSizeChange" />
 				</div>
 
 				<!-- 未选中类型：空状态 -->
@@ -249,6 +250,7 @@ import {
 	getConfigList, createConfig, updateConfig, deleteConfig,
 	type ConfigVO,
 } from '@/api/param'
+import PageBox from '@/components/pageBox.vue'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type ConfigType = 'string' | 'number' | 'boolean' | 'json'
@@ -467,6 +469,7 @@ const doFetch = async () => {
 				_valueVisible: false,
 				_jsonExpanded: false,
 			}))
+			console.log(allData.value, 'allData.value')
 			tableData.value = allData.value
 			pagination.total = res.total
 			pagination.pages = res.pages

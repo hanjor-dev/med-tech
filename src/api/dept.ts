@@ -104,3 +104,10 @@ export function deptDelete(id: number) {
 export function deptChangeStatus(id: number, status: number) {
   return $axios(`/system/dept/${id}/status?status=${status}`, { method: 'put' })
 }
+/**
+ * 部门列表 不带分页
+ * GET
+ */
+export function depAll(orgId: number) {
+  return $axios('/system/dept/all', { method: 'get', params: { orgId } })
+}

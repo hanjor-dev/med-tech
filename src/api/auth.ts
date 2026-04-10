@@ -53,7 +53,7 @@ export interface LoginRes {
 
 /** ========== 登出 ========== */
 export const logoutApi = (): Promise<any> =>
-  $axios.post('api/system/auth/logout').then(res => res.data);
+  $axios.post('/system/auth/logout').then(res => res.data);
 
 /** ========== 获取当前用户信息 ========== */
 export interface UserInfoRes {
@@ -62,7 +62,7 @@ export interface UserInfoRes {
   permissions: string[];
 }
 export const getUserInfoApi = (): Promise<UserInfoRes> =>
-  $axios.get<UserInfoRes>('api/system/auth/info').then(res => res.data as UserInfoRes);
+  $axios.get<UserInfoRes>('/system/auth/info').then(res => res.data as UserInfoRes);
 
 /** ========== 修改密码 ========== */
 export interface ChangePasswordReq {
@@ -70,4 +70,4 @@ export interface ChangePasswordReq {
   newPassword: string;
 }
 export const changePasswordApi = (data: ChangePasswordReq): Promise<any> =>
-  $axios.put('api/system/auth/password', data).then(res => res.data);
+  $axios.put('/system/auth/password', data).then(res => res.data);
