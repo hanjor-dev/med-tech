@@ -48,7 +48,7 @@
                           class="hospital-badge"
                           :style="{ background: getTypeStyle(row.hospitalType).bg, color: getTypeStyle(row.hospitalType).text }"
                         >
-                          {{ row.hospitalTypeName || '未分类' }}
+                          {{ getTypeLabel(row.hospitalType) || '未分类' }}
                         </span>
                       </span>
                     </div>
@@ -65,7 +65,7 @@
 
             <el-table-column label="医院等级" width="120">
               <template #default="{ row }">
-                <span class="role-code-tag">{{ row.hospitalLevelName || '-' }}</span>
+                <span class="role-code-tag">{{ getLevelLabel(row.hospitalLevel) }}</span>
               </template>
             </el-table-column>
 
@@ -156,13 +156,13 @@
                     class="hospital-badge"
                     :style="{ background: getTypeStyle(selectedHospital.hospitalType).bg, color: getTypeStyle(selectedHospital.hospitalType).text }"
                   >
-                    {{ selectedHospital.hospitalTypeName || '未分类' }}
+                    {{ getTypeLabel(selectedHospital.hospitalType) || '未分类' }}
                   </span>
                 </p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">医院等级</p>
-                <p class="detail-value">{{ selectedHospital.hospitalLevelName || '-' }}</p>
+                <p class="detail-value">{{ getLevelLabel(selectedHospital.hospitalLevel) }}</p>
               </div>
             </div>
             <div class="detail-stats">
@@ -308,13 +308,13 @@
             <span class="detail-label">医院类型</span>
             <span class="detail-value">
               <span class="hospital-badge" :style="{ background: getTypeStyle(viewingHospital.hospitalType).bg, color: getTypeStyle(viewingHospital.hospitalType).text }">
-                {{ viewingHospital.hospitalTypeName || '-' }}
+                {{ getLevelLabel(viewingHospital.hospitalLevel) }}
               </span>
             </span>
           </div>
           <div class="detail-item">
             <span class="detail-label">医院等级</span>
-            <span class="detail-value">{{ viewingHospital.hospitalLevelName || '-' }}</span>
+            <span class="detail-value">{{ getLevelLabel(viewingHospital.hospitalLevel) }}</span>
           </div>
         </div>
       </div>
@@ -391,6 +391,7 @@ import {
   hospitalCreate,
   hospitalUpdate,
   hospitalChangeStatus,
+  fetchAreaTree,
   type HospitalVO,
   type CreateHospitalDTO,
   type UpdateHospitalDTO,
@@ -403,118 +404,7 @@ export type HospitalCommand = 'edit' | 'view' | 'toggle' | 'delete'
 const hospitalLevelOptions = ref<{ label: string; value: string }[]>([])
 const hospitalTypeOptions = ref<{ label: string; value: string }[]>([])
 
-const areaOptions = ref([
-  {
-    id: 110000, name: '北京市',
-    children: [
-      { id: 110101, name: '东城区' },
-      { id: 110102, name: '西城区' },
-      { id: 110105, name: '朝阳区' },
-      { id: 110106, name: '丰台区' },
-      { id: 110107, name: '石景山区' },
-      { id: 110108, name: '海淀区' },
-    ],
-  },
-  {
-    id: 310000, name: '上海市',
-    children: [
-      { id: 310101, name: '黄浦区' },
-      { id: 310104, name: '徐汇区' },
-      { id: 310105, name: '长宁区' },
-      { id: 310106, name: '静安区' },
-      { id: 310107, name: '普陀区' },
-      { id: 310109, name: '虹口区' },
-      { id: 310110, name: '杨浦区' },
-    ],
-  },
-  {
-    id: 440000, name: '广东省',
-    children: [
-      { id: 440100, name: '广州市', children: [
-        { id: 440103, name: '荔湾区' },
-        { id: 440104, name: '越秀区' },
-        { id: 440105, name: '海珠区' },
-        { id: 440106, name: '天河区' },
-        { id: 440111, name: '白云区' },
-        { id: 440112, name: '黄埔区' },
-        { id: 440113, name: '番禺区' },
-      ]},
-      { id: 440300, name: '深圳市', children: [
-        { id: 440303, name: '罗湖区' },
-        { id: 440304, name: '福田区' },
-        { id: 440305, name: '南山区' },
-        { id: 440306, name: '宝安区' },
-        { id: 440307, name: '龙岗区' },
-      ]},
-    ],
-  },
-  {
-    id: 330000, name: '浙江省',
-    children: [
-      { id: 330100, name: '杭州市', children: [
-        { id: 330102, name: '上城区' },
-        { id: 330105, name: '拱墅区' },
-        { id: 330106, name: '西湖区' },
-        { id: 330108, name: '滨江区' },
-      ]},
-      { id: 330200, name: '宁波市', children: [
-        { id: 330203, name: '海曙区' },
-        { id: 330205, name: '江北区' },
-      ]},
-      { id: 330300, name: '温州市' },
-    ],
-  },
-  {
-    id: 510000, name: '四川省',
-    children: [
-      { id: 510100, name: '成都市', children: [
-        { id: 510104, name: '锦江区' },
-        { id: 510105, name: '青羊区' },
-        { id: 510106, name: '金牛区' },
-        { id: 510107, name: '武侯区' },
-        { id: 510108, name: '成华区' },
-      ]},
-      { id: 510700, name: '绵阳市' },
-    ],
-  },
-  {
-    id: 320000, name: '江苏省',
-    children: [
-      { id: 320100, name: '南京市', children: [
-        { id: 320102, name: '玄武区' },
-        { id: 320104, name: '秦淮区' },
-        { id: 320105, name: '建邺区' },
-        { id: 320106, name: '鼓楼区' },
-      ]},
-      { id: 320500, name: '苏州市' },
-    ],
-  },
-  {
-    id: 420000, name: '湖北省',
-    children: [
-      { id: 420100, name: '武汉市', children: [
-        { id: 420102, name: '江岸区' },
-        { id: 420103, name: '江汉区' },
-        { id: 420104, name: '硚口区' },
-        { id: 420105, name: '汉阳区' },
-        { id: 420106, name: '武昌区' },
-        { id: 420107, name: '青山区' },
-        { id: 420111, name: '洪山区' },
-      ]},
-    ],
-  },
-  {
-    id: 610000, name: '陕西省',
-    children: [
-      { id: 610100, name: '西安市', children: [
-        { id: 610102, name: '新城区' },
-        { id: 610103, name: '碑林区' },
-        { id: 610104, name: '莲湖区' },
-        { id: 610112, name: '雁塔区' },
-      ]},
-    ],
-  },
-])
+const areaOptions = ref<any[]>([])
 
 // ========== 数据类型（对齐接口文档 HospitalVO，定义在 @/api/hospital） ==========
 interface HospitalForm {
@@ -626,14 +516,19 @@ const filteredHospitals = computed(() => {
 
 // ========== 生命周期 ==========
 onMounted(async () => {
-  const [level, type] = await Promise.all([
+  const [level, type, area] = await Promise.all([
     getDictOptions('3'),
     getDictOptions('4'),
+    fetchAreaTree(),
   ])
+
   hospitalLevelOptions.value = level
   hospitalTypeOptions.value = type
+  areaOptions.value = area
   loadData()
 })
+
+
 
 // ========== 监听搜索和筛选变化 ==========
 watch([searchText, filterHospitalLevel, filterHospitalType, filterStatus], () => {
@@ -662,6 +557,18 @@ const getTypeStyle = (type: string | null | undefined) => {
     '4.2': { bg: '#fefce8', text: '#a16207' },
   }
   return map[type] || { bg: '#f1f5f9', text: '#94a3b8' }
+}
+
+const getLevelLabel = (level: string | null | undefined): string => {
+  if (!level) return '-'
+  const option = hospitalLevelOptions.value.find(o => o.value === level)
+  return option?.label ?? '-'
+}
+
+const getTypeLabel = (type: string | null | undefined): string => {
+  if (!type) return '-'
+  const option = hospitalTypeOptions.value.find(o => o.value === type)
+  return option?.label ?? '-'
 }
 
 const getAvatarBg = (name: string): string => {

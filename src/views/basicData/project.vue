@@ -5,9 +5,9 @@
     hero-title="重建项目与部位"
     hero-desc="管理重建项目与部位信息，支持按项目分类等条件筛选。"
     :stats="stats"
+    :hide-filter="true"
     :filter-selects="filterSelects"
-    @filter-reset="handleReset"
-    @filter-change="onFilterChange"
+
   >
     <!-- Tree Table Panel -->
     <div class="page-body-panel panel-flex-2">
@@ -39,7 +39,7 @@
             default-expand-all
             height="100%"
           >
-            <el-table-column label="名称" min-width="280">
+            <el-table-column label="名称" min-width="200">
               <template #default="{ row }">
                 <div class="project-tree-name-cell">
                   <i class="iconfont project-tree-icon" :class="getTreeIconClass(row)">&#xe641;</i>
@@ -83,7 +83,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" width="100">
+            <el-table-column label="状态" width="150">
               <template #default="{ row }">
                 <div class="status-cell">
                   <el-switch :model-value="row.status === 1" @change="handleToggleStatus(row)" />
@@ -683,19 +683,19 @@ const stats = computed(() => [
 
 // ========== 筛选项配置 ==========
 const filterSelects = computed(() => [
-  {
-    modelKey: 'category',
-    placeholder: '项目分类',
-    options: categoryOptions.value,
-  },
-  {
-    modelKey: 'status',
-    placeholder: '状态',
-    options: [
-      { label: '正常', value: 1 },
-      { label: '停用', value: 0 },
-    ],
-  },
+  // {
+  //   modelKey: 'category',
+  //   placeholder: '项目分类',
+  //   options: categoryOptions.value,
+  // },
+  // {
+  //   modelKey: 'status',
+  //   placeholder: '状态',
+  //   options: [
+  //     { label: '正常', value: 1 },
+  //     { label: '停用', value: 0 },
+  //   ],
+  // },
 ])
 
 const onFilterChange = (key: string, value: any) => {
@@ -825,6 +825,26 @@ const loadData = async () => {
   } finally {
     loading.value = false
   }
+}
+
+// ========== 合并树数据（部位树 + 重建项目树） ==========
+const mergeTrees = (parts: any[], projects: any[]): any[] => {
+  // 为部位节点注入 entityType
+  const injectType = (list: any[], type: string): any[] =>
+    list.map((item: any) => ({ ...item, entityType: type, children: item.children ? injectType(item.children, type) : [] }))
+
+  // 为重建项目注入 entityType
+  const injectProjectType = (list: any[]): any[] =>
+    list.map((item: any) => ({ ...item, entityType: 'rebuildProject', children: item.children ? injectProjectType(item.children) : [] }))
+
+  const partsWithType = injectType(parts || [], 'bodyPart')
+  const projectsWithType = injectProjectType(projects || [])
+
+  // 将顶级项目（parentId === 0）挂到对应的部位下
+  return partsWithType.map((part: any) => {
+    const topLevelProjects = projectsWithType.filter(p => p.bodyPartId === part.id && p.parentId === 0)
+    return { ...part, children: [...(part.children || []), ...topLevelProjects] }
+  })
 }
 
 watch([filterCategory, filterStatus], () => {

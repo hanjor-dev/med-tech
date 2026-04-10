@@ -395,8 +395,7 @@ const hospitalSelectOptions = ref<HospitalSelectOption[]>([])
 const deptSelectOptions = ref<DeptSelectOption[]>([])
 
 const formFilteredDeptOptions = computed(() => {
-  if (!doctorForm.value.hospitalId) return deptSelectOptions.value
-  return deptSelectOptions.value.filter(d => d.hospitalId === doctorForm.value.hospitalId)
+  return deptSelectOptions.value
 })
 
 // ========== 医生列表数据 ==========

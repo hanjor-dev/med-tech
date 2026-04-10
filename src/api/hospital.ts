@@ -260,3 +260,8 @@ export function hospitalTemplateDelete(id: number) {
 export function hospitalTemplateChangeStatus(id: number, status: number) {
   return $axios(`/basic/hospital-group-template/${id}/status?status=${status}`, { method: 'put' })
 }
+
+// ========== 获取地区树 ==========
+export function fetchAreaTree() {
+  return $axios(`/system/select/tree`, { method: 'post', data: { type: 'area', parentId: 0 }})
+}
