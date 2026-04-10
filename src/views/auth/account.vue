@@ -171,14 +171,14 @@
                 <p class="detail-value">{{ selectedUser.specialtyNameList || '-' }}</p>
               </div>
             </div>
-            --{{ showHospitalConfig }}
             <div class="detail-stats" v-if="showHospitalConfig">
               <div class="detail-stat">
                 <p class="detail-label">分配医院</p>
-                <p class="detail-value" style="color: #6366f1; cursor: pointer;" @click="handleAssignHospital(selectedUser)">点击"分配医院"设置 →</p>
+                <div class="detail-hospital-row">
+                  <span class="detail-hospital-names">{{ selectedUser.hospitalNames || '暂未分配' }}</span>
+                </div>
               </div>
             </div>
-
             <div class="detail-stats">
               <div class="detail-stat">
                 <p class="detail-label">联系方式</p>
@@ -186,7 +186,7 @@
               </div>
               <div class="detail-stat">
                 <p class="detail-label">创建时间</p>
-                <p class="detail-value">{{ selectedUser.createTime }}</p>
+                <p class="detail-value">{{ dayjs(selectedUser.createTime).format('YYYY-MM-DD HH:mm:ss') }}</p>
               </div>
             </div>
             <div class="detail-item">
@@ -395,7 +395,8 @@
           </div>
 
           <!-- 医院权限配置（条件展示，合并在组织架构内） -->
-          <div class="hospital-permission-block" v-if="showHospitalConfig">
+          
+          <div class="hospital-permission-block" v-if="showHospitalConfig && editingUser"> 
             <div class="hospital-permission-header">
               <span class="hospital-permission-header-icon">
                 <el-icon>
@@ -518,12 +519,12 @@
             </div>
             <div class="field-group">
               <label class="field-label">资质证书</label>
-              <el-input v-model="userForm.qualification" placeholder="请输入资质证书（可选）" clearable />
+              <el-input v-model="userForm.qualification" placeholder="请输入资质证书" clearable />
             </div>
             <div class="field-group">
               <label class="field-label">结算类型</label>
               <el-select v-model="userForm.settlementType" placeholder="选择结算类型" style="width: 100%" clearable>
-                <el-option v-for="item in settlementTypeOptions" :key="item.value" :label="item.label"
+                <el-option v-for="item in filteredSettlementTypeOptions" :key="item.value" :label="item.label"
                   :value="item.value" />
               </el-select>
             </div>
@@ -540,11 +541,151 @@
 
   <!-- 医院分配弹窗 -->
   <dialog-modal v-model="hospitalDialogVisible" :title="`分配医院 — ${hospitalTargetUser?.realName || ''}`"
-    subtitle="选择用户可操作的医院范围，支持多选" width="600px" @modal-close="hospitalDialogVisible = false"
+    subtitle="选择用户可操作的医院范围" width="820px" @modal-close="hospitalDialogVisible = false"
     @modal-confirm="handleSaveHospital">
-    <div class="dialog-shell">
-      <el-transfer v-model="selectedHospitalIds" :data="hospitalTransferOptions" :titles="['可选医院', '已选医院']" filterable
-        :filter-method="(query: string, item: any) => item.label.includes(query)" filter-placeholder="搜索医院名称..." />
+    <div class="hospital-dialog-shell">
+
+      <!-- 已选模板标签 -->
+      <div class="hospital-perm-template-tags" v-if="dialogSelectedTemplateTagList.length > 0">
+        <transition-group name="tag-slide" tag="div" class="hospital-template-tags-list">
+          <span class="perm-tag perm-tag--template" v-for="tpl in dialogSelectedTemplateTagList" :key="tpl.id">
+            <span class="perm-tag__dot perm-tag__dot--template"></span>
+            {{ tpl.templateName }}
+            <el-icon class="perm-tag__close" @click.stop="removeDialogTemplate(tpl.id)">
+              <Close />
+            </el-icon>
+          </span>
+        </transition-group>
+      </div>
+
+      <!-- 两栏布局：7(模板+模板医院) | 3(已选医院) -->
+      <div class="hospital-dialog-body hospital-dialog-body--triple">
+
+        <!-- 左侧 panel：医院模板列表 + 模板医院（内部 flex 排列） -->
+        <div class="hospital-panel hospital-panel--left hospital-panel--tpl">
+          <!-- 7a：医院模板列表 -->
+          <div class="tpl-sub-panel tpl-sub-panel--list">
+            <div class="hospital-panel-header" style="margin-bottom: 10px;">
+              <span>
+                <el-icon><Briefcase /></el-icon>
+                医院模板
+              </span>
+            </div>
+            <div class="hospital-perm-search">
+              <el-input v-model="dialogHospitalSearchKeyword" placeholder="搜索模板名称..." clearable :prefix-icon="Search"
+                style="width: 100%" />
+            </div>
+            <div class="hospital-perm-loading" v-if="dialogHospitalLoading">
+              <span class="loading-dots"><span></span><span></span><span></span></span>
+              <span class="loading-text">加载模板数据中...</span>
+            </div>
+            <div class="hospital-perm-grid" v-else>
+              <div v-if="dialogFilteredTemplateList.length === 0" class="hospital-perm-empty">
+                <el-icon class="hospital-perm-empty__icon"><OfficeBuilding /></el-icon>
+                <p class="hospital-perm-empty__text">
+                  {{ dialogHospitalSearchKeyword ? '没有找到匹配模板' : '暂无可用模板' }}
+                </p>
+              </div>
+              <div v-for="tpl in dialogFilteredTemplateList" :key="tpl.id" class="template-card"
+                :class="{ 'template-card--active': activeTemplateId === tpl.id }"
+                @click="activateTemplate(tpl)">
+                <div class="template-card__header">
+                  <div class="template-card__icon">
+                    <el-icon><Briefcase /></el-icon>
+                  </div>
+                  <div class="template-card__info">
+                    <div class="template-card__name">{{ tpl.templateName }}</div>
+                    <div class="template-card__meta">
+                      <span class="template-card__count">
+                        <el-icon><OfficeBuilding /></el-icon>
+                        {{ tpl.hospitalCount }} 家
+                      </span>
+                      <span class="template-card__selected-badge"
+                        v-if="getTemplateSelectedCount(tpl.id) > 0">
+                        已选 {{ getTemplateSelectedCount(tpl.id) }}
+                      </span>
+                    </div>
+                  </div>
+                  <el-icon class="template-card__arrow">
+                    <ArrowRight />
+                  </el-icon>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7b：当前模板医院 -->
+          <div class="tpl-sub-panel tpl-sub-panel--list">
+            <div class="hospital-panel-header">
+              <span>
+                <el-icon><OfficeBuilding /></el-icon>
+                {{ activeTemplateName || '模板医院' }}
+              </span>
+              <el-button link type="primary" size="small"
+                @click="toggleTemplateAllHospitals"
+                v-if="activeTemplateHospitals.length > 0">
+                {{ isActiveTemplateAllSelected ? '取消全选' : '全选' }}
+              </el-button>
+            </div>
+            <div class="hospital-perm-loading" v-if="activeTemplateLoading">
+              <span class="loading-dots"><span></span><span></span><span></span></span>
+              <span class="loading-text">加载医院数据中...</span>
+            </div>
+            <div class="hospital-empty" v-else-if="!activeTemplateId">
+              <el-icon><Briefcase /></el-icon>
+              <p class="hospital-empty-hint">请从左侧选择模板<br>查看并勾选医院</p>
+            </div>
+            <div class="hospital-list" v-else-if="activeTemplateHospitals.length === 0">
+              <div class="hospital-perm-empty">
+                <el-icon class="hospital-perm-empty__icon"><OfficeBuilding /></el-icon>
+                <p class="hospital-perm-empty__text">该模板下暂无医院</p>
+              </div>
+            </div>
+            <div class="hospital-list" v-else>
+              <div v-for="hospital in activeTemplateHospitals" :key="hospital.id"
+                class="hospital-item"
+                :class="{ 'hospital-item--selected': selectedHospitalIds.includes(hospital.id) }"
+                @click="toggleHospital(hospital.id)">
+                <div class="hospital-item-inner">
+                  <div class="hospital-info">
+                    <span class="hospital-name">{{ hospital.hospitalName }}</span>
+                  </div>
+                  <div class="hospital-check">
+                    <el-icon v-if="selectedHospitalIds.includes(hospital.id)"><Check /></el-icon>
+                    <span v-else class="hospital-check-empty"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3：已选医院 -->
+        <div class="hospital-panel hospital-panel--right">
+          <div class="hospital-panel-header">
+            <span>
+              <el-icon><CircleCheck /></el-icon>
+              已选医院
+              <span class="hospital-panel-header__count" v-if="selectedHospitalIds.length > 0">{{ selectedHospitalIds.length }}</span>
+            </span>
+            <el-button link type="primary" size="small" @click="selectedHospitalIds = []"
+              v-if="selectedHospitalIds.length > 0">清空</el-button>
+          </div>
+          <div class="hospital-tags" v-if="dialogSelectedHospitalsDisplay.length > 0">
+            <div v-for="item in dialogSelectedHospitalsDisplay" :key="item.id" class="hospital-tag-item">
+              <span class="hospital-tag-name">{{ item.label }}</span>
+              <el-icon class="hospital-tag-remove" @click.stop="toggleHospital(item.id)">
+                <Close />
+              </el-icon>
+            </div>
+          </div>
+          <div class="hospital-empty" v-else>
+            <el-icon><OfficeBuilding /></el-icon>
+            <p class="hospital-empty-hint">点击上方医院进行分配</p>
+          </div>
+        </div>
+
+      </div>
     </div>
   </dialog-modal>
 
@@ -580,7 +721,8 @@ import {
   Message,
   Briefcase,
   Close,
-  Check
+  Check,
+  ArrowRight
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -605,6 +747,7 @@ import { roleAll } from '@/api/role'
 import { hospitalOptions, hospitalTemplateOptions as getHospitalTemplateOptions, type HospitalTemplateSimpleVO } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
 import { getConfigDetail } from '@/api/param'
+import dayjs from 'dayjs'
 
 export type UserCommand = 'edit' | 'hospital' | 'resetPwd' | 'toggle' | 'delete'
 
@@ -652,6 +795,34 @@ const editingUser = ref<UserVO | null>(null)
 const hospitalTargetUser = ref<UserVO | null>(null)
 const resetPwdTargetUser = ref<UserVO | null>(null)
 const selectedHospitalIds = ref<number[]>([])
+const hospitalSearch = ref('')
+const dialogSelectedTemplateIds = ref<number[]>([])
+const dialogHospitalSearchKeyword = ref('')
+const dialogHospitalCards = ref<any[]>([])
+const dialogHospitalLoading = ref(false)
+const dialogTemplateHospitalMap = ref<Map<number, any[]>>(new Map())
+// 当前激活的模板 ID（点击模板后激活，右侧显示该模板下医院）
+const activeTemplateId = ref<number | null>(null)
+// 当前模板医院加载状态
+const activeTemplateLoading = ref(false)
+
+// 右侧：当前激活模板下的医院列表
+const activeTemplateHospitals = computed(() => {
+  if (!activeTemplateId.value) return []
+  return dialogTemplateHospitalMap.value.get(activeTemplateId.value) || []
+})
+
+// 当前模板名称
+const activeTemplateName = computed(() => {
+  if (!activeTemplateId.value) return ''
+  return hospitalTemplateOptions.value.find(t => t.id === activeTemplateId.value)?.templateName || ''
+})
+
+// 当前模板是否全选
+const isActiveTemplateAllSelected = computed(() => {
+  const hospitals = activeTemplateHospitals.value
+  return hospitals.length > 0 && hospitals.every(h => selectedHospitalIds.value.includes(h.id))
+})
 
 const pageInfo = reactive<PageProps>({
   totalCount: 0,
@@ -769,23 +940,20 @@ const filteredHospitalCards = computed(() => {
 // 医院穿梭框选项（保留兼容）
 const hospitalTransferOptions = ref<{ key: number; label: string; disabled: boolean }[]>([])
 
-// 专业方向字典选项（字典类型 7）
-const specialtyOptions = computed(() => getDictOptions('7').map(d => ({ label: d.label, value: d.value })))
+// 性别字典选项
+const sexOptions = ref<{ label: string; value: string }[]>([])
 
-// 性别字典选项（字典类型 9）
-const sexOptions = computed(() => getDictOptions('9').map(d => ({ label: d.label, value: d.value })))
+// 专业方向字典选项
+const specialtyOptions = ref<{ label: string; value: string }[]>([])
 
 // 结算类型选项
-const settlementTypeOptions = computed(() => {
-  return userForm.value.accountType === 1
-    ? [
-      { label: '月薪制', value: 1 },
-      { label: '年薪制', value: 2 },
-    ]
-    : [
-      { label: '按单提成', value: 3 },
-      { label: '按月结算', value: 4 },
-    ]
+const settlementTypeOptions = ref<{ label: string; value: number }[]>([])
+
+const filteredSettlementTypeOptions = computed(() => {
+  if (userForm.value.accountType === 1) {
+    return settlementTypeOptions.value.filter(o => o.value === 1 || o.value === 2)
+  }
+  return settlementTypeOptions.value.filter(o => o.value === 3 || o.value === 4)
 })
 
 // 当前选中角色的完整对象
@@ -799,9 +967,205 @@ const isDesignerRole = computed(() => {
   return code === 'designer' || code === 'designer-manager'
 })
 
-// 是否显示医院权限配置（角色 dataScopeType = hospitals 时显示）
+// 弹窗：过滤后的模板列表（按关键词搜索）
+const dialogFilteredTemplateList = computed(() => {
+  const kw = dialogHospitalSearchKeyword.value.trim().toLowerCase()
+  if (!kw) return hospitalTemplateOptions.value
+  return hospitalTemplateOptions.value.filter(t =>
+    t.templateName?.toLowerCase().includes(kw) ||
+    t.templateCode?.toLowerCase().includes(kw)
+  )
+})
+
+// 弹窗：点击模板行 → 设为激活，并异步加载该模板下的医院
+const activateTemplate = async (template: HospitalTemplateSimpleVO) => {
+  if (activeTemplateId.value === template.id) {
+    activeTemplateId.value = null
+    return
+  }
+  activeTemplateId.value = template.id
+
+  // 命中缓存则跳过加载
+  if (dialogTemplateHospitalMap.value.has(template.id)) return
+
+  activeTemplateLoading.value = true
+  try {
+    const { hospitalTemplateDetail } = await import('@/api/hospital')
+    const res: any = await hospitalTemplateDetail(template.id)
+    const details = res?.details || []
+    const hospitals = details.map((d: any) => ({
+      id: d.hospitalId,
+      label: d.hospitalName || d.name || `医院 ${d.hospitalId}`,
+      hospitalName: d.hospitalName || d.name || `医院 ${d.hospitalId}`,
+      level: d.level,
+      levelText: d.levelText,
+      address: d.address,
+      province: d.province,
+      city: d.city,
+    }))
+    dialogTemplateHospitalMap.value.set(template.id, hospitals)
+    dialogTemplateHospitalMap.value = new Map(dialogTemplateHospitalMap.value)
+  } catch {
+    dialogTemplateHospitalMap.value.set(template.id, [])
+    dialogTemplateHospitalMap.value = new Map(dialogTemplateHospitalMap.value)
+  } finally {
+    activeTemplateLoading.value = false
+  }
+}
+
+// 弹窗：当前模板全选 / 取消全选
+const toggleTemplateAllHospitals = () => {
+  const hospitals = activeTemplateHospitals.value
+  if (hospitals.length === 0) return
+  if (isActiveTemplateAllSelected.value) {
+    selectedHospitalIds.value = selectedHospitalIds.value.filter(id => !hospitals.map(h => h.id).includes(id))
+  } else {
+    const newIds = [...selectedHospitalIds.value, ...hospitals.map(h => h.id)]
+    selectedHospitalIds.value = Array.from(new Set(newIds))
+  }
+}
+
+// 弹窗：某个模板已选医院数量
+const getTemplateSelectedCount = (templateId: number) => {
+  const hospitals = dialogTemplateHospitalMap.value.get(templateId) || []
+  return hospitals.filter(h => selectedHospitalIds.value.includes(h.id)).length
+}
+
+// 弹窗：某个模板是否全部选中
+const isTemplateAllSelected = (templateId: number) => {
+  const hospitals = dialogTemplateHospitalMap.value.get(templateId) || []
+  return hospitals.length > 0 && hospitals.every(h => selectedHospitalIds.value.includes(h.id))
+}
+
+// 弹窗：某个模板是否部分选中
+const isTemplatePartSelected = (templateId: number) => {
+  const hospitals = dialogTemplateHospitalMap.value.get(templateId) || []
+  const selectedCount = hospitals.filter(h => selectedHospitalIds.value.includes(h.id)).length
+  return selectedCount > 0 && selectedCount < hospitals.length
+}
+
+// 弹窗：已选模板标签列表
+const dialogSelectedTemplateTagList = computed(() => {
+  return hospitalTemplateOptions.value.filter(t => dialogSelectedTemplateIds.value.includes(t.id))
+})
+
+// 弹窗：已选医院的展示列表（从所有已缓存的模板医院中查找）
+const dialogSelectedHospitalsDisplay = computed(() => {
+  const ids = new Set(selectedHospitalIds.value)
+  // 优先从模板缓存中查找（缓存懒加载）
+  if (dialogTemplateHospitalMap.value.size > 0) {
+    const all: any[] = []
+    dialogTemplateHospitalMap.value.forEach(hospitals => all.push(...hospitals))
+    return all.filter(h => ids.has(h.id))
+  }
+  return hospitalTransferOptions.value
+    .filter((h: any) => ids.has(h.key))
+    .map((h: any) => ({ id: h.key, label: h.label || h.key }))
+})
+
+// 弹窗：切换医院选中状态
+const toggleHospital = (id: number) => {
+  const idx = selectedHospitalIds.value.indexOf(id)
+  if (idx > -1) {
+    selectedHospitalIds.value.splice(idx, 1)
+  } else {
+    selectedHospitalIds.value.push(id)
+  }
+}
+
+// 弹窗：全选 / 取消全选
+const toggleSelectAll = () => {
+  const available = dialogHospitalCards.value.length > 0
+    ? dialogHospitalCards.value.map((h: any) => h.id)
+    : hospitalTransferOptions.value.map((h: any) => h.key)
+  const allIds = new Set(available)
+  const allSelected = available.every(id => selectedHospitalIds.value.includes(id))
+  if (allSelected) {
+    selectedHospitalIds.value = selectedHospitalIds.value.filter(id => !allIds.has(id))
+  } else {
+    selectedHospitalIds.value = Array.from(new Set([...selectedHospitalIds.value, ...available]))
+  }
+}
+
+// 弹窗：模板变更（加载模板下医院，自动合并已选）
+const handleDialogTemplateChange = async (templateIds: number[]) => {
+  if (templateIds.length === 0) {
+    dialogHospitalCards.value = []
+    dialogTemplateHospitalMap.value = new Map()
+    return
+  }
+  dialogHospitalLoading.value = true
+  try {
+    const { hospitalTemplateDetail } = await import('@/api/hospital')
+    const results = await Promise.all(templateIds.map(id => hospitalTemplateDetail(id) as any))
+    const allHospitals: any[] = []
+    const seenIds = new Set<number>()
+    const hospitalMap = new Map<number, any[]>()
+    for (const res of results) {
+      const details = res?.details || []
+      for (const d of details) {
+        if (!seenIds.has(d.hospitalId)) {
+          seenIds.add(d.hospitalId)
+          const item = {
+            id: d.hospitalId,
+            hospitalName: d.hospitalName || d.name || `医院 ${d.hospitalId}`,
+            level: d.level,
+            levelText: d.levelText,
+            address: d.address,
+            province: d.province,
+            city: d.city,
+          }
+          allHospitals.push(item)
+        }
+        // 每个模板各自维护自己的医院列表（去重）
+        const tid = res?.id
+        if (tid) {
+          const existing = hospitalMap.get(tid) || []
+          const alreadyAdded = existing.some(h => h.id === d.hospitalId)
+          if (!alreadyAdded) {
+            existing.push({
+              id: d.hospitalId,
+              hospitalName: d.hospitalName || d.name || `医院 ${d.hospitalId}`,
+              level: d.level,
+              levelText: d.levelText,
+              address: d.address,
+              province: d.province,
+              city: d.city,
+            })
+            hospitalMap.set(tid, existing)
+          }
+        }
+      }
+    }
+    dialogHospitalCards.value = allHospitals
+    dialogTemplateHospitalMap.value = hospitalMap
+    // 自动勾选所有来自模板的医院（不丢失手动勾选）
+    const templateHospitalIds = allHospitals.map(h => h.id)
+    const merged = Array.from(new Set([...selectedHospitalIds.value, ...templateHospitalIds]))
+    selectedHospitalIds.value = merged
+  } catch {
+    dialogHospitalCards.value = []
+    dialogTemplateHospitalMap.value = new Map()
+  } finally {
+    dialogHospitalLoading.value = false
+  }
+}
+
+// 弹窗：移除单个模板
+const removeDialogTemplate = (templateId: number) => {
+  const ids = dialogSelectedTemplateIds.value.filter(id => id !== templateId)
+  dialogSelectedTemplateIds.value = ids
+  handleDialogTemplateChange(ids)
+''}
+
+// 是否显示医院权限配置
+// 编辑模式：看当前用户的 dataScopeType；新建模式：看当前选中角色的 dataScopeType
 const showHospitalConfig = computed(() => {
-  return selectedUser.value?.dataScopeType === 'hospitals'
+  if (selectedUser.value) {
+    return selectedUser.value?.dataScopeType === 'hospitals'
+  }
+  const selectedRole = roleOptions.value.find((r: any) => r.value === userForm.value.roleId)
+  return selectedRole?.dataScopeType === 'hospitals'
 })
 
 // 辅助函数：获取已选角色名称
@@ -884,11 +1248,16 @@ const loadData = async () => {
       status: filterStatus.value,
     }
     const res = await userList(query) as any
-    users.value = (res.records || []).map((u: any) => ({
-      ...u,
-      roleCode: roleOptions.value.find((r: any) => r.value === u.roleId)?.roleCode || '',
-      roleDataScopeType: roleOptions.value.find((r: any) => r.value === u.roleId)?.dataScopeType || '',
-    }))
+    users.value = (res.records || []).map((u: any) => {
+      const roleCode = roleOptions.value.find((r: any) => r.value === u.roleId)?.roleCode || ''
+      const roleDataScopeType = roleOptions.value.find((r: any) => r.value === u.roleId)?.dataScopeType || ''
+      const hospitalIds: number[] = u.hospitalIds || []
+      const hospitalNames = hospitalTransferOptions.value
+        .filter((h: any) => hospitalIds.includes(h.key))
+        .map((h: any) => h.label)
+        .join('、') || (roleDataScopeType === 'hospitals' ? '' : '全部医院')
+      return { ...u, roleCode, roleDataScopeType, hospitalNames }
+    })
     pageInfo.totalCount = res.total || 0
     selectedUser.value = filteredUsers.value[0]
     tableRef.value?.setCurrentRow(filteredUsers.value[0])
@@ -1253,11 +1622,14 @@ const handleToggleStatus = async (user: UserVO) => {
 const handleAssignHospital = async (user: UserVO) => {
   hospitalTargetUser.value = user
   selectedHospitalIds.value = []
+  dialogSelectedTemplateIds.value = []
+  dialogHospitalCards.value = []
+  dialogHospitalSearchKeyword.value = ''
+  dialogTemplateHospitalMap.value = new Map()
+  activeTemplateId.value = null
   try {
     const res = await userHospitals(user.id) as any
     selectedHospitalIds.value = ((res?.data || res) as any[]).map((h: any) => h.id)
-    // TODO: 加载可选医院列表（通过 /api/basic/hospital/options）
-    // hospitalOptions.value = [...]
     hospitalDialogVisible.value = true
   } catch {
     // ignore
@@ -1268,8 +1640,24 @@ const handleSaveHospital = async () => {
   if (!hospitalTargetUser.value) return
   try {
     await userAssignHospitals(hospitalTargetUser.value.id, selectedHospitalIds.value)
+    // 同步更新当前选中用户的医院名称（从 hospitalTransferOptions 反查）
+    const savedNames = hospitalTransferOptions.value
+      .filter((h: any) => selectedHospitalIds.value.includes(h.key))
+      .map((h: any) => h.label)
+      .join('、')
+    if (selectedUser.value?.id === hospitalTargetUser.value.id) {
+      selectedUser.value.hospitalNames = savedNames
+      const userInList = users.value.find(u => u.id === hospitalTargetUser.value!.id)
+      if (userInList) userInList.hospitalNames = savedNames
+    }
     ElMessage.success('医院分配成功')
     hospitalDialogVisible.value = false
+    // 重置弹窗状态
+    dialogSelectedTemplateIds.value = []
+    dialogHospitalCards.value = []
+    dialogTemplateHospitalMap.value = new Map()
+    activeTemplateId.value = null
+
   } catch {
     // ignore
   }
@@ -1310,9 +1698,13 @@ const getAvatarText = (name: string): string => {
   return name.length >= 2 ? name.slice(-2) : name[0]
 }
 
-onMounted(() => {
-  loadData()
-  loadOptions()
+onMounted(async () => {
+  await loadOptions()
+  const [specialtyData, sexData, settlementData] = await Promise.all([getDictOptions('7'), getDictOptions('9'), getDictOptions('8')])
+  specialtyOptions.value = specialtyData.map(d => ({ label: d.label, value: d.value }))
+  sexOptions.value = sexData.map(d => ({ label: d.label, value: d.value }))
+  settlementTypeOptions.value = settlementData.map(d => ({ label: d.label, value: Number(d.value) }))
+  await loadData()
 })
 </script>
 
@@ -2280,10 +2672,9 @@ onMounted(() => {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 10px 10px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   max-height: 260px;
 
   &::-webkit-scrollbar {
@@ -2584,6 +2975,118 @@ onMounted(() => {
   .sidebar-avatar-preview,
   .sidebar-avatar-upload {
     transition: none !important;
+  }
+}
+
+// ── 医院模板卡片样式 ──
+.template-card {
+  background: #fff;
+  border: 1px solid #e4e4e0;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: #6366f1;
+    box-shadow: 0 2px 10px rgba(99, 102, 241, 0.12);
+  }
+
+  &--active {
+    border-color: #6366f1;
+    background: linear-gradient(135deg, #f5f7ff 0%, #eef0ff 100%);
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.18);
+  }
+}
+
+.template-card__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  transition: background 0.2s;
+}
+
+.template-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #f0f1ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6366f1;
+  flex-shrink: 0;
+  transition: background 0.2s;
+
+  .template-card--active & {
+    background: #6366f1;
+    color: #fff;
+  }
+}
+
+.template-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.template-card__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.template-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.template-card__count {
+  font-size: 12px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.template-card__selected-count {
+  font-size: 11px;
+  color: #6366f1;
+  font-weight: 500;
+  background: #eef0ff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #c7d2fe;
+}
+
+.template-card__selected-badge {
+  font-size: 11px;
+  color: #6366f1;
+  font-weight: 600;
+  background: #eef0ff;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid #c7d2fe;
+}
+
+.template-card__arrow {
+  color: #9ca3af;
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s;
+
+  .template-card:hover & {
+    transform: translateX(3px);
+    color: #6366f1;
+  }
+
+  &--active {
+    transform: rotate(90deg) !important;
+    color: #6366f1 !important;
   }
 }
 </style>

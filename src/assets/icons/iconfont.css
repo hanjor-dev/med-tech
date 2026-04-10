@@ -16,6 +16,14 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.icon-shizhong:before {
+  content: "\e74f";
+}
+
+.icon-erjicaidan:before {
+  content: "\e600";
+}
+
 .icon-shanchu:before {
   content: "\e612";
 }

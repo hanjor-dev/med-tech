@@ -29,6 +29,7 @@ export interface UserVO {
   statusName: string
   remark: string
   createTime: string
+  hospitalNames: string
 }
 
 export interface UserForm {
@@ -113,4 +114,8 @@ export function userHospitals(userId: number) {
 /** 分配用户医院范围 */
 export function userAssignHospitals(userId: number, hospitalIds: number[]) {
   return $axios(`/system/user/${userId}/hospitals`, { method: 'put', data: { hospitalIds } })
+}
+
+export function userTemplateHospitals(){
+  return $axios(`/system/user/{userId}/hospitals/template/{templateId}`, { method: 'get'})
 }

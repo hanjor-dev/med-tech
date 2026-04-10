@@ -1,12 +1,11 @@
 <template>
-	<div class="layout-navbars-breadcrumb-user pr15">
+	<div class="layout-navbars-breadcrumb-user">
 		<div class="avatar">
 			{{ userInitials }}
 			<span class="online-dot"></span>
 		</div>
 		<div class="user-info">
 			<div class="user-name">{{ userName }}</div>
-			<div class="user-role">{{ roleName }}</div>
 		</div>
 	</div>
 </template>
@@ -76,6 +75,55 @@ const userInitials = computed(() => {
 
 	:deep(.el-badge__content.is-fixed) {
 		top: 12px;
+	}
+
+	.avatar {
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, #1e3a8a, #2f5bff);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-family: 'Outfit', sans-serif;
+		font-weight: 700;
+		font-size: 14px;
+		color: #fff;
+		flex-shrink: 0;
+		position: relative;
+		box-shadow: 0 2px 8px rgba(47, 91, 255, 0.3);
+
+		.online-dot {
+			position: absolute;
+			bottom: 1px;
+			right: 1px;
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			background: #10b981;
+			border: 2px solid #ffffff;
+		}
+	}
+
+	.user-info {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.user-name {
+		font-size: 13px;
+		font-weight: 600;
+		color: #111827;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		margin-left: 10px;
+	}
+
+	.user-role {
+		font-size: 11px;
+		color: #9ca3af;
+		margin-top: 1px;
 	}
 }
 </style>

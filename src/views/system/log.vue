@@ -1,16 +1,15 @@
 <template>
 	<list-template ref="listTemplateRef" page-class="log" hero-eyebrow="系统管理" hero-title="操作日志"
-		hero-desc="完整记录系统所有接口调用，含模块、操作类型、操作用户、IP 定位、响应状态与执行耗时。敏感数据（密码/手机号/身份证）已自动脱敏。"
-		:filter-inputs="filterInputs" :filter-selects="filterSelects" :filter-date-ranges="filterDateRanges"
-		:show-filter-create="false"
-		@filter-input-change="handleInputChange"
-		@filter-change="handleFilterChange"
-		@filter-reset="handleReset">
+		hero-desc="完整记录系统所有接口调用，含模块、操作类型、操作用户、IP 定位、响应状态与执行耗时。敏感数据（密码/手机号/身份证）已自动脱敏。" :filter-inputs="filterInputs"
+		:filter-selects="filterSelects" :filter-date-ranges="filterDateRanges" :show-filter-create="false"
+		@filter-input-change="handleInputChange" @filter-change="handleFilterChange" @filter-reset="handleReset">
 
 		<!-- Hero 右侧：导出按钮 -->
 		<template #hero-right>
 			<el-button type="primary" class="table-btn-primary" @click="handleExport">
-				<el-icon><Download /></el-icon>
+				<el-icon>
+					<Download />
+				</el-icon>
 				导出 Excel
 			</el-button>
 		</template>
@@ -26,8 +25,8 @@
 
 				<!-- 日志表格 -->
 				<div v-if="tableData.length > 0" class="roles-list-wrap" style="padding-bottom: 55px;">
-					<el-table :data="tableData" :header-cell-style="{ background: '#f9fafb' }"
-						@row-click="toggleExpand" row-key="id" :expand-row-keys="expandedRows">
+					<el-table :data="tableData" :header-cell-style="{ background: '#f9fafb' }" @row-click="toggleExpand"
+						row-key="id" :expand-row-keys="expandedRows">
 
 						<!-- 展开详情 -->
 						<el-table-column type="expand" width="50">
@@ -112,9 +111,9 @@
 										:class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
 										{{ row.statusName }}
 									</span>
-									<div v-if="row.status === 0 && row.errorMessage" class="error-tip">
+									<!-- <div v-if="row.status === 0 && row.errorMessage" class="error-tip">
 										{{ row.errorMessage }}
-									</div>
+									</div> -->
 								</div>
 							</template>
 						</el-table-column>
@@ -122,15 +121,9 @@
 						<!-- 耗时 -->
 						<el-table-column label="耗时" min-width="6%">
 							<template #default="{ row }">
-								<div>
-									<span class="duration-val" :class="getDurationClass(row.duration)">
-										{{ row.duration }}<span class="duration-unit">ms</span>
-									</span>
-									<div class="duration-bar-wrap">
-										<div class="duration-bar" :class="getDurationBarClass(row.duration)"
-											:style="{ width: getDurationBarWidth(row.duration) }"></div>
-									</div>
-								</div>
+								<span class="duration-val" :class="getDurationClass(row.duration)">
+									{{ row.duration }}<span class="duration-unit">ms</span>
+								</span>
 							</template>
 						</el-table-column>
 
@@ -145,9 +138,9 @@
 							<el-empty description="暂无日志数据" :image-size="80" />
 						</template>
 					</el-table>
-					 <!-- Pagination -->
-					 <page-box :current-page="pagination.current" :page-size="pagination.size" :total-count="pagination.total"
-            @current-change="pagination.current = $event" @size-change="pagination.size = $event" />
+					<!-- Pagination -->
+					<page-box :current-page="pagination.current" :page-size="pagination.size" :total-count="pagination.total"
+						@current-change="pagination.current = $event" @size-change="pagination.size = $event" />
 				</div>
 
 				<!-- 无数据空状态 -->
@@ -298,11 +291,11 @@ const getDurationBarClass = (duration: number): string => {
 	return ''
 }
 
-const getDurationBarWidth = (duration: number): string => {
-	const max = 5000
-	const pct = Math.min((duration / max) * 100, 100)
-	return `${pct.toFixed(0)}%`
-}
+// const getDurationBarWidth = (duration: number): string => {
+// 	const max = 5000
+// 	const pct = Math.min((duration / max) * 100, 100)
+// 	return `${pct.toFixed(0)}%`
+// }
 
 // ========== 数据获取 ==========
 const doFetch = async () => {
@@ -377,12 +370,43 @@ onMounted(() => {
 	font-weight: 700;
 	flex-shrink: 0;
 
-	&--1, &--15 { background: rgba(22, 163, 74, 0.08); color: #16a34a; }    // 新增
-	&--2 { background: rgba(47, 91, 255, 0.08); color: #2f5bff; }  // 修改
-	&--3 { background: rgba(225, 29, 72, 0.08); color: #e11d48; }   // 删除
-	&--4 { background: rgba(124, 58, 237, 0.08); color: #7c3aed; } // 查询
-	&--5 { background: rgba(217, 119, 6, 0.08); color: #d97706; }  // 导出
-	&--6 { background: rgba(100, 116, 139, 0.08); color: #64748b; } // 其他
+	&--1,
+	&--15 {
+		background: rgba(22, 163, 74, 0.08);
+		color: #16a34a;
+	}
+
+	// 新增
+	&--2 {
+		background: rgba(47, 91, 255, 0.08);
+		color: #2f5bff;
+	}
+
+	// 修改
+	&--3 {
+		background: rgba(225, 29, 72, 0.08);
+		color: #e11d48;
+	}
+
+	// 删除
+	&--4 {
+		background: rgba(124, 58, 237, 0.08);
+		color: #7c3aed;
+	}
+
+	// 查询
+	&--5, &--13 {
+		background: rgba(217, 119, 6, 0.08);
+		color: #d97706;
+	}
+
+	// 导出
+	&--6 {
+		background: rgba(100, 116, 139, 0.08);
+		color: #64748b;
+	}
+
+	// 其他
 }
 
 .log-op-row {
@@ -403,15 +427,33 @@ onMounted(() => {
 	min-width: 36px;
 	text-align: center;
 
-	&--get    { background: rgba(22, 163, 74, 0.1); color: #16a34a; }
-	&--post   { background: rgba(47, 91, 255, 0.1); color: #2f5bff; }
-	&--put    { background: rgba(217, 119, 6, 0.1); color: #d97706; }
-	&--delete { background: rgba(225, 29, 72, 0.1); color: #e11d48; }
-	&--patch  { background: rgba(124, 58, 237, 0.1); color: #7c3aed; }
+	&--get {
+		background: rgba(22, 163, 74, 0.1);
+		color: #16a34a;
+	}
+
+	&--post {
+		background: rgba(47, 91, 255, 0.1);
+		color: #2f5bff;
+	}
+
+	&--put {
+		background: rgba(217, 119, 6, 0.1);
+		color: #d97706;
+	}
+
+	&--delete {
+		background: rgba(225, 29, 72, 0.1);
+		color: #e11d48;
+	}
+
+	&--patch {
+		background: rgba(124, 58, 237, 0.1);
+		color: #7c3aed;
+	}
 }
 
 .url-tag {
-	font-family: 'Courier New', monospace;
 	font-size: 11.5px;
 	color: #9ca3af;
 	max-width: 180px;
@@ -421,7 +463,6 @@ onMounted(() => {
 }
 
 .ip-tag {
-	font-family: 'Courier New', monospace;
 	font-size: 12px;
 	color: #374151;
 }
@@ -455,8 +496,13 @@ onMounted(() => {
 		margin-left: 1px;
 	}
 
-	&--slow { color: #d97706; }
-	&--danger { color: #e11d48; }
+	&--slow {
+		color: #d97706;
+	}
+
+	&--danger {
+		color: #e11d48;
+	}
 }
 
 .duration-bar-wrap {
@@ -474,8 +520,13 @@ onMounted(() => {
 	background: #2f5bff;
 	transition: width 0.3s ease;
 
-	&--slow { background: #d97706; }
-	&--danger { background: #e11d48; }
+	&--slow {
+		background: #d97706;
+	}
+
+	&--danger {
+		background: #e11d48;
+	}
 }
 
 // ========== 时间 ==========
@@ -529,10 +580,25 @@ onMounted(() => {
 	overflow-y: auto;
 	line-height: 1.5;
 
-	&--get    { color: #16a34a; font-weight: 700; }
-	&--post   { color: #2f5bff; font-weight: 700; }
-	&--put    { color: #d97706; font-weight: 700; }
-	&--delete { color: #e11d48; font-weight: 700; }
+	&--get {
+		color: #16a34a;
+		font-weight: 700;
+	}
+
+	&--post {
+		color: #2f5bff;
+		font-weight: 700;
+	}
+
+	&--put {
+		color: #d97706;
+		font-weight: 700;
+	}
+
+	&--delete {
+		color: #e11d48;
+		font-weight: 700;
+	}
 }
 
 // ========== Table Footer Bar ==========

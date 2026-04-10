@@ -9,11 +9,11 @@
       <div class="resource-view-toggle" role="tablist" aria-label="资源视图切换">
         <button type="button" role="tab" :aria-selected="activeTab === 'menu'" class="resource-view-toggle__btn"
           :class="{ 'is-active': activeTab === 'menu' }" @click="handleToggleTab('menu')">
-          菜单权限
+          菜单列表
         </button>
         <button type="button" role="tab" :aria-selected="activeTab === 'function'" class="resource-view-toggle__btn"
           :class="{ 'is-active': activeTab === 'function' }" @click="handleToggleTab('function')">
-          功能权限
+          功能列表
         </button>
       </div>
     </template>
