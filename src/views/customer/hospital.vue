@@ -246,14 +246,14 @@
           <el-col :span="12">
             <el-form-item label="医院等级">
               <el-select v-model="hospitalForm.hospitalLevel" placeholder="选择医院等级" style="width: 100%">
-                <el-option v-for="item in levelOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in hospitalLevelOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="医院类型">
               <el-select v-model="hospitalForm.hospitalType" placeholder="选择医院类型" style="width: 100%">
-                <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in hospitalTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -395,13 +395,13 @@ import {
   type CreateHospitalDTO,
   type UpdateHospitalDTO,
 } from '@/api/hospital'
-import { HOSPITAL_LEVEL_OPTIONS, HOSPITAL_TYPE_OPTIONS } from '@/utils/dict'
+import { getDictOptions } from '@/utils/dict'
 
 export type HospitalCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
 // ========== 字典数据 ==========
-const levelOptions = HOSPITAL_LEVEL_OPTIONS
-const typeOptions = HOSPITAL_TYPE_OPTIONS
+const hospitalLevelOptions = ref<{ label: string; value: string }[]>([])
+const hospitalTypeOptions = ref<{ label: string; value: string }[]>([])
 
 const areaOptions = ref([
   {
@@ -565,16 +565,16 @@ const hospitalForm = ref<HospitalForm>({
 })
 
 // ========== 筛选 ==========
-const filterSelects = [
+const filterSelects = computed(() => [
   {
     modelKey: 'hospitalLevel',
     placeholder: '医院等级',
-    options: levelOptions,
+    options: hospitalLevelOptions.value,
   },
   {
     modelKey: 'hospitalType',
     placeholder: '医院类型',
-    options: typeOptions,
+    options: hospitalTypeOptions.value,
   },
   {
     modelKey: 'status',
@@ -584,7 +584,7 @@ const filterSelects = [
       { label: '停用', value: 0 },
     ],
   },
-]
+])
 
 const onFilterChange = (key: string, value: any) => {
   if (key === 'hospitalLevel') filterHospitalLevel.value = value
@@ -625,7 +625,13 @@ const filteredHospitals = computed(() => {
 })
 
 // ========== 生命周期 ==========
-onMounted(() => {
+onMounted(async () => {
+  const [level, type] = await Promise.all([
+    getDictOptions('3'),
+    getDictOptions('4'),
+  ])
+  hospitalLevelOptions.value = level
+  hospitalTypeOptions.value = type
   loadData()
 })
 

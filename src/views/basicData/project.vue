@@ -3,12 +3,9 @@
     page-class="rebuild-project"
     hero-eyebrow="基础数据"
     hero-title="重建项目与部位"
-    hero-desc="管理重建项目与部位信息，支持按部位名称、项目分类等条件筛选。"
+    hero-desc="管理重建项目与部位信息，支持按项目分类等条件筛选。"
     :stats="stats"
-    filter-searchable
-    filter-search-placeholder="搜索名称..."
     :filter-selects="filterSelects"
-    @filter-search="searchText = $event"
     @filter-reset="handleReset"
     @filter-change="onFilterChange"
   >
@@ -282,7 +279,7 @@
           <el-col :span="12">
             <el-form-item label="项目分类">
               <el-select v-model="projectForm.category" placeholder="请选择项目分类" clearable style="width: 100%">
-                <el-option v-for="item in REBUILD_CATEGORY_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -550,7 +547,7 @@ import {
   rebuildProjectChangeStatus,
   type RebuildProjectVO,
 } from '@/api/rebuildProject'
-import { REBUILD_CATEGORY_OPTIONS } from '@/utils/dict'
+import { getDictOptions } from '@/utils/dict'
 
 // ========== 统一树节点类型 ==========
 type TreeNode = BodyPartVO | RebuildProjectVO
@@ -578,7 +575,6 @@ interface ProjectForm {
 
 // ========== 状态 ==========
 const loading = ref(false)
-const searchText = ref('')
 const filterCategory = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
 const selectedItem = ref<any>(null)
@@ -626,6 +622,9 @@ const rebuildProjectsRaw = shallowRef<RebuildProjectVO[]>([])
 
 // ========== 合并后的完整树 ==========
 const unifiedTree = shallowRef<any[]>([])
+
+// ========== 字典数据 ==========
+const categoryOptions = ref<{ label: string; value: string }[]>([])
 
 // ========== 部位下拉选项 ==========
 const bodyPartSelectOptions = computed(() => {
@@ -683,11 +682,11 @@ const stats = computed(() => [
 ])
 
 // ========== 筛选项配置 ==========
-const filterSelects = [
+const filterSelects = computed(() => [
   {
     modelKey: 'category',
     placeholder: '项目分类',
-    options: REBUILD_CATEGORY_OPTIONS,
+    options: categoryOptions.value,
   },
   {
     modelKey: 'status',
@@ -697,28 +696,27 @@ const filterSelects = [
       { label: '停用', value: 0 },
     ],
   },
-]
+])
 
 const onFilterChange = (key: string, value: any) => {
   if (key === 'category') filterCategory.value = value
   if (key === 'status') filterStatus.value = value
+  loadData()
 }
 
 // ========== 过滤后的树（使用 any 避免模板访问运行时注入属性） ==========
 const filteredTreeData = shallowRef<any[]>([])
 
 const applyFilter = () => {
-  let text = searchText.value.trim().toLowerCase()
   let category = filterCategory.value
   let status = filterStatus.value
 
-  if (!text && !category && !status) {
+  if (!category && !status) {
     filteredTreeData.value = unifiedTree.value
     return
   }
 
   const filterNode = (node: any): any | null => {
-    const matchesText = !text || node.name.toLowerCase().includes(text) || (node.code && node.code.toLowerCase().includes(text))
     const matchesCategory = !category || node.entityType !== 'rebuildProject' || node.category === category
     const matchesStatus = status === undefined || node.status === status
 
@@ -726,7 +724,7 @@ const applyFilter = () => {
       .map((child: any) => filterNode(child))
       .filter((n: any) => n !== null)
 
-    if ((matchesText && matchesCategory && matchesStatus) || filteredChildren.length > 0) {
+    if ((matchesCategory && matchesStatus) || filteredChildren.length > 0) {
       return { ...node, children: filteredChildren }
     }
     return null
@@ -737,7 +735,7 @@ const applyFilter = () => {
     .filter((node: any) => node !== null)
 }
 
-watch([unifiedTree, filterCategory], () => {
+watch([unifiedTree, filterCategory, filterStatus], () => {
   applyFilter()
 })
 
@@ -802,36 +800,21 @@ const loadData = async () => {
     bodyPartsRaw.value = parts || []
     rebuildProjectsRaw.value = projects || []
 
-    // 为部位和项目节点注入 entityType
+    // 为部位节点注入 entityType（保留原有 children 结构）
     const injectType = (list: any[], type: string): any[] =>
       list.map((item: any) => ({ ...item, entityType: type, children: item.children ? injectType(item.children, type) : [] }))
 
     const partsWithType = injectType(parts || [], 'bodyPart')
-    const projectsWithType = injectType(projects || [], 'rebuildProject')
 
-    // 构建项目映射，按 id 分组
-    const projectMap = new Map<number, any>()
-    const collectProjects = (list: any[]) => {
-      list.forEach((item: any) => {
-        projectMap.set(item.id, { ...item, children: [] })
-        if (item.children?.length) collectProjects(item.children)
-      })
-    }
-    collectProjects(projectsWithType)
+    // 重建项目已经是树形结构，直接注入 entityType
+    const injectProjectType = (list: any[]): any[] =>
+      list.map((item: any) => ({ ...item, entityType: 'rebuildProject', children: item.children ? injectProjectType(item.children) : [] }))
+    const projectsWithType = injectProjectType(projects || [])
 
-    // 构建项目子树（从根节点开始递归挂载子节点）
-    const buildProjectChildren = (node: any) => {
-      const children = Array.from(projectMap.values()).filter(p => p.parentId === node.id)
-      node.children = children
-      children.forEach(child => buildProjectChildren(child))
-    }
-    const roots = Array.from(projectMap.values()).filter(p => p.parentId === 0)
-    roots.forEach(root => buildProjectChildren(root))
-
-    // 将项目挂到对应的部位下（bodyPartId === 部位id）
+    // 将顶级项目（parentId === 0）挂到对应的部位下，保留重建项目自己的树形结构
     const result = partsWithType.map((part: any) => {
-      const children = Array.from(projectMap.values()).filter(p => p.bodyPartId === part.id && p.parentId === 0)
-      return { ...part, children: [...(part.children || []), ...children] }
+      const topLevelProjects = projectsWithType.filter(p => p.bodyPartId === part.id && p.parentId === 0)
+      return { ...part, children: [...(part.children || []), ...topLevelProjects] }
     })
 
     unifiedTree.value = result
@@ -844,18 +827,13 @@ const loadData = async () => {
   }
 }
 
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-
-watch(searchText, () => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => {}, 0)
-})
-
-watch([filterCategory], () => {
+watch([filterCategory, filterStatus], () => {
   loadData()
 })
 
-onMounted(() => {
+onMounted(async () => {
+  // 字典 dictCode="13" 是项目分类
+  categoryOptions.value = await getDictOptions('13')
   loadData()
 })
 
@@ -1084,7 +1062,6 @@ const handleToggleStatus = async (row: any) => {
 }
 
 const handleReset = () => {
-  searchText.value = ''
   filterCategory.value = undefined
   filterStatus.value = undefined
 }

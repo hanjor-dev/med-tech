@@ -22,6 +22,11 @@ export function dictOptions(typeCode: string) {
   return $axios('/system/dict/options', { method: 'post', data: { typeCode } })
 }
 
+/** 根据 typeCode 获取字典数据项列表 */
+export function dictData(typeCode: string) {
+  return $axios(`/system/dict/data/${typeCode}`, { method: 'get' })
+}
+
 /** 查询字典详情 */
 export function dictDetail(id: number) {
   return $axios(`/system/dict/${id}`, { method: 'get' })
