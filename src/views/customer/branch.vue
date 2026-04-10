@@ -1,0 +1,715 @@
+<template>
+  <list-template
+    page-class="dept"
+    hero-eyebrow="系统管理"
+    hero-title="部门管理"
+    hero-desc="管理系统部门信息，支持按所属机构、部门名称、状态等条件筛选。"
+    :stats="stats"
+    filter-searchable
+    filter-search-placeholder="搜索部门名称..."
+    :filter-selects="filterSelects"
+    filter-create-label="新建部门"
+    @filter-search="searchText = $event"
+    @filter-reset="handleReset"
+    @filter-create="handleCreate"
+    @filter-change="onFilterChange"
+  >
+    <!-- Table Panel -->
+    <div class="page-body-panel panel-flex-2">
+      <el-card class="list-card">
+        <template #header>
+          <div class="card-header">
+            <div class="card-title">部门列表</div>
+          </div>
+        </template>
+
+        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+          <el-table
+            ref="tableRef"
+            :data="paginatedDepts"
+            highlight-current-row
+            @current-change="handleCurrentChange"
+            :row-class-name="getRowClassName"
+            v-loading="loading"
+            :header-cell-style="{ background: '#f9fafb' }"
+            height="100%"
+          >
+            <el-table-column label="部门信息" min-width="200">
+              <template #default="{ row }">
+                <div class="dept-info-cell">
+                  <div class="dept-avatar" :style="{ background: getAvatarBg(row.deptName) }">
+                    {{ getAvatarText(row.deptName) }}
+                  </div>
+                  <div class="dept-detail">
+                    <div class="role-name">{{ row.deptName }}</div>
+                    <div class="role-description">
+                      <span class="role-code-tag" style="font-size: 11px">{{ row.deptCode }}</span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="所属机构" min-width="180">
+              <template #default="{ row }">
+                <span class="data-scope-text">{{ row.orgName || '-' }}</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="部门负责人" width="120">
+              <template #default="{ row }">
+                <span class="data-scope-text">{{ row.leaderUserName || '-' }}</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="状态" width="100">
+              <template #default="{ row }">
+                <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                  {{ row.statusName }}
+                </span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="操作" width="60" fixed="right">
+              <template #default="{ row }">
+                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="edit">
+                        <el-icon><Edit /></el-icon>编辑部门
+                      </el-dropdown-item>
+                      <el-dropdown-item command="view">
+                        <el-icon><View /></el-icon>查看详情
+                      </el-dropdown-item>
+                      <el-dropdown-item command="toggle" :divided="true">
+                        <el-icon><Switch /></el-icon>
+                        {{ row.status === 1 ? '停用部门' : '启用部门' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item command="delete" divided>
+                        <span style="color: #e11d48">
+                          <el-icon><Delete /></el-icon>删除部门
+                        </span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <page-box
+          :currentPage="pageInfo.currentPage"
+          :pageSize="pageInfo.pageSize"
+          :totalCount="pageInfo.totalCount"
+          @current-change="currentChange"
+        />
+      </el-card>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="page-body-panel panel-flex-1 ml-10">
+      <div class="detail-column" :class="{ 'detail-column--empty': !selectedDept }">
+        <!-- 空状态 -->
+        <div v-if="!selectedDept" class="detail-empty">
+          <el-empty description="请从左侧选择一个部门" :image-size="80" />
+        </div>
+
+        <!-- 已选部门详情 -->
+        <el-card v-if="selectedDept" class="detail-card">
+          <template #header>
+            <div class="card-header">
+              <div class="card-title">部门详情</div>
+            </div>
+          </template>
+
+          <div class="role-detail">
+            <div class="detail-header">
+              <div class="detail-role-name">{{ selectedDept.deptName }}</div>
+              <span class="status-badge"
+                :class="selectedDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ selectedDept.statusName }}
+              </span>
+            </div>
+
+            <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">
+              {{ selectedDept.deptCode }}
+            </span>
+
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">所属机构</p>
+                <p class="detail-value">{{ selectedDept.orgName || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">部门负责人</p>
+                <p class="detail-value">{{ selectedDept.leaderUserName || '-' }}</p>
+              </div>
+            </div>
+            <div class="detail-item" v-if="selectedDept.remark">
+              <p class="detail-label">备注说明</p>
+              <p class="detail-value">{{ selectedDept.remark }}</p>
+            </div>
+            <div class="detail-item">
+              <p class="detail-label">创建时间</p>
+              <p class="detail-value">{{ formatDate(selectedDept.createTime) }}</p>
+            </div>
+            <div class="detail-actions">
+              <el-button style="flex: 1" @click="handleEdit(selectedDept)">
+                <el-icon><Edit /></el-icon>编辑
+              </el-button>
+              <el-button style="flex: 1" @click="handleView(selectedDept)">
+                <el-icon><View /></el-icon>查看详情
+              </el-button>
+            </div>
+          </div>
+        </el-card>
+      </div>
+    </div>
+  </list-template>
+
+  <!-- 新建/编辑部门弹窗 -->
+  <dialog-modal
+    v-model="deptDialogVisible"
+    :title="editingDept ? '编辑部门' : '新建部门'"
+    subtitle="配置部门基本信息"
+    width="560px"
+    @modal-close="handleClose"
+    @modal-confirm="handleSave"
+  >
+    <div class="dept-dialog-shell">
+      <el-form :model="deptForm" label-position="top" :rules="deptRules" ref="deptFormRef" class="auth-dialog-form">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="部门名称" prop="deptName">
+              <el-input v-model="deptForm.deptName" placeholder="请输入部门名称" maxlength="128" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="所属机构" prop="orgId">
+              <el-select v-model="deptForm.orgId" placeholder="请选择所属机构" clearable filterable style="width: 100%" :loading="orgLoading">
+                <el-option v-for="org in orgOptions" :key="org.id" :label="org.orgName" :value="org.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="部门负责人">
+              <el-input v-model="deptForm.leaderUserName" placeholder="请输入部门负责人姓名" maxlength="32" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="部门状态">
+              <el-select v-model="deptForm.status" placeholder="请选择状态" style="width: 100%">
+                <el-option label="正常" :value="1" />
+                <el-option label="禁用" :value="0" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="备注说明">
+              <el-input
+                v-model="deptForm.remark"
+                type="textarea"
+                :rows="3"
+                maxlength="512"
+                show-word-limit
+                placeholder="请输入备注（选填）"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </div>
+  </dialog-modal>
+
+  <!-- 部门详情弹窗 -->
+  <dialog-modal
+    v-model="detailDialogVisible"
+    title="部门详情"
+    :subtitle="viewingDept?.deptName || ''"
+    width="560px"
+    @modal-close="detailDialogVisible = false"
+    @modal-confirm="detailDialogVisible = false"
+  >
+    <div class="dept-detail-dialog-shell" v-if="viewingDept">
+      <div class="detail-section">
+        <div class="detail-section-title">基本信息</div>
+        <div class="detail-grid-2">
+          <div class="detail-item">
+            <span class="detail-label">部门编码</span>
+            <span class="detail-value mono">{{ viewingDept.deptCode }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">部门名称</span>
+            <span class="detail-value strong">{{ viewingDept.deptName }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">所属机构</span>
+            <span class="detail-value">{{ viewingDept.orgName || '-' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">部门负责人</span>
+            <span class="detail-value">{{ viewingDept.leaderUserName || '-' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">状态信息</div>
+        <div class="detail-grid-2">
+          <div class="detail-item">
+            <span class="detail-label">状态</span>
+            <span class="status-badge" :class="viewingDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+              {{ viewingDept.statusName }}
+            </span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">创建时间</span>
+            <span class="detail-value mono">{{ formatDate(viewingDept.createTime) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section" v-if="viewingDept.remark">
+        <div class="detail-section-title">备注说明</div>
+        <div class="detail-item">
+          <span class="detail-value" style="color: var(--el-text-color-secondary); line-height: 1.7">
+            {{ viewingDept.remark }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </dialog-modal>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import {
+  Plus,
+  Edit,
+  Delete,
+  Switch,
+  View,
+  MoreFilled,
+  OfficeBuilding,
+  CircleCheck,
+} from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import dialogModal from '@/components/dialogModal.vue'
+import PageBox, { type PageProps } from '@/components/pageBox.vue'
+import listTemplate from '@/components/listTemplate.vue'
+import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
+import { orgList } from '@/api/org'
+
+export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
+
+// ========== 数据类型 ==========
+interface DeptForm {
+  deptName: string
+  orgId: number | null
+  leaderUserName: string
+  status: number | null
+  remark: string
+}
+
+// ========== 状态 ==========
+const loading = ref(false)
+const orgLoading = ref(false)
+const searchText = ref('')
+const filterStatus = ref<number | undefined>()
+const selectedDept = ref<DeptVO | null>(null)
+const tableRef = ref()
+
+const deptDialogVisible = ref(false)
+const detailDialogVisible = ref(false)
+const deptFormRef = ref<FormInstance>()
+const editingDept = ref<DeptVO | null>(null)
+const viewingDept = ref<DeptVO | null>(null)
+
+const pageInfo = reactive<PageProps>({
+  totalCount: 0,
+  currentPage: 1,
+  pageSize: 10,
+})
+
+const deptForm = ref<DeptForm>({
+  deptName: '',
+  orgId: null,
+  leaderUserName: '',
+  status: 1,
+  remark: '',
+})
+
+// ========== 部门列表数据 ==========
+const depts = ref<DeptVO[]>([])
+
+// ========== 机构下拉选项 ==========
+interface OrgOption {
+  id: number
+  orgName: string
+}
+const orgOptions = ref<OrgOption[]>([])
+
+// ========== 统计数据（Stats） ==========
+const stats = computed(() => [
+  {
+    label: '部门总数',
+    value: depts.value.length.toString(),
+    icon: OfficeBuilding,
+  },
+  {
+    label: '正常运营',
+    value: depts.value.filter(d => d.status === 1).length.toString(),
+    icon: CircleCheck,
+  },
+  {
+    label: '已禁用',
+    value: depts.value.filter(d => d.status === 0).length.toString(),
+    icon: Delete,
+  },
+  {
+    label: '本月新增',
+    value: depts.value.filter(d => {
+      if (!d.createTime) return false
+      const cd = new Date(d.createTime)
+      const now = new Date()
+      return cd.getMonth() === now.getMonth() && cd.getFullYear() === now.getFullYear()
+    }).length.toString(),
+    icon: Plus,
+  },
+])
+
+// ========== 筛选项配置 ==========
+const filterSelects = [
+  {
+    modelKey: 'status',
+    placeholder: '状态',
+    options: [
+      { label: '正常', value: 1 },
+      { label: '禁用', value: 0 },
+    ],
+  },
+]
+
+const onFilterChange = (key: string, value: any) => {
+  if (key === 'status') filterStatus.value = value
+}
+
+// ========== 计算属性 ==========
+const paginatedDepts = computed(() => depts.value)
+
+// ========== 生命周期 ==========
+onMounted(() => {
+  loadData()
+  loadOrgOptions()
+})
+
+// ========== 监听搜索和筛选变化 ==========
+watch([searchText, filterStatus], () => {
+  pageInfo.currentPage = 1
+  loadData()
+})
+
+watch(() => pageInfo.currentPage, () => {
+  loadData()
+})
+
+// ========== 工具函数 ==========
+const formatDate = (dateStr: string | undefined) => {
+  if (!dateStr) return '--'
+  return dateStr.slice(0, 10)
+}
+
+const getAvatarBg = (name: string): string => {
+  const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585', '#f08080', '#20b2aa']
+  let hash = 0
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  return colors[Math.abs(hash) % colors.length]
+}
+
+const getAvatarText = (name: string): string => {
+  if (!name) return '?'
+  return name.length >= 2 ? name.slice(0, 2) : name[0]
+}
+
+// ========== 方法 ==========
+const loadData = async () => {
+  loading.value = true
+  try {
+    const query: DeptQuery = {
+      pageNum: pageInfo.currentPage,
+      pageSize: pageInfo.pageSize,
+      deptName: searchText.value.trim() || undefined,
+      status: filterStatus.value,
+    }
+    const res = await deptList(query)
+    depts.value = res.records || []
+    pageInfo.totalCount = res.total || 0
+    if (!selectedDept.value && depts.value.length > 0) {
+      selectedDept.value = depts.value[0]
+      tableRef.value?.setCurrentRow(depts.value[0])
+    }
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadOrgOptions = async () => {
+  orgLoading.value = true
+  try {
+    const res = await orgList({ pageNum: 1, pageSize: 1000 })
+    orgOptions.value = res.records || []
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    orgLoading.value = false
+  }
+}
+
+const handleReset = () => {
+  searchText.value = ''
+  filterStatus.value = undefined
+  pageInfo.currentPage = 1
+}
+
+const currentChange = (val: number) => {
+  pageInfo.currentPage = val
+}
+
+const handleCurrentChange = (row: DeptVO | null) => {
+  selectedDept.value = row
+}
+
+const getRowClassName = ({ row }: { row: DeptVO }) => {
+  return selectedDept.value?.id === row.id ? 'selected-row' : ''
+}
+
+const handleCommand = (command: DeptCommand, row: DeptVO) => {
+  switch (command) {
+    case 'edit':
+      handleEdit(row)
+      break
+    case 'view':
+      handleView(row)
+      break
+    case 'toggle':
+      handleToggleStatus(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
+  }
+}
+
+const handleCreate = () => {
+  editingDept.value = null
+  deptForm.value = {
+    deptName: '',
+    orgId: null,
+    leaderUserName: '',
+    status: 1,
+    remark: '',
+  }
+  deptDialogVisible.value = true
+}
+
+const handleEdit = (dept: DeptVO) => {
+  editingDept.value = dept
+  deptForm.value = {
+    deptName: dept.deptName,
+    orgId: dept.orgId,
+    leaderUserName: dept.leaderUserName || '',
+    status: dept.status,
+    remark: dept.remark || '',
+  }
+  deptDialogVisible.value = true
+}
+
+const handleView = async (dept: DeptVO) => {
+  try {
+    const res = await deptDetail(dept.id)
+    viewingDept.value = res
+    detailDialogVisible.value = true
+  } catch {
+    // error handled by http interceptor
+  }
+}
+
+const handleClose = () => {
+  deptDialogVisible.value = false
+  editingDept.value = null
+}
+
+const handleSave = async () => {
+  if (!deptFormRef.value) return
+  await deptFormRef.value.validate(async (valid) => {
+    if (valid) {
+      try {
+        if (editingDept.value) {
+          const data: UpdateDeptDTO = {
+            deptName: deptForm.value.deptName,
+            orgId: deptForm.value.orgId ?? undefined,
+            leaderUserId: undefined,
+            status: deptForm.value.status ?? 1,
+            remark: deptForm.value.remark || undefined,
+          }
+          await deptUpdate(editingDept.value.id, data)
+          ElMessage.success('修改成功')
+        } else {
+          const data: CreateDeptDTO = {
+            deptName: deptForm.value.deptName,
+            orgId: deptForm.value.orgId!,
+            leaderUserId: undefined,
+            remark: deptForm.value.remark || undefined,
+          }
+          await deptCreate(data)
+          ElMessage.success('创建成功')
+        }
+        deptDialogVisible.value = false
+        loadData()
+      } catch {
+        // error handled by http interceptor
+      }
+    }
+  })
+}
+
+const handleDelete = async (dept: DeptVO) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除部门「${dept.deptName}」吗？删除后不可恢复。`,
+      '提示',
+      { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
+    )
+    await deptDelete(dept.id)
+    ElMessage.success('删除成功')
+    if (selectedDept.value?.id === dept.id) {
+      selectedDept.value = depts.value[0] || null
+      if (depts.value[0]) {
+        tableRef.value?.setCurrentRow(depts.value[0])
+      }
+    }
+    loadData()
+  } catch {
+    // user cancel or error
+  }
+}
+
+const handleToggleStatus = async (dept: DeptVO) => {
+  const newStatus = dept.status === 1 ? 0 : 1
+  try {
+    await ElMessageBox.confirm(
+      `确定要${newStatus === 1 ? '启用' : '停用'}部门「${dept.deptName}」吗？`,
+      '提示',
+      { type: 'warning', customClass: 'auth-confirm-dialog' }
+    )
+    await deptChangeStatus(dept.id, newStatus)
+    ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
+    loadData()
+  } catch {
+    // user cancel or error
+  }
+}
+
+// ========== 校验规则 ==========
+const deptRules: FormRules = {
+  deptName: [{ required: true, message: '请输入部门名称', trigger: 'blur' }],
+  orgId: [{ required: true, message: '请选择所属机构', trigger: 'change' }],
+}
+</script>
+
+<style lang="scss" scoped>
+@use '@/assets/style/authCommon.scss' as *;
+
+// ── 部门信息列 ──
+.dept-info-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .dept-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .dept-detail {
+    min-width: 0;
+  }
+}
+
+// ── 详情弹窗内部样式 ──
+.dept-detail-dialog-shell {
+  padding: 4px 0;
+}
+
+.detail-section {
+  margin-bottom: 20px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.detail-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.detail-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  letter-spacing: 0.02em;
+}
+
+.detail-value {
+  font-size: 13px;
+  color: #111827;
+  font-weight: 500;
+
+  &.strong {
+    font-weight: 700;
+  }
+
+  &.mono {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    color: #6b7280;
+  }
+}
+
+// ── 弹窗 ──
+.dept-dialog-shell {
+  padding: 8px 0;
+}
+</style>

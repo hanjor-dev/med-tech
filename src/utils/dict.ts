@@ -1,4 +1,4 @@
-import dictData from './dict.json'
+import { dictData as fetchDictData } from '@/api/dict'
 
 // ============================================================
 // 数据结构
@@ -22,69 +22,70 @@ export interface DictOption {
   value: string
 }
 
-// ============================================================
-// 构建字典数据
-// ============================================================
-const allItems: DictItem[] = (dictData as any).data || []
-
-// 所有顶级字典（parentId === 0），以 dictCode 为键构建映射
-const dictMap: Record<string, DictItem> = {}
-allItems.forEach(item => {
-  if (item.parentId === 0) {
-    dictMap[item.dictCode] = item
+/**
+ * 获取字典选项列表
+ * @param typeCode 字典类型编码
+ * @returns Promise<DictOption[]>
+ */
+export async function getDictOptions(typeCode: string): Promise<DictOption[]> {
+  try {
+    const res: any = await fetchDictData(typeCode)
+    const items: DictItem[] = res?.data || res || []
+    return items
+      .filter((item: DictItem) => item.status === 1)
+      .sort((a: DictItem, b: DictItem) => a.sort - b.sort)
+      .map((item: DictItem) => ({
+        label: item.dictName,
+        value: item.dictCode,
+      }))
+  } catch {
+    return []
   }
-})
-
-/**
- * 根据 dictCode 获取字典父级项（含 children）
- */
-export const getDictByCode = (dictCode: string): DictItem | undefined => {
-  return dictMap[dictCode]
 }
 
 /**
- * 获取字典子选项列表（用于下拉框）
- * value 为子项的 dictCode（如 "1.1"、"3.1"），label 为 dictName
+ * 获取字典项列表
+ * @param typeCode 字典类型编码
  */
-export const getDictOptions = (dictCode: string): DictOption[] => {
-  const dict = dictMap[dictCode]
-  if (!dict?.children) return []
-  return dict.children
-    .filter(item => item.status === 1)
-    .sort((a, b) => a.sort - b.sort)
-    .map(item => ({
-      label: item.dictName,
-      // value 使用 dictCode（子项的编码），而非 dictValue
-      value: item.dictCode,
-    }))
+export async function getDictItems(typeCode: string): Promise<DictItem[]> {
+  try {
+    const res: any = await fetchDictData(typeCode)
+    return res?.data || res || []
+  } catch {
+    return []
+  }
 }
 
 /**
- * 根据 dictCode 和子项 dictCode 获取字典项的显示名称
+ * 根据字典项编码获取显示名称
  */
-export const getDictLabel = (dictCode: string, childDictCode: string | undefined): string => {
-  if (!childDictCode) return '-'
-  const dict = dictMap[dictCode]
-  if (!dict?.children) return '-'
-  const item = dict.children.find(c => c.dictCode === childDictCode)
-  return item?.dictName ?? '-'
+export async function getDictLabel(typeCode: string, dictCode: string | undefined): Promise<string> {
+  if (!dictCode) return '-'
+  try {
+    const res: any = await fetchDictData(typeCode)
+    const items: DictItem[] = res?.data || res || []
+    const item = items.find((c: DictItem) => c.dictCode === dictCode)
+    return item?.dictName ?? '-'
+  } catch {
+    return '-'
+  }
 }
 
 // ============================================================
-// 常用字典快捷引用
+// 常用字典快捷方法
 // ============================================================
 
 /** 机构类型 dictCode="1" */
-export const ORG_TYPE_OPTIONS = getDictOptions('1')
+export const getOrgTypeOptions = () => getDictOptions('1')
 
 /** 医院等级 dictCode="3" */
-export const HOSPITAL_LEVEL_OPTIONS = getDictOptions('3')
+export const getHospitalLevelOptions = () => getDictOptions('3')
 
 /** 医院类型 dictCode="4" */
-export const HOSPITAL_TYPE_OPTIONS = getDictOptions('4')
+export const getHospitalTypeOptions = () => getDictOptions('4')
 
 /** 代理产品线 dictCode="5" */
-export const AGENT_PRODUCT_LINE_OPTIONS = getDictOptions('5')
+export const getAgentProductLineOptions = () => getDictOptions('5')
 
 /** 重建项目分类 dictCode="6" */
-export const REBUILD_CATEGORY_OPTIONS = getDictOptions('6')
+export const getRebuildCategoryOptions = () => getDictOptions('6')

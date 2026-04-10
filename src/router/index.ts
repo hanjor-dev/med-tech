@@ -124,27 +124,27 @@ const HospitalRoute: RouteRecordRaw = {
   path: "/hospital",
   name: "hospital",
   component: () => import("@/views/customer/hospital.vue"),
-  meta: { title: "医院管理", icon: "&#xe609;", sort: 15 },
+  meta: { title: "医院管理", icon: "&#xe811;", sort: 3 },
 };
 // 客户管理
 const HospitalTemplateRoute: RouteRecordRaw = {
-  path: "/hospitalTemplate",
-  name: "hospitalTemplate",
-  component: () => import("@/views/customer/hospitalTemplate.vue"),
-  meta: { title: "医院模版管理", icon: "&#xe609;", sort: 15 },
+  path: "/template",
+  name: "template",
+  component: () => import("@/views/customer/template.vue"),
+  meta: { title: "医院模版管理", icon: "&#xe605;", sort: 15 },
 };
 const HospitalDeptRoute: RouteRecordRaw = {
-  path: "/hospitalDept",
-  name: "hospitalDept",
-  component: () => import("@/views/customer/hospitalDept.vue"),
-  meta: { title: "科室管理", icon: "&#xe60a;", sort: 16 },
+  path: "/department",
+  name: "department",
+  component: () => import("@/views/customer/department.vue"),
+  meta: { title: "科室管理", icon: "&#xe69f;", sort: 2 },
 };
 
 const DoctorRoute: RouteRecordRaw = {
   path: "/doctor",
   name: "doctor",
   component: () => import("@/views/customer/doctor.vue"),
-  meta: { title: "医生管理", icon: "&#xe60b;", sort: 17 },
+  meta: { title: "医生管理", icon: "&#xe813;", sort: 1 },
 };
 const CustomerGroupRoute: RouteRecordRaw = {
   path: "/customer",
@@ -167,31 +167,31 @@ const OrgRoute: RouteRecordRaw = {
   path: "/basicData/org",
   name: "basicDataOrg",
   component: () => import("@/views/basicData/org.vue"),
-  meta: { title: "机构管理", icon: "&#xe609;", sort: 5 },
+  meta: { title: "机构管理", icon: "&#xe61a;", sort: 1 },
 };
 const DepartmentRoute: RouteRecordRaw = {
-  path: "/department",
-  name: "department",
-  component: () => import("@/views/customer/department.vue"),
-  meta: { title: "部门管理", icon: "&#xe60a;", sort: 16 },
+  path: "/branch",
+  name: "branch",
+  component: () => import("@/views/customer/branch.vue"),
+  meta: { title: "部门管理", icon: "&#xe62b;", sort: 2 },
 };
 const ProjectRoute: RouteRecordRaw = {
   path: "/basicData/project",
   name: "basicDataProject",
   component: () => import("@/views/basicData/project.vue"),
-  meta: { title: "重建项目管理", icon: "&#xe60a;", sort: 7 },
+  meta: { title: "重建项目管理", icon: "&#xe620;", sort: 3 },
 };
 const ProductRoute: RouteRecordRaw = {
   path: "/basicData/product",
   name: "basicDataProduct",
   component: () => import("@/views/basicData/product.vue"),
-  meta: { title: "产品管理", icon: "&#xe60a;", sort: 8 },
+  meta: { title: "产品管理", icon: "&#xe601;", sort: 4 },
 };
 const RegistrationCertificateRoute: RouteRecordRaw = {
   path: "/basicData/registrationCertificate",
   name: "basicDataRegistrationCertificate",
   component: () => import("@/views/basicData/registrationCertificate.vue"),
-  meta: { title: "注册证管理", icon: "&#xe60a;", sort: 9 },
+  meta: { title: "注册证管理", icon: "&#xe60a;", sort: 5 },
 };
 const BasicDataGroupRoute: RouteRecordRaw = {
   path: "/basicData",

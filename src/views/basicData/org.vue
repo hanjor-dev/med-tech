@@ -220,7 +220,7 @@
           <el-col :span="12">
             <el-form-item label="机构类型" prop="orgType">
               <el-select v-model="orgForm.orgType" placeholder="请选择机构类型" clearable style="width: 100%">
-                <el-option v-for="item in ORG_TYPE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in orgTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -287,7 +287,7 @@
           <el-col :span="12">
             <el-form-item label="医院等级">
               <el-select v-model="orgForm.hospitalLevel" placeholder="请选择医院等级" clearable style="width: 100%">
-                <el-option v-for="item in HOSPITAL_LEVEL_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in hospitalLevelOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -297,7 +297,7 @@
           <el-col :span="12">
             <el-form-item label="医院类型">
               <el-select v-model="orgForm.hospitalType" placeholder="请选择医院类型" clearable style="width: 100%">
-                <el-option v-for="item in HOSPITAL_TYPE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in hospitalTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -457,7 +457,7 @@ import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
-import { ORG_TYPE_OPTIONS, HOSPITAL_LEVEL_OPTIONS, HOSPITAL_TYPE_OPTIONS } from '@/utils/dict'
+import { getDictOptions } from '@/utils/dict'
 
 export type OrgCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
@@ -521,6 +521,11 @@ const orgForm = ref<OrgForm>({
 // ========== 机构列表数据 ==========
 const orgs = ref<OrgVO[]>([])
 
+// ========== 字典数据 ==========
+const orgTypeOptions = ref<{ label: string; value: string }[]>([])
+const hospitalLevelOptions = ref<{ label: string; value: string }[]>([])
+const hospitalTypeOptions = ref<{ label: string; value: string }[]>([])
+
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
   {
@@ -551,11 +556,11 @@ const stats = computed(() => [
 ])
 
 // ========== 筛选项配置 ==========
-const filterSelects = [
+const filterSelects = computed(() => [
   {
     modelKey: 'orgType',
     placeholder: '机构类型',
-    options: ORG_TYPE_OPTIONS,
+    options: orgTypeOptions.value,
   },
   {
     modelKey: 'status',
@@ -565,7 +570,7 @@ const filterSelects = [
       { label: '禁用', value: 0 },
     ],
   },
-]
+])
 
 const onFilterChange = (key: string, value: any) => {
   if (key === 'orgType') filterOrgType.value = value
@@ -576,7 +581,15 @@ const onFilterChange = (key: string, value: any) => {
 const paginatedOrgs = computed(() => orgs.value)
 
 // ========== 生命周期 ==========
-onMounted(() => {
+onMounted(async () => {
+  const [orgType, level, type] = await Promise.all([
+    getDictOptions('1'),
+    getDictOptions('3'),
+    getDictOptions('4'),
+  ])
+  orgTypeOptions.value = orgType
+  hospitalLevelOptions.value = level
+  hospitalTypeOptions.value = type
   loadData()
 })
 

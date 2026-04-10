@@ -33,7 +33,7 @@ const customerRoutes = [
       {
         path: "/customer/department",
         name: "customerDepartment",
-        component: () => import("@/views/customer/department.vue"),
+        component: () => import("@/views/customer/branch.vueue"),
         meta: {
           title: "科室管理",
           isLink: "",
