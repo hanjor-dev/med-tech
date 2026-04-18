@@ -39,6 +39,7 @@ export interface ProductVO {
   productCode: string
   productName: string
   category?: string
+  categoryName?: string
   spec?: string
   certId?: number
   certCode?: string
@@ -149,4 +150,68 @@ export async function productListByCert(certId: number): Promise<ProductVO[]> {
 export async function productListByCategory(params: ProductCategoryQuery): Promise<ProductVO[]> {
   const res: any = await $axios('/basic/product/list-by-category', { method: 'post', data: params })
   return res as ProductVO[]
+}
+
+// ========== 产品规格 API ==========
+
+/** 产品规格视图对象 */
+export interface ProductSpecVO {
+  id: number
+  productId: number
+  specName: string
+  certId?: number
+  certNo?: string
+  sort?: number
+  status: number
+  statusName: string
+  remark?: string
+  createTime?: string
+  createBy?: number
+}
+
+/** 创建产品规格请求 */
+export interface CreateProductSpecDTO {
+  specName: string
+  certId?: number
+  sort?: number
+  status?: number
+  remark?: string
+}
+
+/** 更新产品规格请求 */
+export interface UpdateProductSpecDTO {
+  specName?: string
+  certId?: number
+  sort?: number
+  status?: number
+  remark?: string
+}
+
+/** 创建产品规格
+ * POST /basic/product/{id}/spec
+ */
+export function productSpecCreate(productId: number, data: CreateProductSpecDTO) {
+  return $axios(`/basic/product/${productId}/spec`, { method: 'post', data })
+}
+
+/** 查询产品规格列表
+ * GET /basic/product/{id}/specs
+ */
+export async function productSpecList(productId: number): Promise<ProductSpecVO[]> {
+  const res: any = await $axios(`/basic/product/${productId}/specs`, { method: 'get' })
+  return res as ProductSpecVO[]
+}
+
+/** 更新产品规格
+ * PUT /basic/product/spec/{specId}
+ */
+export function productSpecUpdate(specId: number, data: UpdateProductSpecDTO) {
+  return $axios(`/basic/product/spec/${specId}`, { method: 'put', data })
+}
+
+/** 删除产品规格
+ * DELETE /basic/product/spec/{specId}
+ */
+export function productSpecDelete(specId: number) {
+  return $axios(`/basic/product/spec/${specId}`, { method: 'delete' })
 }

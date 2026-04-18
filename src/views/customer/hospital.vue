@@ -516,6 +516,7 @@ const filteredHospitals = computed(() => {
 
 // ========== 生命周期 ==========
 onMounted(async () => {
+  loadData()
   const [level, type, area] = await Promise.all([
     getDictOptions('3'),
     getDictOptions('4'),
@@ -525,7 +526,7 @@ onMounted(async () => {
   hospitalLevelOptions.value = level
   hospitalTypeOptions.value = type
   areaOptions.value = area
-  loadData()
+  
 })
 
 

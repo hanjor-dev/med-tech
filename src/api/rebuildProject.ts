@@ -13,7 +13,9 @@ export interface RebuildProjectVO {
   level: number
   standardPrice?: number
   urgentPrice?: number
-  category?: string
+  categoryCode?: string
+  specialty?: string
+  specialtyName?: string
   estimatedHours?: number
   description?: string
   formingRequirements?: string
@@ -55,7 +57,9 @@ export interface RebuildProjectDetailVO {
   level: number
   standardPrice?: number
   urgentPrice?: number
-  category?: string
+  categoryCode?: string
+  specialty?: string
+  specialtyName?: string
   estimatedHours?: number
   description?: string
   formingRequirements?: string
@@ -74,7 +78,8 @@ export interface CreateRebuildProjectDTO {
   name: string
   standardPrice?: number
   urgentPrice?: number
-  category?: string
+  categoryCode?: string
+  specialty?: string
   estimatedHours?: number
   description?: string
   formingRequirements?: string
@@ -90,7 +95,8 @@ export interface UpdateRebuildProjectDTO {
   name?: string
   standardPrice?: number
   urgentPrice?: number
-  category?: string
+  categoryCode?: string
+  specialty?: string
   estimatedHours?: number
   description?: string
   formingRequirements?: string
@@ -105,10 +111,26 @@ export interface UpdateRebuildProjectDTO {
  * 获取项目树形结构
  * POST /basic/rebuild-project/tree
  */
-export async function rebuildProjectTree(category?: string): Promise<RebuildProjectVO[]> {
+export async function rebuildProjectTree(categoryCode?: string): Promise<RebuildProjectVO[]> {
   const res: any = await $axios('/basic/rebuild-project/tree', {
     method: 'post',
-    data: category ? { category } : {},
+    data: categoryCode ? { categoryCode } : {},
+  })
+  return res as RebuildProjectVO[]
+}
+
+/**
+ * 获取完整部位-项目树形结构（部位 → 项目 → 子项目）
+ * POST /basic/rebuild-project/full-tree
+ */
+export async function rebuildProjectFullTree(params?: {
+  categoryCode?: string
+  bodyPartId?: number
+  keyword?: string
+}): Promise<RebuildProjectVO[]> {
+  const res: any = await $axios('/basic/rebuild-project/full-tree', {
+    method: 'post',
+    data: params || {},
   })
   return res as RebuildProjectVO[]
 }
@@ -117,10 +139,13 @@ export async function rebuildProjectTree(category?: string): Promise<RebuildProj
  * 根据部位ID获取项目列表
  * POST /basic/rebuild-project/by-body-part
  */
-export async function rebuildProjectByBodyPart(bodyPartId: number, category?: string): Promise<RebuildProjectVO[]> {
+export async function rebuildProjectByBodyPart(bodyPartId: number, categoryCode?: string, keyword?: string): Promise<RebuildProjectVO[]> {
+  const data: Record<string, any> = { bodyPartId }
+  if (categoryCode) data.categoryCode = categoryCode
+  if (keyword) data.keyword = keyword
   const res: any = await $axios('/basic/rebuild-project/by-body-part', {
     method: 'post',
-    data: category ? { bodyPartId, category } : { bodyPartId },
+    data,
   })
   return res as RebuildProjectVO[]
 }
@@ -129,10 +154,10 @@ export async function rebuildProjectByBodyPart(bodyPartId: number, category?: st
  * 获取项目下拉选项
  * POST /basic/rebuild-project/options
  */
-export async function rebuildProjectOptions(bodyPartId?: number, category?: string): Promise<RebuildProjectOptionGroupVO[]> {
+export async function rebuildProjectOptions(bodyPartId?: number, categoryCode?: string): Promise<RebuildProjectOptionGroupVO[]> {
   const data: Record<string, any> = {}
   if (bodyPartId !== undefined) data.bodyPartId = bodyPartId
-  if (category) data.category = category
+  if (categoryCode) data.categoryCode = categoryCode
   const res: any = await $axios('/basic/rebuild-project/options', { method: 'post', data })
   return res as RebuildProjectOptionGroupVO[]
 }

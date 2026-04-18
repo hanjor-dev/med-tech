@@ -501,7 +501,7 @@ onUnmounted(() => {
                     <line x1="1" y1="1" x2="23" y2="23" />
                   </svg>
                 </button>
-                <span class="field-cursor" aria-hidden="true" />
+                <!-- <span class="field-cursor" aria-hidden="true" /> -->
               </div>
             </div>
 

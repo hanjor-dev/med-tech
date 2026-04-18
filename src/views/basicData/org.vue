@@ -56,9 +56,9 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="所属地区" prop="areaName" min-width="140" show-overflow-tooltip>
+            <el-table-column label="所属地区" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.areaName || '-' }}</span>
+                <span class="data-scope-text">{{ getAreaName(row.areaId) }}</span>
               </template>
             </el-table-column>
 
@@ -157,7 +157,7 @@
               </div>
               <div class="detail-stat">
                 <p class="detail-label">所属地区</p>
-                <p class="detail-value">{{ selectedOrg.areaName || '-' }}</p>
+                <p class="detail-value">{{ getAreaName(selectedOrg.areaId) }}</p>
               </div>
             </div>
             <div class="detail-stats">
@@ -228,8 +228,14 @@
 
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="所属地区">
-              <el-input v-model="orgForm.areaId" placeholder="请选择所属地区" />
+            <el-form-item label="所属地区" prop="areaId">
+              <el-cascader
+                v-model="orgForm.areaId"
+                :options="areaOptions"
+                placeholder="请选择所属地区"
+                :props="{ checkStrictly: true, emitPath: false, value: 'id', label: 'name', children: 'children' }"
+                style="width: 100%"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -356,7 +362,7 @@
           </div>
           <div class="detail-item">
             <span class="detail-label">所属地区</span>
-            <span class="detail-value">{{ viewingOrg.areaName || '-' }}</span>
+            <span class="detail-value">{{ getAreaName(viewingOrg.areaId) }}</span>
           </div>
           <div class="detail-item">
             <span class="detail-label">联系人</span>
@@ -457,6 +463,7 @@ import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
+import { fetchAreaTree } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
 
 export type OrgCommand = 'edit' | 'view' | 'toggle' | 'delete'
@@ -525,6 +532,7 @@ const orgs = ref<OrgVO[]>([])
 const orgTypeOptions = ref<{ label: string; value: string }[]>([])
 const hospitalLevelOptions = ref<{ label: string; value: string }[]>([])
 const hospitalTypeOptions = ref<{ label: string; value: string }[]>([])
+const areaOptions = ref<any[]>([])
 
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
@@ -582,15 +590,18 @@ const paginatedOrgs = computed(() => orgs.value)
 
 // ========== 生命周期 ==========
 onMounted(async () => {
-  const [orgType, level, type] = await Promise.all([
+  loadData()
+  const [orgType, level, type, area] = await Promise.all([
     getDictOptions('1'),
     getDictOptions('3'),
     getDictOptions('4'),
+    fetchAreaTree(),
   ])
   orgTypeOptions.value = orgType
   hospitalLevelOptions.value = level
   hospitalTypeOptions.value = type
-  loadData()
+  areaOptions.value = area
+  
 })
 
 // ========== 监听搜索和筛选变化 ==========
@@ -602,6 +613,21 @@ watch([searchText, filterOrgType, filterStatus], () => {
 watch(() => pageInfo.currentPage, () => {
   loadData()
 })
+
+const getAreaName = (areaId: number | undefined): string => {
+  if (!areaId) return '-'
+  const findName = (nodes: any[]): string => {
+    for (const node of nodes) {
+      if (node.id === areaId) return node.name
+      if (node.children?.length) {
+        const found = findName(node.children)
+        if (found) return found
+      }
+    }
+    return ''
+  }
+  return findName(areaOptions.value) || '-'
+}
 
 // ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
@@ -771,6 +797,8 @@ const handleSave = async () => {
           }
           await orgUpdate(editingOrg.value.id, data)
           ElMessage.success('修改成功')
+          const detail = await orgDetail(editingOrg.value.id)
+          selectedOrg.value = detail
         } else {
           const data: CreateOrgDTO = {
             orgName: orgForm.value.orgName,

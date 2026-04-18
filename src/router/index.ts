@@ -18,6 +18,18 @@ const HomeRoute: RouteRecordRaw = {
     sort: 0,
   },
 };
+const PersonalRoute: RouteRecordRaw= {
+  path: "/personal",
+  name: "personal",
+  component: () => import("@/views/auth/personal.vue"),
+  meta: {
+    title: "个人中心",
+    icon: "&#xe62e;",
+    requiredLogin: true,
+    isHide: true,
+    isKeepAlive: true,
+  },
+}
 
 const OrderRoute: RouteRecordRaw = {
   path: "/order",
@@ -191,7 +203,7 @@ const RegistrationCertificateRoute: RouteRecordRaw = {
   path: "/basicData/registrationCertificate",
   name: "basicDataRegistrationCertificate",
   component: () => import("@/views/basicData/registrationCertificate.vue"),
-  meta: { title: "注册证管理", icon: "&#xe60a;", sort: 5 },
+  meta: { title: "注册证管理", icon: "&#xe76a;", sort: 5 },
 };
 const BasicDataGroupRoute: RouteRecordRaw = {
   path: "/basicData",
