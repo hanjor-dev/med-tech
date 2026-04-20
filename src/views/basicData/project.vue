@@ -239,6 +239,19 @@
             </el-form-item>
           </el-col>
           <el-col :span="24">
+            <el-form-item label="部位区域">
+              <div class="scope-picker-row">
+                <el-button size="small" @click="scopePickerVisible = true">
+                  <el-icon><Edit /></el-icon>选取区域
+                </el-button>
+                <el-tag v-if="partForm.scope" type="success" size="small" closable @close="partForm.scope = ''">
+                  已设置
+                </el-tag>
+                <el-tag v-else type="info" size="small">未设置</el-tag>
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
             <el-form-item label="备注">
               <el-input
                 v-model="partForm.remark"
@@ -254,6 +267,14 @@
       </el-form>
     </div>
   </dialog-modal>
+
+  <!-- 部位区域选取 -->
+  <imageAreaPicker
+    v-model="scopePickerVisible"
+    :image-src="humanImageSrc"
+    :initial-rect="partForm.scope || null"
+    @confirm="onScopeConfirm"
+  />
 
   <!-- 新建/编辑重建项目弹窗 -->
   <dialog-modal
@@ -410,6 +431,15 @@
           </el-col>
         </el-row>
       </el-form>
+
+      <!-- 部位图形选择器（选中的部位高亮） -->
+      <div class="body-part-picker-wrap">
+        <div class="body-part-picker-label">部位图示</div>
+        <humanBodyPartSelect
+          v-model="projectForm.bodyPartId"
+          @select="onBodyPartImageSelect"
+        />
+      </div>
     </div>
   </dialog-modal>
 
@@ -548,6 +578,9 @@ import {
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
+import imageAreaPicker from '@/components/imageAreaPicker.vue'
+import humanBodyPartSelect from '@/components/humanBodyPartSelect.vue'
+import { stringifyPartImageLocation } from '@/utils/partImageLocation'
 import { bodyPartCreate, bodyPartUpdate, bodyPartDelete, bodyPartChangeStatus, bodyPartList, type BodyPartVO } from '@/api/bodyPart'
 import {
   rebuildProjectByBodyPart,
@@ -564,6 +597,7 @@ type TreeNode = BodyPartVO | RebuildProjectVO
 interface PartForm {
   name: string
   designerCode: string
+  scope: string
   sort: number
   enabled: boolean
   remark: string
@@ -595,6 +629,8 @@ const tableRef = ref()
 const partDialogVisible = ref(false)
 const projectDialogVisible = ref(false)
 const detailDialogVisible = ref(false)
+const scopePickerVisible = ref(false)
+const humanImageSrc = new URL('@/assets/image/human.png', import.meta.url).href
 const partFormRef = ref<FormInstance>()
 const projectFormRef = ref<FormInstance>()
 const editingPart = ref<BodyPartVO | null>(null)
@@ -608,6 +644,7 @@ let pendingParentType: 'bodyPart' | 'project' | null = null
 const partForm = ref<PartForm>({
   name: '',
   designerCode: '',
+  scope: '',
   sort: 0,
   enabled: true,
   remark: '',
@@ -746,8 +783,13 @@ const bodyPartTableData = shallowRef<any[]>([])
 
 // ========== 部位下拉选项（从部位列表中提取） ==========
 const bodyPartSelectOptions = computed(() =>
-  bodyPartTableData.value.map((item: any) => ({ id: item.id, name: item.name }))
+  bodyPartTableData.value.map((item: any) => ({ id: item.id, name: item.name, imageLocation: item.scope }))
 )
+
+const onBodyPartImageSelect = (part: any) => {
+  if (!part) return
+  projectForm.value.bodyPartId = part.id
+}
 
 // ========== 给项目节点标记实体类型（递归处理子项目） ==========
 const markProjectEntityType = (list: any[], bodyPartId: number | string): any[] =>
@@ -805,7 +847,7 @@ const handleCreatePart = () => {
   editingPart.value = null
   pendingParentType = null
   pendingParentId = null
-  partForm.value = { name: '', designerCode: '', sort: 0, enabled: true, remark: '' }
+  partForm.value = { name: '', designerCode: '', scope: '', sort: 0, enabled: true, remark: '' }
   partDialogVisible.value = true
 }
 
@@ -816,11 +858,17 @@ const handleEditPart = (part: BodyPartVO) => {
   partForm.value = {
     name: part.name,
     designerCode: part.designerCode ?? '',
+    scope: part.scope ?? '',
     sort: part.sort ?? 0,
     enabled: part.status === 1,
     remark: part.remark ?? '',
   }
   partDialogVisible.value = true
+}
+
+// ========== 部位区域选取 ==========
+const onScopeConfirm = (rect: { x: number; y: number; w: number; h: number }) => {
+  partForm.value.scope = stringifyPartImageLocation(rect)
 }
 
 // ========== 重建项目操作 ==========
@@ -904,6 +952,7 @@ const handleSavePart = async () => {
           sort: partForm.value.sort || undefined,
           status: partForm.value.enabled ? 1 : 0,
           remark: partForm.value.remark || undefined,
+          scope: partForm.value.scope || undefined,
         }
         if (editingPart.value) {
           await bodyPartUpdate(editingPart.value.id, {
@@ -912,6 +961,7 @@ const handleSavePart = async () => {
             sort: partForm.value.sort || undefined,
             status: partForm.value.enabled ? 1 : 0,
             remark: partForm.value.remark || undefined,
+            scope: partForm.value.scope || undefined,
           })
           ElMessage.success('修改成功')
         } else {
@@ -1226,5 +1276,36 @@ const projectRules: FormRules = {
 // ── 弹窗 ──
 .dialog-shell {
   padding: 8px 0;
+}
+
+// ── 部位区域选取 ──
+.scope-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+// ── 部位图形选择器 ──
+.body-part-picker-wrap {
+  margin-top: 12px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  padding: 12px;
+  background: #fafafa;
+
+  .body-part-picker-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  img,
+  :deep(.image-wrap img),
+  :deep(.body-image) {
+    max-height: 300px;
+    object-fit: contain;
+  }
 }
 </style>

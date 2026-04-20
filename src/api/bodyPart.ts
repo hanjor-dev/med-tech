@@ -14,6 +14,7 @@ export interface BodyPartVO {
   status: number
   statusName: string
   remark?: string
+  scope?: string
   createTime: string
   updateTime: string
   children?: BodyPartVO[]
@@ -41,6 +42,7 @@ export interface BodyPartDetailVO {
   status: number
   statusName: string
   remark?: string
+  scope?: string
   createTime: string
   updateTime: string
 }
@@ -53,6 +55,7 @@ export interface CreateBodyPartDTO {
   sort?: number
   status?: number
   remark?: string
+  scope?: string
 }
 
 /** 更新部位请求 */
@@ -62,6 +65,7 @@ export interface UpdateBodyPartDTO {
   sort?: number
   status?: number
   remark?: string
+  scope?: string
 }
 
 // ========== API 函数 ==========
