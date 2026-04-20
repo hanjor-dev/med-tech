@@ -16,6 +16,7 @@ export interface RebuildProjectVO {
   category?: string
   estimatedHours?: number
   description?: string
+  projectDesc?: string
   formingRequirements?: string
   sort?: number
   status: number

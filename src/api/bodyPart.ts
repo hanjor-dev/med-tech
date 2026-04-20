@@ -19,13 +19,17 @@ export interface BodyPartVO {
   children?: BodyPartVO[]
 }
 
-/** 部位下拉选项节点 */
+/** 部位下拉选项节点（扁平列表，无 children） */
 export interface BodyPartOptionVO {
   id: number
-  parentId: number
   name: string
-  level: number
-  children?: BodyPartOptionVO[]
+  code: string
+  sort?: number
+  status: number
+  statusName: string
+  remark?: string | null
+  createTime: string
+  updateTime: string
 }
 
 /** 部位详情 */
@@ -76,12 +80,12 @@ export async function bodyPartTree(): Promise<BodyPartVO[]> {
 }
 
 /**
- * 获取部位下拉选项
- * POST /basic/body-part/options
+ * 获取部位
+ * POST /basic/body-part/list
  */
 export async function bodyPartOptions(): Promise<BodyPartOptionVO[]> {
-  const res: any = await $axios('/basic/body-part/options', { method: 'post', data: {} })
-  return res as BodyPartOptionVO[]
+  const res: any = await $axios('/basic/body-part/list', { method: 'post', data: {} })
+  return (res?.data || res || []) as BodyPartOptionVO[]
 }
 
 /**

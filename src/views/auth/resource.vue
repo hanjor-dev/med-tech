@@ -6,12 +6,12 @@
 
     <template #filter-bottom>
       <!-- 视图切换（分段按钮） -->
-      <div class="resource-view-toggle" role="tablist" aria-label="资源视图切换">
-        <button type="button" role="tab" :aria-selected="activeTab === 'menu'" class="resource-view-toggle__btn"
+      <div class="segment-tabs" role="tablist">
+        <button type="button" class="segment-tabs__btn"
           :class="{ 'is-active': activeTab === 'menu' }" @click="handleToggleTab('menu')">
           菜单列表
         </button>
-        <button type="button" role="tab" :aria-selected="activeTab === 'function'" class="resource-view-toggle__btn"
+        <button type="button" class="segment-tabs__btn"
           :class="{ 'is-active': activeTab === 'function' }" @click="handleToggleTab('function')">
           功能列表
         </button>
@@ -33,11 +33,11 @@
             <el-table-column label="菜单名称" min-width="100">
               <template #default="{ row }">
                 <div class="resource-menu-name-cell">
-                  <i class="iconfont" style="color: #2f5bff">&#xe641;</i>
+                  <i class="iconfont" style="color: #2f5bff"
+                    :class="row.parentId ? 'icon-erjicaidan' : 'icon-shuxingtu'"></i>
                   <span class="resource-menu-name-cell__label">{{ row.name }}</span>
                   <el-tag v-if="row.code" size="small" effect="plain">{{ row.code }}</el-tag>
-                  <span v-if="row.children?.length" class="resource-menu-name-cell__count">{{ row.children.length
-                    }}</span>
+                  <span v-if="row.children?.length" class="resource-menu-name-cell__count">{{ row.children.length }}</span>
                 </div>
               </template>
             </el-table-column>
@@ -842,55 +842,9 @@ const flattenMenus = (list: Menu[]): Menu[] => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/assets/style/authCommon.scss' as *;
+
 // ── Resource 特有样式 ──
-
-// 卡片外：分段切换（pill）
-.resource-view-toggle {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  border: 1px solid #e5e7eb;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.resource-view-toggle__btn {
-  appearance: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: #6b7280;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: transparent;
-  transition:
-    color 0.18s ease,
-    background 0.18s ease,
-    box-shadow 0.18s ease;
-
-  &:hover {
-    color: #374151;
-  }
-
-  &.is-active {
-    color: #111827;
-    background: #ffffff;
-    box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.08),
-      0 4px 12px rgba(47, 91, 255, 0.12);
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgba(47, 91, 255, 0.45);
-    outline-offset: 2px;
-  }
-}
-
 
 .resource-menu-name-cell {
   display: inline-flex;

@@ -1,0 +1,1120 @@
+<template>
+
+  <div class="page-body-panel panel-flex-1">
+    <el-card class="list-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <div class="card-title">订单列表</div>
+          <div class="header-actions">
+            <el-button link type="primary" size="small" :disabled="selectedRows.length === 0"
+              @click="handleBatchExport">
+              <el-icon>
+                <Download />
+              </el-icon> 批量导出
+            </el-button>
+          </div>
+        </div>
+      </template>
+      <!-- 表格 -->
+      <el-table :data="orderList" v-loading="loading" @selection-change="handleSelectionChange"
+        @sort-change="handleTableSortChange" stripe
+        ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }" height="100%"
+        :row-class-name="tableRowClass">
+        <el-table-column width="40" align="center" fixed>
+          <template #default="{ row }">
+            <div class="row-mark" v-if="row.pendingModifyApplyStatus">
+              <i class="iconfont icon-jiaobiao"
+                :class="row.pendingModifyApplyStatus === 'PENDING' ? 'row-mark--pending' : 'row-mark--warning'" />
+              <span class="row-mark__text">{{ row.pendingModifyApplyStatus === 'PENDING' ? '待审核' : '待修改' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column type="selection" width="42" align="center" />
+        <el-table-column type="index" label="序号" width="55" align="center" />
+        <!-- 动态列 -->
+        <template v-for="col in visibleColumns" :key="col.field">
+          <el-table-column :prop="col.field" :label="col.label" :width="col.width"
+            :min-width="!col.width ? 130 : undefined" show-overflow-tooltip>
+            <template #header>
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
+                {{ col.label }}
+                <span v-if="col.sortField" class="th-sort-icon"
+                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                    <CaretBottom />
+                  </el-icon>
+                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                    <CaretTop />
+                  </el-icon>
+                  <el-icon v-else class="th-sort-icon--inactive">
+                    <Sort />
+                  </el-icon>
+                </span>
+              </span>
+            </template>
+            <template #default="{ row }">
+              <!-- 订单编号 -->
+              <template v-if="col.field === 'orderCode'">
+                <span class="order-code-text">{{ row.orderCode }}</span>
+              </template>
+              <!-- 订单类型 -->
+              <template v-else-if="col.field === 'orderTypeName'">
+                <el-tag size="small" :type="row.orderType === 1 ? 'primary' : 'warning'" effect="plain">
+                  {{ row.orderTypeName }}
+                </el-tag>
+              </template>
+              <!-- 业务类型 -->
+              <template v-else-if="col.field === 'businessTypeName'">
+                <el-tag size="small" type="info" effect="plain">{{ row.businessTypeName }}</el-tag>
+              </template>
+              <!-- 加急 -->
+              <template v-else-if="col.field === 'isUrgent'">
+                <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
+                <span v-else class="text-muted">否</span>
+              </template>
+              <!-- 邮寄 -->
+              <template v-else-if="col.field === 'isPostal'">
+                <el-icon v-if="row.isPostal === 1" color="#67c23a">
+                  <CircleCheckFilled />
+                </el-icon>
+                <span v-else class="text-muted">否</span>
+              </template>
+              <!-- 设计师 -->
+              <template v-else-if="col.field === 'designerName'">
+                <span>{{ row.designerName || '—' }}</span>
+              </template>
+              <!-- 预计费用 -->
+              <template v-else-if="col.field === 'estimatedCost'">
+                <span class="cost-text">
+                  {{ row.estimatedCost != null ? `¥${Number(row.estimatedCost).toLocaleString()}` : '—' }}
+                </span>
+              </template>
+              <!-- 期望交付 -->
+              <template v-else-if="col.field === 'expectedDeliveryDate'">
+                <span>{{ row.expectedDeliveryDate || '—' }}</span>
+              </template>
+              <!-- 重建项目摘要 -->
+              <template v-else-if="col.field === 'rebuildProjectList'">
+                <div class="project-tags">
+                  <template v-if="row.rebuildProjectList && row.rebuildProjectList.length > 0">
+                    <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName" size="small"
+                      type="info" effect="plain" style="margin-right: 4px;">
+                      {{ p.bodyPartName }}/{{ p.projectName }}
+                    </el-tag>
+                    <span v-if="row.rebuildProjectList.length > 2" class="text-muted" style="font-size: 11px;">
+                      +{{ row.rebuildProjectList.length - 2 }}
+                    </span>
+                  </template>
+                  <span v-else class="text-muted">—</span>
+                </div>
+              </template>
+              <!-- 患者姓名 -->
+              <template v-else-if="col.field === 'patientName'">
+                <span>
+                  {{ row.patientName }}
+                  <span class="text-muted" style="margin-left: 4px;" v-if="row.patientAge">
+                    {{ row.patientGenderName || '' }}{{ row.patientAge }}岁
+                  </span>
+                </span>
+              </template>
+              <!-- 默认渲染 -->
+              <template v-else>
+                <span>{{ (row as any)[col.field] || '—' }}</span>
+              </template>
+            </template>
+          </el-table-column>
+        </template>
+        <!-- 状态列 -->
+        <el-table-column label="状态" width="100" align="center" fixed="right">
+          <template #default="{ row }">
+            <div class="status-cell">
+              <el-tag size="small" :type="orderStatusTagType(row.status)" effect="light">
+                {{ row.statusName || row.status }}
+              </el-tag>
+            </div>
+          </template>
+        </el-table-column>
+        <!-- 操作列 -->
+        <el-table-column label="操作" width="200" align="center" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click.stop="handleView(row)">查看</el-button>
+            <el-button link type="info" size="small" @click.stop="handleViewModifyLog(row)">修改历史</el-button>
+            <el-button v-if="row.pendingModifyApplyStatus === 'APPROVED'" link type="success" size="small"
+              @click.stop="handleExecuteModify(row)">修改</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <page-box :current-page="pager.currentPage" :page-size="pager.pageSize" :total-count="pager.totalCount"
+        @current-change="handlePageChange" />
+    </el-card>
+  </div>
+
+  <!-- 新建订单弹窗 -->
+  <order-create-dialog v-model="showCreateDialog" @success="handleCreateSuccess"
+    @save-and-upload="onCreateSaveAndUpload" />
+
+  <!-- 文件上传弹窗 -->
+  <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
+    :draft="null" @success="onUploadSuccess" />
+
+  <!-- 执行修改弹窗（14.1/14.3 - 基础信息/重建项目） -->
+  <order-create-dialog v-model="showExecuteModifyDialog" :order-data="executeModifyOrder"
+    :apply-type-codes="executeApplyTypeCodes" @success="onExecuteModifySuccess" />
+
+  <!-- 执行修改弹窗（14.2 - 影像文件） -->
+  <FileUploadDialog v-model="showExecuteUploadDialog" :draft-id="null" :order-form-data="null" :draft="null"
+    :title="executeModifyDetail ? `上传影像 - ${executeModifyDetail.orderCode}` : '上传影像'"
+    :modify-apply-id="executeModifyDetail?.id ?? null"
+    :order-id="executeModifyDetail?.orderId ?? null"
+    @success="onExecuteUploadSuccess" />
+
+  <!-- 申请修改弹窗 -->
+  <dialog-modal v-model="showModifyDialog" title="申请修改" :subtitle="`订单 #${modifyOrder?.orderCode || ''}`" width="520px"
+    @modal-close="showModifyDialog = false">
+    <div class="modify-apply-root">
+      <div class="modify-apply-tip">
+        <el-icon color="#e6a23c">
+          <InfoFilled />
+        </el-icon>
+        <span>请选择需要修改的内容类型，管理员审核通过后方可执行修改</span>
+      </div>
+      <el-form :model="modifyForm" label-position="top">
+        <el-form-item label="申请类型" required>
+          <el-select v-model="modifyForm.applyTypes" placeholder="请选择修改类型" style="width: 100%" multiple collapse-tags
+            collapse-tags-tooltip>
+            <el-option v-for="item in filteredApplyTypeOptions" :key="item.value" :label="item.label"
+              :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="申请原因">
+          <el-input v-model="modifyForm.applyReason" type="textarea" :rows="4" placeholder="请输入申请原因（建议填写，最长5000字）"
+            maxlength="5000" show-word-limit clearable />
+        </el-form-item>
+      </el-form>
+    </div>
+    <template #footer-btn>
+      <el-button @click="showModifyDialog = false">取消</el-button>
+      <el-button type="primary" :loading="modifySubmitting" @click="handleModifySubmit">提交申请</el-button>
+    </template>
+  </dialog-modal>
+
+  <!-- 订单详情弹窗 -->
+  <order-detail-dialog v-model="showOrderDetail" :order="detailOrder" @action="handleOrderAction"
+    @apply-modify="handleDetailApplyModify" @audit-success="handleAuditSuccess" />
+
+  <!-- 修改历史弹窗 -->
+  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="modifyLogOrder?.orderCode || ''" width="800px"
+    :show-footer="false" @modal-close="showModifyLogDialog = false">
+    <el-table :data="modifyLogList" v-loading="modifyLogLoading" stripe
+      :header-cell-style="{ background: '#f5f7fa', color: '#606266'}" style="min-height: 400px;">
+      <el-table-column type="index" label="序号" width="55" align="center" />
+      <el-table-column prop="fieldLabel" label="修改字段" align="center">
+        <template #default="{ row }">
+          <el-tag size="small" type="info" effect="plain">{{ row.fieldLabel }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="oldValue" label="修改前" show-overflow-tooltip />
+      <el-table-column prop="newValue" label="修改后" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span class="text-new-value">{{ row.newValue }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="modifierName" label="修改人" align="center"/>
+      <el-table-column prop="createTime" label="修改时间" align="center" width="160">
+        <template #default="{ row }">
+          <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
+        </template>
+      </el-table-column>
+    </el-table>
+    <page-box v-if="modifyLogPager.totalCount > 0" :current-page="modifyLogPager.currentPage"
+      :page-size="modifyLogPager.pageSize" :total-count="modifyLogPager.totalCount"
+      @current-change="handleModifyLogPageChange" />
+    <template #footer v-if="modifyLogList.length === 0 && !modifyLogLoading">
+      <el-empty description="暂无修改历史" :image-size="60" />
+    </template>
+  </dialog-modal>
+
+  <!-- 高级查询弹窗 -->
+  <dialog-modal v-model="showAdvancedFilter" title="高级筛选" subtitle="设置筛选条件后点击筛选" width="720px"
+    @modal-close="showAdvancedFilter = false">
+    <div class="dialog-shell">
+      <el-form :model="advFilter" label-position="top" label-width="80px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="地区">
+              <el-cascader v-model="advFilter.areaId" :options="areaTreeOptions"
+                :props="{ checkStrictly: true, emitPath: false }" placeholder="全部地区" clearable style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="医院">
+              <el-select v-model="advFilter.hospitalId" placeholder="全部医院" clearable filterable style="width: 100%">
+                <el-option v-for="h in hospitalOptions" :key="h.value" :label="h.label" :value="h.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="患者姓名">
+              <el-input v-model="advFilter.patientName" placeholder="模糊搜索患者姓名" clearable style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="操作员">
+              <el-select v-model="advFilter.operatorId" placeholder="全部操作员" clearable filterable style="width: 100%">
+                <el-option v-for="op in operatorOptions" :key="op.value" :label="op.label" :value="op.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="医生姓名">
+              <el-input v-model="advFilter.doctorName" placeholder="模糊搜索医生姓名" clearable style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="身体部位">
+              <el-select v-model="advFilter.bodyPartIds" placeholder="全部部位" clearable multiple collapse-tags
+                collapse-tags-tooltip style="width: 100%">
+                <el-option v-for="bp in bodyPartFlatOptions" :key="bp.value" :label="bp.label" :value="bp.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="重建项目">
+              <el-select v-model="advFilter.projectIds" placeholder="全部项目" clearable multiple collapse-tags
+                collapse-tags-tooltip style="width: 100%"
+                :disabled="!advFilter.bodyPartIds || advFilter.bodyPartIds.length === 0">
+                <el-option v-for="pj in projectFlatOptions" :key="pj.value" :label="pj.label" :value="pj.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </div>
+    <template #footer>
+      <el-button @click="onAdvancedReset">重置</el-button>
+      <el-button type="primary" @click="onAdvancedSearch">开始筛选</el-button>
+    </template>
+  </dialog-modal>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import type { ElTable } from 'element-plus'
+import Sortable from 'sortablejs'
+import {
+  Download, CircleCheckFilled, Sort, CaretTop, CaretBottom, InfoFilled
+} from '@element-plus/icons-vue'
+import pageBox from '@/components/pageBox.vue'
+import dialogModal from '@/components/dialogModal.vue'
+import orderCreateDialog from './orderCreateDialog.vue'
+import FileUploadDialog from './fileUploadDialog.vue'
+import orderDetailDialog from './orderDetailDialog.vue'
+import {
+  orderPageQuery,
+  orderDetail,
+  orderExport,
+  columnConfigSave,
+  orderSubmit,
+  orderWithdraw,
+  orderDelete,
+  modifyApplyDetail,
+  type OrderVO,
+  type OrderPageQuery,
+  type DraftDTO,
+  columnConfigGet,
+  orderModifyApply,
+  getApplicableTypes,
+  orderModifyLogs,
+  type ModifyApplyDetailVO,
+  type ModifyLogRecordVO,
+  type ModifyLogQuery,
+} from '@/api/order'
+import { getDictOptions } from '@/utils/dict'
+import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildProject'
+import { userList } from '@/api/user'
+import { areaTree } from '@/data/area'
+import { bodyPartOptions, type BodyPartOptionVO } from '@/api/bodyPart'
+import type { OrderListEmits } from './types'
+import dayjs from 'dayjs'
+
+defineOptions({ name: 'OrderList' })
+
+const emit = defineEmits<OrderListEmits>()
+
+// ── Props ─────────────────────────────────────────────────────────────
+
+const props = defineProps<{
+  queryParams: OrderPageQuery
+}>()
+
+// ── Refs ──────────────────────────────────────────────────────────────
+
+const orderTableRef = ref<InstanceType<typeof ElTable>>()
+const loading = ref(false)
+const orderList = ref<OrderVO[]>([])
+const selectedRows = ref<OrderVO[]>([])
+
+const pager = reactive({
+  currentPage: 1,
+  pageSize: 10,
+  totalCount: 0,
+})
+
+// ── 列配置 ────────────────────────────────────────────────────────────
+
+const allColumns = ref<Array<{
+  field: string
+  label: string
+  visible: boolean
+  width?: number
+  sortField?: string
+}>>([])
+
+const visibleColumns = computed(() => allColumns.value.filter(c => c.visible))
+
+const currentSortField = computed(() => (props.queryParams as any).sortField)
+const currentSortOrder = computed(() => (props.queryParams as any).sortOrder)
+
+const sortFieldMap: Record<string, string> = {
+  orderCode: 'orderCode',
+  patientName: 'patientName',
+  hospitalName: 'hospitalName',
+  doctorName: 'doctorName',
+  businessTypeName: 'businessType',
+  isUrgent: 'isUrgent',
+  expectedDeliveryDate: 'expectedDeliveryDate',
+  estimatedCost: 'estimatedCost',
+  createTime: 'createTime',
+}
+
+// ── 数据加载 ──────────────────────────────────────────────────────────
+
+const fetchList = async () => {
+  loading.value = true
+  try {
+    const params: OrderPageQuery = {
+      ...props.queryParams,
+      pageNum: pager.currentPage,
+      pageSize: pager.pageSize,
+    }
+    const dateRange = (props.queryParams as any).createTime
+    if (dateRange && dateRange.length === 2) {
+      params.createTimeStart = `${dateRange[0]} 00:00:00`
+      params.createTimeEnd = `${dateRange[1]} 23:59:59`
+    }
+    delete (params as any).createTime
+    const res = await orderPageQuery(params)
+    orderList.value = res.records
+    pager.totalCount = res.total
+  } catch {
+    ElMessage.error('加载订单列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// ── 分页 ─────────────────────────────────────────────────────────────
+
+const handlePageChange = (page: number) => {
+  pager.currentPage = page
+  fetchList()
+}
+
+// ── 选中 ──────────────────────────────────────────────────────────────
+
+const handleSelectionChange = (rows: OrderVO[]) => {
+  selectedRows.value = rows
+}
+
+// ── 查看 ──────────────────────────────────────────────────────────────
+
+const handleView = async (row: OrderVO) => {
+  try {
+    const res = await orderDetail(row.id)
+    detailOrder.value = { ...res, pendingModifyApplyId: row.pendingModifyApplyId, pendingModifyApplyStatus: row.pendingModifyApplyStatus }
+    showOrderDetail.value = true
+  } catch {
+    ElMessage.error('加载订单详情失败')
+  }
+}
+
+// ── 排序 ──────────────────────────────────────────────────────────────
+
+const handleTableSortChange = ({ prop, order }: { prop: string; order: string }) => {
+  if (!prop || !order) {
+    emit('sort-change', { sortField: undefined, sortOrder: undefined })
+    return
+  }
+  const col = allColumns.value.find(c => c.field === prop)
+  const sortOrder = order === 'ascending' ? 'ASC' : 'DESC'
+  emit('sort-change', { sortField: col?.sortField ?? prop, sortOrder })
+}
+
+const handleColumnSort = (col: { field: string; sortField?: string }) => {
+  if (!col.sortField) return
+  if (currentSortField.value === col.sortField && currentSortOrder.value === 'DESC') {
+    emit('sort-change', { sortField: col.sortField, sortOrder: 'ASC' })
+  } else {
+    emit('sort-change', { sortField: col.sortField, sortOrder: 'DESC' })
+  }
+}
+
+// ── 列拖拽 ───────────────────────────────────────────────────────────
+
+let columnSortable: Sortable | null = null
+
+const getTableHeaderRow = () => {
+  const el = orderTableRef.value?.$el as HTMLElement
+  return el?.querySelector('.el-table__header-wrapper thead tr') as HTMLElement | null
+}
+
+const initColumnSortable = () => {
+  const headerRow = getTableHeaderRow()
+  if (!headerRow || columnSortable) return
+  columnSortable = Sortable.create(headerRow, {
+    filter: 'th:nth-child(-n+3), th:nth-last-child(-n+2)',
+    onEnd: ({ oldIndex, newIndex }) => {
+      if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
+      const cols = allColumns.value.slice()
+      const moved = cols.splice(oldIndex - 3, 1)
+      cols.splice(newIndex - 3, 0, ...moved)
+      allColumns.value = cols
+      columnConfigSave({
+        columns: allColumns.value.map((c, idx) => ({
+          key: c.field,
+          label: c.label,
+          field: c.field,
+          visible: c.visible,
+          width: c.width,
+          sort: idx,
+        })),
+      }).catch(() => ElMessage.error('列顺序保存失败'))
+    },
+  })
+}
+
+const destroyColumnSortable = () => {
+  columnSortable?.destroy()
+  columnSortable = null
+}
+
+const defaultColumns = [
+  { field: 'orderCode', label: '订单编号', visible: true, width: 170, sortField: 'orderCode' },
+  { field: 'orderTypeName', label: '订单类型', visible: true, width: 100, sortField: undefined },
+  { field: 'businessTypeName', label: '业务类型', visible: true, width: 110, sortField: undefined },
+  { field: 'hospitalName', label: '医院', visible: true, sortField: 'hospitalName' },
+  { field: 'patientName', label: '患者', visible: true, sortField: 'patientName' },
+  { field: 'rebuildProjectList', label: '重建项目', visible: true, sortField: undefined },
+  { field: 'isUrgent', label: '加急', visible: true, width: 70, sortField: undefined },
+  { field: 'isPostal', label: '邮寄', visible: true, width: 70, sortField: undefined },
+  { field: 'doctorName', label: '医生', visible: true, sortField: 'doctorName' },
+  { field: 'designerName', label: '设计师', visible: true, sortField: 'designerName' },
+  { field: 'expectedDeliveryDate', label: '期望交付', visible: true, width: 120, sortField: 'expectedDeliveryDate' },
+  { field: 'estimatedCost', label: '预计费用', visible: true, width: 110, sortField: 'estimatedCost' },
+]
+
+const loadColumnConfig = async () => {
+  destroyColumnSortable()
+  try {
+    const res = await columnConfigGet()
+    if (res && res.columns && res.columns.length > 0) {
+      allColumns.value = res.columns.map(col => ({
+        ...col,
+        field: col.field,
+        sortField: sortFieldMap[col.field],
+      }))
+    } else {
+      allColumns.value = defaultColumns
+    }
+  } catch {
+    allColumns.value = defaultColumns
+  }
+  await nextTick()
+  initColumnSortable()
+}
+
+// ── 批量导出 ─────────────────────────────────────────────────────────
+
+const handleBatchExport = () => {
+  if (selectedRows.value.length === 0) {
+    ElMessage.warning('请先选择要导出的订单')
+    return
+  }
+  handleExport()
+}
+
+const handleExport = async () => {
+  try {
+    await orderExport({ ...props.queryParams })
+    ElMessage.success('导出已开始，请等待下载')
+  } catch {
+    ElMessage.error('导出失败')
+  }
+}
+
+// ── 辅助 ──────────────────────────────────────────────────────────────
+
+const orderStatusTagType = (status: number) => {
+  if (status >= 1000 && status < 2000) return 'warning'
+  if (status >= 2000 && status < 3000) return 'primary'
+  if (status >= 3000 && status < 4000) return 'success'
+  if (status >= 4000) return 'info'
+  return ''
+}
+
+const tableRowClass = ({ row }: { row: any }) => {
+  return row.pendingModifyApplyStatus ? 'row--has-bookmark' : ''
+}
+
+// ── 新建订单 ─────────────────────────────────────────────────────────
+
+const showCreateDialog = ref(false)
+
+// ── 文件上传弹窗 ─────────────────────────────────────────────────
+const showFileUploadDialog = ref(false)
+const uploadingDraftId = ref<number | null>(null)
+const uploadingFormData = ref<DraftDTO | null>(null)
+
+const handleCreate = () => {
+  showCreateDialog.value = true
+}
+
+const handleCreateSuccess = () => {
+  showCreateDialog.value = false
+  fetchList()
+}
+
+const onCreateSaveAndUpload = (_draftId: number | null, formData: DraftDTO) => {
+  showCreateDialog.value = false
+  uploadingFormData.value = formData
+  showFileUploadDialog.value = true
+}
+
+const onUploadSuccess = () => {
+  showFileUploadDialog.value = false
+  uploadingDraftId.value = null
+  uploadingFormData.value = null
+  fetchList()
+}
+
+// ── 执行修改（审核通过后） ───────────────────────────────────────────
+
+const showExecuteModifyDialog = ref(false)
+const showExecuteUploadDialog = ref(false)
+const executeModifyDetail = ref<ModifyApplyDetailVO | null>(null)
+const executeModifyOrder = ref<OrderVO | null>(null)
+const executeApplyTypeCodes = ref<string>('')
+
+const handleExecuteModify = async (row: OrderVO) => {
+  if (!row.pendingModifyApplyId) return
+  try {
+    // 并行获取申请详情和订单详情
+    const [detail, orderInfo] = await Promise.all([
+      modifyApplyDetail(row.pendingModifyApplyId),
+      orderDetail(row.id),
+    ])
+    executeModifyDetail.value = detail
+    executeModifyOrder.value = orderInfo
+    executeApplyTypeCodes.value = detail.applyTypeCodes || ''
+    const codes = detail.applyTypeCodes || ''
+    // 14.1 或 14.3 -> OrderCreateDialog；14.2 -> FileUploadDialog
+    if (codes.includes('14.1') || codes.includes('14.3')) {
+      showExecuteModifyDialog.value = true
+    } else if (codes.includes('14.2')) {
+      showExecuteUploadDialog.value = true
+    } else {
+      ElMessage.warning('未知的修改类型')
+    }
+  } catch {
+    ElMessage.error('加载修改申请详情失败')
+  }
+}
+
+const onExecuteModifySuccess = () => {
+  showExecuteModifyDialog.value = false
+  executeModifyDetail.value = null
+  executeModifyOrder.value = null
+  executeApplyTypeCodes.value = ''
+  fetchList()
+}
+
+const onExecuteUploadSuccess = () => {
+  showExecuteUploadDialog.value = false
+  executeModifyDetail.value = null
+  fetchList()
+}
+
+// ── 申请修改 ─────────────────────────────────────────────────────────
+
+const showModifyDialog = ref(false)
+const modifyOrder = ref<OrderVO | null>(null)
+const modifySubmitting = ref(false)
+
+// ── 订单详情 ─────────────────────────────────────────────────────────
+
+const detailOrder = ref<OrderVO | null>(null)
+const showOrderDetail = ref(false)
+
+// ── 修改历史 ─────────────────────────────────────────────────────────
+
+const showModifyLogDialog = ref(false)
+const modifyLogOrder = ref<OrderVO | null>(null)
+const modifyLogList = ref<ModifyLogRecordVO[]>([])
+const modifyLogLoading = ref(false)
+const modifyLogPager = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 })
+
+const handleViewModifyLog = async (row: OrderVO) => {
+  modifyLogOrder.value = row
+  modifyLogPager.currentPage = 1
+  showModifyLogDialog.value = true
+  await fetchModifyLogList()
+}
+
+const fetchModifyLogList = async () => {
+  if (!modifyLogOrder.value) return
+  modifyLogLoading.value = true
+  try {
+    const params: ModifyLogQuery = {
+      pageNum: modifyLogPager.currentPage,
+      pageSize: modifyLogPager.pageSize,
+    }
+    const res = await orderModifyLogs(params, modifyLogOrder.value.id)
+    modifyLogList.value = res.records
+    modifyLogPager.totalCount = res.total
+  } catch {
+    ElMessage.error('加载修改历史失败')
+  } finally {
+    modifyLogLoading.value = false
+  }
+}
+
+const handleModifyLogPageChange = (page: number) => {
+  modifyLogPager.currentPage = page
+  fetchModifyLogList()
+}
+
+const handleOrderAction = async (action: string, row: OrderVO) => {
+  try {
+    if (action === 'SUBMIT_ORDER') {
+      await ElMessageBox.confirm(`确定提交订单「${row.orderCode}」？`, '提交确认')
+      await orderSubmit(row.id)
+      ElMessage.success('提交成功')
+      fetchList()
+    } else if (action === 'WITHDRAW') {
+      await ElMessageBox.confirm(`确定撤回订单「${row.orderCode}」？`, '撤回确认')
+      await orderWithdraw(row.id)
+      ElMessage.success('撤回成功')
+      fetchList()
+    } else if (action === 'DELETE') {
+      await ElMessageBox.confirm(`确定删除订单「${row.orderCode}」？`, '删除确认')
+      await orderDelete(row.id)
+      ElMessage.success('删除成功')
+      fetchList()
+    }
+  } catch (err: any) {
+    if (err !== 'cancel') ElMessage.error(err.message || '操作失败')
+  }
+}
+
+const handleDetailApplyModify = (order: OrderVO) => {
+  showOrderDetail.value = false
+  openModifyDialog(order)
+}
+
+// 审核成功后刷新列表
+const handleAuditSuccess = () => {
+  fetchList()
+}
+
+const applyTypeOptions = ref<{ label: string; value: string }[]>([])
+
+// 申请类型描述映射（从字典动态加载）
+const applyTypeDescMap = ref<Record<string, { name: string; desc: string }>>({})
+
+// 根据允许类型过滤选项
+const filteredApplyTypeOptions = computed(() => {
+  if (modifyForm.allowedTypes.length === 0) return applyTypeOptions.value
+  return applyTypeOptions.value.filter(opt => modifyForm.allowedTypes.includes(opt.value))
+})
+
+// 选中类型的描述
+const selectedTypeDescs = computed(() => {
+  const types = Array.isArray(modifyForm.applyTypes) ? modifyForm.applyTypes : []
+  return types.map(t => applyTypeDescMap.value[t]).filter(Boolean)
+})
+
+const modifyForm = reactive({
+  applyTypes: '' as string | string[],
+  applyReason: '',
+  allowedTypes: [] as string[],
+})
+
+const openModifyDialog = async (row: OrderVO) => {
+  modifyOrder.value = row
+  modifyForm.applyTypes = []
+  modifyForm.applyReason = ''
+  showModifyDialog.value = true
+
+  if (applyTypeOptions.value.length === 0) {
+    const dicts = await getDictOptions('14')
+    applyTypeOptions.value = dicts
+    // 同时构建类型描述映射
+    const descMap: Record<string, { name: string; desc: string }> = {}
+    for (const d of dicts) {
+      descMap[d.value] = { name: d.label, desc: '' }
+    }
+    applyTypeDescMap.value = descMap
+  }
+
+  try {
+    const typesRes = await getApplicableTypes(row.id)
+    modifyForm.allowedTypes = typesRes.allowedTypes || []
+
+    if (typesRes.reason === 'PENDING_EXISTS') {
+      ElMessage.warning('已有待审核的修改申请，请等待审核完成')
+      showModifyDialog.value = false
+      return
+    }
+    if (typesRes.reason === 'PHASE_NOT_ALLOWED') {
+      ElMessage.warning('当前阶段不支持发起修改申请')
+      showModifyDialog.value = false
+      return
+    }
+  } catch {
+    ElMessage.warning('无法获取可修改类型，请稍后重试')
+  }
+}
+
+const handleModifySubmit = async () => {
+  const types = Array.isArray(modifyForm.applyTypes) ? modifyForm.applyTypes : []
+  if (types.length === 0) {
+    ElMessage.warning('请至少选择一种申请类型')
+    return
+  }
+  if (!modifyOrder.value) return
+  modifySubmitting.value = true
+  try {
+    await orderModifyApply(modifyOrder.value.id, {
+      applyTypes: types.join(','),
+      applyReason: modifyForm.applyReason,
+    })
+    ElMessage.success('修改申请已提交')
+    showModifyDialog.value = false
+    fetchList()
+  } catch (err: any) {
+    ElMessage.error(err.message || '提交申请失败')
+  } finally {
+    modifySubmitting.value = false
+  }
+}
+
+// ── 高级筛选 ─────────────────────────────────────────────────────────
+
+interface AdvFilterForm {
+  areaId?: number
+  hospitalId?: number
+  patientName?: string
+  operatorId?: number
+  bodyPartIds?: number[]
+  projectIds?: number[]
+  doctorName?: string
+}
+
+const showAdvancedFilter = ref(false)
+const advFilter = reactive<AdvFilterForm>({})
+const areaTreeOptions = ref<any[]>([])
+const operatorOptions = ref<{ label: string; value: number }[]>([])
+const bodyPartFlatOptions = ref<{ label: string; value: number }[]>([])
+const hospitalOptions = ref<{ label: string; value: number }[]>([])
+const projectCache = ref<Record<number, any[]>>({})
+const projectFlatOptions = computed<{ label: string; value: number }[]>(() => {
+  if (!advFilter.bodyPartIds || advFilter.bodyPartIds.length === 0) return []
+  const all: { label: string; value: number }[] = []
+  advFilter.bodyPartIds.forEach(bpId => {
+    const projects = projectCache.value[bpId] || []
+    projects.forEach((p: any) => all.push({ label: p.name, value: p.id }))
+  })
+  return all
+})
+
+const hasAdvancedFilter = computed(() => {
+  return !!(
+    advFilter.areaId || advFilter.hospitalId || advFilter.patientName ||
+    advFilter.operatorId || advFilter.doctorName ||
+    (advFilter.bodyPartIds && advFilter.bodyPartIds.length > 0) ||
+    (advFilter.projectIds && advFilter.projectIds.length > 0)
+  )
+})
+
+const onAdvancedReset = () => {
+  advFilter.areaId = undefined
+  advFilter.hospitalId = undefined
+  advFilter.patientName = undefined
+  advFilter.operatorId = undefined
+  advFilter.doctorName = undefined
+  advFilter.bodyPartIds = undefined
+  advFilter.projectIds = undefined
+}
+
+const onAdvancedSearch = () => {
+  showAdvancedFilter.value = false
+    ; (props.queryParams as any).areaId = advFilter.areaId || undefined
+    ; (props.queryParams as any).hospitalId = advFilter.hospitalId || undefined
+    ; (props.queryParams as any).patientName = advFilter.patientName || undefined
+    ; (props.queryParams as any).operatorId = advFilter.operatorId || undefined
+    ; (props.queryParams as any).doctorName = advFilter.doctorName || undefined
+    ; (props.queryParams as any).bodyPartIds = (advFilter.bodyPartIds && advFilter.bodyPartIds.length > 0) ? advFilter.bodyPartIds : undefined
+    ; (props.queryParams as any).projectIds = (advFilter.projectIds && advFilter.projectIds.length > 0) ? advFilter.projectIds : undefined
+  fetchList()
+}
+
+// ── 高级筛选初始化 ────────────────────────────────────────────────────
+
+const loadAdvancedFilterOptions = async () => {
+  areaTreeOptions.value = areaTree
+  const [userRes, bodyParts] = await Promise.all([
+    userList({ pageNum: 1, pageSize: 999 }) as any,
+    bodyPartOptions(),
+  ])
+  if (userRes?.records) {
+    operatorOptions.value = (userRes.records as any[]).map((u: any) => ({
+      label: u.displayName || u.nickname || u.username,
+      value: u.id,
+    }))
+  }
+  bodyPartFlatOptions.value = (bodyParts || []).map(bp => ({
+    label: bp.name,
+    value: bp.id,
+  }))
+}
+
+const loadProjectsByBodyParts = async (bodyPartIds: number[]) => {
+  await Promise.all(bodyPartIds.map(async bpId => {
+    if (!projectCache.value[bpId]) {
+      try {
+        const res = await rebuildProjectByBodyPart(bpId)
+        projectCache.value[bpId] = res || []
+      } catch {
+        projectCache.value[bpId] = []
+      }
+    }
+  }))
+}
+
+watch(() => advFilter.bodyPartIds, async (newVal) => {
+  if (newVal && newVal.length > 0) {
+    await loadProjectsByBodyParts(newVal)
+    advFilter.projectIds = undefined
+  } else {
+    advFilter.projectIds = undefined
+  }
+})
+
+watch(showAdvancedFilter, (val) => {
+  if (val) {
+    advFilter.areaId = (props.queryParams as any).areaId || undefined
+    advFilter.hospitalId = (props.queryParams as any).hospitalId || undefined
+    advFilter.patientName = (props.queryParams as any).patientName || undefined
+    advFilter.operatorId = (props.queryParams as any).operatorId || undefined
+    advFilter.doctorName = (props.queryParams as any).doctorName || undefined
+    advFilter.bodyPartIds = (props.queryParams as any).bodyPartIds || undefined
+    advFilter.projectIds = (props.queryParams as any).projectIds || undefined
+  }
+})
+
+// ── 暴露 ─────────────────────────────────────────────────────────────
+
+const openAdvancedFilter = () => {
+  showAdvancedFilter.value = true
+}
+
+defineExpose({ fetchList, loadColumnConfig, handleCreate, openAdvancedFilter, openModifyDialog, openDetail: handleView })
+
+onMounted(() => {
+  loadColumnConfig()
+  loadAdvancedFilterOptions()
+  fetchList()
+})
+</script>
+
+<style lang="scss" scoped>
+.panel-flex-1 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  :deep(.el-card__body) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  :deep(.el-table) {
+    flex: 1;
+    overflow: auto;
+  }
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f2f5;
+  background: #fafbfc;
+}
+
+.toolbar-info {
+  font-size: 12.5px;
+  color: #9ca3af;
+
+  strong {
+    color: #374151;
+    font-weight: 600;
+  }
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+
+.cost-text {
+  font-weight: 600;
+  color: #374151;
+}
+
+.text-muted {
+  color: #9ca3af;
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.th-inner {
+  &--sortable {
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+
+    &:hover {
+      color: #2f5bff;
+    }
+  }
+}
+
+.th-sort-icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  color: #9ca3af;
+  transition: color 0.2s;
+
+  .th-inner--sortable:hover & {
+    color: #2f5bff;
+  }
+
+  &--active {
+    color: #2f5bff;
+  }
+
+  &--inactive {
+    opacity: 1;
+  }
+}
+
+// ── 申请修改弹窗 ────────────────────────────────────────────────
+
+.modify-apply-root {
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  padding: 8px 4px;
+}
+
+.modify-apply-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fef3cd;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #856404;
+
+  .el-icon {
+    flex-shrink: 0;
+  }
+}
+
+.apply-type-desc {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #f5f7fa;
+  border-radius: 6px;
+}
+
+.type-desc-item {
+  font-size: 12px;
+  color: #606266;
+  line-height: 1.6;
+}
+
+
+
+// 旗形角标样式
+.row-mark {
+  position: absolute;
+  top: 4px;
+  left: 0;
+
+  i {
+    font-size: 50px;
+  }
+
+  // 待审核 - 红色
+  &--pending {
+    color: #f65d5d;
+  }
+
+  // 待修改 - warning 橙黄
+  &--warning {
+    color: #e6a23c;
+  }
+
+  .row-mark__text {
+    font-size: 11px;
+    font-weight: bold;
+    color: #fff;
+    position: absolute;
+    top: 0px;
+    left: -2px;
+    transform: rotate(-45deg);
+  }
+}
+
+.text-new-value {
+  color: #16a34a;
+  font-weight: 500;
+}
+</style>

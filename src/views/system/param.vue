@@ -20,9 +20,7 @@
 						</div>
 						<div class="type-item__info">
 							<div class="type-item__name">{{ group.label }}</div>
-							<div class="type-item__count">{{ getGroupCount(group.value) }} 项</div>
 						</div>
-						<span class="type-item__badge">{{ getGroupCount(group.value) }}</span>
 					</div>
 				</div>
 			</el-card>
@@ -63,14 +61,42 @@
 						<el-table-column label="配置值" min-width="20%">
 							<template #default="{ row }">
 								<!-- JSON 类型 -->
-								<div v-if="row.configType === 'json'" class="config-value-preview">
-									<span class="json-bracket">{</span>
-									<span class="json-toggle" @click.stop="toggleJsonView(row)">
+								<div v-if="row.configType === 'json'" class="config-value-preview" style="position:relative;">
+									<span class="json-trigger" :ref="el => { if (el) row._jsonTriggerEl = el }" @click.stop="toggleJsonView(row, $event)">
+										<span class="json-icon">
+											<svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+												<path d="M2 3.5C2 2.67 2.67 2 3.5 2h2C6.33 2 7 2.67 7 3.5v1C7 5.33 6.33 6 5.5 6h-2C2.67 6 2 5.33 2 4.5v-1z" fill="currentColor" opacity=".6"/>
+												<path d="M9 9.5C9 8.67 9.67 8 10.5 8h2c.83 0 1.5.67 1.5 1.5v1c0 .83-.67 1.5-1.5 1.5h-2c-.83 0-1.5-.67-1.5-1.5v-1z" fill="currentColor" opacity=".6"/>
+												<path d="M4 7h8M4 9h8M4 11h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+											</svg>
+										</span>
 										{{ row._jsonExpanded ? '收起' : '查看 JSON' }}
 									</span>
-									<div v-if="row._jsonExpanded" class="json-preview">
-										<pre>{{ formatJson(row.configValue) }}</pre>
-									</div>
+									<teleport to="body">
+										<transition name="json-panel-enter">
+											<div v-if="row._jsonExpanded" class="json-panel"
+												:style="getJsonPanelStyle(row)">
+												<div class="json-panel__header">
+													<span class="json-panel__label">JSON</span>
+													<div class="json-panel__actions">
+														<button class="json-action-btn" @click.stop="copyJson(row)" title="复制">
+															<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+																<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+																<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+															</svg>
+														</button>
+														<button class="json-action-btn json-action-btn--close" @click.stop="toggleJsonView(row)" title="关闭">
+															<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+																<line x1="18" y1="6" x2="6" y2="18"></line>
+																<line x1="6" y1="6" x2="18" y2="18"></line>
+															</svg>
+														</button>
+													</div>
+												</div>
+												<div class="json-panel__body" v-html="formatJsonHighlighted(row.configValue)"></div>
+											</div>
+										</transition>
+									</teleport>
 								</div>
 								<!-- 其他类型 -->
 								<div v-else class="config-value-preview">
@@ -259,6 +285,7 @@ type ConfigGroup = 'system' | 'security' | 'upload' | 'other'
 interface ConfigRow extends ConfigVO {
 	_valueVisible?: boolean
 	_jsonExpanded?: boolean
+	_jsonTriggerEl?: HTMLElement | null
 }
 
 interface Pagination {
@@ -376,8 +403,6 @@ const valueHint = computed(() => ({
 } as Record<string, string>)[form.value.configType] ?? '')
 
 // ── Methods ──────────────────────────────────────────────────────────────────
-const getGroupCount = (group: ConfigGroup) =>
-	allData.value.filter(d => d.configGroup === group).length
 
 const handleSelectGroup = (group: ConfigGroup) => {
 	activeGroup.value = group
@@ -429,13 +454,87 @@ const toggleValueVisible = (row: ConfigRow) => {
 	row._valueVisible = !row._valueVisible
 }
 
-const toggleJsonView = (row: ConfigRow) => {
+const toggleJsonView = (row: ConfigRow, event?: Event) => {
 	row._jsonExpanded = !row._jsonExpanded
 }
 
-const formatJson = (value: string): string => {
-	try { return JSON.stringify(JSON.parse(value), null, 2) }
-	catch { return value }
+const getJsonPanelStyle = (row: ConfigRow): Record<string, string> => {
+	const el = row._jsonTriggerEl as HTMLElement | undefined
+	if (!el) return { display: 'none' }
+
+	const rect = el.getBoundingClientRect()
+	const PANEL_W = 440
+	const PANEL_H = 320
+	const GAP = 8
+
+	// 优先：面板在触发器右侧（垂直居中）
+	let left = rect.right + GAP
+	let top = rect.top + rect.height / 2 - PANEL_H / 2
+
+	// 超出右边界 → 翻到左侧
+	if (left + PANEL_W > window.innerWidth - 12) {
+		left = rect.left - PANEL_W - GAP
+	}
+
+	// 上下越界修正
+	if (top < 12) top = 12
+	if (top + PANEL_H > window.innerHeight - 12) top = window.innerHeight - PANEL_H - 12
+
+	return {
+		position: 'fixed',
+		left: `${left}px`,
+		top: `${top}px`,
+		width: `${PANEL_W}px`,
+		zIndex: '9999',
+	}
+}
+
+const formatJsonHighlighted = (value: string): string => {
+	try {
+		const obj = JSON.parse(value)
+		const formatted = JSON.stringify(obj, null, 2)
+		return syntaxHighlight(formatted)
+	} catch {
+		return `<span class="json-err">${escapeHtml(value)}</span>`
+	}
+}
+
+const escapeHtml = (str: string) =>
+	str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+const syntaxHighlight = (json: string): string => {
+	return json
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(
+			/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+			(match) => {
+				let cls = 'json-num'
+				if (/^"/.test(match)) {
+					cls = /:$/.test(match) ? 'json-key' : 'json-str'
+				} else if (/true|false/.test(match)) {
+					cls = 'json-bool'
+				} else if (/null/.test(match)) {
+					cls = 'json-null'
+				}
+				return `<span class="${cls}">${match}</span>`
+			}
+		)
+		.replace(/[{}\[\]]/g, (m) => `<span class="json-punc">${m}</span>`)
+		.replace(/(\n)/g, '<br>')
+		.replace(/( {2,})/g, (m) => `<span class="json-indent">${m}</span>`)
+}
+
+const copyJson = async (row: ConfigRow) => {
+	try {
+		const obj = JSON.parse(row.configValue)
+		await navigator.clipboard.writeText(JSON.stringify(obj, null, 2))
+		ElMessage.success('已复制到剪贴板')
+	} catch {
+		await navigator.clipboard.writeText(row.configValue)
+		ElMessage.success('已复制到剪贴板')
+	}
 }
 
 const updateStats = () => {
@@ -598,42 +697,130 @@ onMounted(() => { doFetch() })
 	}
 }
 
-.json-bracket {
-	color: #7c3aed;
-	font-weight: 700;
-}
-
-.json-toggle {
-	font-family: inherit;
-	font-style: italic;
-	font-size: 11px;
-	color: #7c3aed;
+.json-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 12px;
+	color: #8b5cf6;
 	cursor: pointer;
+	transition: color 0.15s;
+	padding: 2px 6px;
+	border-radius: 4px;
 
 	&:hover {
-		color: #5b21b6;
+		color: #7c3aed;
+		background: rgba(139, 92, 246, 0.08);
 	}
 }
 
-.json-preview {
-	position: absolute;
-	z-index: 100;
-	background: #1c1917;
-	border-radius: 10px;
-	padding: 12px 14px;
-	min-width: 260px;
-	max-width: 380px;
-	box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-	border: 1px solid rgba(255, 255, 255, 0.06);
+.json-icon {
+	display: flex;
+	align-items: center;
+	color: #8b5cf6;
+}
 
-	pre {
-		font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
-		font-size: 11.5px;
-		line-height: 1.7;
-		color: #a5f3fc;
-		margin: 0;
-		white-space: pre-wrap;
-		word-break: break-all;
+.json-panel {
+	position: fixed;
+	max-height: 360px;
+	background: #0d0d12;
+	border-radius: 10px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	box-shadow:
+		0 0 0 1px rgba(139, 92, 246, 0.15),
+		0 8px 24px rgba(0, 0, 0, 0.5),
+		0 24px 48px rgba(0, 0, 0, 0.3);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.json-panel__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 12px;
+	background: rgba(139, 92, 246, 0.06);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+	flex-shrink: 0;
+}
+
+.json-panel__label {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #8b5cf6;
+	font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+.json-panel__actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.json-action-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: none;
+	border-radius: 5px;
+	background: transparent;
+	color: #6b7280;
+	cursor: pointer;
+	transition: all 0.15s;
+
+	&:hover {
+		background: rgba(255, 255, 255, 0.06);
+		color: #d1d5db;
 	}
+
+	&--close:hover {
+		background: rgba(239, 68, 68, 0.15);
+		color: #f87171;
+	}
+}
+
+.json-panel__body {
+	padding: 12px 14px;
+	overflow-y: auto;
+	max-height: 300px;
+	font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+	font-size: 11.5px;
+	line-height: 1.75;
+	color: #9ca3af;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(139, 92, 246, 0.3) transparent;
+
+	&::-webkit-scrollbar { width: 4px; }
+	&::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.3); border-radius: 2px; }
+}
+
+:deep(.json-key)    { color: #c084fc; font-weight: 600; }
+:deep(.json-str)    { color: #6ee7b7; }
+:deep(.json-num)    { color: #fbbf24; }
+:deep(.json-bool)   { color: #38bdf8; font-weight: 600; }
+:deep(.json-null)   { color: #f87171; font-style: italic; }
+:deep(.json-punc)   { color: #6b7280; }
+:deep(.json-indent) { display: inline-block; }
+:deep(.json-err)    { color: #f87171; }
+
+/* 入场动画 */
+.json-panel-enter-enter-active {
+	animation: json-pop-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.json-panel-enter-leave-active {
+	animation: json-pop-out 0.15s cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes json-pop-in {
+	from { opacity: 0; transform: scale(0.88); }
+	to   { opacity: 1; transform: scale(1); }
+}
+@keyframes json-pop-out {
+	from { opacity: 1; transform: scale(1); }
+	to   { opacity: 0; transform: scale(0.88); }
 }
 </style>

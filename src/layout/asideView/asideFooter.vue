@@ -23,11 +23,13 @@
 <script setup lang="ts" name="layoutAsideFooter">
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useUserInfo } from '@/stores/userInfo';
+import { useRouter } from 'vue-router';
 
 const onHelpClick = () => {
 	// TODO: 跳转帮助文档
 };
 const userInfoStore = useUserInfo();
+const router = useRouter();
 const onLogoutClick = () => {
 	ElMessageBox.confirm('此操作将退出登录, 是否继续?', '提示', {
 		confirmButtonText: '确定',
@@ -37,6 +39,7 @@ const onLogoutClick = () => {
 		.then(() => {
 			userInfoStore.logout().then(() => {
 				ElMessage.success('退出登录成功');
+				router.push('/login');
 			})
 		})
 		.catch(() => {});

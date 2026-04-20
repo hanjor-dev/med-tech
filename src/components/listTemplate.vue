@@ -17,7 +17,8 @@
     <!-- Slot: stats-row-custom — 完全自定义统计行 -->
     <slot name="stats-row-custom">
       <!-- 默认 Stats Row -->
-      <div class="stats-row" v-if="!hideStats && stats.length > 0">
+      <div class="stats-row" v-if="!hideStats && stats.length > 0"
+        :style="{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }">
         <div class="stat-card" v-for="(stat, idx) in stats" :key="stat.label" :class="`stat-card--${idx}`">
           <div>
             <div class="stat-label">{{ stat.label }}</div>
@@ -31,6 +32,10 @@
         </div>
       </div>
     </slot>
+    <!-- Slot: filter-bottom — 如 Tab 栏，无内容时不渲染容器 -->
+    <div v-if="$slots['filter-bottom']" class="filter-bottom">
+      <slot name="filter-bottom" />
+    </div>
     <!-- Slot: filter-bar-custom — 完全自定义筛选栏 -->
     <slot name="filter-bar-custom">
       <!-- 默认 Filter Bar -->
@@ -99,10 +104,6 @@
         </slot>
       </div>
     </slot>
-    <!-- Slot: filter-bottom — 筛选栏下方额外内容（如 Tab 栏），无内容时不渲染容器 -->
-    <div v-if="$slots['filter-bottom']" class="filter-bottom">
-      <slot name="filter-bottom" />
-    </div>
     <!-- 主内容区 -->
     <div class="page-main">
       <slot />
@@ -285,6 +286,7 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+@use '@/assets/style/authCommon.scss' as *;
 // ── Page Layout ──
 .list-page {
   flex: 1;
@@ -339,116 +341,9 @@ defineExpose({
   margin: 0;
 }
 
-// ── Filter Bar ──
-.filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  animation: fadeSlideUp 0.4s ease 0.15s both;
-  flex-wrap: wrap;
-}
-
-.filter-input {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding-left: 10px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  flex: 1;
-  max-width: 240px;
-  transition: all 0.18s ease;
-
-  &:focus-within {
-    border-color: #93c5fd;
-    box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.08);
-    background: #fff;
-  }
-
-  .filter-icon {
-    color: #9ca3af;
-    flex-shrink: 0;
-    font-size: 13px;
-  }
-
-  :deep(.el-input__wrapper) {
-    background: transparent;
-    box-shadow: none;
-    padding: 0;
-
-    .el-input__inner {
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 13px;
-      font-family: inherit;
-      color: #111827;
-      width: 100%;
-    }
-  }
-}
-
-.filter-select {
-  width: 140px;
-  font-size: 13px;
-}
-
-.filter-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.filter-btn {
-  padding: 7px 14px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  color: #6b7280;
-  cursor: pointer;
-  transition: all 0.18s ease;
-
-  &:hover {
-    border-color: #93c5fd;
-    color: #2f5bff;
-    background: rgba(47, 91, 255, 0.08);
-  }
-}
-
-.table-btn-primary {
-  padding: 7px 14px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  background: #2f5bff;
-  color: #fff;
-  border: 1px solid #2f5bff;
-  cursor: pointer;
-  transition: all 0.15s;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-
-  &:hover {
-    background: #1d35d6;
-    box-shadow: 0 4px 14px rgba(47, 91, 255, 0.3);
-  }
-}
-
 // ── Stats Row ──
 .stats-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   margin-bottom: 16px;
   animation: fadeSlideUp 0.4s ease 0.12s both;
@@ -539,16 +434,4 @@ defineExpose({
   animation: fadeSlideUp 0.4s ease 0.2s both;
 }
 
-// ── Animations ──
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 </style>

@@ -6,8 +6,8 @@
     @filter-change="onFilterChange">
 
     <!-- Table Panel -->
-    <div class="page-body-panel  panel-flex-2"">
-      <el-card class=" list-card" shadow="never">
+    <div class="page-body-panel panel-flex-2">
+      <el-card class="list-card" shadow="never">
       <template #header>
         <div class="card-header">
           <div class="card-title">账户列表</div>
@@ -81,7 +81,7 @@
                         <Edit />
                       </el-icon>编辑账户
                     </el-dropdown-item>
-                    <el-dropdown-item command="hospital" v-if="row.roleDataScopeType === 'hospitals'">
+                    <el-dropdown-item command="hospital" v-if="row.dataScopeType === 'hospitals'">
                       <el-icon>
                         <OfficeBuilding />
                       </el-icon>分配医院
@@ -310,11 +310,11 @@
               <span class="account-type-card-text">内部用户</span>
               <span class="account-type-card-desc">机构内部员工</span>
             </div>
-            <div class="account-type-card" :class="{ 'account-type-card--active': userForm.accountType === 2 }">
+            <!-- <div class="account-type-card" :class="{ 'account-type-card--active': userForm.accountType === 2 }">
               <span class="account-type-card-dot account-type-card-dot--outer"></span>
               <span class="account-type-card-text">外部用户</span>
               <span class="account-type-card-desc">外部合作人员</span>
-            </div>
+            </div> -->
           </div>
         </div>
 
@@ -395,8 +395,7 @@
           </div>
 
           <!-- 医院权限配置（条件展示，合并在组织架构内） -->
-          
-          <div class="hospital-permission-block" v-if="showHospitalConfig && editingUser"> 
+          <div class="hospital-permission-block" v-if="showHospitalConfig"> 
             <div class="hospital-permission-header">
               <span class="hospital-permission-header-icon">
                 <el-icon>
@@ -517,7 +516,7 @@
                 <el-option v-for="item in specialtyOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </div>
-            <div class="field-group">
+            <div class="field-group" v-if="isDesignerRole">
               <label class="field-label">资质证书</label>
               <el-input v-model="userForm.qualification" placeholder="请输入资质证书" clearable />
             </div>
@@ -902,7 +901,7 @@ const orgOptionsList = ref<{ label: string; value: number }[]>([])
 // 部门下拉选项
 const deptOptionsList = ref<{ label: string; value: number }[]>([])
 
-// 角色下拉选项（包含 roleCode 和 dataScope）
+// 角色下拉选项（包含 roleCode 和 dataScopeType）
 const roleOptions = ref<{ label: string; value: number; roleCode: string; dataScopeType: string }[]>([])
 
 // 医院组合模板下拉选项
@@ -961,9 +960,9 @@ const currentSelectedRole = computed(() => {
   return roleOptions.value.find(r => r.value === userForm.value.roleId) || null
 })
 
-// 是否为设计师角色
+// 是否为设计师角色（优先从表单当前选中角色读取，编辑模式下切换角色时实时响应）
 const isDesignerRole = computed(() => {
-  const code = selectedUser.value?.roleCode || ''
+  const code = currentSelectedRole.value?.roleCode || selectedUser.value?.roleCode || ''
   return code === 'designer' || code === 'designer-manager'
 })
 
@@ -1159,13 +1158,21 @@ const removeDialogTemplate = (templateId: number) => {
 ''}
 
 // 是否显示医院权限配置
-// 编辑模式：看当前用户的 dataScopeType；新建模式：看当前选中角色的 dataScopeType
+// 编辑模式：看当前角色的 dataScopeType（从 roleOptions 实时读取，避免编辑角色后 dataScopeType 变更无法感知）
+// 新建模式：看当前选中角色的 dataScopeType === 'hospitals'
 const showHospitalConfig = computed(() => {
+  const roleId = userForm.value.roleId
+  void roleOptions.value.length
+  const selectedRole = roleOptions.value.find((r: any) => r.value === roleId)
+  const roleAllowsHospitals = selectedRole?.dataScopeType === 'hospitals'
+
   if (selectedUser.value) {
-    return selectedUser.value?.dataScopeType === 'hospitals'
+    // 编辑模式：当前角色支持医院权限时显示（实时读取 roleOptions，不依赖 user 数据中的静态 dataScopeType）
+    return roleAllowsHospitals
   }
-  const selectedRole = roleOptions.value.find((r: any) => r.value === userForm.value.roleId)
-  return selectedRole?.dataScopeType === 'hospitals'
+  // 新建模式
+  if (!selectedRole) return false
+  return roleAllowsHospitals
 })
 
 // 辅助函数：获取已选角色名称
@@ -1250,13 +1257,13 @@ const loadData = async () => {
     const res = await userList(query) as any
     users.value = (res.records || []).map((u: any) => {
       const roleCode = roleOptions.value.find((r: any) => r.value === u.roleId)?.roleCode || ''
-      const roleDataScopeType = roleOptions.value.find((r: any) => r.value === u.roleId)?.dataScopeType || ''
+      const dataScopeType = roleOptions.value.find((r: any) => r.value === u.roleId)?.dataScopeType || ''
       const hospitalIds: number[] = u.hospitalIds || []
       const hospitalNames = hospitalTransferOptions.value
         .filter((h: any) => hospitalIds.includes(h.key))
         .map((h: any) => h.label)
-        .join('、') || (roleDataScopeType === 'hospitals' ? '' : '全部医院')
-      return { ...u, roleCode, roleDataScopeType, hospitalNames }
+        .join('、') || (dataScopeType === 'hospitals' ? '' : '全部医院')
+      return { ...u, roleCode, dataScopeType, hospitalNames }
     })
     pageInfo.totalCount = res.total || 0
     selectedUser.value = filteredUsers.value[0]
@@ -1331,7 +1338,7 @@ const handleReset = () => {
 }
 
 // 角色变更时重置关联字段
-const handleRoleChange = () => {
+const handleRoleChange = (value:string) => {
   // 重置专业方向（设计师角色变更时清空）
   userForm.value.specialtyList = []
   // 重置医院权限（dataScope 变更时清空）
@@ -1339,10 +1346,6 @@ const handleRoleChange = () => {
   selectedHospitalTemplateIds.value = []
   hospitalCards.value = []
   hospitalSearchKeyword.value = ''
-  // 非 hospitals 角色关闭权限配置区块
-  if (!showHospitalConfig.value) {
-    // 区块会自动隐藏（v-if）
-  }
 }
 
 // 医院模板变更时更新医院列表

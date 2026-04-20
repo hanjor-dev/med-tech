@@ -1,0 +1,682 @@
+import $axios from '@/utils/http'
+
+// ============================================================
+// 草稿相关
+// ============================================================
+
+/** 草稿分页查询请求 */
+export interface DraftPageQuery {
+  pageNum?: number
+  pageSize?: number
+  hospitalId?: number
+  status?: number
+}
+
+/** 草稿列表项 */
+export interface DraftVO {
+  id: number
+  orderCode?: string
+  orderType: number
+  orderTypeName: string
+  needsPhysicalDelivery: number
+  businessType: string
+  orgName: string
+  hospitalId: number
+  hospitalName: string
+  hospitalDeptId: number
+  hospitalDeptName: string
+  patientName: string
+  status: number
+  statusName: string
+  itemCount: number
+  expiresAt: string
+  createTime: string
+}
+
+/** 草稿分页响应 */
+export interface DraftPageVO {
+  records: DraftVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
+/** 草稿明细项 */
+export interface DraftItemVO {
+  id: number
+  bodyPartId: number
+  bodyPartName: string
+  projectId: number
+  projectName: string
+  projectEstimatedHours: number
+  projectDesc: string
+  formingRequirement: string
+  otherRequirement: string
+  categoryCode: string
+  categoryName: string
+  sortOrder: number
+}
+
+/** 草稿详情响应 */
+export interface DraftDetailVO {
+  id: number
+  operatorId: number
+  operatorName: string
+  operatorPhone: string
+  orderType: number
+  orderTypeName: string
+  needsPhysicalDelivery: number
+  needsPhysicalDeliveryName: string
+  businessType: string
+  businessTypeName: string
+  orgId: number
+  orgName: string
+  hospitalId: number
+  hospitalName: string
+  deptId: number
+  deptName: string
+  doctorId: number
+  doctorName: string
+  doctorPhone: string
+  patientName: string
+  patientAge: number
+  patientGender: string
+  patientGenderName: string
+  isUrgent: number
+  isPostal: number
+  postalAddress: string
+  expectedDeliveryDate: string
+  status: number
+  statusName: string
+  expiresAt: string
+  itemCount: number
+  items: DraftItemVO[]
+  createTime: string
+  updateTime: string
+}
+
+/** 创建/更新草稿请求 */
+export interface DraftDTO {
+  id?: number
+  orderType: number
+  needsPhysicalDelivery: number
+  businessType: string
+  orgId: number
+  orgName?: string
+  operatorName?: string
+  operatorPhone?: string
+  hospitalId: number
+  hospitalName?: string
+  hospitalDeptId?: number
+  hospitalDeptName?: string
+  doctorId?: number
+  doctorName?: string
+  doctorPhone?: string
+  patientName: string
+  patientAge?: number
+  patientGender?: string
+  isUrgent?: number
+  isPostal?: number
+  postalAddress?: string
+  expectedDeliveryDate?: string
+  items?: DraftItemDTO[]
+  imageDataFileIds?: string[]
+  imageReportFileIds?: string[]
+}
+
+/** 草稿重建项目 */
+export interface DraftItemDTO {
+  bodyPartId?: number
+  bodyPartName?: string
+  projectId?: number
+  projectName?: string
+  projectEstimatedHours?: number
+  projectDesc?: string
+  formingRequirement?: string
+  otherRequirement?: string
+  sortOrder?: number
+}
+
+// ============================================================
+// 订单相关
+// ============================================================
+
+/** 订单分页查询请求 */
+export interface OrderPageQuery {
+  pageNum?: number
+  pageSize?: number
+  orderCode?: string
+  hospitalId?: number
+  areaId?: number
+  doctorName?: string
+  patientName?: string
+  businessType?: string
+  createTimeStart?: string
+  createTimeEnd?: string
+  bodyPartIds?: number[]
+  projectIds?: number[]
+  operatorId?: number
+  status?: number
+  sortField?: string
+  sortOrder?: string
+}
+
+/** 重建项目摘要 */
+export interface RebuildProjectVO {
+  projectName: string
+  bodyPartName: string
+  categoryCode: string
+  categoryName: string
+}
+
+/** 订单列表项 */
+export interface OrderVO {
+  id: number
+  orderCode: string
+  orderType: number
+  orderTypeName: string
+  needsPhysicalDelivery: number
+  businessType: string
+  businessTypeName: string
+  orgId: number
+  orgName: string
+  operatorId: number
+  operatorName: string
+  hospitalId: number
+  hospitalName: string
+  areaId: number
+  areaName: string
+  fullAreaName: string
+  deptId: number
+  deptName: string
+  doctorId: number
+  doctorName: string
+  patientName: string
+  patientAge: number
+  patientGender: string
+  patientGenderName: string
+  isUrgent: number
+  isPostal: number
+  postalAddress?: string
+  designerId: number
+  designerName: string
+  phase: number
+  status: number
+  statusName?: string
+  estimatedCost: number
+  expectedDeliveryDate: string
+  createTime: string
+  rebuildProjectList: RebuildProjectVO[]
+  /** 角标状态：null=无申请，PENDING=待审核，APPROVED=已同意待执行 */
+  pendingModifyApplyStatus?: string | null
+  /** 有申请时的申请ID */
+  pendingModifyApplyId?: number | null
+}
+
+/** 订单分页响应 */
+export interface OrderPageVO {
+  records: OrderVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
+/** 影像文件 */
+export interface ImageFileVO {
+  fileId: string
+  fileName: string
+  fileUrl: string
+  thUrl: string
+  fileSize: number
+  fileSizeText: string
+  fileExt: string
+}
+
+/** 订单明细项 */
+export interface OrderItemVO {
+  id: number
+  bodyPartId: number
+  bodyPartName: string
+  projectId: number
+  projectName: string
+  categoryCode: string
+  categoryName: string
+  projectEstimatedHours: number
+  projectDesc: string
+  formingRequirement: string
+  otherRequirement: string
+  sortOrder: number
+}
+
+/** 订单详情响应 */
+export interface OrderDetailVO extends OrderVO {
+  currentHandlerId: number
+  currentHandlerName: string
+  producerId: number
+  producerName: string
+  auditRemark: string
+  designReviewRemark: string
+  dataEvaluationOpinion: string
+  designStartTime: string
+  designSubmitTime: string
+  actualCompleteTime: string
+  updateTime: string
+  itemCount: number
+  availableActions: string[]
+  items: OrderItemVO[]
+  imageDataFiles: ImageFileVO[]
+  imageReportFiles: ImageFileVO[]
+}
+
+/** 直接创建订单请求 */
+export interface CreateOrderDTO {
+  orderType: number
+  needsPhysicalDelivery: number
+  businessType: string
+  orgId: number
+  orgName?: string
+  operatorName?: string
+  operatorPhone?: string
+  hospitalId: number
+  hospitalName?: string
+  hospitalDeptId?: number
+  hospitalDeptName?: string
+  doctorId?: number
+  doctorName?: string
+  doctorPhone?: string
+  patientName: string
+  patientAge?: number
+  patientGender?: string
+  isUrgent?: number
+  isPostal?: number
+  postalAddress?: string
+  expectedDeliveryDate?: string
+  items: CreateOrderItemDTO[]
+  imageDataFileIds?: string[]
+  imageReportFileIds?: string[]
+}
+
+/** 创建订单明细 */
+export interface CreateOrderItemDTO {
+  bodyPartId: number
+  projectId: number
+  projectEstimatedHours?: number
+  projectDesc?: string
+  formingRequirement?: string
+  otherRequirement?: string
+  sortOrder?: number
+}
+
+// ============================================================
+// 修改申请相关
+// ============================================================
+
+/** 修改申请列表项 */
+export interface ModifyApplyVO {
+  id: number
+  orderId: number
+  orderCode: string
+  hospitalName: string
+  patientName: string
+  applyTypeCodes: string
+  applyTypeNames: string
+  status: string
+  statusText: string
+  rejectReason: string
+  applicantId: number
+  applicantName: string
+  createTime: string
+  reviewTime?: string
+}
+
+/** 修改申请分页响应 */
+export interface ModifyApplyPageVO {
+  records: ModifyApplyVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
+/** 修改申请分页请求 */
+export interface ModifyApplyQuery {
+  pageNum?: number
+  pageSize?: number
+  orderCode?: string
+  status?: string
+}
+
+// ============================================================
+// 列配置相关
+// ============================================================
+
+/** 列定义 */
+export interface ColumnDef {
+  field: string
+  label: string
+  visible: boolean
+  width?: number
+  sort?: number
+}
+
+/** 列配置响应 */
+export interface ColumnConfigVO {
+  columns: ColumnDef[]
+}
+
+/** 列配置保存请求 */
+export interface ColumnConfigSaveDTO {
+  columns: Array<{ key: string; label?: string; field?: string; visible: boolean; width?: number; sort?: number }>
+}
+
+// ============================================================
+// API 方法
+// ============================================================
+
+/**
+ * 分页查询草稿列表
+ * POST /order/draft/list
+ */
+export async function draftPageQuery(params: DraftPageQuery): Promise<DraftPageVO> {
+  const res: any = await $axios('/order/draft/list', { method: 'post', data: params })
+  return res as DraftPageVO
+}
+
+/**
+ * 查询草稿详情
+ * GET /order/draft/{id}
+ */
+export async function draftDetail(id: number): Promise<DraftDetailVO> {
+  const res: any = await $axios(`/order/draft/${id}`, { method: 'get' })
+  return res as DraftDetailVO
+}
+
+/**
+ * 创建或更新草稿
+ * POST /order/draft
+ */
+export async function draftSave(data: DraftDTO): Promise<number> {
+  const res: any = await $axios('/order/draft', { method: 'post', data })
+  return res as number
+}
+
+/**
+ * 删除草稿
+ * DELETE /order/draft/{id}
+ */
+export async function draftDelete(id: number): Promise<void> {
+  await $axios(`/order/draft/${id}`, { method: 'delete' })
+}
+
+/**
+ * 提交草稿转正式订单
+ * POST /order/draft/{id}/submit
+ */
+export async function draftSubmit(id: number): Promise<number> {
+  const res: any = await $axios(`/order/draft/${id}/submit`, { method: 'post' })
+  return res as number
+}
+
+/**
+ * 分页查询订单列表
+ * POST /order/page
+ */
+export async function orderPageQuery(params: OrderPageQuery): Promise<OrderPageVO> {
+  const res: any = await $axios('/order/page', { method: 'post', data: params })
+  return res as OrderPageVO
+}
+
+/**
+ * 查询订单详情
+ * GET /order/{id}
+ */
+export async function orderDetail(id: number): Promise<OrderDetailVO> {
+  const res: any = await $axios(`/order/${id}`, { method: 'get' })
+  return res as OrderDetailVO
+}
+
+/**
+ * 直接创建订单（直提）
+ * POST /order
+ */
+export async function orderCreate(data: CreateOrderDTO): Promise<number> {
+  const res: any = await $axios('/order', { method: 'post', data })
+  return res as number
+}
+
+/**
+ * 提交订单
+ * POST /order/{id}/submit
+ */
+export async function orderSubmit(id: number): Promise<void> {
+  await $axios(`/order/${id}/submit`, { method: 'post' })
+}
+
+/**
+ * 撤回订单
+ * POST /order/{id}/withdraw
+ */
+export async function orderWithdraw(id: number): Promise<void> {
+  await $axios(`/order/${id}/withdraw`, { method: 'post' })
+}
+
+/**
+ * 审核通过
+ * POST /order/{id}/audit-pass
+ */
+export async function orderAuditPass(id: number, remark?: string): Promise<void> {
+  await $axios(`/order/${id}/audit-pass`, { method: 'post', data: { remark } })
+}
+
+/**
+ * 审核驳回
+ * POST /order/{id}/audit-reject
+ */
+export async function orderAuditReject(id: number, remark: string): Promise<void> {
+  await $axios(`/order/${id}/audit-reject`, { method: 'post', data: { remark } })
+}
+
+/**
+ * 查询可执行动作
+ * GET /order/{id}/actions
+ */
+export async function orderActions(id: number): Promise<string[]> {
+  const res: any = await $axios(`/order/${id}/actions`, { method: 'get' })
+  return res as string[]
+}
+
+/**
+ * 删除订单
+ * DELETE /order/{id}
+ */
+export async function orderDelete(id: number): Promise<void> {
+  await $axios(`/order/${id}`, { method: 'delete' })
+}
+
+/**
+ * 获取当前用户列配置
+ * GET /order/column-config
+ */
+export async function columnConfigGet(): Promise<ColumnConfigVO> {
+  const res: any = await $axios('/order/column-config', { method: 'get' })
+  return (res?.data || res) as ColumnConfigVO
+}
+
+/**
+ * 保存用户列配置
+ * PUT /order/column-config
+ */
+export async function columnConfigSave(data: ColumnConfigSaveDTO): Promise<void> {
+  await $axios('/order/column-config', { method: 'put', data })
+}
+
+/**
+ * 重置用户列配置
+ * DELETE /order/column-config
+ */
+export async function columnConfigReset(): Promise<void> {
+  await $axios('/order/column-config', { method: 'delete' })
+}
+
+/**
+ * 导出订单列表
+ * POST /order/export
+ */
+export async function orderExport(params: OrderPageQuery): Promise<void> {
+  await $axios('/order/export', { method: 'post', data: params, responseType: 'blob' })
+}
+
+/**
+ * 查询待审核修改申请列表
+ * POST /order/modify/pending
+ */
+export async function modifyApplyPending(params: ModifyApplyQuery): Promise<ModifyApplyPageVO> {
+  const res: any = await $axios('/order/modify/apply/pending', { method: 'post', data: params })
+  return res as ModifyApplyPageVO
+}
+
+/** 查询可申请类型响应 */
+export interface ApplicableTypesVO {
+  allowedTypes: string[]
+  allowedTypeNames: string[]
+  reason?: string
+  pendingApplyId?: number
+}
+
+/**
+ * 查询订单可申请的修改类型
+ * GET /order/modify/{orderId}/applicable-types
+ */
+export async function getApplicableTypes(orderId: number): Promise<ApplicableTypesVO> {
+  const res: any = await $axios(`/order/modify/${orderId}/applicable-types`, { method: 'get' })
+  return res as ApplicableTypesVO
+}
+
+/** 修改申请详情响应 */
+export interface ModifyApplyDetailVO extends ModifyApplyVO {
+  applyReason: string
+  auditRemark?: string
+  executeTime?: string
+  orderId: number
+}
+
+/**
+ * 查询申请详情
+ * GET /order/modify/apply/{applyId}
+ */
+export async function modifyApplyDetail(applyId: number): Promise<ModifyApplyDetailVO> {
+  const res: any = await $axios(`/order/modify/apply/${applyId}`, { method: 'get' })
+  return res as ModifyApplyDetailVO
+}
+
+/**
+ * 审核修改申请
+ * PUT /order/modify/apply/{applyId}/audit
+ */
+export async function modifyApplyAudit(applyId: number, action: 'APPROVE' | 'REJECT', rejectReason?: string): Promise<void> {
+  await $axios(`/order/modify/apply/${applyId}/audit`, {
+    method: 'put',
+    data: action === 'REJECT' ? { action, rejectReason } : { action },
+  })
+}
+
+/**
+ * 撤回修改申请
+ * PUT /order/modify/apply/{applyId}/withdraw
+ */
+export async function backModifyApplyAudit(applyId: number): Promise<void> {
+  await $axios(`/order/modify/apply/${applyId}`, { method: 'delete' })
+}
+
+/**
+ * 执行订单修改
+ * PUT /order/modify/execute/{applyId}
+ */
+export async function modifyExecute(applyId: number, data: Record<string, any>): Promise<void> {
+  await $axios(`/order/modify/execute/${applyId}`, { method: 'put', data })
+}
+
+/**
+ * 查询我发起的申请列表
+ * POST /order/modify/apply/my
+ */
+export async function modifyApplyMy(params: ModifyApplyQuery): Promise<ModifyApplyPageVO> {
+  const res: any = await $axios('/order/modify/apply/my', { method: 'post', data: params })
+  return res as ModifyApplyPageVO
+}
+
+// ============================================================
+// 19.23 修改留痕记录
+// ============================================================
+
+/** 订单修改留痕记录 */
+export interface ModifyLogRecordVO {
+  id: number
+  orderId: number
+  orderCode: string
+  applyId: number
+  fieldName: string
+  fieldLabel: string
+  oldValue: string
+  newValue: string
+  modifierId: number
+  modifierName: string
+  createTime: string
+}
+
+/** 修改留痕分页查询参数 */
+export interface ModifyLogQuery {
+  pageNum: number
+  pageSize: number
+  orderId?: number
+  applyId?: number
+}
+
+/** 修改留痕分页响应 */
+export interface ModifyLogPageVO {
+  records: ModifyLogRecordVO[]
+  total: number
+  size: number
+  current: number
+}
+
+/**
+ * 查询订单的修改留痕记录
+ * POST /order/modify/{orderId}/logs
+ */
+export async function orderModifyLogs(params: ModifyLogQuery, orderId: number): Promise<ModifyLogPageVO> {
+  const res: any = await $axios(`/order/modify/${orderId}/logs`, { method: 'post', data: params })
+  return res as ModifyLogPageVO
+}
+
+/** 发起修改申请请求 */
+export interface OrderModifyApplyDTO {
+  applyTypes: string
+  applyReason?: string
+}
+
+/** 发起修改申请响应 */
+export interface OrderModifyApplyVO {
+  id: number
+  orderId: number
+  orderCode: string
+  applyTypeCodes: string
+  applyTypeNames: string
+  applyReason: string
+  status: string
+  statusText: string
+  applicantId: number
+  applicantName: string
+  createTime: string
+}
+
+/**
+ * 发起订单修改申请
+ * POST /order/modify/{orderId}/apply
+ */
+export async function orderModifyApply(orderId: number, dto: OrderModifyApplyDTO): Promise<OrderModifyApplyVO> {
+  const res: any = await $axios(`/order/modify/${orderId}/apply`, { method: 'post', data: dto })
+  return res as OrderModifyApplyVO
+}

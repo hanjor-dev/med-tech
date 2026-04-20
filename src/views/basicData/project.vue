@@ -25,7 +25,6 @@
             </div>
           </div>
         </template>
-
         <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
           <el-table
             ref="tableRef"

@@ -23,7 +23,7 @@ export interface UserVO {
   roleId?: number | string;
   roleName?: string;
   roleCode?: string;
-  hospitalScopeEnabled?: number;
+  dataScopeType?: string;
   status?: number;
   statusName?: string;
   remark?: string;

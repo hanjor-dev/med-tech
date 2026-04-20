@@ -8,8 +8,8 @@ export interface RoleVO {
   roleDesc?: string
   accountType: number
   accountTypeName: string
-  dataScope: number
-  dataScopeName: string
+  dataScopeType: string
+  dataScopeTypeName: string
   status: number
   statusName: string
   remark?: string

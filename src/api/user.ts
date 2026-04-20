@@ -12,6 +12,7 @@ export interface UserVO {
   accountType: number
   accountTypeName: string
   dataScopeType: string
+  hospitalIds: number[]
   orgId: number
   orgName: string
   deptId: number

@@ -32,7 +32,7 @@
             </div>
             <div class="type-card__footer">
               <div class="type-card__meta" style="align-items: self-start;gap:8px;">
-                <el-tag size="small" type="info">{{ item.dictCode }}</el-tag>
+                <!-- <el-tag size="small" type="info">{{ item.dictCode }}</el-tag> -->
                 <span v-if="item.remark" class="type-card__remark">备注：{{ item.remark }}</span>
                 <span v-if="item.createTime" class="type-card__time">{{ dayjs(item.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
               </div>
@@ -47,7 +47,7 @@
         </div>
       </el-card>
     </div>
-    <div class="page-body-panel panel-flex-4 ml-10">
+    <div class="page-body-panel panel-flex-3 ml-10">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
@@ -77,7 +77,6 @@
                 <el-tag>{{ row.dictValue ?? '—' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="排序" prop="sort"  align="center" />
             <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <span class="status-badge"
@@ -130,11 +129,6 @@
               <el-input v-model="dictForm.dictValue"
                 :placeholder="dialogMode === 'type' ? '请输入字典类型编码' : '请输入数据值'"
                 clearable />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="排序" prop="sort">
-              <el-input-number v-model="dictForm.sort" :min="0" :max="9999" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">

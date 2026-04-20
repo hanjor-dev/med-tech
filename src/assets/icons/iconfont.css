@@ -16,6 +16,14 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.icon-jiaobiao:before {
+  content: "\e6c7";
+}
+
+.icon-chakan2:before {
+  content: "\e604";
+}
+
 .icon-shizhong:before {
   content: "\e74f";
 }

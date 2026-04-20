@@ -625,8 +625,8 @@ const fetchDataScopeTypeOptions = async () => {
     const res: any = await getDataScopeTypes()
     if (Array.isArray(res)) {
       dataScopeTypeOptions.value = res.map((item: any) => ({
-        label: item.dataScopeName || item.label || item.name || item,
-        value: String(item.dataScope || item.value || item.id || item),
+        label: item.dataScopeTypeName || item.label || item.name || item,
+        value: String(item.dataScopeType || item.value || item.id || item),
       }))
     }
   } catch {
