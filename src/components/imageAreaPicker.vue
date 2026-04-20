@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     title="在图像上选取部位区域"
-    width="800px"
+    width="400px"
     :close-on-click-modal="false"
     destroy-on-close
     @closed="onClosed"
@@ -123,17 +123,23 @@ function onImageLoad() {
   if (!imgRef.value) return;
   const rect = imgRef.value.getBoundingClientRect();
   displaySize.value = { width: rect.width, height: rect.height };
+  // 若 watch 触发时图片尚未加载，此刻补上 currentRect 初始化
+  if (!currentRect.value) {
+    currentRect.value = parseInitialRect();
+  }
 }
 
 watch(
   () => props.modelValue,
   (visible) => {
-    if (visible && imgRef.value) {
-      const rect = imgRef.value.getBoundingClientRect();
-      displaySize.value = { width: rect.width, height: rect.height };
+    if (visible) {
       currentRect.value = parseInitialRect();
       dragStart.value = null;
       dragEnd.value = null;
+      if (imgRef.value) {
+        const rect = imgRef.value.getBoundingClientRect();
+        displaySize.value = { width: rect.width, height: rect.height };
+      }
     }
   }
 );
@@ -204,13 +210,14 @@ function onClosed() {
 .image-wrap {
   position: relative;
   display: inline-block;
-  max-width: 100%;
+  width: 300px;
   line-height: 0;
   user-select: none;
   img {
     display: block;
-    max-width: 100%;
+    max-width: 300px;
     height: auto;
+    margin: 0 auto;
   }
 }
 .selection-rect {

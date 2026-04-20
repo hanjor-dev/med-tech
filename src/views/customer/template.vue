@@ -155,6 +155,13 @@
               <div class="detail-stat">
                 <p class="detail-label">关联医院</p>
                 <p class="detail-value">{{ selectedTemplate.hospitalCount }} 家</p>
+                <div class="hospital-name-list" v-if="selectedTemplate.details?.length">
+                  <span
+                    v-for="d in selectedTemplate.details"
+                    :key="d.hospitalId"
+                    class="hospital-name-tag"
+                  >{{ d.hospitalName }}</span>
+                </div>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">模板描述</p>
@@ -531,8 +538,18 @@ const currentChange = (val: number) => {
   pageInfo.currentPage = val
 }
 
-const handleCurrentChange = (row: HospitalGroupTemplateVO | null) => {
+const handleCurrentChange = async (row: HospitalGroupTemplateVO | null) => {
+  if (!row) {
+    selectedTemplate.value = null
+    return
+  }
   selectedTemplate.value = row
+  try {
+    const res = await hospitalTemplateDetail(row.id)
+    selectedTemplate.value = res
+  } catch {
+    // error handled by http interceptor
+  }
 }
 
 const handleCommand = (cmd: string, row: HospitalGroupTemplateVO) => {
@@ -740,6 +757,22 @@ onMounted(() => {
   padding: 2px 8px;
   border-radius: 4px;
   font-weight: 500;
+}
+
+.hospital-name-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.hospital-name-tag {
+  font-size: 11px;
+  color: #2f5bff;
+  background: rgba(47, 91, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 400;
 }
 
 .action-btns {

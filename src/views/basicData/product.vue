@@ -23,65 +23,58 @@
           </div>
         </template>
 
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden; position: relative;">
           <el-table
             ref="tableRef"
-            :data="filteredProducts"
+            :data="productTreeData"
+            row-key="uid"
             highlight-current-row
             @current-change="handleCurrentChange"
-            :row-class-name="getRowClassName"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
+            :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+            default-expand-all
             height="100%"
           >
-            <el-table-column label="产品信息" min-width="220">
+            <el-table-column label="名称" min-width="160">
               <template #default="{ row }">
-                <div class="product-info-cell">
-                  <div class="product-avatar" :style="{ background: getAvatarBg(row.productName) }">
-                    {{ getAvatarText(row.productName) }}
-                  </div>
-                  <div class="product-detail">
-                    <div class="role-name">{{ row.productName }}</div>
-                    <div class="role-description">
-                      <span class="role-code-tag" style="font-size: 11px">{{ row.productCode }}</span>
-                    </div>
-                  </div>
+                <div class="product-tree-name-cell">
+                  <i class="iconfont product-tree-icon" :class="getTreeIconClass(row)">&#xe641;</i>
+                  <span class="product-tree-name-cell__label">{{ row.name }}</span>
+                  <el-tag v-if="row.code" size="small" effect="plain" class="product-tree-code-tag">{{ row.code }}</el-tag>
+                  <span v-if="row.level === 1 && row.children?.length" class="product-tree-name-cell__count">{{ row.children.length }}</span>
                 </div>
               </template>
             </el-table-column>
 
-            <el-table-column label="产品分类" width="120">
+            <el-table-column label="分类" >
               <template #default="{ row }">
-                <span class="product-category-tag">{{ row.category || '-' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="规格/材质" min-width="160">
-              <template #default="{ row }">
-                <div class="spec-material-cell">
-                  <div class="spec-text">{{ row.spec || '-' }}</div>
-                  <div class="material-text">{{ row.material || '-' }}</div>
-                </div>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="关联注册证" min-width="180">
-              <template #default="{ row }">
-                <span v-if="row.certId && row.certCode" class="cert-link" @click="handleViewCert(row)">
-                  {{ row.certCode }}
+                <span v-if="row.categoryName" class="product-category-tag">{{ row.categoryName }}</span>
+                <span v-else class="product-level-tag" :class="getLevelClass(row.level)">
+                  {{ getLevelLabel(row.level) }}
                 </span>
-                <span v-else class="data-scope-text" style="color: #d1d5db">未关联</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="标准价格" width="120" align="right">
+            <el-table-column label="关联注册证" >
               <template #default="{ row }">
-                <span v-if="row.price != null" class="price-text">¥{{ Number(row.price).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</span>
+                <span v-if="row.certNo" class="cert-link" @click="handleViewCert(row)">
+                  {{ row.certNo }}
+                </span>
+                <span v-else class="data-scope-text" style="color: #d1d5db">-</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="标准价格" >
+              <template #default="{ row }">
+                <span v-if="row.price != null" class="price-text">
+                  ¥{{ Number(row.price).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
+                </span>
                 <span v-else class="data-scope-text">-</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" width="100">
+            <el-table-column label="状态">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -89,53 +82,67 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="操作" width="60" fixed="right">
+            <el-table-column label="操作"  fixed="right">
               <template #default="{ row }">
-                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
-                  <el-button text :icon="MoreFilled" />
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item command="edit">
-                        <el-icon><Edit /></el-icon>编辑产品
-                      </el-dropdown-item>
-                      <el-dropdown-item command="view">
-                        <el-icon><View /></el-icon>查看详情
-                      </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true">
-                        <el-icon><Switch /></el-icon>
-                        {{ row.status === 1 ? '停用产品' : '启用产品' }}
-                      </el-dropdown-item>
-                      <el-dropdown-item command="delete" divided>
-                        <span style="color: #e11d48">
-                          <el-icon><Delete /></el-icon>删除产品
-                        </span>
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
+                <template v-if="row.level === 1">
+                  <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                    <el-button text :icon="MoreFilled" />
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="addSpec">
+                          <el-icon><Plus /></el-icon>添加规格
+                        </el-dropdown-item>
+                        <el-dropdown-item command="edit" :divided="true">
+                          <el-icon><Edit /></el-icon>编辑产品
+                        </el-dropdown-item>
+                        <el-dropdown-item command="view">
+                          <el-icon><View /></el-icon>查看详情
+                        </el-dropdown-item>
+                        <el-dropdown-item command="toggle">
+                          <el-icon><Switch /></el-icon>
+                          {{ row.status === 1 ? '停用产品' : '启用产品' }}
+                        </el-dropdown-item>
+                        <el-dropdown-item command="delete" divided>
+                          <span style="color: #e11d48">
+                            <el-icon><Delete /></el-icon>删除产品
+                          </span>
+                        </el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                </template>
+                <template v-else>
+                  <el-button text size="small" @click="handleEditSpec(row)" :icon="Edit">编辑</el-button>
+                  <el-button text size="small" @click="handleDeleteSpec(row)" style="color: #e11d48">
+                    <el-icon><Delete /></el-icon>删除
+                  </el-button>
+                </template>
               </template>
             </el-table-column>
           </el-table>
+          <auth-pagination
+            v-if="pageInfo.totalCount"
+            :total-count="pageInfo.totalCount"
+            :current-page="pageInfo.currentPage"
+            :page-size="pageInfo.pageSize"
+            :page-sizes="[10, 20, 50]"
+            @current-change="currentChange"
+            @size-change="sizeChange"
+          />
         </div>
-        <page-box
-          :currentPage="pageInfo.currentPage"
-          :pageSize="pageInfo.pageSize"
-          :totalCount="pageInfo.totalCount"
-          @current-change="currentChange"
-        />
       </el-card>
     </div>
 
     <!-- Detail Panel -->
     <div class="page-body-panel panel-flex-1 ml-10">
-      <div class="detail-column" :class="{ 'detail-column--empty': !selectedProduct }">
+      <div class="detail-column" :class="{ 'detail-column--empty': !selectedItem }">
         <!-- 空状态 -->
-        <div v-if="!selectedProduct" class="detail-empty">
-          <el-empty description="请从左侧选择一个产品" :image-size="80" />
+        <div v-if="!selectedItem" class="detail-empty">
+          <el-empty description="请从左侧选择一个产品或规格" :image-size="80" />
         </div>
 
-        <!-- 已选产品详情 -->
-        <el-card v-if="selectedProduct" class="detail-card">
+        <!-- 已选产品详情（level 1） -->
+        <el-card v-if="selectedItem && selectedItem.level === 1" class="detail-card">
           <template #header>
             <div class="card-header">
               <div class="card-title">产品详情</div>
@@ -144,75 +151,121 @@
 
           <div class="role-detail">
             <div class="detail-header">
-              <div class="detail-role-name">{{ selectedProduct.productName }}</div>
+              <div class="detail-role-name">{{ selectedItem.name }}</div>
               <span class="status-badge"
-                :class="selectedProduct.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-                {{ selectedProduct.statusName }}
+                :class="selectedItem.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ selectedItem.statusName }}
               </span>
             </div>
 
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">
-              {{ selectedProduct.productCode }}
+              {{ selectedItem.code || '-' }}
             </span>
 
             <div class="detail-stats">
               <div class="detail-stat">
                 <p class="detail-label">产品分类</p>
                 <p class="detail-value">
-                  <span class="product-category-tag">{{ selectedProduct.category || '-' }}</span>
+                  <span class="product-category-tag">{{ selectedItem.categoryName || selectedItem.category || '-' }}</span>
                 </p>
               </div>
               <div class="detail-stat">
-                <p class="detail-label">规格型号</p>
-                <p class="detail-value">{{ selectedProduct.spec || '-' }}</p>
+                <p class="detail-label">规格数量</p>
+                <p class="detail-value">{{ selectedItem.children?.length || 0 }} 个</p>
               </div>
             </div>
             <div class="detail-stats">
               <div class="detail-stat">
                 <p class="detail-label">材质</p>
-                <p class="detail-value">{{ selectedProduct.material || '-' }}</p>
+                <p class="detail-value">{{ selectedItem.material || '-' }}</p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">标准价格</p>
-                <p class="detail-value price-text" v-if="selectedProduct.price != null">
-                  ¥{{ Number(selectedProduct.price).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
+                <p class="detail-value price-text" v-if="selectedItem.price != null">
+                  ¥{{ Number(selectedItem.price).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}
                 </p>
                 <p class="detail-value" v-else>-</p>
               </div>
             </div>
-            <div class="detail-item">
-              <p class="detail-label">关联注册证</p>
-              <p class="detail-value">
-                <span v-if="selectedProduct.certCode" class="cert-link" @click="handleViewCert(selectedProduct)">
-                  {{ selectedProduct.certCode }}
-                </span>
-                <span v-else>-</span>
-              </p>
-            </div>
-            <div class="detail-item" v-if="selectedProduct.colorOptions">
+            <div class="detail-item" v-if="selectedItem.colorOptions">
               <p class="detail-label">可选颜色</p>
-              <p class="detail-value">
-                <div class="color-tags">
-                  <el-tag v-for="color in parseColorOptions(selectedProduct.colorOptions)" :key="color" size="small">
-                    {{ color }}
-                  </el-tag>
-                </div>
-              </p>
+              <div class="color-tags">
+                <el-tag v-for="color in parseColorOptions(selectedItem.colorOptions)" :key="color" size="small">
+                  {{ color }}
+                </el-tag>
+              </div>
             </div>
-            <div class="detail-item" v-if="selectedProduct.remark">
+            <div class="detail-item" v-if="selectedItem.remark">
               <p class="detail-label">备注说明</p>
-              <p class="detail-value">{{ selectedProduct.remark }}</p>
+              <p class="detail-value">{{ selectedItem.remark }}</p>
             </div>
             <div class="detail-item">
               <p class="detail-label">创建时间</p>
-              <p class="detail-value">{{ formatDate(selectedProduct.createTime) }}</p>
+              <p class="detail-value">{{ formatDate(selectedItem.createTime) }}</p>
             </div>
             <div class="detail-actions">
-              <el-button style="flex: 1" @click="handleEdit(selectedProduct)">
+              <el-button style="flex: 1" @click="handleEdit(selectedItem)">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
-              <el-button style="flex: 1" @click="handleView(selectedProduct)">
+              <el-button style="flex: 1" @click="handleView(selectedItem)">
                 <el-icon><View /></el-icon>查看详情
+              </el-button>
+            </div>
+          </div>
+        </el-card>
+
+        <!-- 已选规格详情（level 2） -->
+        <el-card v-if="selectedItem && selectedItem.level === 2" class="detail-card">
+          <template #header>
+            <div class="card-header">
+              <div class="card-title">规格详情</div>
+            </div>
+          </template>
+
+          <div class="role-detail">
+            <div class="detail-header">
+              <div class="detail-role-name">{{ selectedItem.name }}</div>
+              <span class="status-badge"
+                :class="selectedItem.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                {{ selectedItem.statusName }}
+              </span>
+            </div>
+
+            <div class="detail-stats" style="margin-top: 12px">
+              <div class="detail-stat">
+                <p class="detail-label">所属产品</p>
+                <p class="detail-value">{{ selectedItem.productName || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">关联注册证</p>
+                <p class="detail-value">
+                  <span v-if="selectedItem.certNo" class="cert-link" @click="handleViewCert(selectedItem)">
+                    {{ selectedItem.certNo }}
+                  </span>
+                  <span v-else>-</span>
+                </p>
+              </div>
+            </div>
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">排序</p>
+                <p class="detail-value">{{ selectedItem.sort ?? '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">创建时间</p>
+                <p class="detail-value">{{ formatDate(selectedItem.createTime) }}</p>
+              </div>
+            </div>
+            <div class="detail-item" v-if="selectedItem.remark">
+              <p class="detail-label">备注说明</p>
+              <p class="detail-value">{{ selectedItem.remark }}</p>
+            </div>
+            <div class="detail-actions">
+              <el-button style="flex: 1" @click="handleEditSpec(selectedItem)">
+                <el-icon><Edit /></el-icon>编辑规格
+              </el-button>
+              <el-button style="flex: 1" type="danger" plain @click="handleDeleteSpec(selectedItem)">
+                <el-icon><Delete /></el-icon>删除规格
               </el-button>
             </div>
           </div>
@@ -246,37 +299,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="规格型号">
-              <el-input v-model="productForm.spec" placeholder="请输入规格型号" maxlength="128" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="材质">
               <el-input v-model="productForm.material" placeholder="请输入产品材质" maxlength="64" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="关联注册证">
-              <el-select
-                v-model="productForm.certId"
-                placeholder="选择关联注册证"
-                clearable
-                filterable
-                :loading="certLoading"
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="cert in validCerts"
-                  :key="cert.id"
-                  :label="cert.certCode"
-                  :value="cert.id"
-                >
-                  <div class="cert-select-option">
-                    <span class="cert-code">{{ cert.certCode }}</span>
-                    <span class="cert-name">{{ cert.certName }}</span>
-                  </div>
-                </el-option>
-              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -322,6 +346,75 @@
             <el-form-item label="备注说明">
               <el-input
                 v-model="productForm.remark"
+                type="textarea"
+                :rows="2"
+                placeholder="请输入备注信息（选填）"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </div>
+  </dialog-modal>
+
+  <!-- 新建/编辑规格弹窗 -->
+  <dialog-modal
+    v-model="specDialogVisible"
+    :title="editingSpec ? '编辑规格' : '新建规格'"
+    :subtitle="editingSpec ? `所属产品：${editingSpec.productName}` : `所属产品：${specParentProduct?.name || ''}`"
+    width="560px"
+    @modal-close="specDialogVisible = false"
+    @modal-confirm="handleSaveSpec"
+  >
+    <div class="product-dialog-shell">
+      <el-form :model="specForm" label-position="top" :rules="specRules" ref="specFormRef" class="auth-dialog-form">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="规格名称" prop="specName">
+              <el-input v-model="specForm.specName" placeholder="请输入规格名称" maxlength="128" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="关联注册证">
+              <el-select
+                v-model="specForm.certId"
+                placeholder="选择关联注册证"
+                clearable
+                filterable
+                :loading="certLoading"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="cert in validCerts"
+                  :key="cert.id"
+                  :label="cert.certCode"
+                  :value="cert.id"
+                >
+                  <div class="cert-select-option">
+                    <span class="cert-code">{{ cert.certCode }}</span>
+                    <span class="cert-name">{{ cert.certName }}</span>
+                  </div>
+                </el-option>
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="排序">
+              <el-input-number v-model="specForm.sort" :min="0" :max="9999" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="状态">
+              <el-select v-model="specForm.status" placeholder="选择状态" style="width: 100%">
+                <el-option label="正常" :value="1" />
+                <el-option label="禁用" :value="0" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="备注说明">
+              <el-input
+                v-model="specForm.remark"
                 type="textarea"
                 :rows="2"
                 placeholder="请输入备注信息（选填）"
@@ -432,7 +525,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, reactive, computed, shallowRef, onMounted, watch } from 'vue'
 import {
   Plus,
   Edit,
@@ -447,10 +540,36 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import { productPage, productDetail, productCreate, productUpdate, productDelete, type ProductVO, type ProductQuery, type CreateProductDTO, type UpdateProductDTO } from '@/api/product'
+import authPagination from '@/components/pageBox.vue'
+import { productPage, productDetail, productCreate, productUpdate, productDelete, type ProductVO, type ProductQuery, type CreateProductDTO, type UpdateProductDTO, type CreateProductSpecDTO, type UpdateProductSpecDTO, productSpecCreate, productSpecUpdate, productSpecDelete, productSpecList } from '@/api/product'
 import { certValidList, type RegistrationCertVO } from '@/api/registrationCert'
 
-export type ProductCommand = 'edit' | 'view' | 'toggle' | 'delete'
+export type ProductCommand = 'addSpec' | 'edit' | 'view' | 'toggle' | 'delete'
+export type SpecCommand = 'edit' | 'delete'
+
+// ========== 产品树形节点类型 ==========
+interface ProductTreeNode {
+  uid: string
+  id: number
+  name: string
+  code?: string
+  level: 1 | 2
+  category?: string
+  categoryName?: string
+  material?: string
+  price?: number
+  status: number
+  statusName: string
+  colorOptions?: string
+  remark?: string
+  createTime?: string
+  productId?: number
+  productName?: string
+  certId?: number
+  certNo?: string
+  sort?: number
+  children: ProductTreeNode[]
+}
 
 // ========== 产品分类选项 ==========
 const categoryOptions = [
@@ -469,8 +588,6 @@ const colorPresets = [
 interface ProductForm {
   productName: string
   category: string
-  spec: string
-  certId: number | null
   material: string
   colorOptions: string
   price: number | null
@@ -485,14 +602,18 @@ const certLoading = ref(false)
 const searchText = ref('')
 const filterCategory = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
-const selectedProduct = ref<ProductVO | null>(null)
+const selectedItem = ref<ProductTreeNode | null>(null)
 const tableRef = ref()
 
 const productDialogVisible = ref(false)
 const detailDialogVisible = ref(false)
+const specDialogVisible = ref(false)
 const productFormRef = ref<FormInstance>()
+const specFormRef = ref<FormInstance>()
 const editingProduct = ref<ProductVO | null>(null)
 const viewingProduct = ref<ProductVO | null>(null)
+const editingSpec = ref<ProductTreeNode | null>(null)
+const specParentProduct = ref<ProductTreeNode | null>(null)
 
 const pageInfo = reactive<PageProps>({
   totalCount: 0,
@@ -503,8 +624,6 @@ const pageInfo = reactive<PageProps>({
 const productForm = ref<ProductForm>({
   productName: '',
   category: '',
-  spec: '',
-  certId: null,
   material: '',
   colorOptions: '',
   price: null,
@@ -515,7 +634,22 @@ const productForm = ref<ProductForm>({
 
 const colorOptionsModel = ref<string[]>([])
 
-// ========== 产品列表 ==========
+const specForm = ref({
+  specName: '',
+  certId: null as number | null,
+  sort: 0,
+  status: 1,
+  remark: '',
+})
+
+const specRules: FormRules = {
+  specName: [{ required: true, message: '请输入规格名称', trigger: 'blur' }],
+}
+
+// ========== 产品树形数据 ==========
+const productTreeData = shallowRef<ProductTreeNode[]>([])
+
+// ========== 产品列表（扁平） ==========
 const products = ref<ProductVO[]>([])
 
 // ========== 有效注册证列表 ==========
@@ -567,10 +701,23 @@ const onFilterChange = (key: string, value: any) => {
   if (key === 'status') filterStatus.value = value
 }
 
-// ========== 计算属性 ==========
-const filteredProducts = computed(() => {
-  return products.value
-})
+// ========== 树形辅助函数 ==========
+const getLevelLabel = (level: number): string => {
+  if (level === 1) return '产品'
+  if (level === 2) return '规格'
+  return '未知'
+}
+
+const getLevelClass = (level: number): string => {
+  if (level === 1) return 'level-product'
+  if (level === 2) return 'level-spec'
+  return ''
+}
+
+const getTreeIconClass = (row: ProductTreeNode): string => {
+  if (row.level === 1) return 'icon-level-product'
+  return 'icon-level-spec'
+}
 
 // ========== 生命周期 ==========
 onMounted(() => {
@@ -646,11 +793,55 @@ const loadData = async () => {
       status: filterStatus.value,
     }
     const res = await productPage(query)
-    products.value = res.records || []
+    const productList = res.records || []
+    products.value = productList
     pageInfo.totalCount = res.total || 0
-    if (!selectedProduct.value && products.value.length > 0) {
-      selectedProduct.value = products.value[0]
-      tableRef.value?.setCurrentRow(products.value[0])
+
+    // 并行获取每个产品下的规格列表
+    const specResults = await Promise.all(
+      productList.map(p => productSpecList(p.id).catch(() => []))
+    )
+
+    // 构建树形结构
+    productTreeData.value = productList.map((p, idx) => {
+      const specs: any[] = Array.isArray(specResults[idx]) ? specResults[idx] : []
+      return {
+        uid: `product_${p.id}`,
+        id: p.id,
+        name: p.productName,
+        code: p.productCode,
+        level: 1 as const,
+        category: p.category,
+        categoryName: p.categoryName || p.category,
+        material: p.material,
+        price: p.price,
+        status: p.status,
+        statusName: p.statusName,
+        colorOptions: p.colorOptions,
+        remark: p.remark,
+        createTime: p.createTime,
+        children: specs.map((s: any) => ({
+          uid: `spec_${s.id}`,
+          id: s.id,
+          name: s.specName,
+          level: 2 as const,
+          productId: p.id,
+          productName: p.productName,
+          certId: s.certId,
+          certNo: s.certNo,
+          sort: s.sort,
+          status: s.status,
+          statusName: s.statusName,
+          remark: s.remark,
+          createTime: s.createTime,
+          children: [],
+        })),
+      }
+    })
+
+    if (!selectedItem.value && productTreeData.value.length > 0) {
+      selectedItem.value = productTreeData.value[0]
+      tableRef.value?.setCurrentRow(productTreeData.value[0])
     }
   } catch {
     // error handled by http interceptor
@@ -668,18 +859,28 @@ const handleReset = () => {
 
 const currentChange = (val: number) => {
   pageInfo.currentPage = val
+  loadData()
 }
 
-const handleCurrentChange = (row: ProductVO | null) => {
-  selectedProduct.value = row
+const sizeChange = (val: number) => {
+  pageInfo.pageSize = val
+  pageInfo.currentPage = 1
+  loadData()
 }
 
-const getRowClassName = ({ row }: { row: ProductVO }) => {
-  return selectedProduct.value?.id === row.id ? 'selected-row' : ''
+const handleCurrentChange = (row: ProductTreeNode | null) => {
+  selectedItem.value = row
 }
 
-const handleCommand = (command: ProductCommand, row: ProductVO) => {
+const getRowClassName = ({ row }: { row: ProductTreeNode }) => {
+  return selectedItem.value?.uid === row.uid ? 'selected-row' : ''
+}
+
+const handleCommand = (command: ProductCommand, row: ProductTreeNode) => {
   switch (command) {
+    case 'addSpec':
+      handleAddSpec(row)
+      break
     case 'edit':
       handleEdit(row)
       break
@@ -700,8 +901,6 @@ const handleCreate = () => {
   productForm.value = {
     productName: '',
     category: '',
-    spec: '',
-    certId: null,
     material: '',
     colorOptions: '',
     price: null,
@@ -713,14 +912,18 @@ const handleCreate = () => {
   productDialogVisible.value = true
 }
 
-const handleEdit = (product: ProductVO) => {
+const handleEdit = (row: ProductTreeNode) => {
+  if (row.level === 2) {
+    handleEditSpec(row)
+    return
+  }
+  const product = products.value.find(p => p.id === row.id)
+  if (!product) return
   editingProduct.value = product
   const colors = parseColorOptions(product.colorOptions)
   productForm.value = {
     productName: product.productName,
     category: product.category || '',
-    spec: product.spec || '',
-    certId: product.certId || null,
     material: product.material || '',
     colorOptions: product.colorOptions || '',
     price: product.price || null,
@@ -732,9 +935,9 @@ const handleEdit = (product: ProductVO) => {
   productDialogVisible.value = true
 }
 
-const handleView = async (product: ProductVO) => {
+const handleView = async (row: ProductTreeNode) => {
   try {
-    const res = await productDetail(product.id)
+    const res = await productDetail(row.id)
     viewingProduct.value = res
     detailDialogVisible.value = true
   } catch {
@@ -742,9 +945,9 @@ const handleView = async (product: ProductVO) => {
   }
 }
 
-const handleViewCert = (product: ProductVO) => {
-  if (product.certId) {
-    const cert = validCerts.value.find(c => c.id === product.certId)
+const handleViewCert = (row: ProductTreeNode) => {
+  if (row.certId) {
+    const cert = validCerts.value.find(c => c.id === row.certId)
     if (cert) {
       ElMessage.info(`注册证号：${cert.certCode}，名称：${cert.certName}`)
     }
@@ -760,8 +963,6 @@ const handleSaveProduct = async () => {
           const data: UpdateProductDTO = {
             productName: productForm.value.productName,
             category: productForm.value.category || undefined,
-            spec: productForm.value.spec || undefined,
-            certId: productForm.value.certId || undefined,
             material: productForm.value.material || undefined,
             colorOptions: productForm.value.colorOptions || undefined,
             price: productForm.value.price || undefined,
@@ -775,8 +976,6 @@ const handleSaveProduct = async () => {
           const data: CreateProductDTO = {
             productName: productForm.value.productName,
             category: productForm.value.category || undefined,
-            spec: productForm.value.spec || undefined,
-            certId: productForm.value.certId || undefined,
             material: productForm.value.material || undefined,
             colorOptions: productForm.value.colorOptions || undefined,
             price: productForm.value.price || undefined,
@@ -795,20 +994,17 @@ const handleSaveProduct = async () => {
   })
 }
 
-const handleDelete = async (product: ProductVO) => {
+const handleDelete = async (row: ProductTreeNode) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除产品「${product.productName}」吗？删除后不可恢复。`,
+      `确定要删除产品「${row.name}」吗？删除后不可恢复。`,
       '提示',
       { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
     )
-    await productDelete(product.id)
+    await productDelete(row.id)
     ElMessage.success('删除成功')
-    if (selectedProduct.value?.id === product.id) {
-      selectedProduct.value = products.value[0] || null
-      if (products.value[0]) {
-        tableRef.value?.setCurrentRow(products.value[0])
-      }
+    if (selectedItem.value?.id === row.id) {
+      selectedItem.value = null
     }
     loadData()
   } catch {
@@ -816,16 +1012,16 @@ const handleDelete = async (product: ProductVO) => {
   }
 }
 
-const handleToggleStatus = async (product: ProductVO) => {
-  const newStatus = product.status === 1 ? 0 : 1
+const handleToggleStatus = async (row: ProductTreeNode) => {
+  const newStatus = row.status === 1 ? 0 : 1
   try {
     await ElMessageBox.confirm(
-      `确定要${newStatus === 1 ? '启用' : '停用'}产品「${product.productName}」吗？`,
+      `确定要${newStatus === 1 ? '启用' : '停用'}产品「${row.name}」吗？`,
       '提示',
       { type: 'warning', customClass: 'auth-confirm-dialog' }
     )
     const data: UpdateProductDTO = { status: newStatus }
-    await productUpdate(product.id, data)
+    await productUpdate(row.id, data)
     ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
     loadData()
   } catch {
@@ -836,6 +1032,88 @@ const handleToggleStatus = async (product: ProductVO) => {
 // ========== 校验规则 ==========
 const productRules: FormRules = {
   productName: [{ required: true, message: '请输入产品名称', trigger: 'blur' }],
+}
+
+// ========== 规格操作 ==========
+const handleAddSpec = (row: ProductTreeNode) => {
+  editingSpec.value = null
+  specParentProduct.value = row
+  specForm.value = {
+    specName: '',
+    certId: null,
+    sort: 0,
+    status: 1,
+    remark: '',
+  }
+  specDialogVisible.value = true
+}
+
+const handleEditSpec = (row: ProductTreeNode) => {
+  editingSpec.value = row
+  specParentProduct.value = productTreeData.value.find(p => p.id === row.productId) || null
+  specForm.value = {
+    specName: row.name,
+    certId: row.certId || null,
+    sort: row.sort ?? 0,
+    status: row.status,
+    remark: row.remark || '',
+  }
+  specDialogVisible.value = true
+}
+
+const handleDeleteSpec = async (row: ProductTreeNode) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除规格「${row.name}」吗？删除后不可恢复。`,
+      '提示',
+      { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
+    )
+    await productSpecDelete(row.id)
+    ElMessage.success('删除成功')
+    if (selectedItem.value?.id === row.id) {
+      selectedItem.value = null
+    }
+    loadData()
+  } catch {
+    // user cancel or error
+  }
+}
+
+const handleSaveSpec = async () => {
+  if (!specFormRef.value) return
+  await specFormRef.value.validate(async (valid) => {
+    if (valid) {
+      try {
+        if (editingSpec.value) {
+          const data: UpdateProductSpecDTO = {
+            specName: specForm.value.specName,
+            certId: specForm.value.certId || undefined,
+            sort: specForm.value.sort,
+            status: specForm.value.status,
+            remark: specForm.value.remark || undefined,
+          }
+          await productSpecUpdate(editingSpec.value.id, data)
+          ElMessage.success('修改成功')
+        } else {
+          const productId = specParentProduct.value?.id
+          if (!productId) return
+          const data: CreateProductSpecDTO = {
+            specName: specForm.value.specName,
+            certId: specForm.value.certId || undefined,
+            sort: specForm.value.sort,
+            status: specForm.value.status,
+            remark: specForm.value.remark || undefined,
+          }
+          await productSpecCreate(productId, data)
+          ElMessage.success('创建成功')
+        }
+        specDialogVisible.value = false
+        loadData()
+      } catch {
+        // error handled by http interceptor
+      }
+    }
+  })
 }
 </script>
 
@@ -1004,6 +1282,77 @@ const productRules: FormRules = {
     font-size: 13px;
     font-weight: 600;
     color: #e6a23c;
+  }
+}
+
+// ── 树形节点名称列样式 ──
+.product-tree-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+
+  .product-tree-icon {
+    flex-shrink: 0;
+    font-size: 18px;
+
+    &.icon-level-product {
+      color: #2f5bff;
+    }
+
+    &.icon-level-spec {
+      color: #67c23a;
+    }
+  }
+
+  &__label {
+    font-size: 14px;
+    color: var(--el-text-color-primary);
+    line-height: 1.4;
+  }
+
+  &__count {
+    margin-left: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #606266;
+    background: #eef0f3;
+    border-radius: 999px;
+  }
+}
+
+.product-tree-code-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+.product-level-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+
+  &.level-product {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &.level-spec {
+    background: #dcfce7;
+    color: #15803d;
   }
 }
 

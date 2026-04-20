@@ -5,8 +5,11 @@
     hero-title="重建项目与部位"
     hero-desc="管理重建项目与部位信息，支持按项目分类等条件筛选。"
     :stats="stats"
-    :hide-filter="true"
+    :hide-filter="false"
     :filter-selects="filterSelects"
+    :filter-inputs="filterInputs"
+    @filter-change="onFilterChange"
+    @filter-input-change="onFilterInputChange"
 
   >
     <!-- Tree Table Panel -->
@@ -28,8 +31,8 @@
         <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
           <el-table
             ref="tableRef"
-            :data="filteredTreeData"
-            row-key="id"
+            :data="bodyPartTableData"
+            row-key="uid"
             highlight-current-row
             @current-change="handleCurrentChange"
             v-loading="loading"
@@ -51,7 +54,7 @@
 
             <el-table-column label="分类" width="100">
               <template #default="{ row }">
-                <span v-if="row.categoryName" class="project-category-tag">{{ row.categoryName }}</span>
+                <span v-if="row.categoryCodeName" class="project-categoryCode-tag">{{ row.categoryCodeName }}</span>
                 <span v-else class="project-level-tag" :class="getLevelClass(row.level)">
                   {{ getLevelLabel(row.level) }}
                 </span>
@@ -76,11 +79,11 @@
               </template>
             </el-table-column> -->
 
-            <el-table-column label="排序" width="70" align="center">
+            <!-- <el-table-column label="排序" width="70" align="center">
               <template #default="{ row }">
                 <span class="project-sort-num">{{ row.sort ?? 0 }}</span>
               </template>
-            </el-table-column>
+            </el-table-column> -->
 
             <el-table-column label="状态" width="150">
               <template #default="{ row }">
@@ -153,7 +156,7 @@
             <div class="detail-stats" v-if="selectedItem.entityType === 'rebuildProject'">
               <div class="detail-stat">
                 <p class="detail-label">项目分类</p>
-                <p class="detail-value">{{ selectedItem.categoryName || '-' }}</p>
+                <p class="detail-value">{{ selectedItem.categoryCodeName || '-' }}</p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">关联部位</p>
@@ -235,6 +238,19 @@
             </el-form-item>
           </el-col>
           <el-col :span="24">
+            <el-form-item label="部位区域">
+              <div class="scope-picker-row">
+                <el-button size="small" @click="scopePickerVisible = true">
+                  <el-icon><Edit /></el-icon>选取区域
+                </el-button>
+                <el-tag v-if="partForm.scope" type="success" size="small" closable @close="partForm.scope = ''">
+                  已设置
+                </el-tag>
+                <el-tag v-else type="info" size="small">未设置</el-tag>
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
             <el-form-item label="备注">
               <el-input
                 v-model="partForm.remark"
@@ -250,6 +266,14 @@
       </el-form>
     </div>
   </dialog-modal>
+
+  <!-- 部位区域选取 -->
+  <imageAreaPicker
+    v-model="scopePickerVisible"
+    :image-src="humanImageSrc"
+    :initial-rect="partForm.scope || null"
+    @confirm="onScopeConfirm"
+  />
 
   <!-- 新建/编辑重建项目弹窗 -->
   <dialog-modal
@@ -277,8 +301,15 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="项目分类">
-              <el-select v-model="projectForm.category" placeholder="请选择项目分类" clearable style="width: 100%">
-                <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
+              <el-select v-model="projectForm.categoryCode" placeholder="请选择项目分类" clearable style="width: 100%">
+                <el-option v-for="item in categoryCodeOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="专业方向">
+              <el-select v-model="projectForm.specialty" placeholder="请选择专业方向" clearable style="width: 100%">
+                <el-option v-for="item in specialtyOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -399,6 +430,15 @@
           </el-col>
         </el-row>
       </el-form>
+
+      <!-- 部位图形选择器（选中的部位高亮） -->
+      <div class="body-part-picker-wrap">
+        <div class="body-part-picker-label">部位图示</div>
+        <humanBodyPartSelect
+          v-model="projectForm.bodyPartId"
+          @select="onBodyPartImageSelect"
+        />
+      </div>
     </div>
   </dialog-modal>
 
@@ -435,7 +475,7 @@
           </div>
           <div class="detail-item" v-if="viewingItem.entityType === 'rebuildProject'">
             <span class="detail-label">项目分类</span>
-            <span class="detail-value">{{ viewingItem.categoryName || '-' }}</span>
+            <span class="detail-value">{{ viewingItem.categoryCodeName || '-' }}</span>
           </div>
           <div class="detail-item">
             <span class="detail-label">排序</span>
@@ -537,9 +577,12 @@ import {
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import { bodyPartTree, bodyPartOptions as fetchBodyPartOptions, bodyPartCreate, bodyPartUpdate, bodyPartDelete, bodyPartChangeStatus, type BodyPartVO } from '@/api/bodyPart'
+import imageAreaPicker from '@/components/imageAreaPicker.vue'
+import humanBodyPartSelect from '@/components/humanBodyPartSelect.vue'
+import { stringifyPartImageLocation } from '@/utils/partImageLocation'
+import { bodyPartCreate, bodyPartUpdate, bodyPartDelete, bodyPartChangeStatus, bodyPartList, type BodyPartVO } from '@/api/bodyPart'
 import {
-  rebuildProjectTree,
+  rebuildProjectByBodyPart,
   rebuildProjectCreate,
   rebuildProjectUpdate,
   rebuildProjectDelete,
@@ -553,6 +596,7 @@ type TreeNode = BodyPartVO | RebuildProjectVO
 interface PartForm {
   name: string
   designerCode: string
+  scope: string
   sort: number
   enabled: boolean
   remark: string
@@ -563,7 +607,8 @@ interface ProjectForm {
   name: string
   standardPrice: number | null
   urgentPrice: number | null
-  category: string
+  categoryCode: string
+  specialty: string
   estimatedHours: number | null
   description: string
   formingRequirements: string
@@ -575,6 +620,7 @@ interface ProjectForm {
 // ========== 状态 ==========
 const loading = ref(false)
 const filterCategory = ref<string | undefined>()
+const filterKeyword = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
 const selectedItem = ref<any>(null)
 const tableRef = ref()
@@ -582,6 +628,8 @@ const tableRef = ref()
 const partDialogVisible = ref(false)
 const projectDialogVisible = ref(false)
 const detailDialogVisible = ref(false)
+const scopePickerVisible = ref(false)
+const humanImageSrc = new URL('@/assets/image/human.png', import.meta.url).href
 const partFormRef = ref<FormInstance>()
 const projectFormRef = ref<FormInstance>()
 const editingPart = ref<BodyPartVO | null>(null)
@@ -595,6 +643,7 @@ let pendingParentType: 'bodyPart' | 'project' | null = null
 const partForm = ref<PartForm>({
   name: '',
   designerCode: '',
+  scope: '',
   sort: 0,
   enabled: true,
   remark: '',
@@ -606,7 +655,8 @@ const projectForm = ref<ProjectForm>({
   name: '',
   standardPrice: null,
   urgentPrice: null,
-  category: '',
+  categoryCode: '',
+  specialty: '',
   estimatedHours: null,
   description: '',
   formingRequirements: '',
@@ -615,78 +665,45 @@ const projectForm = ref<ProjectForm>({
   remark: '',
 })
 
-// ========== 原始树数据缓存 ==========
-const bodyPartsRaw = shallowRef<BodyPartVO[]>([])
-const rebuildProjectsRaw = shallowRef<RebuildProjectVO[]>([])
-
-// ========== 合并后的完整树 ==========
-const unifiedTree = shallowRef<any[]>([])
-
 // ========== 字典数据 ==========
-const categoryOptions = ref<{ label: string; value: string }[]>([])
+const categoryCodeOptions = ref<{ label: string; value: string }[]>([])
+const specialtyOptions = ref<{ label: string; value: string }[]>([])
 
-// ========== 部位下拉选项 ==========
-const bodyPartSelectOptions = computed(() => {
-  const flat: any[] = []
-  const flatten = (list: any[]) => {
-    list.forEach(item => {
-      flat.push({ id: item.id, name: item.name })
-      if (item.children?.length) flatten(item.children)
-    })
-  }
-  flatten(bodyPartsRaw.value)
-  return flat.filter(p => p.id)
-})
-
-// ========== 扁平化所有节点（用于统计，使用 any 避免属性冲突） ==========
-const flatAllItems = shallowRef<any[]>([])
-
-const updateFlatItems = () => {
-  const result: any[] = []
-  const flatten = (list: any[]) => {
-    list.forEach(item => {
-      result.push(item)
-      if (item.children?.length) flatten(item.children)
-    })
-  }
-  flatten(unifiedTree.value)
-  flatAllItems.value = result
-}
-
-watch(unifiedTree, () => {
-  updateFlatItems()
-})
-
+// ========== 统计 ==========
 const stats = computed(() => [
   {
     label: '部位',
-    value: flatAllItems.value.filter(o => o.entityType === 'bodyPart').length.toString(),
+    value: bodyPartTableData.value.length.toString(),
     icon: OfficeBuilding,
   },
   {
     label: '重建项目',
-    value: flatAllItems.value.filter(o => o.entityType === 'rebuildProject').length.toString(),
+    value: '-',
     icon: CircleCheck,
   },
   {
     label: '正常',
-    value: flatAllItems.value.filter(o => o.status === 1).length.toString(),
+    value: bodyPartTableData.value.filter((o: any) => o.status === 1).length.toString(),
     icon: CircleCheck,
   },
   {
     label: '已停用',
-    value: flatAllItems.value.filter(o => o.status === 0).length.toString(),
+    value: bodyPartTableData.value.filter((o: any) => o.status === 0).length.toString(),
     icon: Delete,
   },
 ])
 
 // ========== 筛选项配置 ==========
+const filterInputs = computed(() => [
+  { modelKey: 'keyword', placeholder: '搜索项目名称...' },
+])
+
 const filterSelects = computed(() => [
-  // {
-  //   modelKey: 'category',
-  //   placeholder: '项目分类',
-  //   options: categoryOptions.value,
-  // },
+  {
+    modelKey: 'categoryCode',
+    placeholder: '项目分类',
+    options: categoryCodeOptions.value,
+  },
   // {
   //   modelKey: 'status',
   //   placeholder: '状态',
@@ -698,45 +715,17 @@ const filterSelects = computed(() => [
 ])
 
 const onFilterChange = (key: string, value: any) => {
-  if (key === 'category') filterCategory.value = value
+  if (key === 'categoryCode') filterCategory.value = value
   if (key === 'status') filterStatus.value = value
   loadData()
 }
 
-// ========== 过滤后的树（使用 any 避免模板访问运行时注入属性） ==========
-const filteredTreeData = shallowRef<any[]>([])
-
-const applyFilter = () => {
-  let category = filterCategory.value
-  let status = filterStatus.value
-
-  if (!category && !status) {
-    filteredTreeData.value = unifiedTree.value
-    return
+const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
+  if (modelKey === 'keyword') {
+    filterKeyword.value = value || undefined
+    loadData()
   }
-
-  const filterNode = (node: any): any | null => {
-    const matchesCategory = !category || node.entityType !== 'rebuildProject' || node.category === category
-    const matchesStatus = status === undefined || node.status === status
-
-    const filteredChildren = (node.children || [])
-      .map((child: any) => filterNode(child))
-      .filter((n: any) => n !== null)
-
-    if ((matchesCategory && matchesStatus) || filteredChildren.length > 0) {
-      return { ...node, children: filteredChildren }
-    }
-    return null
-  }
-
-  filteredTreeData.value = unifiedTree.value
-    .map((node: any) => filterNode(node))
-    .filter((node: any) => node !== null)
 }
-
-watch([unifiedTree, filterCategory, filterStatus], () => {
-  applyFilter()
-})
 
 // ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
@@ -788,37 +777,46 @@ const getLevelTagType = (level: number): string => {
   return 'warning'
 }
 
-// ========== 加载数据 ==========
+// ========== 部位表格数据 ==========
+const bodyPartTableData = shallowRef<any[]>([])
+
+// ========== 部位下拉选项（从部位列表中提取） ==========
+const bodyPartSelectOptions = computed(() =>
+  bodyPartTableData.value.map((item: any) => ({ id: item.id, name: item.name, imageLocation: item.scope }))
+)
+
+const onBodyPartImageSelect = (part: any) => {
+  if (!part) return
+  projectForm.value.bodyPartId = part.id
+}
+
+// ========== 给项目节点标记实体类型（递归处理子项目） ==========
+const markProjectEntityType = (list: any[], bodyPartId: number | string): any[] =>
+  list.map((item: any) => ({
+    ...item,
+    uid: `rebuildProject_${bodyPartId}_${item.id}`,
+    entityType: 'rebuildProject',
+    level: 2,
+    children: item.children?.length ? markProjectEntityType(item.children, bodyPartId) : [],
+  }))
+
+// ========== 加载部位列表 ==========
 const loadData = async () => {
   loading.value = true
   try {
-    const [parts, projects] = await Promise.all([
-      bodyPartTree(),
-      rebuildProjectTree(filterCategory.value),
-    ])
-    bodyPartsRaw.value = parts || []
-    rebuildProjectsRaw.value = projects || []
-
-    // 为部位节点注入 entityType（保留原有 children 结构）
-    const injectType = (list: any[], type: string): any[] =>
-      list.map((item: any) => ({ ...item, entityType: type, children: item.children ? injectType(item.children, type) : [] }))
-
-    const partsWithType = injectType(parts || [], 'bodyPart')
-
-    // 重建项目已经是树形结构，直接注入 entityType
-    const injectProjectType = (list: any[]): any[] =>
-      list.map((item: any) => ({ ...item, entityType: 'rebuildProject', children: item.children ? injectProjectType(item.children) : [] }))
-    const projectsWithType = injectProjectType(projects || [])
-
-    // 将顶级项目（parentId === 0）挂到对应的部位下，保留重建项目自己的树形结构
-    const result = partsWithType.map((part: any) => {
-      const topLevelProjects = projectsWithType.filter(p => p.bodyPartId === part.id && p.parentId === 0)
-      return { ...part, children: [...(part.children || []), ...topLevelProjects] }
-    })
-
-    unifiedTree.value = result
-    applyFilter()
-    updateFlatItems()
+    const bodyParts = await bodyPartList()
+    // 并行获取每个部位下的重建项目
+    const projectResults = await Promise.all(
+      bodyParts.map((bp) => rebuildProjectByBodyPart(bp.id, filterCategory.value || undefined, filterKeyword.value))
+    )
+    // 组装完整树：部位 + 其子项目
+    bodyPartTableData.value = bodyParts.map((bp, idx) => ({
+      ...bp,
+      uid: `bodyPart_${bp.id}`,
+      entityType: 'bodyPart',
+      level: 1,
+      children: markProjectEntityType(projectResults[idx] || [], bp.id),
+    }))
   } catch {
     // error handled by interceptor
   } finally {
@@ -826,33 +824,15 @@ const loadData = async () => {
   }
 }
 
-// ========== 合并树数据（部位树 + 重建项目树） ==========
-const mergeTrees = (parts: any[], projects: any[]): any[] => {
-  // 为部位节点注入 entityType
-  const injectType = (list: any[], type: string): any[] =>
-    list.map((item: any) => ({ ...item, entityType: type, children: item.children ? injectType(item.children, type) : [] }))
-
-  // 为重建项目注入 entityType
-  const injectProjectType = (list: any[]): any[] =>
-    list.map((item: any) => ({ ...item, entityType: 'rebuildProject', children: item.children ? injectProjectType(item.children) : [] }))
-
-  const partsWithType = injectType(parts || [], 'bodyPart')
-  const projectsWithType = injectProjectType(projects || [])
-
-  // 将顶级项目（parentId === 0）挂到对应的部位下
-  return partsWithType.map((part: any) => {
-    const topLevelProjects = projectsWithType.filter(p => p.bodyPartId === part.id && p.parentId === 0)
-    return { ...part, children: [...(part.children || []), ...topLevelProjects] }
-  })
-}
-
-watch([filterCategory, filterStatus], () => {
+watch([filterCategory, filterKeyword], () => {
   loadData()
 })
 
 onMounted(async () => {
-  // 字典 dictCode="13" 是项目分类
-  categoryOptions.value = await getDictOptions('13')
+  // 字典 dictCode="13" 是项目分类，dictCode="7" 是专业方向
+  const [categoryCodeData, specialtyData] = await Promise.all([getDictOptions('13'), getDictOptions('7')])
+  categoryCodeOptions.value = categoryCodeData
+  specialtyOptions.value = specialtyData.map(d => ({ label: d.label, value: d.value }))
   loadData()
 })
 
@@ -866,7 +846,7 @@ const handleCreatePart = () => {
   editingPart.value = null
   pendingParentType = null
   pendingParentId = null
-  partForm.value = { name: '', designerCode: '', sort: 0, enabled: true, remark: '' }
+  partForm.value = { name: '', designerCode: '', scope: '', sort: 0, enabled: true, remark: '' }
   partDialogVisible.value = true
 }
 
@@ -877,11 +857,17 @@ const handleEditPart = (part: BodyPartVO) => {
   partForm.value = {
     name: part.name,
     designerCode: part.designerCode ?? '',
+    scope: part.scope ?? '',
     sort: part.sort ?? 0,
     enabled: part.status === 1,
     remark: part.remark ?? '',
   }
   partDialogVisible.value = true
+}
+
+// ========== 部位区域选取 ==========
+const onScopeConfirm = (rect: { x: number; y: number; w: number; h: number }) => {
+  partForm.value.scope = stringifyPartImageLocation(rect)
 }
 
 // ========== 重建项目操作 ==========
@@ -895,7 +881,8 @@ const handleCreateProject = (parent: any | null) => {
     name: '',
     standardPrice: null,
     urgentPrice: null,
-    category: '',
+    categoryCode: '',
+    specialty: '',
     estimatedHours: null,
     description: '',
     formingRequirements: '',
@@ -926,7 +913,8 @@ const handleEditProject = (project: RebuildProjectVO) => {
     name: project.name,
     standardPrice: project.standardPrice ?? null,
     urgentPrice: project.urgentPrice ?? null,
-    category: project.category ?? '',
+    categoryCode: project.categoryCode ?? '',
+    specialty: project.specialty ?? '',
     estimatedHours: project.estimatedHours ?? null,
     description: project.description ?? '',
     formingRequirements: project.formingRequirements ?? '',
@@ -963,6 +951,7 @@ const handleSavePart = async () => {
           sort: partForm.value.sort || undefined,
           status: partForm.value.enabled ? 1 : 0,
           remark: partForm.value.remark || undefined,
+          scope: partForm.value.scope || undefined,
         }
         if (editingPart.value) {
           await bodyPartUpdate(editingPart.value.id, {
@@ -971,6 +960,7 @@ const handleSavePart = async () => {
             sort: partForm.value.sort || undefined,
             status: partForm.value.enabled ? 1 : 0,
             remark: partForm.value.remark || undefined,
+            scope: partForm.value.scope || undefined,
           })
           ElMessage.success('修改成功')
         } else {
@@ -1001,7 +991,8 @@ const handleSaveProject = async () => {
           name: projectForm.value.name,
           standardPrice: projectForm.value.standardPrice ?? undefined,
           urgentPrice: projectForm.value.urgentPrice ?? undefined,
-          category: projectForm.value.category || undefined,
+          categoryCode: projectForm.value.categoryCode || undefined,
+          specialty: projectForm.value.specialty || undefined,
           estimatedHours: projectForm.value.estimatedHours ?? undefined,
           description: projectForm.value.description || undefined,
           formingRequirements: projectForm.value.formingRequirements || undefined,
@@ -1016,7 +1007,8 @@ const handleSaveProject = async () => {
             name: projectForm.value.name,
             standardPrice: projectForm.value.standardPrice ?? undefined,
             urgentPrice: projectForm.value.urgentPrice ?? undefined,
-            category: projectForm.value.category || undefined,
+            categoryCode: projectForm.value.categoryCode || undefined,
+            specialty: projectForm.value.specialty || undefined,
             estimatedHours: projectForm.value.estimatedHours ?? undefined,
             description: projectForm.value.description || undefined,
             formingRequirements: projectForm.value.formingRequirements || undefined,
@@ -1180,7 +1172,7 @@ const projectRules: FormRules = {
   }
 }
 
-.project-category-tag {
+.project-categoryCode-tag {
   font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
@@ -1268,8 +1260,51 @@ const projectRules: FormRules = {
   }
 }
 
+// ── 树形节点缩进与箭头控制 ──
+.el-table__indent {
+  padding-left: 18px !important;
+}
+
+// 隐藏无子级的下拉箭头
+.el-table .el-table__row .el-table__expand-icon {
+  &.is-leaf {
+    display: none !important;
+  }
+}
+
 // ── 弹窗 ──
 .dialog-shell {
   padding: 8px 0;
+}
+
+// ── 部位区域选取 ──
+.scope-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+// ── 部位图形选择器 ──
+.body-part-picker-wrap {
+  margin-top: 12px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  padding: 12px;
+  background: #fafafa;
+
+  .body-part-picker-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  img,
+  :deep(.image-wrap img),
+  :deep(.body-image) {
+    max-height: 300px;
+    object-fit: contain;
+  }
 }
 </style>

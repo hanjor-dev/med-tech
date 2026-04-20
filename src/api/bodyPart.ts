@@ -14,6 +14,7 @@ export interface BodyPartVO {
   status: number
   statusName: string
   remark?: string
+  scope?: string
   createTime: string
   updateTime: string
   children?: BodyPartVO[]
@@ -45,6 +46,7 @@ export interface BodyPartDetailVO {
   status: number
   statusName: string
   remark?: string
+  scope?: string
   createTime: string
   updateTime: string
 }
@@ -57,6 +59,7 @@ export interface CreateBodyPartDTO {
   sort?: number
   status?: number
   remark?: string
+  scope?: string
 }
 
 /** 更新部位请求 */
@@ -66,6 +69,7 @@ export interface UpdateBodyPartDTO {
   sort?: number
   status?: number
   remark?: string
+  scope?: string
 }
 
 // ========== API 函数 ==========
@@ -80,8 +84,22 @@ export async function bodyPartTree(): Promise<BodyPartVO[]> {
 }
 
 /**
+<<<<<<< HEAD
  * 获取部位
  * POST /basic/body-part/list
+=======
+ * 获取部位列表（平级）
+ * POST /basic/body-part/list
+ */
+export async function bodyPartList(): Promise<BodyPartVO[]> {
+  const res: any = await $axios('/basic/body-part/list', { method: 'post', data: {} })
+  return res as BodyPartVO[]
+}
+
+/**
+ * 获取部位下拉选项
+ * POST /basic/body-part/options
+>>>>>>> pjj
  */
 export async function bodyPartOptions(): Promise<BodyPartOptionVO[]> {
   const res: any = await $axios('/basic/body-part/list', { method: 'post', data: {} })
