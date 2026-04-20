@@ -68,13 +68,7 @@
                   </span>
                 </template>
                 <template #default="{ row }">
-                  <div class="order-code-cell">
-                    <span class="expand-arrow" :class="{ expanded: expandedIds.has(row.id) }"
-                      @click="toggleExpand(row)">
-                      <el-icon><ArrowRight /></el-icon>
-                    </span>
-                    <span class="order-code-text">{{ row.orderCode }}</span>
-                  </div>
+                  <span class="order-code-text">{{ row.orderCode }}</span>
                 </template>
               </el-table-column>
 
@@ -352,12 +346,12 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
-  ArrowRight, Download, View, Check, WarningFilled,
+  Download, View, Check, WarningFilled,
   Box, Clock, EditPen, CircleCheck,
   Sort, CaretTop, CaretBottom,
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
-import DesignWorkorderDetailDialog from './DesignWorkorderDetailDialog.vue'
+import DesignWorkorderDetailDialog from './designComponents/designWorkorderDetailDialog.vue'
 import {
   designWorkorderPage,
   designColumnConfigGet,
@@ -758,33 +752,6 @@ onMounted(async () => {
   gap: 7px;
 }
 
-.expand-arrow {
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #d1d5db;
-  border-radius: 4px;
-  transition: all 0.15s;
-  flex-shrink: 0;
-
-  &:hover {
-    color: #374151;
-    background: #f3f4f6;
-  }
-
-  &.expanded {
-    transform: rotate(90deg);
-    color: #0891b2;
-  }
-
-  .el-icon {
-    font-size: 13px;
-  }
-}
-
 .patient-name {
   font-weight: 500;
   font-size: 13px;
@@ -1052,10 +1019,6 @@ onMounted(async () => {
 
 :deep(.el-table tbody tr) {
   transition: background 0.12s;
-}
-
-:deep(.el-table tbody tr:hover .expand-arrow:not(.expanded)) {
-  color: #374151;
 }
 
 :deep(.row--expanded) {

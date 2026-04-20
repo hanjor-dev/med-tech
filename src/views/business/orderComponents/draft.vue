@@ -71,7 +71,6 @@
         <page-box :current-page="pager.currentPage" :page-size="pager.pageSize" :total-count="pager.totalCount"
           @current-change="handlePageChange" />
       </div>
-      --{{ showFileUploadDialog }}
     </el-card>
   </div>
 

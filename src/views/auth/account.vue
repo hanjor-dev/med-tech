@@ -1570,7 +1570,11 @@ const handleSaveUser = async () => {
           await userUpdate(editingUser.value.id, userForm.value)
           ElMessage.success('修改成功')
         } else {
-          await userCreate(userForm.value)
+          const payload = { ...userForm.value }
+          if (!payload.password) {
+            payload.password = defaultPassword.value
+          }
+          await userCreate(payload)
           ElMessage.success('创建成功')
         }
         userDialogVisible.value = false
