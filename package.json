@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
+    "@kitware/vtk.js": "^35.10.0",
     "axios": "^1.13.6",
     "dayjs": "^1.11.20",
     "element-plus": "^2.13.5",

@@ -6,6 +6,7 @@
     hero-desc="管理重建项目与部位信息，支持按项目分类等条件筛选。"
     :stats="stats"
     :hide-filter="false"
+    :show-filter-create="false"
     :filter-selects="filterSelects"
     :filter-inputs="filterInputs"
     @filter-change="onFilterChange"
@@ -168,10 +169,6 @@
                 <p class="detail-label">排序</p>
                 <p class="detail-value">{{ selectedItem.sort ?? 0 }}</p>
               </div>
-              <div class="detail-stat" v-if="selectedItem.entityType === 'bodyPart'">
-                <p class="detail-label">设计师编号</p>
-                <p class="detail-value mono">{{ selectedItem.designerCode || '-' }}</p>
-              </div>
             </div>
             <div class="detail-item" v-if="selectedItem.entityType === 'rebuildProject' && selectedItem.estimatedHours != null">
               <p class="detail-label">预计耗时</p>
@@ -214,11 +211,6 @@
           <el-col :span="12">
             <el-form-item label="部位名称" prop="name">
               <el-input v-model="partForm.name" placeholder="请输入部位名称" maxlength="100" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="设计师编号">
-              <el-input v-model="partForm.designerCode" placeholder="请输入设计师编号（选填）" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -432,13 +424,13 @@
       </el-form>
 
       <!-- 部位图形选择器（选中的部位高亮） -->
-      <div class="body-part-picker-wrap">
+      <!-- <div class="body-part-picker-wrap">
         <div class="body-part-picker-label">部位图示</div>
         <humanBodyPartSelect
           v-model="projectForm.bodyPartId"
           @select="onBodyPartImageSelect"
         />
-      </div>
+      </div> -->
     </div>
   </dialog-modal>
 
@@ -530,14 +522,6 @@
         </div>
       </div>
 
-      <div class="detail-section" v-if="viewingItem.entityType === 'bodyPart' && viewingItem.designerCode">
-        <div class="detail-section-title">设计师信息</div>
-        <div class="detail-item">
-          <span class="detail-label">设计师编号</span>
-          <span class="detail-value mono">{{ viewingItem.designerCode }}</span>
-        </div>
-      </div>
-
       <div class="detail-section" v-if="viewingItem.remark">
         <div class="detail-section-title">备注说明</div>
         <div class="detail-item">
@@ -595,7 +579,6 @@ import { getDictOptions } from '@/utils/dict'
 type TreeNode = BodyPartVO | RebuildProjectVO
 interface PartForm {
   name: string
-  designerCode: string
   scope: string
   sort: number
   enabled: boolean
@@ -642,7 +625,6 @@ let pendingParentType: 'bodyPart' | 'project' | null = null
 
 const partForm = ref<PartForm>({
   name: '',
-  designerCode: '',
   scope: '',
   sort: 0,
   enabled: true,
@@ -846,7 +828,7 @@ const handleCreatePart = () => {
   editingPart.value = null
   pendingParentType = null
   pendingParentId = null
-  partForm.value = { name: '', designerCode: '', scope: '', sort: 0, enabled: true, remark: '' }
+  partForm.value = { name: '', scope: '', sort: 0, enabled: true, remark: '' }
   partDialogVisible.value = true
 }
 
@@ -856,7 +838,6 @@ const handleEditPart = (part: BodyPartVO) => {
   pendingParentId = null
   partForm.value = {
     name: part.name,
-    designerCode: part.designerCode ?? '',
     scope: part.scope ?? '',
     sort: part.sort ?? 0,
     enabled: part.status === 1,
@@ -947,7 +928,6 @@ const handleSavePart = async () => {
         const payload: any = {
           name: partForm.value.name,
           parentId: pendingParentType === 'bodyPart' && pendingParentId ? pendingParentId : 0,
-          designerCode: partForm.value.designerCode || undefined,
           sort: partForm.value.sort || undefined,
           status: partForm.value.enabled ? 1 : 0,
           remark: partForm.value.remark || undefined,
@@ -956,7 +936,6 @@ const handleSavePart = async () => {
         if (editingPart.value) {
           await bodyPartUpdate(editingPart.value.id, {
             name: partForm.value.name,
-            designerCode: partForm.value.designerCode || undefined,
             sort: partForm.value.sort || undefined,
             status: partForm.value.enabled ? 1 : 0,
             remark: partForm.value.remark || undefined,

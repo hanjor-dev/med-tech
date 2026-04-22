@@ -219,7 +219,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="机构类型" prop="orgType">
-              <el-select v-model="orgForm.orgType" placeholder="请选择机构类型" clearable style="width: 100%">
+              <el-select v-model="orgForm.orgType" placeholder="请选择机构类型" clearable style="width: 100%" @change="handleOrgTypeChange">
                 <el-option v-for="item in orgTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -291,9 +291,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="医院等级">
-              <el-select v-model="orgForm.hospitalLevel" placeholder="请选择医院等级" clearable style="width: 100%">
-                <el-option v-for="item in hospitalLevelOptions" :key="item.value" :label="item.label" :value="item.value" />
+            <el-form-item label="机构状态">
+              <el-select v-model="orgForm.status" placeholder="请选择机构状态" clearable style="width: 100%">
+                <el-option label="正常" :value="1" />
+                <el-option label="禁用" :value="0" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -301,17 +302,16 @@
 
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="医院类型">
+            <el-form-item label="医院类型" v-if="orgForm.orgType === '1.3'">
               <el-select v-model="orgForm.hospitalType" placeholder="请选择医院类型" clearable style="width: 100%">
                 <el-option v-for="item in hospitalTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="机构状态">
-              <el-select v-model="orgForm.status" placeholder="请选择机构状态" clearable style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
+            <el-form-item label="医院等级" v-if="orgForm.orgType === '1.3'">
+              <el-select v-model="orgForm.hospitalLevel" placeholder="请选择医院等级" clearable style="width: 100%">
+                <el-option v-for="item in hospitalLevelOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -406,7 +406,7 @@
         </div>
       </div>
 
-      <div class="detail-section" v-if="viewingOrg.hospitalLevelName || viewingOrg.hospitalTypeName">
+      <div class="detail-section" v-if="viewingOrg.orgType === '1.3' && (viewingOrg.hospitalLevelName || viewingOrg.hospitalTypeName)">
         <div class="detail-section-title">医院信息</div>
         <div class="detail-grid-2">
           <div class="detail-item" v-if="viewingOrg.hospitalLevelName">
@@ -653,6 +653,20 @@ const getAvatarText = (name: string): string => {
   return name.length >= 2 ? name.slice(0, 2) : name[0]
 }
 
+const handleOrgTypeChange = async (val: string | undefined, skipClear = false) => {
+  if (!skipClear) {
+    orgForm.value.hospitalLevel = undefined
+    orgForm.value.hospitalType = undefined
+  }
+  if (val === '1.3') {
+    if (hospitalLevelOptions.value.length === 0) {
+      const [level, type] = await Promise.all([getDictOptions('3'), getDictOptions('4')])
+      hospitalLevelOptions.value = level
+      hospitalTypeOptions.value = type
+    }
+  }
+}
+
 // ========== 方法 ==========
 const loadData = async () => {
   loading.value = true
@@ -735,7 +749,7 @@ const handleCreate = () => {
   orgDialogVisible.value = true
 }
 
-const handleEdit = (org: OrgVO) => {
+const handleEdit = async (org: OrgVO) => {
   editingOrg.value = org
   orgForm.value = {
     orgName: org.orgName,
@@ -754,6 +768,7 @@ const handleEdit = (org: OrgVO) => {
     status: org.status,
     remark: org.remark || '',
   }
+  await handleOrgTypeChange(org.orgType, true)
   orgDialogVisible.value = true
 }
 

@@ -120,7 +120,7 @@ const BusinessGroupRoute: RouteRecordRaw = {
   name: "business-group",
   redirect: "/order",
   meta: { title: "业务运营", icon: "&#xeb49;", sort: 1 },
-  children: [OrderRoute, DesignRoute],
+  children: [OrderRoute],
 };
 
 const AuthGroupRoute: RouteRecordRaw = {
