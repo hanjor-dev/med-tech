@@ -18,6 +18,8 @@ const loginForm = reactive({
 const isLoading = ref(false)
 const isVisible = ref(false)
 const formError = ref('')
+const captchaToken = ref('')
+const isCaptchaVerified = ref(false)
 
 /* ── Validation ───────────────────────────────────────────── */
 const validateForm = (): string => {
@@ -33,24 +35,52 @@ const validateForm = (): string => {
   return ''
 }
 
-/* ── Login ────────────────────────────────────────────────── */
-const handleLogin = async () => {
-  formError.value = ''
-  const msg = validateForm()
-  if (msg) {
-    formError.value = msg
-    return
-  }
+// ── Captcha ─────────────────────────────────────────────────────────────────────
+const captchaTrigger = () => {
+  nextTick(() => {
+    initCaptcha()
+  })
+}
 
+const initCaptcha = () => {
+  const captchaConfig = {
+    requestCaptchaDataUrl: '/yi/image-captch/genCaptcha',
+    validCaptchaUrl: '/yi/image-captch/check',
+    bindEl: '#captcha-div',
+    validSuccess: (res: any, _c: any, t: any) => {
+      t.destroyWindow()
+      captchaToken.value = res.data.id
+      console.log(res, _c, t)
+      isCaptchaVerified.value = true
+      ElMessage.success('验证成功')
+    },
+  }
+  ;(window as any).initTAC!('static/tac', captchaConfig).then((tac: any) => {
+    console.log(tac)
+    tac.init()
+  })
+}
+
+// ── Password toggle ────────────────────────────────────────────────────────────
+const showPassword = ref(false)
+const togglePassword = () => {
+  showPassword.value = !showPassword.value
+}
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+const performLogin = async () => {
   isLoading.value = true
   try {
-    const params = {
-      username: loginForm.username.trim(),
-      password: loginForm.password,
+    const params: { principal: string; credential: string; captchaToken?: string, loginType?: string } = {
+      principal: loginForm.username.trim(),
+      credential: loginForm.password,
+      loginType: 'PASSWORD'
+    }
+    if (captchaToken.value) {
+      params.captchaToken = captchaToken.value
     }
     userInfoStore.login(params).then(() => {
       ElMessage.success('登录成功，欢迎回来!')
-      // 5. 跳首页
       router.replace('/home')
     })
   } catch (err: any) {
@@ -63,11 +93,23 @@ const handleLogin = async () => {
   }
 }
 
-/* ── Password toggle ──────────────────────────────────────── */
-const showPassword = ref(false)
-const togglePassword = () => {
-  showPassword.value = !showPassword.value
+/* ── Login ─────────────────────────────────────────────────────────────────── */
+const handleLogin = async () => {
+  formError.value = ''
+  const msg = validateForm()
+  if (msg) {
+    formError.value = msg
+    return
+  }
+  if (!isCaptchaVerified.value) {
+    formError.value = '请先完成滑动验证'
+    captchaTrigger()
+    return
+  }
+  performLogin()
 }
+
+/* ── Password toggle ──────────────────────────────────────── */
 
 // ── Rich Canvas Particle System ──────────────────────────────────────────────
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -517,6 +559,26 @@ onUnmounted(() => {
                 <span class="check-label">记住账户</span>
               </label>
               <a href="#" class="link-forgot" @click.prevent>忘记密码？</a>
+            </div>
+
+            <div class="captcha-wrap">
+              <button type="button" class="captcha-trigger" :class="{ verified: isCaptchaVerified }"
+                @click="captchaTrigger">
+                <span class="ct-icon">
+                  <svg v-if="!isCaptchaVerified" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span class="ct-text">{{ isCaptchaVerified ? '已通过安全验证' : '点击进行滑动验证' }}</span>
+                <span v-if="!isCaptchaVerified" class="ct-badge">必填</span>
+              </button>
+              <div id="captcha-div" class="captcha-active" />
             </div>
 
             <button type="submit" class="btn-login" :class="{ loading: isLoading }" :disabled="isLoading">
@@ -1085,6 +1147,80 @@ onUnmounted(() => {
 
 .link-forgot:hover {
   color: var(--c-blue);
+}
+
+.captcha-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--c-border);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  font-family: var(--font-d);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--c-text-dim);
+  transition: border-color 0.25s, background 0.25s, color 0.25s, box-shadow 0.25s;
+  user-select: none;
+}
+
+.captcha-trigger:hover {
+  border-color: rgba(96, 165, 250, 0.5);
+  background: rgba(96, 165, 250, 0.06);
+  color: var(--c-blue);
+}
+
+.captcha-trigger.verified {
+  border-style: solid;
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.07);
+  color: #4ade80;
+  cursor: default;
+}
+
+.captcha-trigger.verified:hover {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.07);
+  color: #4ade80;
+}
+
+.captcha-wrap {
+  position: relative;
+}
+
+.ct-icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ct-text {
+  flex: 1;
+}
+
+.ct-badge {
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+
+.captcha-active {
+  position: absolute;
+  top: -318px;
+  left: 0;
+  z-index: 100;
+  min-height: 50px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
 /* Form error */
