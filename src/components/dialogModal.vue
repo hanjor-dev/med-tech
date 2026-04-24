@@ -1,11 +1,19 @@
 <template>
-  <el-dialog :append-to-body="true" :close-on-click-modal="false" v-bind="$attrs" destroy-on-close>
+  <el-dialog :append-to-body="true" :close-on-click-modal="false" v-bind="$attrs" destroy-on-close :show-close="false">
     <template #header>
-      <div class="my-header">
+      <div class="dialog-header__left">
         <slot name="title">
-          <h2 style="margin-bottom: 5px;">{{ dialogTitle }}</h2>
+          <div class="dialog-header__title" style="margin-bottom: 5px;">{{ dialogTitle }}</div>
         </slot>
-        <span v-if="dialogSubtitle" style="color: #606266;">{{ dialogSubtitle }}</span>
+        <span class="dialog-header__subtitle" v-if="dialogSubtitle" style="color: #606266;">{{ dialogSubtitle }}</span>
+      </div>
+      <div class="dialog-header__actions">
+        <button class="dialog-close" title="关闭" @click="close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
     </template>
     <slot></slot>

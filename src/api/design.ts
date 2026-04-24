@@ -1,4 +1,5 @@
 import $axios from '@/utils/http'
+import { ImageFileVO } from './order'
 
 // ============================================================
 // 类型定义
@@ -59,6 +60,7 @@ export interface DesignWorkorderVO {
   operatorName: string
   operatorPhone: string
   rejectReason: string | null
+  submitCheck?: DesignSubmitCheckVO
 }
 
 /** 设计工单分页响应 */
@@ -111,8 +113,103 @@ export interface DesignSubmitCheckVO {
   hasDrawing: boolean
   hasModel: boolean
   hasReport: boolean
+  hasRevisedDocs: boolean
+  hasDrawingConfirmed: boolean
+  hasInstructionConfirmed: boolean
   canSubmit: boolean
   blockReason: string | null
+}
+
+/** 包内文件项 */
+export interface PackageFileItem {
+  id: number
+  packageId: number
+  fileName: string
+  fileExt: string
+  filePath: string
+  fileSize: number
+  sortOrder: number
+  hasPrintInfo: boolean
+  fileUrl: string
+}
+
+/** 最新指令单版本 */
+export interface PackageInstructionVO {
+  id: number
+  version: string
+  versionSeq: number
+  templateFileId: string
+  templateFileUrl: string
+  revisedFileId: string
+  revisedFileUrl: string
+  generateTime: string
+  revisedUploadTime: string | null
+  isConfirmed: number
+  confirmTime: string | null
+}
+
+/** 最新图纸版本 */
+export interface PackageDrawingVO {
+  id: number
+  version: string
+  versionSeq: number
+  templateFileId: string
+  templateFileUrl: string
+  revisedFileId: string
+  revisedFileUrl: string
+  generateTime: string
+  revisedUploadTime: string | null
+  isConfirmed: number
+  confirmTime: string | null
+}
+
+/** 数据包列表项 */
+export interface PackageListItem {
+  id: number
+  orderId: number
+  orderCode: string
+  packageCode: string
+  packageSeq: number
+  fileId: string
+  fileName: string
+  fileUrl: string
+  fileSize: number
+  fileCount: number
+  uploadTime: string
+  files: PackageFileItem[]
+  latestInstruction: PackageInstructionVO | null
+  latestDrawing: PackageDrawingVO | null
+}
+
+/** 可视化模型列表项 */
+export interface ModelListItem {
+  id: number
+  orderId: number
+  fileId: string
+  fileName: string
+  fileUrl: string
+  fileSize: number
+  fileExt: string
+  createTime: string
+}
+
+/** 设计报告 */
+export interface DesignReportVO {
+  id: string
+  bizType: string
+  bizId: number
+  fileName: string
+  filePath: string
+  fileUrl: string
+  fileSize: number
+  fileSizeText: string
+  fileType: string
+  fileExt: string
+  platform: string
+  thUrl: string
+  thSize: number
+  fileHash: string
+  createTime: string
 }
 
 /** 工单详情 VO */
@@ -157,6 +254,11 @@ export interface DesignWorkorderDetailVO {
   designSubmitTime: string | null
   rebuildProjectList: DesignRebuildProjectItem[]
   submitCheck: DesignSubmitCheckVO
+  imageDataFiles: ImageFileVO[]
+  imageReportFiles: ImageFileVO[]
+  packageList: PackageListItem[]
+  modelList: ModelListItem[]
+  report: DesignReportVO | null
 }
 
 // ============================================================
@@ -173,6 +275,10 @@ export async function designWorkorderDetail(orderId: number): Promise<DesignWork
   return (res?.data || res) as DesignWorkorderDetailVO
 }
 
+export async function designWorkorderStart(orderId: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/start-design`, { method: 'post' })
+}
+
 /** 获取当前用户列配置 */
 export async function designColumnConfigGet(): Promise<DesignColumnConfigVO> {
   const res: any = await $axios('/design/column-config', { method: 'get' })
@@ -182,3 +288,100 @@ export async function designColumnConfigGet(): Promise<DesignColumnConfigVO> {
 /** 保存用户列配置 */
 export const designColumnConfigSave = (data: DesignColumnConfigSaveDTO) =>
   $axios.post('/design/column-config', data)
+
+/**
+ * 设计工单审核通过（可选填写审批意见）
+ * POST /design/workorder/{id}/audit-pass
+ */
+export async function designWorkorderAuditPass(id: number, remark?: string): Promise<void> {
+  await $axios(`/design/review/${id}/pass`, { method: 'post', data: { remark } })
+}
+
+/**
+ * 设计工单审核驳回（必填驳回原因）
+ * POST /design/workorder/{id}/audit-reject
+ */
+export async function designWorkorderAuditReject(id: number, remark: string): Promise<void> {
+  await $axios(`/design/review/${id}/reject`, { method: 'post', data: { remark } })
+}
+
+// ============================================================
+// 打印信息相关
+// ============================================================
+
+/** 获取打印信息选项（下拉数据源）GET /api/design/workorder/{orderId}/print-info/options */
+export async function designPrintInfoOptions(orderId: number, packageId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/options`)
+}
+
+/** 获取数据包列表 GET /api/design/packages?orderId= */
+export async function designPackageList(orderId: number): Promise<any> {
+  return $axios(`/design/packages?orderId=${orderId}`)
+}
+
+/** 获取包内文件列表 GET /api/design/workorder/{orderId}/package/{packageId}/files */
+export async function designPackageFiles(orderId: number, packageId: number): Promise<any> {
+  return $axios(`/design/package/${packageId}/files?orderId=${orderId}`)
+}
+
+/** 保存打印信息 POST /api/design/workorder/{orderId}/package/{packageId}/print-info */
+export async function designPrintInfoSave(orderId: number, packageId: number, data: any): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/print-info`, {
+    method: 'post',
+    data,
+  })
+}
+
+/** 查询打印信息列表 GET /api/design/workorder/{orderId}/package/{packageId}/print-info */
+export async function designPrintInfoList(orderId: number, packageId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info?orderId=${orderId}`)
+}
+
+/** 查询工单下所有打印信息 GET /api/design/workorder/{orderId}/print-info */
+export async function designWorkorderPrintInfoList(orderId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/print-info`)
+}
+
+// ============================================================
+// 指令单 / 图纸相关
+// ============================================================
+
+/**
+ * 获取指令单预览地址（按需自动生成）
+ * GET /api/design/workorder/{orderId}/package/{packageId}/instruction/preview-url
+ */
+export async function designInstructionPreviewUrl(orderId: number, packageId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/preview-url`)
+}
+
+/**
+ * 获取图纸预览地址（按需自动生成）
+ * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/preview-url
+ */
+export async function designDrawingPreviewUrl(orderId: number, packageId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/preview-url`)
+}
+
+/**
+ * 获取指令单版本历史列表
+ * GET /api/design/workorder/{orderId}/package/{packageId}/instruction/versions
+ */
+export async function designInstructionVersions(orderId: number, packageId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/versions`)
+}
+
+/**
+ * 获取图纸版本历史列表
+ * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/versions
+ */
+export async function designDrawingVersions(orderId: number, packageId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions`)
+}
+
+/**
+ * 下载文件（通过 fileId）
+ * GET /api/basic/file/download/{fileId}
+ */
+export function designFileDownload(fileId: string): string {
+  return `/basic/file/download/${fileId}`
+}

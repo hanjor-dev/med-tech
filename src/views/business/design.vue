@@ -8,9 +8,8 @@
     <!-- 状态流水线（filter-bottom slot） -->
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
-        <button v-for="step in pipelineSteps" :key="step.value"
-          class="segment-tabs__btn" :class="{ 'is-active': activeStatus === step.value }"
-          @click="switchStatus(step.value)">
+        <button v-for="step in pipelineSteps" :key="step.value" class="segment-tabs__btn"
+          :class="{ 'is-active': activeStatus === step.value }" @click="switchStatus(step.value)">
           {{ step.label }}
         </button>
       </div>
@@ -38,17 +37,17 @@
           </div>
         </template>
         <div class="roles-list-wrap">
+          --{{ loading }}
           <el-table :data="tableData" v-loading="loading" @selection-change="handleSelectionChange" ref="tableRef"
-            :header-cell-style="{ background: '#f9fafb' }"
-            :row-class-name="tableRowClassName" stripe>
+            :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClassName" stripe>
             <el-table-column type="selection" width="42" align="center" />
             <el-table-column type="index" label="序号" width="55" align="center" />
 
             <!-- 动态列 -->
             <template v-for="col in visibleColumns" :key="col.field">
               <!-- 订单编号（可展开） -->
-              <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label"
-                :width="col.width" :min-width="!col.width ? 170 : undefined">
+              <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" :width="col.width"
+                :min-width="!col.width ? 170 : undefined">
                 <template #header>
                   <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
                     @click="handleColumnSort(col)">
@@ -165,9 +164,11 @@
                   <template v-if="row.packageCount > 0">
                     <span class="pkg-badge">
                       <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
-                        <path d="M2 4.5C2 3.67 2.67 3 3.5 3h2C6.33 3 7 3.67 7 4.5v1C7 6.33 6.33 7 5.5 7h-2C2.67 7 2 6.33 2 5.5v-1z"
+                        <path
+                          d="M2 4.5C2 3.67 2.67 3 3.5 3h2C6.33 3 7 3.67 7 4.5v1C7 6.33 6.33 7 5.5 7h-2C2.67 7 2 6.33 2 5.5v-1z"
                           fill="currentColor" opacity=".5" />
-                        <path d="M9 7.5C9 6.67 9.67 6 10.5 6h2c.83 0 1.5.67 1.5 1.5v1c0 .83-.67 1.5-1.5 1.5h-2c-.83 0-1.5-.67-1.5-1.5v-1z"
+                        <path
+                          d="M9 7.5C9 6.67 9.67 6 10.5 6h2c.83 0 1.5.67 1.5 1.5v1c0 .83-.67 1.5-1.5 1.5h-2c-.83 0-1.5-.67-1.5-1.5v-1z"
                           fill="currentColor" opacity=".5" />
                         <path d="M4 9h8M4 11h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
                       </svg>
@@ -179,30 +180,25 @@
               </el-table-column>
 
               <!-- 重建项目摘要 -->
-              <el-table-column v-else-if="col.field === 'rebuildProjectSummary'" :prop="col.field"
-                :label="col.label" :width="col.width" :min-width="!col.width ? 180 : undefined">
+              <el-table-column v-else-if="col.field === 'rebuildProjectSummary'" :prop="col.field" :label="col.label"
+                :width="col.width" :min-width="!col.width ? 180 : undefined">
                 <template #header>
                   <span class="th-inner">{{ col.label }}</span>
                 </template>
                 <template #default="{ row }">
                   <div class="project-tags">
-                    <template v-if="row.rebuildProjectList && row.rebuildProjectList.length">
-                      <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName"
-                        size="small" type="info" effect="plain" class="project-tag">
-                        <strong class="project-body">{{ p.bodyPartName }}</strong>
-                        {{ p.projectName }}
-                      </el-tag>
-                      <span v-if="row.rebuildProjectList.length > 2" class="project-overflow">+{{
-                        row.rebuildProjectList.length - 2 }}</span>
-                    </template>
+                    <el-tag v-if="row.rebuildProjectSummary" size="small" type="info" effect="plain"
+                      class="project-tag">
+                      <strong class="project-body">{{ row.rebuildProjectSummary }}</strong>
+                    </el-tag>
                     <span v-else class="text-muted">—</span>
                   </div>
                 </template>
               </el-table-column>
 
               <!-- 实体交付 -->
-              <el-table-column v-else-if="col.field === 'needsPhysicalDelivery'" :prop="col.field"
-                :label="col.label" :width="col.width" align="center">
+              <el-table-column v-else-if="col.field === 'needsPhysicalDelivery'" :prop="col.field" :label="col.label"
+                :width="col.width" align="center">
                 <template #header>
                   <span class="th-inner">{{ col.label }}</span>
                 </template>
@@ -215,8 +211,8 @@
               </el-table-column>
 
               <!-- 驳回原因 -->
-              <el-table-column v-else-if="col.field === 'rejectReason'" :prop="col.field"
-                :label="col.label" :width="col.width">
+              <el-table-column v-else-if="col.field === 'rejectReason'" :prop="col.field" :label="col.label"
+                :width="col.width">
                 <template #header>
                   <span class="th-inner">{{ col.label }}</span>
                 </template>
@@ -225,6 +221,39 @@
                 </template>
               </el-table-column>
 
+              <!--操作列-->
+              <el-table-column v-else-if="col.field === 'action'" :prop="col.field" :label="col.label"
+                :width="col.width" :fixed="col.fixed" align="center">
+                <template #default="{ row }">
+                  <div class="action-cell">
+                    <el-dropdown trigger="click" @command="(cmd: string) => handleActionCommand(cmd, row)">
+                      <el-button link type="primary" size="small" class="action-more-btn">
+                        <el-icon><MoreFilled /></el-icon>
+                      </el-button>
+                      <template #dropdown>
+                        <el-dropdown-menu class="action-dropdown-menu">
+                          <el-dropdown-item command="view">
+                            <el-icon><View /></el-icon>
+                            查看详情
+                          </el-dropdown-item>
+                          <el-dropdown-item command="upload" v-if="row.status === 2020">
+                            <el-icon><Upload /></el-icon>
+                            上传设计文件
+                          </el-dropdown-item>
+                          <el-dropdown-item command="printInfo" v-if="row.status === 2020 && row.packageCount > 0">
+                            <el-icon><Printer /></el-icon>
+                            填写打印信息
+                          </el-dropdown-item>
+                          <el-dropdown-item command="printInfoView" v-if="row.submitCheck.hasPrintInfo">
+                            <el-icon><Printer /></el-icon>
+                            图纸指令单预览
+                          </el-dropdown-item>
+                        </el-dropdown-menu>
+                      </template>
+                    </el-dropdown>
+                  </div>
+                </template>
+              </el-table-column>
               <!-- 默认可排序列 -->
               <el-table-column v-else :prop="col.field" :label="col.label" :width="col.width"
                 :min-width="!col.width ? 120 : undefined" show-overflow-tooltip>
@@ -251,82 +280,6 @@
                 </template>
               </el-table-column>
             </template>
-
-            <!-- 操作列 -->
-            <el-table-column label="操作" width="130" align="center" fixed="right">
-              <template #default="{ row }">
-                <div class="action-cell">
-                  <el-button v-if="row.status === 2010" type="primary" size="small" link class="accept-btn"
-                    @click="handleAccept(row)">
-                    接单
-                  </el-button>
-                  <el-button v-else type="primary" size="small" link class="process-btn"
-                    @click="handleProcess(row)">
-                    处理
-                  </el-button>
-                  <el-button type="info" size="small" link class="view-btn" @click="handleView(row)">
-                    <el-icon><View /></el-icon>
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
-
-            <!-- 展开行 -->
-            <el-table-column type="expand" width="1">
-              <template #default="{ row }">
-                <div v-if="expandedIds.has(row.id)" class="expand-panel">
-                  <div class="expand-grid">
-                    <div class="expand-field">
-                      <div class="expand-label">提单机构</div>
-                      <div class="expand-value">{{ row.orgName }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">操作员</div>
-                      <div class="expand-value">{{ row.operatorName }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">联系电话</div>
-                      <div class="expand-value">{{ row.operatorPhone || '—' }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">地区</div>
-                      <div class="expand-value">{{ row.areaName }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">科室</div>
-                      <div class="expand-value">{{ row.hospitalDeptName }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">设计师</div>
-                      <div class="expand-value">{{ row.designerName || '—' }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">业务类型</div>
-                      <div class="expand-value">{{ row.businessTypeName }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">是否实体交付</div>
-                      <div class="expand-value">{{ row.needsPhysicalDelivery === 1 ? '是' : '否' }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">开始设计时间</div>
-                      <div class="expand-value">{{ row.designStartTime || '—' }}</div>
-                    </div>
-                    <div class="expand-field">
-                      <div class="expand-label">创建时间</div>
-                      <div class="expand-value">{{ row.createTime }}</div>
-                    </div>
-                  </div>
-                  <div v-if="row.rejectReason" class="reject-alert">
-                    <el-icon class="reject-icon"><WarningFilled /></el-icon>
-                    <div>
-                      <div class="reject-title">驳回原因</div>
-                      <div class="reject-msg">{{ row.rejectReason }}</div>
-                    </div>
-                  </div>
-                </div>
-              </template>
-            </el-table-column>
           </el-table>
           <page-box :currentPage="pager.currentPage" :pageSize="pager.pageSize" :totalCount="pager.total"
             @current-change="handlePageChange" />
@@ -337,11 +290,26 @@
 
   <!-- 工单详情弹窗 -->
   <design-workorder-detail-dialog v-model="showDetailDialog" :workorder-id="detailWorkorderId"
-    @close="showDetailDialog = false" />
+    @close="showDetailDialog = false" @refresh="fetchList" />
+
+  <design-file-upload-dialog v-model="showFileUploadDialog" :order-id="fileUploadOrderId" :order-code="currentOrderCode || ''"  @refresh="fetchList" />
+
+  <design-print-info-dialog v-model="showPrintInfoDialog" :order-id="printInfoOrderId" @refresh="fetchList" />
+
+  <design-print-info-view-dialog v-model="showPrintInfoViewDialog"
+    :order-id="printInfoViewOrderId" :order-code="printInfoViewOrderCode || undefined" />
+
+  <design-document-preview-dialog v-model="showDocumentPreviewDialog"
+    :order-id="documentPreviewOrderId" :order-code="documentPreviewOrderCode || undefined"
+    @refresh="fetchList" />
+
+  <design-instruction-drawing-dialog v-model="showInstructionDrawingDialog"
+    :order-id="instructionDrawingOrderId" :order-code="instructionDrawingOrderCode || undefined" />
+
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
@@ -349,49 +317,30 @@ import {
   Download, View, Check, WarningFilled,
   Box, Clock, EditPen, CircleCheck,
   Sort, CaretTop, CaretBottom,
+  MoreFilled, Upload, Printer,
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
-import DesignWorkorderDetailDialog from './designComponents/designWorkorderDetailDialog.vue'
+import designWorkorderDetailDialog from './designComponents/designWorkorderDetailDialog.vue'
+import designFileUploadDialog from './designComponents/designFileUploadDialog.vue'
+import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
+import designPrintInfoViewDialog from './designComponents/designPrintInfoViewDialog.vue'
+import designInstructionDrawingDialog from './designComponents/designInstructionDrawingDialog.vue'
+import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
+import { useUserInfo } from '@/stores/userInfo'
 import {
   designWorkorderPage,
   designColumnConfigGet,
   designColumnConfigSave,
   type DesignWorkorderVO,
   type DesignWorkorderQuery,
+  designWorkorderStart,
 } from '@/api/design'
 import pageBox from '@/components/pageBox.vue'
+import { getOrderStatus } from '@/api/order'
 
 defineOptions({ name: 'DesignView' })
 
 // ── 常量 ───────────────────────────────────────────────────────────────
-
-/** 排序字段白名单 */
-const SORTABLE_FIELDS = [
-  'createTime', 'updateTime', 'orderCode', 'patientName',
-  'hospitalName', 'status', 'isUrgent', 'expectedDeliveryDate', 'designStartTime',
-]
-
-/** 系统默认列配置 */
-const defaultColumns = [
-  { field: 'isUrgent', label: '加急', visible: true, sort: 1, width: 65, fixed: undefined as string | undefined, sortField: 'isUrgent' },
-  { field: 'orderCode', label: '订单编号', visible: true, sort: 2, width: 170, fixed: undefined, sortField: 'orderCode' },
-  { field: 'status', label: '状态', visible: true, sort: 3, width: 105, fixed: undefined, sortField: 'status' },
-  { field: 'businessTypeName', label: '业务类型', visible: true, sort: 4, width: 110, fixed: undefined, sortField: undefined },
-  { field: 'orderTypeName', label: '订单类型', visible: true, sort: 5, width: 100, fixed: undefined, sortField: undefined },
-  { field: 'patientName', label: '患者姓名', visible: true, sort: 6, width: 100, fixed: undefined, sortField: 'patientName' },
-  { field: 'hospitalName', label: '医院', visible: true, sort: 7, width: 150, fixed: undefined, sortField: 'hospitalName' },
-  { field: 'hospitalDeptName', label: '科室', visible: true, sort: 8, width: 100, fixed: undefined, sortField: undefined },
-  { field: 'doctorName', label: '医生', visible: true, sort: 9, width: 90, fixed: undefined, sortField: undefined },
-  { field: 'rebuildProjectSummary', label: '重建项目', visible: true, sort: 10, width: 180, fixed: undefined, sortField: undefined },
-  { field: 'designerName', label: '设计师', visible: true, sort: 11, width: 90, fixed: undefined, sortField: undefined },
-  { field: 'packageCount', label: '数据包', visible: true, sort: 12, width: 85, fixed: undefined, sortField: undefined },
-  { field: 'designStartTime', label: '开始设计', visible: true, sort: 13, width: 135, fixed: undefined, sortField: 'designStartTime' },
-  { field: 'expectedDeliveryDate', label: '期望交付', visible: true, sort: 14, width: 135, fixed: undefined, sortField: 'expectedDeliveryDate' },
-  { field: 'createTime', label: '创建时间', visible: true, sort: 15, width: 165, fixed: undefined, sortField: 'createTime' },
-  { field: 'needsPhysicalDelivery', label: '实体交付', visible: false, sort: 16, width: 90, fixed: undefined, sortField: undefined },
-  { field: 'areaName', label: '地区', visible: false, sort: 17, width: 100, fixed: undefined, sortField: undefined },
-  { field: 'rejectReason', label: '驳回原因', visible: false, sort: 18, width: 200, fixed: undefined, sortField: undefined },
-]
 
 // ── Refs ───────────────────────────────────────────────────────────────
 
@@ -431,15 +380,31 @@ const currentSortOrder = computed(() => (currentQuery as any).sortOrder)
 
 // ── 状态筛选 ─────────────────────────────────────────────────────────
 
+const userStore = useUserInfo()
+
+const isDesignerRole = computed(() => {
+  const code = userStore.userInfos.roleCode
+  // return !code || code === 'designer' || code === 'designer_user'
+  return true
+})
+
+const isManagerRole = computed(() => !isDesignerRole.value)
+
 const activeStatus = ref<string>('all')
 
-const pipelineSteps = [
+const designerSteps = [
   { label: '全部', value: 'all' },
   { label: '待设计', value: '2010' },
   { label: '设计中', value: '2020' },
-  { label: '审核中', value: '2040' },
-  { label: '驳回', value: '2060' },
+  { label: '已完成', value: '2060' },
 ]
+
+const managerSteps = [
+  { label: '工单列表', value: 'all' },
+  { label: '设计审核', value: '2040' },
+]
+
+const pipelineSteps = computed(() => isDesignerRole.value ? designerSteps : managerSteps)
 
 const switchStatus = (val: string) => {
   activeStatus.value = val
@@ -447,15 +412,29 @@ const switchStatus = (val: string) => {
   fetchList()
 }
 
+// Reset active status when role changes (e.g., after login/logout)
+// watch(isManagerRole, () => {
+//   activeStatus.value = 'all'
+//   pager.currentPage = 1
+//   fetchList()
+// })
+
 // ── 统计数据 ────────────────────────────────────────────────────────
 
-const stats = computed(() => [
-  { label: '全部工单', value: pager.total > 0 ? pager.total : '—', icon: Box },
-  { label: '待设计', value: '—', icon: Clock },
-  { label: '设计中', value: '—', icon: EditPen },
-  { label: '审核中', value: '—', icon: EditPen },
-  { label: '驳回', value: '—', icon: WarningFilled },
-])
+const stats = computed(() => {
+  if (isManagerRole.value) {
+    return [
+      { label: '全部工单', value: pager.total > 0 ? pager.total : '—', icon: Box },
+      { label: '待审核', value: '—', icon: Clock },
+    ]
+  }
+  return [
+    { label: '全部工单', value: pager.total > 0 ? pager.total : '—', icon: Box },
+    { label: '待设计', value: '—', icon: Clock },
+    { label: '设计中', value: '—', icon: EditPen },
+    { label: '已完成', value: '—', icon: CircleCheck },
+  ]
+})
 
 // ── 筛选配置 ───────────────────────────────────────────────────────
 
@@ -587,7 +566,7 @@ const handleColumnSort = (col: ColDef) => {
     ; (currentQuery as any).sortOrder = currentSortOrder.value === 'ASC' ? 'DESC' : 'ASC'
   } else {
     ; (currentQuery as any).sortField = field
-    ; (currentQuery as any).sortOrder = 'DESC'
+      ; (currentQuery as any).sortOrder = 'DESC'
   }
   pager.currentPage = 1
   fetchList()
@@ -645,13 +624,13 @@ const loadColumnConfig = async () => {
         sort: col.sort,
         width: col.width ?? undefined,
         fixed: col.fixed ?? undefined,
-        sortField: SORTABLE_FIELDS.includes(col.field) ? col.field : undefined,
+        sortField: col.sortField ?? undefined,
       }))
     } else {
-      allColumns.value = defaultColumns as ColDef[]
+      allColumns.value = []
     }
   } catch {
-    allColumns.value = defaultColumns as ColDef[]
+    allColumns.value = []
   }
   await nextTick()
   initColumnSortable()
@@ -659,30 +638,70 @@ const loadColumnConfig = async () => {
 
 // ── 操作 ──────────────────────────────────────────────────────────
 
-const handleAccept = async (row: DesignWorkorderVO) => {
-  try {
-    await ElMessageBox.confirm(
-      `确定接单「${row.orderCode}」吗？`,
-      '接单确认',
-      { type: 'info', confirmButtonText: '确定接单', cancelButtonText: '取消' }
-    )
-    ElMessage.success('已接单')
-    fetchList()
-  } catch {
-    // cancelled
-  }
-}
-
 const handleProcess = (row: DesignWorkorderVO) => {
   ElMessage.info(`打开工单 ${row.orderCode} 详情`)
 }
 
 const showDetailDialog = ref(false)
 const detailWorkorderId = ref<number | null>(null)
+const showFileUploadDialog = ref(false)
+const fileUploadOrderId = ref<number | null>(null)
+const currentOrderCode = ref<string | null>(null)
+const showPrintInfoDialog = ref(false)
+const printInfoOrderId = ref<number | null>(null)
+const showPrintInfoViewDialog = ref(false)
+const printInfoViewOrderId = ref<number | null>(null)
+const printInfoViewOrderCode = ref<string | null>(null)
+const showInstructionDrawingDialog = ref(false)
+const instructionDrawingOrderId = ref<number | null>(null)
+const instructionDrawingOrderCode = ref<string | null>(null)
+const showDocumentPreviewDialog = ref(false)
+const documentPreviewOrderId = ref<number | null>(null)
+const documentPreviewOrderCode = ref<string | null>(null)
 
 const handleView = (row: DesignWorkorderVO) => {
   detailWorkorderId.value = row.id
   showDetailDialog.value = true
+}
+
+const handleFileUpload = (row: DesignWorkorderVO) => {
+  fileUploadOrderId.value = row.id
+  currentOrderCode.value = row.orderCode
+  showFileUploadDialog.value = true
+}
+
+const handlePrintInfo = (row: DesignWorkorderVO) => {
+  printInfoOrderId.value = row.id
+  showPrintInfoDialog.value = true
+}
+
+const handlePrintInfoView = (row: DesignWorkorderVO) => {
+  instructionDrawingOrderId.value = row.id
+  instructionDrawingOrderCode.value = row.orderCode
+  showInstructionDrawingDialog.value = true
+}
+
+const handleDocumentPreview = (row: DesignWorkorderVO) => {
+  documentPreviewOrderId.value = row.id
+  documentPreviewOrderCode.value = row.orderCode
+  showDocumentPreviewDialog.value = true
+}
+
+const handleActionCommand = (cmd: string, row: DesignWorkorderVO) => {
+  switch (cmd) {
+    case 'upload':
+      handleFileUpload(row)
+      break
+    case 'printInfo':
+      handlePrintInfo(row)
+      break
+    case 'printInfoView':
+      handleDocumentPreview(row)
+      break
+    case 'view':
+      handleView(row)
+      break
+  }
 }
 
 const handleBatchAccept = async () => {
@@ -709,6 +728,7 @@ const handleExport = () => {
 
 onMounted(async () => {
   await loadColumnConfig()
+  // const data = await getOrderStatus(20)
   fetchList()
 })
 </script>
@@ -856,10 +876,21 @@ onMounted(async () => {
   border-radius: 50%;
   flex-shrink: 0;
 
-  &--2010 { background: #9ca3af; }
-  &--2020 { background: #f59e0b; }
-  &--2040 { background: #8b5cf6; }
-  &--2060 { background: #ef4444; }
+  &--2010 {
+    background: #9ca3af;
+  }
+
+  &--2020 {
+    background: #f59e0b;
+  }
+
+  &--2040 {
+    background: #8b5cf6;
+  }
+
+  &--2060 {
+    background: #ef4444;
+  }
 }
 
 .reject-text {
@@ -872,6 +903,50 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   gap: 4px;
+}
+
+.action-more-btn {
+  padding: 2px 6px !important;
+  font-size: 16px;
+  color: #6366f1 !important;
+
+  &:hover {
+    color: #4f46e5 !important;
+    background: #eef2ff !important;
+    border-radius: 6px;
+  }
+}
+
+:deep(.action-dropdown-menu) {
+  min-width: 150px;
+  border: 1px solid #e8edf5;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.1), 0 2px 8px rgba(0, 0, 0, 0.06);
+  padding: 4px;
+
+  .el-dropdown-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #475569;
+    border-radius: 6px;
+    padding: 7px 12px;
+    margin: 2px 0;
+    transition: all 0.15s;
+
+    .el-icon {
+      color: #818cf8;
+      font-size: 14px;
+    }
+
+    &:hover {
+      background: #eef2ff;
+      color: #4338ca;
+
+      .el-icon { color: #6366f1; }
+    }
+  }
 }
 
 .accept-btn {
@@ -892,24 +967,11 @@ onMounted(async () => {
 .process-btn {
   font-size: 12px;
   font-weight: 600;
-  color: #0891b2 !important;
-  padding: 2px 8px;
+  // color: #0891b2 !important;
+  // padding: 2px 8px;
 
   &:hover {
     color: #0369a1 !important;
-  }
-}
-
-.view-btn {
-  color: #9ca3af !important;
-  padding: 2px 6px;
-
-  &:hover {
-    color: #374151 !important;
-  }
-
-  .el-icon {
-    font-size: 13px;
   }
 }
 
@@ -923,8 +985,15 @@ onMounted(async () => {
 }
 
 @keyframes expandFade {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .expand-grid {

@@ -40,7 +40,7 @@ export interface ProductVO {
   productName: string
   category?: string
   categoryName?: string
-  spec?: string
+  spec?: string[]
   certId?: number
   certCode?: string
   material?: string

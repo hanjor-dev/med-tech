@@ -74,8 +74,8 @@ export interface DraftDetailVO {
   orgName: string
   hospitalId: number
   hospitalName: string
-  deptId: number
-  deptName: string
+  hospitalDeptId: number
+  hospitalDeptName: string
   doctorId: number
   doctorName: string
   doctorPhone: string
@@ -92,6 +92,8 @@ export interface DraftDetailVO {
   expiresAt: string
   itemCount: number
   items: DraftItemVO[]
+  imageDataFiles: ImageFileVO[]
+  imageReportFiles: ImageFileVO[]
   createTime: string
   updateTime: string
 }
@@ -232,6 +234,8 @@ export interface ImageFileVO {
   fileSize: number
   fileSizeText: string
   fileExt: string
+  fileCategory?: string
+  fileCategoryName?: string
 }
 
 /** 订单明细项 */
@@ -596,6 +600,19 @@ export async function backModifyApplyAudit(applyId: number): Promise<void> {
  */
 export async function modifyExecute(applyId: number, data: Record<string, any>): Promise<void> {
   await $axios(`/order/modify/execute/${applyId}`, { method: 'put', data })
+}
+
+export async function getOrderPhase(): Promise<void> {
+  await $axios('/flow/select/phases', { method: 'get' })
+}
+
+export async function getOrderStatus(phase: number): Promise<Array<{ label: string; value: string }>> {
+  const res: any = await $axios('/flow/select/statuses', { method: 'get', params: { phase } })
+  const list: any[] = Array.isArray(res) ? res : (res?.list ?? res?.data ?? [])
+  return list.map((item: any) => ({
+    label: item.name,
+    value: item.value,
+  }))
 }
 
 /**

@@ -20,14 +20,16 @@
           </div>
           <div class="ocd-field ocd-field--required">
             <label class="ocd-field-label">是否需要实体交付</label>
-            <el-select v-model="form.needsPhysicalDelivery" placeholder="请选择" style="width: 100%" :disabled="!canEditBasicInfo">
+            <el-select v-model="form.needsPhysicalDelivery" placeholder="请选择" style="width: 100%"
+              :disabled="!canEditBasicInfo">
               <el-option label="是（需要实体交付）" :value="1" />
               <el-option label="否（仅设计服务）" :value="0" />
             </el-select>
           </div>
           <div class="ocd-field ocd-field--required">
             <label class="ocd-field-label">业务类型</label>
-            <el-select v-model="form.businessType" placeholder="请选择业务类型" style="width: 100%" :disabled="!canEditBasicInfo">
+            <el-select v-model="form.businessType" placeholder="请选择业务类型" style="width: 100%"
+              :disabled="!canEditBasicInfo">
               <el-option v-for="item in businessTypeOptions" :key="item.value" :label="item.label"
                 :value="item.value" />
             </el-select>
@@ -40,8 +42,27 @@
             </el-select>
           </div>
           <div class="ocd-field">
+            <label class="ocd-field-label">医生姓名</label>
+            <el-autocomplete v-model="form.doctorName" :fetch-suggestions="queryDoctorSuggestions" placeholder="支持智能联想"
+              clearable :disabled="!canEditPatientInfo" :debounce="300" value-key="doctorName" @select="onDoctorSelect"
+              @change="(val: string) => { if (!val) { form.doctorId = undefined; form.doctorPhone = ''; form.hospitalDeptId = undefined; form.hospitalDeptName = '' } }">
+              <template #default="{ item }">
+                <div class="doctor-suggestion-item">
+                  <span class="doctor-suggestion-name">{{ item.doctorName }}</span>
+                  <span class="doctor-suggestion-dept">{{ item.hospitalDeptName || '未分配科室' }}</span>
+                  <span class="doctor-suggestion-phone" v-if="item.doctorPhone">{{ item.doctorPhone }}</span>
+                </div>
+              </template>
+            </el-autocomplete>
+          </div>
+          <div class="ocd-field">
+            <label class="ocd-field-label">医生电话</label>
+            <el-input v-model="form.doctorPhone" placeholder="请输入医生电话" clearable :disabled="!canEditPatientInfo" />
+          </div>
+          <div class="ocd-field">
             <label class="ocd-field-label">科室</label>
-            <el-select v-model="form.hospitalDeptId" placeholder="请选择科室" filterable clearable style="width: 100%" :disabled="!canEditBasicInfo">
+            <el-select v-model="form.hospitalDeptId" placeholder="请选择科室" filterable clearable style="width: 100%"
+              :disabled="!canEditBasicInfo">
               <el-option v-for="item in deptOptions" :key="item.id" :label="item.hospitalDeptName" :value="item.id" />
             </el-select>
           </div>
@@ -54,7 +75,8 @@
           </div>
           <div class="ocd-field">
             <label class="ocd-field-label">是否邮寄</label>
-            <el-select v-model="form.isPostal" placeholder="是否邮寄" style="width: 100%" @change="onPostalChange" :disabled="!canEditBasicInfo">
+            <el-select v-model="form.isPostal" placeholder="是否邮寄" style="width: 100%" @change="onPostalChange"
+              :disabled="!canEditBasicInfo">
               <el-option label="否" :value="0" />
               <el-option label="是" :value="1" />
             </el-select>
@@ -66,7 +88,8 @@
           <div class="ocd-field">
             <label class="ocd-field-label">期望交付时间</label>
             <el-date-picker v-model="form.expectedDeliveryDate" type="datetime" placeholder="选择期望交付时间"
-              format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%" :disabled="!canEditBasicInfo" />
+              format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%"
+              :disabled="!canEditBasicInfo" />
           </div>
         </div>
       </div>
@@ -86,7 +109,8 @@
           </div>
           <div class="ocd-field">
             <label class="ocd-field-label">患者性别</label>
-            <el-select v-model="form.patientGender" placeholder="请选择性别" clearable style="width: 100%" :disabled="!canEditPatientInfo">
+            <el-select v-model="form.patientGender" placeholder="请选择性别" clearable style="width: 100%"
+              :disabled="!canEditPatientInfo">
               <el-option v-for="item in genderOptions" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </div>
@@ -94,14 +118,6 @@
             <label class="ocd-field-label">患者年龄</label>
             <el-input-number v-model="form.patientAge" :min="0" :max="150" placeholder="年龄" style="width: 100%"
               controls-position="right" :disabled="!canEditPatientInfo" />
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">医生姓名</label>
-            <el-input v-model="form.doctorName" placeholder="支持智能联想" clearable :disabled="!canEditPatientInfo" />
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">医生电话</label>
-            <el-input v-model="form.doctorPhone" placeholder="请输入医生电话" clearable :disabled="!canEditPatientInfo" />
           </div>
         </div>
       </div>
@@ -123,11 +139,18 @@
               <span class="rebuild-item-badge">{{ String(idx + 1).padStart(2, '0') }}</span>
               <span class="rebuild-item-name">{{ item.bodyPartName }} / {{ item.projectName }}</span>
               <span class="rebuild-item-hours" v-if="item.projectEstimatedHours">{{ item.projectEstimatedHours
-                }}h</span>
-              <el-button v-if="canEditRebuildItems" link type="danger" size="small" @click="removeRebuildItem(idx)">删除</el-button>
+              }}h</span>
+              <el-button v-if="canEditRebuildItems" link type="danger" size="small"
+                @click="removeRebuildItem(idx)">删除</el-button>
+            </div>
+            <div class="rebuild-item-form-row" v-if="item.projectDesc">
+              <span class="rebuild-item-label">项目说明：</span>{{ item.projectDesc }}
             </div>
             <div class="rebuild-item-form-row" v-if="item.formingRequirement">
               <span class="rebuild-item-label">成形需求：</span>{{ item.formingRequirement }}
+            </div>
+            <div class="rebuild-item-form-row" v-if="item.otherRequirement">
+              <span class="rebuild-item-label">其他要求：</span>{{ item.otherRequirement }}
             </div>
           </div>
         </div>
@@ -154,10 +177,10 @@
               <span class="rebuild-item-label">预计耗时：</span>
               <span>{{ addForm.estimatedHours }}h</span>
             </div>
-            <el-space>
-              <el-input v-model="addForm.projectDesc" placeholder="填写项目说明（可选）" clearable />
-              <el-input v-model="addForm.formingRequirement" placeholder="填写成形需求（可选）" clearable />
-              <el-input v-model="addForm.otherRequirement" placeholder="填写其他要求（可选）" clearable />
+            <el-space fill="true" wrap>
+              <el-input type="textarea" v-model="addForm.projectDesc" placeholder="填写项目说明（可选）" clearable />
+              <el-input type="textarea" v-model="addForm.formingRequirement" placeholder="填写成形需求（可选）" clearable />
+              <el-input type="textarea" v-model="addForm.otherRequirement" placeholder="填写其他要求（可选）" clearable />
             </el-space>
           </div>
         </div>
@@ -185,6 +208,7 @@ import { UploadFilled } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
 import { draftSave, draftSubmit, orderCreate, modifyExecute, type DraftDTO, type DraftDetailVO, type ModifyApplyDetailVO, type OrderVO } from '@/api/order'
+import { doctorList, type DoctorVO } from '@/api/doctor'
 import { hospitalOptions as fetchHospitalOptions, type HospitalOptionVO } from '@/api/hospital'
 import { hospitalDeptList } from '@/api/hospitalDept'
 import { bodyPartOptions, type BodyPartOptionVO } from '@/api/bodyPart'
@@ -353,6 +377,31 @@ const resetAddForm = () => {
   addForm.projectOptions = []
 }
 
+// ── 医生联想 ──────────────────────────────────────────────────────
+const doctorSuggestions = ref<DoctorVO[]>([])
+
+const queryDoctorSuggestions = async (query: string): Promise<DoctorVO[]> => {
+  if (!form.hospitalId) return []
+  if (!query.trim()) return []
+  try {
+    const res: any = await doctorList({ doctorName: query.trim(), hospitalId: form.hospitalId })
+    doctorSuggestions.value = res || []
+    return doctorSuggestions.value
+  } catch {
+    return []
+  }
+}
+
+const onDoctorSelect = (item: DoctorVO) => {
+  form.doctorName = item.doctorName
+  form.doctorPhone = item.doctorPhone || ''
+  form.doctorId = item.id
+  if (item.hospitalDeptId) {
+    form.hospitalDeptId = item.hospitalDeptId
+    form.hospitalDeptName = item.hospitalDeptName || ''
+  }
+}
+
 // ============================================================
 // 重建项目操作
 // ============================================================
@@ -446,7 +495,7 @@ const onAddProjectChange = (projectId: number) => {
     addForm.projectName = pj.name
     addForm.estimatedHours = pj.estimatedHours || 0
     addForm.formingRequirement = pj.formingRequirements || ''
-    addForm.projectDesc = pj.projectDesc || ''
+    addForm.projectDesc = pj.description || ''
     addForm.otherRequirement = ''
   }
 }
@@ -497,8 +546,6 @@ const loadHospitals = async () => {
 }
 
 const onHospitalChange = async (hospitalId: number) => {
-  form.hospitalDeptId = undefined
-  form.hospitalDeptName = ''
   if (!hospitalId) {
     deptOptions.value = []
     return
@@ -545,10 +592,8 @@ const buildSubmitData = (): DraftDTO => {
   if (dept) {
     form.hospitalDeptName = dept.hospitalDeptName
   }
+  console.log(form, 'form')
   const copy = JSON.parse(JSON.stringify(form)) as DraftDTO
-  // copy.orgId = userInfo.userInfos.orgId as number
-  // copy.operatorName = userInfo.userInfos.roleName
-  // copy.operatorPhone = userInfo.userInfos.phone || ''
   return copy
 }
 
@@ -592,8 +637,8 @@ const handleSaveAndUpload = () => {
   if (!validateForm()) return
   saving.value = true
   const data = buildSubmitData()
-  console.log(data, 'data')
   // 暂存数据不调用接口，等附件上传完后再一起提交
+  console.log(data, 'data')
   emit('saveAndUpload', null, data)
   emit('update:modelValue', false)
   saving.value = false
@@ -700,12 +745,13 @@ const handleClose = () => {
 // 表单初始化
 // ============================================================
 const initFormFromDraft = (draft: DraftDetailVO) => {
-  form.orderType = draft.orderType
+  getDefaultForm(),
+    form.orderType = draft.orderType
   form.needsPhysicalDelivery = draft.needsPhysicalDelivery
   form.businessType = draft.businessType
   form.hospitalId = draft.hospitalId
-  form.hospitalDeptId = draft.deptId ?? undefined
-  form.hospitalDeptName = draft.deptName || ''
+  form.hospitalDeptId = draft.hospitalDeptId ?? undefined
+  form.hospitalDeptName = draft.hospitalDeptName || ''
   form.patientName = draft.patientName
   form.patientAge = draft.patientAge
   form.patientGender = draft.patientGender
@@ -738,7 +784,8 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
 
 // 修改模式：从订单详情初始化
 const initFormFromOrder = (order: any) => {
-  form.orderType = order.orderType
+  getDefaultForm(),
+    form.orderType = order.orderType
   form.needsPhysicalDelivery = order.needsPhysicalDelivery
   form.businessType = order.businessType
   form.hospitalId = order.hospitalId
@@ -795,6 +842,7 @@ watch(visible, async (val) => {
       // 如果需要从申请详情中获取订单ID再调用 orderDetail，需要额外处理
       initFormFromOrder(props.orderData as any)
     } else if (props.draft) {
+      console.log(props.draft, 'props.draft')
       initFormFromDraft(props.draft)
       await Promise.all([loadDictData(), loadHospitals()])
     } else {
@@ -1062,5 +1110,30 @@ watch(() => props.draft, (newDraft) => {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px dashed #e2e8f0;
+}
+
+// 医生联想下拉项
+.doctor-suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.doctor-suggestion-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.doctor-suggestion-dept {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.doctor-suggestion-phone {
+  font-size: 12px;
+  color: #64748b;
+  margin-left: auto;
 }
 </style>

@@ -147,6 +147,8 @@ import {
   type OrderVO,
   type OrderDetailVO,
   type ModifyApplyDetailVO,
+  getOrderPhase,
+  getOrderStatus,
 } from '@/api/order'
 import { hospitalList } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
@@ -201,7 +203,7 @@ const filterSelects = computed(() => {
   if (activeTab.value === 'order') {
     return [
       { modelKey: 'businessType', placeholder: '全部业务类型', options: businessTypeOptions.value },
-      { modelKey: 'status', placeholder: '全部状态', options: statusOptions },
+      { modelKey: 'status', placeholder: '全部状态', options: statusOptions.value },
     ]
   }
   if (activeTab.value === 'modifyApply') {
@@ -221,12 +223,7 @@ const filterDateRanges = computed(() => {
 
 const hospitalOptions = ref<{ label: string; value: number }[]>([])
 const businessTypeOptions = ref<{ label: string; value: string }[]>([])
-const statusOptions = [
-  { label: '待审核', value: 1010 },
-  { label: '审核中', value: 1020 },
-  { label: '设计中', value: 3010 },
-  { label: '已完成', value: 8010 },
-]
+const statusOptions = ref<{ label: string; value: string }[]>([])
 const dataAuditStatusOptions = [
   { label: '全部状态', value: 'ALL' },
   { label: '待审核', value: 'PENDING' },
@@ -448,7 +445,11 @@ const confirmExecuteModify = async () => {
 
 const loadFilterOptions = async () => {
   try {
-    const [hospitalRes, bizRes] = await Promise.all([hospitalList({}), getDictOptions('11')])
+    const [hospitalRes, bizRes, statusRes] = await Promise.all([
+      hospitalList({}),
+      getDictOptions('11'),
+      getOrderStatus(10),
+    ])
     if (hospitalRes && hospitalRes.records) {
       hospitalOptions.value = hospitalRes.records.map((h: any) => ({
         label: h.label || h.hospitalName,
@@ -463,11 +464,18 @@ const loadFilterOptions = async () => {
     if (bizRes) {
       businessTypeOptions.value = bizRes.map((d: any) => ({ label: d.label, value: d.value }))
     }
+    const data = await getOrderPhase()
+    console.log(data, 'data')
+    console.log(statusRes, 'statusRes')
+    if (statusRes && statusRes.length > 0) {
+      statusOptions.value = statusRes
+    }
   } catch { /* ignore */ }
 }
 
 onMounted(() => {
-  // loadFilterOptions()
+  loadFilterOptions()
+ 
   // orderListRef.value?.loadColumnConfig()
   // orderListRef.value?.fetchList()
   // dataAuditListRef.value?.fetchList()

@@ -1,188 +1,501 @@
 <template>
-  <dialog-modal v-model="visible" :title="workorder ? '工单详情' : '加载中…'" :subtitle="workorder?.orderCode || ''"
-    width="860px" @modal-close="visible = false">
+  <dialog-modal v-model="visible" :title="workorder ? '工单详情' : '加载中…'" :subtitle="subtitle"
+    width="1100px" @modal-close="visible = false">
     <div class="dwd-root" v-if="workorder">
-      <!-- 01 基本信息 -->
-      <div class="dwd-section">
-        <div class="dwd-section-header">
-          <span class="dwd-section-num">01</span>
-          <span class="dwd-section-title">基本信息</span>
-          <el-tag size="small" :type="statusTagType(workorder.status)" effect="light">
-            {{ workorder.statusName }}
-          </el-tag>
-          <el-tag size="small" type="info" effect="plain">{{ workorder.phaseName }}</el-tag>
-          <span class="dwd-section-line"></span>
-        </div>
-        <div class="dwd-fields-grid">
-          <div class="dwd-field">
-            <span class="dwd-field-label">订单类型</span>
-            <span class="dwd-field-value">
-              <el-tag size="small" :type="workorder.orderType === 1 ? 'primary' : 'warning'" effect="plain">
-                {{ workorder.orderTypeName }}
-              </el-tag>
-            </span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">业务类型</span>
-            <span class="dwd-field-value">{{ workorder.businessTypeName }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">提单机构</span>
-            <span class="dwd-field-value">{{ workorder.orgName }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">操作员</span>
-            <span class="dwd-field-value">{{ workorder.operatorName }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">设计师</span>
-            <span class="dwd-field-value">{{ workorder.designerName || '—' }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">联系电话</span>
-            <span class="dwd-field-value">{{ workorder.operatorPhone || '—' }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">期望交付</span>
-            <span class="dwd-field-value">{{ workorder.expectedDeliveryDate || '—' }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">开始设计</span>
-            <span class="dwd-field-value">{{ workorder.designStartTime || '—' }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">创建时间</span>
-            <span class="dwd-field-value">{{ workorder.createTime || '—' }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">实体交付</span>
-            <span class="dwd-field-value">
-              <el-tag v-if="workorder.needsPhysicalDelivery === 1" size="small" type="success" effect="plain">是</el-tag>
-              <span v-else class="text-muted">否</span>
-            </span>
-          </div>
-        </div>
-        <!-- 驳回原因 -->
-        <div v-if="workorder.rejectReason" class="dwd-reject-alert">
-          <el-icon class="dwd-reject-icon"><WarningFilled /></el-icon>
-          <div>
-            <div class="dwd-reject-title">驳回原因</div>
-            <div class="dwd-reject-msg">{{ workorder.rejectReason }}</div>
-          </div>
-        </div>
-      </div>
 
-      <!-- 02 患者信息 -->
-      <div class="dwd-section">
-        <div class="dwd-section-header">
-          <span class="dwd-section-num">02</span>
-          <span class="dwd-section-title">患者信息</span>
-          <span class="dwd-section-line"></span>
+      <!-- Left Sidebar: Redesigned Medical Dashboard -->
+      <aside class="dwd-sidebar">
+
+        <!-- Patient Identity Card -->
+        <div class="dwd-pt-card">
+          <div class="dwd-pt-avatar">
+            <span>{{ workorder.patientName?.charAt(0) || '?' }}</span>
+          </div>
+          <div class="dwd-pt-meta">
+            <div class="dwd-pt-name">{{ workorder.patientName }}</div>
+            <div class="dwd-pt-tags">
+              <span class="dwd-pt-tag">{{ workorder.patientGenderName }}</span>
+              <span class="dwd-pt-tag-sep">/</span>
+              <span class="dwd-pt-tag">{{ workorder.patientAge }}岁</span>
+              <span class="dwd-pt-tag-sep">/</span>
+              <span class="dwd-pt-tag">{{ workorder.phaseName }}</span>
+            </div>
+          </div>
+          <div class="dwd-pt-indicator" :class="`is-${workorder.status}`"></div>
         </div>
-        <div class="dwd-fields-grid">
-          <div class="dwd-field">
-            <span class="dwd-field-label">患者姓名</span>
-            <span class="dwd-field-value">{{ workorder.patientName }}</span>
+
+        <!-- Hospital & Dept -->
+        <div class="dwd-org-block">
+          <div class="dwd-org-row">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+            <span class="dwd-org-row__value">{{ workorder.hospitalName }}</span>
           </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">性别/年龄</span>
-            <span class="dwd-field-value">{{ workorder.patientGenderName }} · {{ workorder.patientAge }}岁</span>
+          <div class="dwd-org-row">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="2" y="7" width="20" height="14" rx="2" />
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+            </svg>
+            <span class="dwd-org-row__value">{{ workorder.hospitalDeptName }}</span>
           </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">医生</span>
-            <span class="dwd-field-value">{{ workorder.doctorName }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">科室</span>
-            <span class="dwd-field-value">{{ workorder.hospitalDeptName }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">医院</span>
-            <span class="dwd-field-value">{{ workorder.hospitalName }}</span>
-          </div>
-          <div class="dwd-field">
-            <span class="dwd-field-label">地区</span>
-            <span class="dwd-field-value">{{ workorder.fullAreaName || workorder.areaName || '—' }}</span>
+          <div class="dwd-org-row">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="2" y="7" width="20" height="14" rx="2" />
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+            </svg>
+            <span class="dwd-org-row__value">{{ workorder.doctorName }}</span>
           </div>
         </div>
-        <!-- 加急/邮寄标签 -->
-        <div class="dwd-flag-row" v-if="workorder.isUrgent === 1 || workorder.isPostal === 1">
-          <el-tag v-if="workorder.isUrgent === 1" size="small" type="danger" effect="light" class="dwd-flag-tag">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              style="margin-right:4px;vertical-align:middle">
+
+        <!-- Divider -->
+        <div class="dwd-sidebar-rule"></div>
+
+        <!-- Order Info Grid -->
+        <div class="dwd-order-grid">
+          <div class="dwd-order-grid__label">订单类型</div>
+          <div class="dwd-order-grid__value">
+            <el-tag size="small" :type="workorder.orderType === 1 ? 'primary' : 'warning'" effect="dark">{{
+              workorder.orderTypeName }}</el-tag>
+          </div>
+
+          <div class="dwd-order-grid__label">业务类型</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.businessTypeName }}</div>
+
+          <div class="dwd-order-grid__label">操作员</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.operatorName }}</div>
+
+          <div class="dwd-order-grid__label">联系电话</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.operatorPhone }}</div>
+
+          <div class="dwd-order-grid__label">设计师</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.designerName || '—' }}</div>
+
+          <div class="dwd-order-grid__label">开始设计</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.designStartTime ?
+            dayjs(workorder.designStartTime).format('YYYY-MM-DD HH:mm') : '—' }}</div>
+
+          <div class="dwd-order-grid__label">机构</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.orgName }}</div>
+
+          <div class="dwd-order-grid__label">地区</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.fullAreaName || workorder.areaName
+            || '—' }}</div>
+          <div class="dwd-order-grid__label">期望交付</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
+            {{ dayjs(workorder.expectedDeliveryDate).format('YYYY-MM-DD HH:mm') }}</div>
+
+        </div>
+        <!-- Divider -->
+        <div class="dwd-sidebar-rule"></div>
+        <!-- Flags -->
+        <div class="dwd-sidebar-flags">
+          <div class="dwd-flag-item dwd-flag-item--urgent" v-if="workorder.isUrgent === 1">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-            </svg>加急
-          </el-tag>
-          <el-tag v-if="workorder.isPostal === 1" size="small" type="success" effect="light" class="dwd-flag-tag">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              style="margin-right:4px;vertical-align:middle">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-            </svg>邮寄
-          </el-tag>
-          <span v-if="workorder.isPostal === 1 && workorder.postalAddress" class="dwd-flag-address">
-            {{ workorder.postalAddress }}
-          </span>
+            </svg>
+            加急
+          </div>
+          <div class="dwd-flag-item dwd-flag-item--postal" v-if="workorder.isPostal === 1">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+              <polyline points="22,6 12,13 2,6" />
+            </svg>
+            邮寄
+          </div>
+          <div class="dwd-flag-item dwd-flag-item--delivery" v-if="workorder.needsPhysicalDelivery === 1">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            </svg>
+            实体交付
+          </div>
         </div>
-      </div>
+        <div class="dwd-flag-addr" v-if="workorder.isPostal === 1 && workorder.postalAddress">
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span style="flex:1;word-break:break-all">{{ workorder.postalAddress }}</span>
+        </div>
+      </aside>
 
-      <!-- 03 重建项目 -->
-      <div class="dwd-section" v-if="workorder.rebuildProjectList && workorder.rebuildProjectList.length > 0">
-        <div class="dwd-section-header">
-          <span class="dwd-section-num">03</span>
-          <span class="dwd-section-title">重建项目</span>
-          <span class="dwd-section-badge">{{ workorder.rebuildProjectList.length }}</span>
-          <span class="dwd-section-line"></span>
-        </div>
-        <div class="dwd-items-grid">
-          <div v-for="(item, idx) in workorder.rebuildProjectList" :key="idx" class="dwd-item-card">
-            <div class="dwd-item-top">
-              <div class="dwd-item-meta">
-                <span class="dwd-item-part">{{ item.bodyPartName }}</span>
-                <span class="dwd-item-sep">/</span>
-                <span class="dwd-item-name">{{ item.projectName }}</span>
+      <!-- Right Main Content -->
+      <main class="dwd-main">
+
+        <!-- 01 重建项目 -->
+        <section class="dwd-section" v-if="workorder.rebuildProjectList?.length">
+          <div class="dwd-section-eyebrow">
+            <span class="dwd-section-eyebrow__num">01</span>
+            <span class="dwd-section-eyebrow__line"></span>
+            <span class="dwd-section-eyebrow__title">重建项目</span>
+            <span class="dwd-section-eyebrow__count">{{ workorder.rebuildProjectList.length }}</span>
+          </div>
+          <div class="dwd-rebuild-grid">
+            <div v-for="item in workorder.rebuildProjectList" :key="item.projectName + item.bodyPartName"
+              class="dwd-rebuild-card">
+              <div class="dwd-rebuild-card__header">
+                <div class="dwd-rebuild-card__part-chip">{{ item.bodyPartName }}</div>
+                <div class="dwd-rebuild-card__name">{{ item.projectName }}</div>
+                <el-tag v-if="item.categoryName" size="small" effect="plain">{{ item.categoryName }}</el-tag>
+              </div>
+              <div class="dwd-rebuild-card__reqs"
+                v-if="item.projectDesc || item.formingRequirement || item.otherRequirement">
+                <div v-if="item.projectDesc" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">说明</span>
+                  <span class="dwd-rebuild-req__text">{{ item.projectDesc }}</span>
+                </div>
+                <div v-if="item.formingRequirement" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">成型</span>
+                  <span class="dwd-rebuild-req__text">{{ item.formingRequirement }}</span>
+                </div>
+                <div v-if="item.otherRequirement" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">其他</span>
+                  <span class="dwd-rebuild-req__text">{{ item.otherRequirement }}</span>
+                </div>
               </div>
             </div>
-            <div class="dwd-item-category" v-if="item.categoryName">{{ item.categoryName }}</div>
-            <div class="dwd-item-req" v-if="item.formingRequirement">
-              <span class="dwd-item-req-label">成型要求：</span>{{ item.formingRequirement }}
-            </div>
-            <div class="dwd-item-req" v-if="item.otherRequirement">
-              <span class="dwd-item-req-label">其他要求：</span>{{ item.otherRequirement }}
-            </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <!-- 04 提交校验 -->
-      <div class="dwd-section" v-if="workorder.submitCheck">
-        <div class="dwd-section-header">
-          <span class="dwd-section-num">04</span>
-          <span class="dwd-section-title">提交就绪状态</span>
-          <span class="dwd-section-line"></span>
-        </div>
-        <div class="dwd-check-list">
-          <div v-for="check in submitCheckItems" :key="check.key" class="dwd-check-item"
-            :class="{ 'is-pass': check.pass, 'is-fail': !check.pass }">
-            <el-icon class="dwd-check-icon">
-              <CircleCheckFilled v-if="check.pass" />
-              <CircleCloseFilled v-else />
-            </el-icon>
-            <span class="dwd-check-label">{{ check.label }}</span>
+        <!-- 02 影像文件 -->
+        <section class="dwd-section" v-if="workorder.imageDataFiles?.length || workorder.imageReportFiles?.length">
+          <div class="dwd-section-eyebrow">
+            <span class="dwd-section-eyebrow__num">02</span>
+            <span class="dwd-section-eyebrow__line"></span>
+            <span class="dwd-section-eyebrow__title">影像文件</span>
+            <span class="dwd-section-eyebrow__count">{{ (workorder.imageDataFiles?.length || 0) +
+              (workorder.imageReportFiles?.length || 0) }}</span>
           </div>
-        </div>
-        <div v-if="workorder.submitCheck.blockReason" class="dwd-block-reason">
-          <el-icon color="#e6a23c"><InfoFilled /></el-icon>
-          <span>{{ workorder.submitCheck.blockReason }}</span>
-        </div>
-      </div>
+
+          <!-- 原始影像数据 -->
+          <div v-if="workorder.imageDataFiles?.length" class="dwd-img-zone">
+            <div class="dwd-img-zone__label">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              原始影像数据
+            </div>
+            <div class="dwd-img-grid">
+              <div v-for="f in workorder.imageDataFiles" :key="f.fileId" class="dwd-img-card">
+                <div class="dwd-img-card__thumb">
+                  <img v-if="f.thUrl" :src="f.thUrl" :alt="f.fileName"
+                    @error="(e) => (e.target as HTMLImageElement).style.display = 'none'" />
+                  <div v-else class="dwd-img-card__thumb-empty">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="dwd-img-card__info">
+                  <span class="dwd-img-card__name">{{ f.fileName }}</span>
+                  <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
+                </div>
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </el-button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 影像报告文件 -->
+          <div v-if="workorder.imageReportFiles?.length" class="dwd-img-zone" style="margin-top:10px">
+            <div class="dwd-img-zone__label">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+              </svg>
+              影像报告文件
+            </div>
+            <div class="dwd-img-grid">
+              <div v-for="f in workorder.imageReportFiles" :key="f.fileId" class="dwd-img-card">
+                <div class="dwd-img-card__thumb dwd-img-card__thumb--doc">
+                  <div class="dwd-img-card__thumb-empty" style="color:#0891b2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5">
+                      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="dwd-img-card__info">
+                  <span class="dwd-img-card__name">{{ f.fileName }}</span>
+                  <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
+                </div>
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </el-button>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="!workorder.imageDataFiles?.length && !workorder.imageReportFiles?.length" class="dwd-empty">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <span>暂无影像文件</span>
+          </div>
+        </section>
+
+        <!-- 03 打印数据包 -->
+        <section class="dwd-section" v-if="workorder.packageList?.length">
+          <div class="dwd-section-eyebrow">
+            <span class="dwd-section-eyebrow__num">03</span>
+            <span class="dwd-section-eyebrow__line"></span>
+            <span class="dwd-section-eyebrow__title">打印数据包</span>
+            <span class="dwd-section-eyebrow__count">{{ workorder.packageList.length }}</span>
+          </div>
+          <div class="dwd-pkg-list">
+            <div v-for="(pkg, idx) in workorder.packageList" :key="pkg.id" class="dwd-pkg-card">
+              <div class="dwd-pkg-card__index">{{ String(idx + 1).padStart(2, '0') }}</div>
+              <div class="dwd-pkg-card__body">
+                <div class="dwd-pkg-card__head">
+                  <div class="dwd-pkg-card__code">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2">
+                      <path
+                        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    </svg>
+                    {{ pkg.packageCode }}
+                  </div>
+                  <div class="dwd-pkg-card__tags">
+                    <el-tag size="small" effect="light" v-if="pkg.latestInstruction">指令单</el-tag>
+                    <el-tag size="small" type="primary" effect="light" v-if="pkg.latestDrawing">图纸</el-tag>
+                    <span class="dwd-pkg-card__file-count">{{ pkg.fileCount }} 个文件</span>
+                  </div>
+                </div>
+
+                <!-- 文件列表 -->
+                <div v-if="pkg.files?.length" class="dwd-pkg-files">
+                  <div v-for="f in pkg.files" :key="f.id" class="dwd-pkg-file">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2">
+                      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                    </svg>
+                    <span class="dwd-pkg-file__name">{{ f.fileName }}</span>
+                    <el-icon size="10" color="#10b981" v-if="f.hasPrintInfo">
+                      <CircleCheckFilled />
+                    </el-icon>
+                    <el-button link size="small" @click="handleDownloadFile(f.filePath || String(f.id), f.fileName)">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                    </el-button>
+                  </div>
+                </div>
+
+                <!-- 版本信息 -->
+                <div v-if="pkg.latestInstruction || pkg.latestDrawing" class="dwd-pkg-versions">
+                  <div v-if="pkg.latestInstruction" class="dwd-pkg-ver">
+                    <div class="dwd-pkg-ver__label">
+                      <el-icon size="10" color="#0891b2">
+                        <Document />
+                      </el-icon>
+                      指令单
+                    </div>
+                    <div class="dwd-pkg-ver__items">
+                      <div v-if="pkg.latestInstruction.templateFileUrl" class="dwd-pkg-ver__item">
+                        <span>模板 v{{ pkg.latestInstruction.version }}</span>
+                        <el-button link size="small"
+                          @click="handleDownloadFile(pkg.latestInstruction!.templateFileId, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                        </el-button>
+                      </div>
+                      <div v-if="pkg.latestInstruction.revisedFileUrl" class="dwd-pkg-ver__item">
+                        <span>修订版</span>
+                        <el-tag size="small" type="warning" effect="plain"
+                          v-if="pkg.latestInstruction.isConfirmed === 1">已确认</el-tag>
+                        <el-button link size="small"
+                          @click="handleDownloadFile(pkg.latestInstruction!.revisedFileId, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="pkg.latestDrawing" class="dwd-pkg-ver">
+                    <div class="dwd-pkg-ver__label">
+                      <el-icon size="10" color="#0891b2">
+                        <DocumentChecked />
+                      </el-icon>
+                      图纸
+                    </div>
+                    <div class="dwd-pkg-ver__items">
+                      <div v-if="pkg.latestDrawing.templateFileUrl" class="dwd-pkg-ver__item">
+                        <span>模板 v{{ pkg.latestDrawing.version }}</span>
+                        <el-button link size="small"
+                          @click="handleDownloadFile(pkg.latestDrawing!.templateFileId, `图纸模板_v${pkg.latestDrawing!.version}.${getExt(pkg.latestDrawing!.templateFileUrl)}`)">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                        </el-button>
+                      </div>
+                      <div v-if="pkg.latestDrawing.revisedFileUrl" class="dwd-pkg-ver__item">
+                        <span>修订版</span>
+                        <el-tag size="small" type="warning" effect="plain"
+                          v-if="pkg.latestDrawing.isConfirmed === 1">已确认</el-tag>
+                        <el-button link size="small"
+                          @click="handleDownloadFile(pkg.latestDrawing!.revisedFileId, `图纸修订版.${getExt(pkg.latestDrawing!.revisedFileUrl)}`)">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-if="!workorder.packageList?.length" class="dwd-empty">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            </svg>
+            <span>暂无数据包</span>
+          </div>
+        </section>
+
+        <!-- 04 模型 & 报告 -->
+        <section class="dwd-section dwd-section--alt" v-if="workorder.modelList?.length || workorder.report">
+          <div class="dwd-section-eyebrow">
+            <span class="dwd-section-eyebrow__num">04</span>
+            <span class="dwd-section-eyebrow__line"></span>
+            <span class="dwd-section-eyebrow__title">模型 & 报告</span>
+            <span class="dwd-section-eyebrow__count">{{ (workorder.modelList?.length || 0) + (workorder.report ? 1 : 0)
+              }}</span>
+          </div>
+
+          <!-- 可视化模型 -->
+          <div v-if="workorder.modelList?.length" class="dwd-model-zone">
+            <div class="dwd-img-zone__label">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+              </svg>
+              可视化模型
+            </div>
+            <div class="dwd-img-grid">
+              <div v-for="m in workorder.modelList" :key="m.id" class="dwd-img-card">
+                <div class="dwd-img-card__thumb dwd-img-card__thumb--model">
+                  <div class="dwd-img-card__thumb-empty" style="color:#0891b2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5">
+                      <path
+                        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="dwd-img-card__info">
+                  <span class="dwd-img-card__name">{{ m.fileName }}</span>
+                  <span class="dwd-img-card__meta">{{ formatFileSize(m.fileSize) }}</span>
+                </div>
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(m.fileId, m.fileName)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </el-button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 设计报告 -->
+          <div v-if="workorder.report" class="dwd-model-zone" style="margin-top:10px">
+            <div class="dwd-img-zone__label">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              设计报告
+            </div>
+            <div class="dwd-img-grid">
+              <div class="dwd-img-card">
+                <div class="dwd-img-card__thumb dwd-img-card__thumb--doc">
+                  <div class="dwd-img-card__thumb-empty" style="color:#10b981">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5">
+                      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="dwd-img-card__info">
+                  <span class="dwd-img-card__name">{{ workorder.report.fileName }}</span>
+                  <span class="dwd-img-card__meta">{{ workorder.report.fileSizeText }}</span>
+                </div>
+                <el-button link class="dwd-img-card__dl"
+                  @click="handleDownloadFile(workorder.report!.id, workorder.report!.fileName)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </el-button>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="!workorder.modelList?.length && !workorder.report" class="dwd-empty">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            </svg>
+            <span>暂无模型或报告</span>
+          </div>
+        </section>
+
+      </main>
     </div>
 
     <div v-else-if="loading" class="dwd-loading">
-      <el-icon class="is-loading" :size="24" color="#818cf8"><Loading /></el-icon>
+      <el-icon class="is-loading" :size="24" color="#818cf8">
+        <Loading />
+      </el-icon>
     </div>
 
     <template #footer-btn>
-      <el-button @click="visible = false">关闭</el-button>
+      <div class="maad-actions">
+        <div v-if="workorder?.status === 2040" class="maad-action-btn maad-action-approve"
+          :class="{ 'is-loading': approveLoading }" @click="handleApprove">
+          <span class="maad-action-label">审核通过</span>
+        </div>
+        <div v-if="workorder?.status === 2040" class="maad-action-btn maad-action-reject"
+          :class="{ 'is-loading': rejectLoading }" @click="handleReject">
+          <span class="maad-action-label">审核驳回</span>
+        </div>
+        <el-button type="primary" @click="handleStartDesign" :loading="startingDesign"
+          v-if="workorder?.status === 2010">开始设计</el-button>
+        <el-button @click="visible = false" class="btn btn-ghost">关闭</el-button>
+      </div>
     </template>
   </dialog-modal>
 </template>
@@ -190,11 +503,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import dialogModal from '@/components/dialogModal.vue'
-import { ElTag, ElButton, ElIcon, ElMessage } from 'element-plus'
+import { ElTag, ElIcon, ElMessage, ElMessageBox } from 'element-plus'
 import {
-  WarningFilled, CircleCheckFilled, CircleCloseFilled, InfoFilled, Loading,
+  CircleCheckFilled, Loading,
+  Document, DocumentChecked,
 } from '@element-plus/icons-vue'
-import { designWorkorderDetail, type DesignWorkorderDetailVO } from '@/api/design'
+import { designWorkorderDetail, designWorkorderStart, designWorkorderAuditPass, designWorkorderAuditReject, type DesignWorkorderDetailVO } from '@/api/design'
+import { Session } from '@/utils/storage'
+import dayjs from 'dayjs'
 
 defineOptions({ name: 'DesignWorkorderDetailDialog' })
 
@@ -206,14 +522,17 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'close'): void
+  (e: 'refresh'): void
 }>()
-
 const visible = computed({
   get: () => props.modelValue,
   set: (v) => emit('update:modelValue', v),
 })
 
 const loading = ref(false)
+const startingDesign = ref(false)
+const approveLoading = ref(false)
+const rejectLoading = ref(false)
 const workorder = ref<DesignWorkorderDetailVO | null>(null)
 
 watch(() => props.modelValue, async (val) => {
@@ -232,342 +551,1187 @@ watch(() => props.modelValue, async (val) => {
     workorder.value = null
   }
 })
+const subtitle = computed(() => workorder.value ? `订单号：${workorder.value.orderCode}` : '')
 
-const statusTagType = (status: number): '' | 'info' | 'warning' | 'danger' | 'success' => {
-  switch (status) {
-    case 2010: return 'info'
-    case 2020: return 'warning'
-    case 2040: return ''
-    case 2060: return 'danger'
-    default: return 'info'
+const handleStartDesign = async () => {
+  if (!workorder.value) return
+  try {
+    startingDesign.value = true
+    await designWorkorderStart(workorder.value.id)
+    ElMessage.success('已进入设计阶段')
+    visible.value = false
+    emit('refresh')
+  } catch {
+  } finally {
+    startingDesign.value = false
   }
 }
 
-const submitCheckItems = computed(() => {
-  if (!workorder.value?.submitCheck) return []
-  const sc = workorder.value.submitCheck
-  return [
-    { key: 'hasPackage', label: '已上传数据包', pass: sc.hasPackage },
-    { key: 'hasPrintInfo', label: '已完善打印信息', pass: sc.hasPrintInfo },
-    { key: 'hasInstruction', label: '已生成指令单', pass: sc.hasInstruction },
-    { key: 'hasDrawing', label: '已生成图纸', pass: sc.hasDrawing },
-    { key: 'hasModel', label: '已上传可视化模型', pass: sc.hasModel },
-    { key: 'hasReport', label: '已上传设计报告', pass: sc.hasReport },
-  ]
-})
+const handleApprove = async () => {
+  if (!workorder.value) return
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '如有审批意见请填写（选填）',
+      '审核通过',
+      {
+        confirmButtonText: '确认通过',
+        cancelButtonText: '取消',
+        type: 'success',
+        inputPlaceholder: '选填：可在此填写审批意见',
+      }
+    )
+    approveLoading.value = true
+    loading.value = true
+    await designWorkorderAuditPass(workorder.value.id, value || undefined)
+    ElMessage.success('审核通过')
+    emit('refresh')
+    visible.value = false
+  } catch (err: any) {
+    if (err !== 'cancel' && err !== 'close') {
+      ElMessage.error(err.message || '操作失败')
+    }
+  } finally {
+    approveLoading.value = false
+    rejectLoading.value = false
+    loading.value = false
+  }
+}
+
+const handleReject = async () => {
+  if (!workorder.value) return
+  try {
+    const { value } = await ElMessageBox.prompt(
+      `请填写工单「${workorder.value.orderCode}」的驳回原因（必填）`,
+      '审核驳回',
+      {
+        confirmButtonText: '确认驳回',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputPattern: /\S+/,
+        inputErrorMessage: '驳回原因不能为空',
+      }
+    )
+    rejectLoading.value = true
+    loading.value = true
+    await designWorkorderAuditReject(workorder.value.id, value)
+    ElMessage.success('已驳回')
+    emit('refresh')
+    visible.value = false
+  } catch (err: any) {
+    if (err !== 'cancel' && err !== 'close') {
+      ElMessage.error(err.message || '操作失败')
+    }
+  } finally {
+    approveLoading.value = false
+    rejectLoading.value = false
+    loading.value = false
+  }
+}
+
+// ── 文件下载 ──────────────────────────────────────────────────────
+const handleDownloadFile = (fileId: string, fileName: string) => {
+  const token = Session.get('token') || ''
+  const url = `/yi/basic/file/download/${fileId}`
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  if (token) a.setAttribute('Authorization', token)
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+}
+
+const formatFileSize = (bytes: number): string => {
+  if (!bytes) return '—'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+const getExt = (url: string): string => url.split('.').pop() || ''
+
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use '@/assets/style/business.scss' as *;
+
 .dwd-root {
+  display: flex;
+  gap: 0;
   font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   color: #1e293b;
+  overflow: hidden;
 }
 
-.dwd-section {
-  padding: 10px 5px;
-  animation: sectionSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+// ── Left Sidebar ───────────────────────────────────────────────────────────────
+.dwd-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: #f8fafc;
+  border-right: 1.5px solid #e2e8f0;
+  padding: 20px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  max-height: 72vh;
+  position: relative;
+  // box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.04);
+
+  &::-webkit-scrollbar {
+    width: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+
+  // &::before {
+  //   content: '';
+  //   position: absolute;
+  //   top: 0;
+  //   left: 0;
+  //   right: 0;
+  //   height: 2px;
+  //   background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 50%, #818cf8 100%);
+  // }
 }
 
-.dwd-section:nth-child(1) { animation-delay: 0.05s; }
-.dwd-section:nth-child(2) { animation-delay: 0.12s; }
-.dwd-section:nth-child(3) { animation-delay: 0.19s; }
-.dwd-section:nth-child(4) { animation-delay: 0.26s; }
-
-.dwd-section:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.dwd-section-header {
+// ── Patient Identity Card ───────────────────────────────────────────────────────
+.dwd-pt-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 18px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  // Ambient glow behind avatar
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(6, 182, 212, 0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
 }
 
-.dwd-section-num {
-  font-family: 'DM Mono', 'Fira Code', monospace;
-  font-size: 11px;
-  font-weight: 700;
-  color: #818cf8;
-  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
-  padding: 2px 7px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
-}
-
-.dwd-section-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-
-.dwd-section-line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, #e2e8f0, transparent);
-}
-
-.dwd-section-badge {
-  display: inline-flex;
+.dwd-pt-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #06b6d4, #3b82f6);
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  background: #818cf8;
-  color: #fff;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 700;
   flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.5px;
+  box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
 }
 
-.dwd-fields-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  padding: 0;
+.dwd-pt-meta {
+  flex: 1;
+  min-width: 0;
 }
 
-.dwd-field {
+.dwd-pt-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: 0.3px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dwd-pt-tags {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dwd-pt-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+}
+
+.dwd-pt-tag-sep {
+  color: #cbd5e1;
+  font-size: 10px;
+}
+
+.dwd-pt-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &.is-2010 {
+    background: #64748b;
+    box-shadow: 0 0 6px rgba(100, 116, 139, 0.4);
+  }
+
+  &.is-2020 {
+    background: #f59e0b;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+    animation: statusPulse 2s ease-in-out infinite;
+  }
+
+  &.is-2040 {
+    background: #06b6d4;
+    box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+    animation: statusPulse 2s ease-in-out infinite;
+  }
+
+  &.is-2060 {
+    background: #ef4444;
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
+    animation: statusPulse 1.5s ease-in-out infinite;
+  }
+}
+
+// ── Hospital & Dept ────────────────────────────────────────────────────────────
+.dwd-org-block {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  padding: 0 2px;
+  margin-bottom: 14px;
+  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
 }
 
-.dwd-field-label {
+.dwd-org-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    flex-shrink: 0;
+    color: #94a3b8;
+    opacity: 0.8;
+  }
+}
+
+.dwd-org-row__value {
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ── Rule ───────────────────────────────────────────────────────────────────────
+.dwd-sidebar-rule {
+  height: 1px;
+  background: linear-gradient(to right, rgba(6, 182, 212, 0.3), rgba(59, 130, 246, 0.1), transparent);
+  margin: 0 0 14px;
+}
+
+// ── Order Info Grid ─────────────────────────────────────────────────────────────
+.dwd-order-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0;
+  margin-bottom: 14px;
+  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+.dwd-order-grid__label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+
+  &:nth-last-child(-n+2) {
+    border-bottom: none;
+  }
+}
+
+.dwd-order-grid__value {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  &:nth-last-child(-n+2) {
+    border-bottom: none;
+  }
+}
+
+.dwd-order-grid__value--mono {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Cascadia Code', monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ── Delivery Dot ───────────────────────────────────────────────────────────────
+.dwd-delivery-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+
+  &.is-active {
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+    animation: statusPulse 2s ease-in-out infinite;
+  }
+}
+
+.dwd-delivery-text {
   font-size: 11px;
   color: #94a3b8;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.dwd-field-value {
-  font-size: 13px;
-  color: #1e293b;
   font-weight: 500;
-  word-break: break-all;
-  transition: color 0.15s;
 }
 
-.dwd-flag-row {
+// ── Context Grid ──────────────────────────────────────────────────────────────
+.dwd-ctx-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 14px;
+  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+.dwd-ctx-cell {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 4px 4px;
-  flex-wrap: wrap;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1px solid #e8edf5;
+  background: #fff;
+  transition: all 0.18s ease;
+  overflow: hidden;
+
+  &:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transform: translateY(-1px);
+  }
+
+  &--accent {
+    border-color: rgba(6, 182, 212, 0.25);
+    background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+
+    &:hover {
+      border-color: rgba(6, 182, 212, 0.45);
+      box-shadow: 0 2px 12px rgba(6, 182, 212, 0.12);
+    }
+  }
+
+  &--full {
+    grid-column: 1 / -1;
+  }
 }
 
-.dwd-flag-tag {
+.dwd-ctx-cell__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+  color: #0891b2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &--accent {
+    background: rgba(6, 182, 212, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.15);
+  }
+}
+
+.dwd-ctx-cell__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dwd-ctx-cell__label {
+  font-size: 9px;
+  color: #94a3b8;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.dwd-ctx-cell__value {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &--accent {
+    color: #0891b2;
+    font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+  }
+}
+
+// ── Flags ──────────────────────────────────────────────────────────────────────
+.dwd-sidebar-flags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+}
+
+.dwd-flag-item {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid;
+  letter-spacing: 0.2px;
+
+  &--urgent {
+    background: rgba(239, 68, 68, .08);
+    border-color: rgba(239, 68, 68, .25);
+    color: #dc2626;
+  }
+
+  &--postal {
+    background: rgba(16, 185, 129, .08);
+    border-color: rgba(16, 185, 129, .25);
+    color: #059669;
+  }
+
+  &--delivery {
+    background: rgba(6, 182, 212, .08);
+    border-color: rgba(6, 182, 212, .25);
+    color: #0891b2;
+  }
 }
 
-.dwd-flag-address {
-  font-size: 12px;
-  color: #6b7280;
-  padding: 2px 8px;
-  background: #f1f5f9;
+.dwd-flag-addr {
+  font-size: 10px;
+  color: #64748b;
+  padding: 4px 8px;
+  background: #f8fafc;
+  border: 1px solid #e8edf5;
+  border-radius: 6px;
+  line-height: 1.4;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: #94a3b8;
+  }
+}
+
+// ── Status Pill ────────────────────────────────────────────────────────────────
+.dwd-sidebar__status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
   border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1.5px solid;
+  letter-spacing: 0.3px;
+  width: fit-content;
+  margin-bottom: 10px;
+
+  &.is-status-2010 {
+    background: rgba(100, 116, 139, .08);
+    border-color: rgba(100, 116, 139, .3);
+    color: #64748b;
+
+    .dwd-sidebar__status-dot {
+      background: #64748b;
+    }
+  }
+
+  &.is-status-2020 {
+    background: rgba(245, 158, 11, .08);
+    border-color: rgba(245, 158, 11, .3);
+    color: #d97706;
+
+    .dwd-sidebar__status-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, .6);
+      animation: statusPulse 2s ease-in-out infinite;
+    }
+  }
+
+  &.is-status-2040 {
+    background: rgba(6, 182, 212, .08);
+    border-color: rgba(6, 182, 212, .3);
+    color: #0891b2;
+
+    .dwd-sidebar__status-dot {
+      background: #06b6d4;
+      box-shadow: 0 0 8px rgba(6, 182, 212, .6);
+      animation: statusPulse 2s ease-in-out infinite;
+    }
+  }
+
+  &.is-status-2060 {
+    background: rgba(239, 68, 68, .08);
+    border-color: rgba(239, 68, 68, .3);
+    color: #dc2626;
+
+    .dwd-sidebar__status-dot {
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, .6);
+    }
+  }
 }
 
+.dwd-sidebar__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+// ── Reject Alert ───────────────────────────────────────────────────────────────
 .dwd-reject-alert {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 10px 14px;
-  background: #fff1f2;
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  border-radius: 8px;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(239, 68, 68, .05);
+  border: 1px solid rgba(239, 68, 68, .15);
+  border-radius: 10px;
+  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
 }
 
 .dwd-reject-icon {
   color: #ef4444;
-  font-size: 16px;
+  font-size: 14px;
   flex-shrink: 0;
   margin-top: 1px;
 }
 
 .dwd-reject-title {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #991b1b;
-  margin-bottom: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #dc2626;
+  margin-bottom: 2px;
+  letter-spacing: 0.3px;
 }
 
 .dwd-reject-msg {
-  font-size: 12.5px;
-  color: #7f1d1d;
+  font-size: 11.5px;
+  color: #475569;
   line-height: 1.5;
 }
 
-.dwd-items-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  padding: 0 4px;
-}
-
-.dwd-item-card {
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 12px 14px;
-  transition: all 0.2s ease;
-}
-
-.dwd-item-card:hover {
-  border-color: #0f766e;
-  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.1);
-  transform: translateY(-1px);
-}
-
-.dwd-item-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.dwd-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+// ── Right Main ────────────────────────────────────────────────────────────────
+.dwd-main {
   flex: 1;
-  flex-wrap: wrap;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-y: auto;
+  max-height: 72vh;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #e2e8f0;
+    border-radius: 4px;
+  }
 }
 
-.dwd-item-part {
-  font-size: 11px;
-  color: #64748b;
-  background: #e0f2fe;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-weight: 600;
+// ── Sections ────────────────────────────────────────────────────────────────────
+.dwd-section {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  animation: sectionSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &--alt {
+    background: #fafbfc;
+  }
 }
 
-.dwd-item-sep {
-  color: #cbd5e1;
-  font-size: 11px;
-}
-
-.dwd-item-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.dwd-item-category {
-  font-size: 11.5px;
-  color: #64748b;
-  margin-bottom: 2px;
-}
-
-.dwd-item-req {
-  font-size: 11.5px;
-  color: #94a3b8;
-  padding-top: 6px;
-  border-top: 1px dashed #e2e8f0;
-  margin-top: 4px;
-  line-height: 1.5;
-}
-
-.dwd-item-req-label {
-  font-weight: 600;
-  color: #64748b;
-}
-
-.dwd-check-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  padding: 0 4px;
-}
-
-.dwd-check-item {
+// ── Section Eyebrow ─────────────────────────────────────────────────────────────
+.dwd-section-eyebrow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  transition: all 0.15s;
+  gap: 0;
+  margin-bottom: 14px;
 }
 
-.dwd-check-item.is-pass {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-}
-
-.dwd-check-item.is-fail {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-}
-
-.dwd-check-icon {
-  font-size: 16px;
+.dwd-section-eyebrow__num {
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff;
+  background: #0891b2;
+  letter-spacing: 0.5px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 
-.is-pass .dwd-check-icon {
-  color: #16a34a;
+.dwd-section-eyebrow__line {
+  display: block;
+  width: 16px;
+  height: 1px;
+  background: #cbd5e1;
+  margin: 0 10px;
 }
 
-.is-fail .dwd-check-icon {
-  color: #dc2626;
+.dwd-section-eyebrow__title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: 0.5px;
+  flex: 1;
 }
 
-.dwd-check-label {
-  font-size: 12.5px;
-  font-weight: 500;
+.dwd-section-eyebrow__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  background: #e0f2fe;
+  color: #0891b2;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
 }
 
-.is-pass .dwd-check-label {
-  color: #166534;
+// ── Rebuild Projects ────────────────────────────────────────────────────────────
+.dwd-rebuild-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
 }
 
-.is-fail .dwd-check-label {
-  color: #991b1b;
+.dwd-rebuild-card {
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    border-color: #0891b2;
+    box-shadow: 0 4px 16px rgba(8, 145, 178, 0.1);
+    transform: translateY(-1px);
+  }
 }
 
-.dwd-block-reason {
+.dwd-rebuild-card__header {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 10px 14px;
-  background: #fef3c7;
-  border-radius: 8px;
-  font-size: 13px;
-  color: #92400e;
+  margin-bottom: 8px;
 }
 
+.dwd-rebuild-card__part-chip {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fff;
+  background: #0891b2;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.dwd-rebuild-card__name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: 0.2px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dwd-rebuild-card__reqs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 8px;
+}
+
+.dwd-rebuild-req {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.dwd-rebuild-req__tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  width: 28px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+.dwd-rebuild-req__text {
+  font-size: 11.5px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+// ── Image Files ────────────────────────────────────────────────────────────────
+.dwd-img-zone__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 8px;
+
+  svg {
+    color: #0891b2;
+  }
+}
+
+.dwd-img-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.dwd-img-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    border-color: #0891b2;
+    box-shadow: 0 2px 10px rgba(8, 145, 178, 0.08);
+    transform: translateY(-1px);
+  }
+}
+
+.dwd-img-card__thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &--doc {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0fdfa;
+    border-color: #ccfbf1;
+  }
+
+  &--model {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f9ff;
+    border-color: #e0f2fe;
+  }
+}
+
+.dwd-img-card__thumb-empty {
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.dwd-img-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dwd-img-card__name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dwd-img-card__meta {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.dwd-img-card__dl {
+  color: #94a3b8;
+  padding: 4px;
+  border-radius: 6px;
+  transition: all 0.15s;
+
+  &:hover {
+    color: #0891b2;
+    background: rgba(8, 145, 178, 0.06);
+  }
+}
+
+// ── Package List ───────────────────────────────────────────────────────────────
+.dwd-pkg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dwd-pkg-card {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    border-color: #0891b2;
+    box-shadow: 0 4px 16px rgba(8, 145, 178, 0.08);
+  }
+}
+
+.dwd-pkg-card__index {
+  font-size: 22px;
+  font-weight: 900;
+  color: #e2e8f0;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  line-height: 1;
+  flex-shrink: 0;
+  padding-top: 2px;
+  width: 28px;
+  letter-spacing: -1px;
+}
+
+.dwd-pkg-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dwd-pkg-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.dwd-pkg-card__code {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: 0.2px;
+}
+
+.dwd-pkg-card__tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dwd-pkg-card__file-count {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.dwd-pkg-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.dwd-pkg-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: #f8fafc;
+  border-radius: 6px;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #f0f9ff;
+  }
+
+  .el-button {
+    margin-left: auto;
+    color: #94a3b8;
+    padding: 2px;
+    border-radius: 4px;
+    transition: all 0.15s;
+
+    &:hover {
+      color: #0891b2;
+    }
+  }
+}
+
+.dwd-pkg-file__name {
+  font-size: 11px;
+  color: #475569;
+  font-weight: 500;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dwd-pkg-versions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dwd-pkg-ver {
+  padding: 8px 12px;
+
+  &:first-child {
+    border-right: 1px solid #f1f5f9;
+  }
+}
+
+.dwd-pkg-ver__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.dwd-pkg-ver__items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dwd-pkg-ver__item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #475569;
+
+  >span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .el-button {
+    color: #94a3b8;
+    padding: 2px;
+    flex-shrink: 0;
+
+    &:hover {
+      color: #0891b2;
+    }
+  }
+}
+
+// ── Empty ───────────────────────────────────────────────────────────────────────
+.dwd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 24px;
+  color: #cbd5e1;
+
+  svg {
+    opacity: 0.4;
+  }
+
+  span {
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+// ── Loading ─────────────────────────────────────────────────────────────────────
 .dwd-loading {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 40px;
+  padding: 60px;
+}
+
+// ── Footer ──────────────────────────────────────────────────────────────────────
+.maad-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.maad-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-family: inherit;
+  user-select: none;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.maad-action-approve {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+
+  &:hover {
+    background: #dcfce7;
+    border-color: #86efac;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, .2);
+    transform: translateY(-1px);
+  }
+
+  &.is-loading {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+.maad-action-reject {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #be123c;
+
+  &:hover {
+    background: #ffe4e6;
+    border-color: #fda4af;
+    box-shadow: 0 4px 12px rgba(244, 63, 94, .2);
+    transform: translateY(-1px);
+  }
+
+  &.is-loading {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+.maad-action-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
 }
 
 .text-muted {
   color: #94a3b8;
-}
-
-@keyframes sectionSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 </style>

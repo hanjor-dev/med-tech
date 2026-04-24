@@ -39,6 +39,7 @@ const onLogoutClick = () => {
 		.then(() => {
 			userInfoStore.logout().then(() => {
 				ElMessage.success('退出登录成功');
+				window.location.reload();
 				router.push('/login');
 			})
 		})

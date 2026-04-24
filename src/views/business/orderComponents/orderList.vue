@@ -17,9 +17,8 @@
       </template>
       <!-- 表格 -->
       <el-table :data="orderList" v-loading="loading" @selection-change="handleSelectionChange"
-        @sort-change="handleTableSortChange" stripe
-        ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }" height="100%"
-        :row-class-name="tableRowClass">
+        @sort-change="handleTableSortChange" stripe ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }"
+        height="100%" :row-class-name="tableRowClass">
         <el-table-column width="40" align="center" fixed>
           <template #default="{ row }">
             <div class="row-mark" v-if="row.pendingModifyApplyStatus">
@@ -34,7 +33,7 @@
         <!-- 动态列 -->
         <template v-for="col in visibleColumns" :key="col.field">
           <el-table-column :prop="col.field" :label="col.label" :width="col.width"
-            :min-width="!col.width ? 130 : undefined" show-overflow-tooltip>
+            :min-width="!col.width ? 130 : undefined" show-overflow-tooltip :fixed="col.fixed">
             <template #header>
               <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
@@ -91,7 +90,7 @@
               </template>
               <!-- 期望交付 -->
               <template v-else-if="col.field === 'expectedDeliveryDate'">
-                <span>{{ row.expectedDeliveryDate || '—' }}</span>
+                <span>{{ dayjs(row.expectedDeliveryDate).format('YYYY-MM-DD HH:mm:ss') || '—' }}</span>
               </template>
               <!-- 重建项目摘要 -->
               <template v-else-if="col.field === 'rebuildProjectList'">
@@ -108,14 +107,19 @@
                   <span v-else class="text-muted">—</span>
                 </div>
               </template>
-              <!-- 患者姓名 -->
-              <template v-else-if="col.field === 'patientName'">
-                <span>
-                  {{ row.patientName }}
-                  <span class="text-muted" style="margin-left: 4px;" v-if="row.patientAge">
-                    {{ row.patientGenderName || '' }}{{ row.patientAge }}岁
-                  </span>
-                </span>
+              <template v-else-if="col.field === 'statusName'">
+                <div class="status-cell">
+                  <el-tag size="small" :type="orderStatusTagType(row.status)" effect="light">
+                    {{ row.statusName }}
+                  </el-tag>
+                </div>
+              </template>
+              <!--操作列-->
+              <template v-else-if="col.field === 'action'">
+                <el-button link type="primary" size="small" @click.stop="handleView(row)">查看</el-button>
+                <el-button link type="info" size="small" @click.stop="handleViewModifyLog(row)">修改历史</el-button>
+                <el-button v-if="row.pendingModifyApplyStatus === 'APPROVED'" link type="success" size="small"
+                  @click.stop="handleExecuteModify(row)">修改</el-button>
               </template>
               <!-- 默认渲染 -->
               <template v-else>
@@ -125,7 +129,7 @@
           </el-table-column>
         </template>
         <!-- 状态列 -->
-        <el-table-column label="状态" width="100" align="center" fixed="right">
+        <!-- <el-table-column label="状态" width="100" align="center" fixed="right">
           <template #default="{ row }">
             <div class="status-cell">
               <el-tag size="small" :type="orderStatusTagType(row.status)" effect="light">
@@ -133,16 +137,16 @@
               </el-tag>
             </div>
           </template>
-        </el-table-column>
+        </el-table-column> -->
         <!-- 操作列 -->
-        <el-table-column label="操作" width="200" align="center" fixed="right">
+        <!-- <el-table-column label="操作" width="200" align="center" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click.stop="handleView(row)">查看</el-button>
             <el-button link type="info" size="small" @click.stop="handleViewModifyLog(row)">修改历史</el-button>
             <el-button v-if="row.pendingModifyApplyStatus === 'APPROVED'" link type="success" size="small"
               @click.stop="handleExecuteModify(row)">修改</el-button>
           </template>
-        </el-table-column>
+        </el-table-column> -->
       </el-table>
       <page-box :current-page="pager.currentPage" :page-size="pager.pageSize" :total-count="pager.totalCount"
         @current-change="handlePageChange" />
@@ -164,8 +168,7 @@
   <!-- 执行修改弹窗（14.2 - 影像文件） -->
   <FileUploadDialog v-model="showExecuteUploadDialog" :draft-id="null" :order-form-data="null" :draft="null"
     :title="executeModifyDetail ? `上传影像 - ${executeModifyDetail.orderCode}` : '上传影像'"
-    :modify-apply-id="executeModifyDetail?.id ?? null"
-    :order-id="executeModifyDetail?.orderId ?? null"
+    :modify-apply-id="executeModifyDetail?.id ?? null" :order-id="executeModifyDetail?.orderId ?? null"
     @success="onExecuteUploadSuccess" />
 
   <!-- 申请修改弹窗 -->
@@ -206,7 +209,7 @@
   <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="modifyLogOrder?.orderCode || ''" width="800px"
     :show-footer="false" @modal-close="showModifyLogDialog = false">
     <el-table :data="modifyLogList" v-loading="modifyLogLoading" stripe
-      :header-cell-style="{ background: '#f5f7fa', color: '#606266'}" style="min-height: 400px;">
+      :header-cell-style="{ background: '#f5f7fa', color: '#606266' }" style="min-height: 400px;">
       <el-table-column type="index" label="序号" width="55" align="center" />
       <el-table-column prop="fieldLabel" label="修改字段" align="center">
         <template #default="{ row }">
@@ -219,7 +222,7 @@
           <span class="text-new-value">{{ row.newValue }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="modifierName" label="修改人" align="center"/>
+      <el-table-column prop="modifierName" label="修改人" align="center" />
       <el-table-column prop="createTime" label="修改时间" align="center" width="160">
         <template #default="{ row }">
           <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
@@ -369,6 +372,7 @@ const allColumns = ref<Array<{
   visible: boolean
   width?: number
   sortField?: string
+  fixed?:string
 }>>([])
 
 const visibleColumns = computed(() => allColumns.value.filter(c => c.visible))

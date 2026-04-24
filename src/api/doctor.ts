@@ -16,8 +16,8 @@ export interface DoctorPageQuery {
 
 /** 医生列表查询请求（不分页） */
 export interface DoctorListQuery {
-  doctorName?: string
-  hospitalId?: number
+  doctorName: string
+  hospitalId: number
   status?: number
 }
 
