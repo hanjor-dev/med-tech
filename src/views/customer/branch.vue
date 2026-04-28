@@ -194,7 +194,22 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="部门负责人">
-              <el-input v-model="deptForm.leaderUserName" placeholder="请输入部门负责人姓名" maxlength="32" />
+              <el-select
+                v-model="deptForm.leaderUserId"
+                placeholder="请选择部门负责人"
+                clearable
+                filterable
+                style="width: 100%"
+                :loading="userLoading"
+                :disabled="!deptForm.orgId"
+              >
+                <el-option
+                  v-for="user in userOptions"
+                  :key="user.id"
+                  :label="user.realName"
+                  :value="user.id"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -300,6 +315,7 @@ import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
 import { orgList } from '@/api/org'
+import { userList, type UserVO } from '@/api/user'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
@@ -307,7 +323,7 @@ export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 interface DeptForm {
   deptName: string
   orgId: number | null
-  leaderUserName: string
+  leaderUserId: number | null
   status: number | null
   remark: string
 }
@@ -335,7 +351,7 @@ const pageInfo = reactive<PageProps>({
 const deptForm = ref<DeptForm>({
   deptName: '',
   orgId: null,
-  leaderUserName: '',
+  leaderUserId: null,
   status: 1,
   remark: '',
 })
@@ -349,6 +365,22 @@ interface OrgOption {
   orgName: string
 }
 const orgOptions = ref<OrgOption[]>([])
+
+// ========== 部门负责人下拉选项 ==========
+const userOptions = ref<UserVO[]>([])
+const userLoading = ref(false)
+
+const loadUserOptions = async (orgId: number | null) => {
+  userLoading.value = true
+  try {
+    const res: any = await userList({ pageNum: 1, pageSize: 200, orgId: orgId ?? undefined })
+    userOptions.value = res.records || []
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    userLoading.value = false
+  }
+}
 
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
@@ -412,6 +444,13 @@ watch([searchText, filterStatus], () => {
 
 watch(() => pageInfo.currentPage, () => {
   loadData()
+})
+
+watch(() => deptForm.value.orgId, (newOrgId) => {
+  deptForm.value.leaderUserId = null
+  if (deptDialogVisible.value) {
+    loadUserOptions(newOrgId)
+  }
 })
 
 // ========== 工具函数 ==========
@@ -510,10 +549,11 @@ const handleCreate = () => {
   deptForm.value = {
     deptName: '',
     orgId: null,
-    leaderUserName: '',
+    leaderUserId: null,
     status: 1,
     remark: '',
   }
+  loadUserOptions(null)
   deptDialogVisible.value = true
 }
 
@@ -521,11 +561,12 @@ const handleEdit = (dept: DeptVO) => {
   editingDept.value = dept
   deptForm.value = {
     deptName: dept.deptName,
-    orgId: dept.orgId,
-    leaderUserName: dept.leaderUserName || '',
+    orgId: dept.orgId ?? null,
+    leaderUserId: dept.leaderUserId ?? null,
     status: dept.status,
     remark: dept.remark || '',
   }
+  loadUserOptions(dept.orgId)
   deptDialogVisible.value = true
 }
 
@@ -553,7 +594,7 @@ const handleSave = async () => {
           const data: UpdateDeptDTO = {
             deptName: deptForm.value.deptName,
             orgId: deptForm.value.orgId ?? undefined,
-            leaderUserId: undefined,
+            leaderUserId: deptForm.value.leaderUserId ?? undefined,
             status: deptForm.value.status ?? 1,
             remark: deptForm.value.remark || undefined,
           }
@@ -563,7 +604,7 @@ const handleSave = async () => {
           const data: CreateDeptDTO = {
             deptName: deptForm.value.deptName,
             orgId: deptForm.value.orgId!,
-            leaderUserId: undefined,
+            leaderUserId: deptForm.value.leaderUserId ?? undefined,
             remark: deptForm.value.remark || undefined,
           }
           await deptCreate(data)

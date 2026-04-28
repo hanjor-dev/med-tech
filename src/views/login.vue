@@ -9,34 +9,103 @@ const router = useRouter()
 const userInfoStore = useUserInfo()
 
 /* ── Form ─────────────────────────────────────────────────── */
-const loginForm = reactive({
-  username: '',
-  password: '',
-  remember: false,
-})
 
 const isLoading = ref(false)
 const isVisible = ref(false)
 const formError = ref('')
 const captchaToken = ref('')
 const isCaptchaVerified = ref(false)
+const pendingCaptchaAction = ref<'login' | 'sendSms' | null>(null)
+
+// ── Login type tabs ────────────────────────────────────────────────────────────
+const loginType = ref<'PASSWORD' | 'PHONE'>('PASSWORD')
+
+const loginForm = reactive({
+  principal: '',
+  credential: '',
+  remember: false,
+})
+
+// Phone login fields (independent of loginForm)
+const phoneForm = reactive({
+  principal: '',
+  smsCode: '',
+})
+const smsCountdown = ref(0)
+let smsTimer: ReturnType<typeof setInterval> | null = null
 
 /* ── Validation ───────────────────────────────────────────── */
-const validateForm = (): string => {
-  if (!loginForm.username.trim()) {
+const validatePasswordMode = (): string => {
+  if (!loginForm.principal.trim()) {
     return '请输入账户名称'
   }
-  if (!loginForm.password) {
+  if (!loginForm.credential) {
     return '请输入登录密码'
   }
-  if (loginForm.password.length < 6) {
+  if (loginForm.credential.length < 6) {
     return '密码长度不能少于 6 位'
   }
   return ''
 }
 
+const validatePhoneMode = (): string => {
+  if (!phoneForm.principal.trim()) {
+    return '请输入手机号'
+  }
+  if (!/^1[3-9]\d{9}$/.test(phoneForm.principal.trim())) {
+    return '请输入正确的手机号'
+  }
+  if (!phoneForm.smsCode.trim()) {
+    return '请输入短信验证码'
+  }
+  if (phoneForm.smsCode.length !== 6) {
+    return '短信验证码为 6 位'
+  }
+  return ''
+}
+
+/* ── Send SMS code ─────────────────────────────────────────── */
+const triggerSendSms = () => {
+  if (!phoneForm.principal.trim()) {
+    formError.value = '请先输入手机号'
+    return
+  }
+  if (!/^1[3-9]\d{9}$/.test(phoneForm.principal.trim())) {
+    formError.value = '请输入正确的手机号'
+    return
+  }
+  formError.value = ''
+  if (isCaptchaVerified.value) {
+    doSendSms()
+  } else {
+    captchaTrigger('sendSms')
+  }
+}
+
+const doSendSms = async () => {
+  try {
+    await fetch('/system/auth/captcha', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ captchaType: 'PHONE', target: phoneForm.principal.trim() }),
+    })
+    ElMessage.success('验证码已发送')
+    smsCountdown.value = 60
+    smsTimer = setInterval(() => {
+      smsCountdown.value--
+      if (smsCountdown.value <= 0) {
+        smsCountdown.value = 0
+        if (smsTimer) clearInterval(smsTimer)
+      }
+    }, 1000)
+  } catch {
+    ElMessage.error('发送失败，请稍后重试')
+  }
+}
+
 // ── Captcha ─────────────────────────────────────────────────────────────────────
-const captchaTrigger = () => {
+const captchaTrigger = (action: 'login' | 'sendSms') => {
+  pendingCaptchaAction.value = action
   nextTick(() => {
     initCaptcha()
   })
@@ -50,13 +119,16 @@ const initCaptcha = () => {
     validSuccess: (res: any, _c: any, t: any) => {
       t.destroyWindow()
       captchaToken.value = res.data.id
-      console.log(res, _c, t)
       isCaptchaVerified.value = true
       ElMessage.success('验证成功')
+      const action = pendingCaptchaAction.value
+      pendingCaptchaAction.value = null
+      if (action === 'sendSms') {
+        doSendSms()
+      }
     },
   }
   ;(window as any).initTAC!('static/tac', captchaConfig).then((tac: any) => {
-    console.log(tac)
     tac.init()
   })
 }
@@ -71,15 +143,16 @@ const togglePassword = () => {
 const performLogin = async () => {
   isLoading.value = true
   try {
-    const params: { principal: string; credential: string; captchaToken?: string, loginType?: string } = {
-      principal: loginForm.username.trim(),
-      credential: loginForm.password,
-      loginType: 'PASSWORD'
+    const isPassword = loginType.value === 'PASSWORD'
+    const params: Record<string, string> = {
+      principal: isPassword ? loginForm.principal.trim() : phoneForm.principal.trim(),
+      credential: isPassword ? loginForm.credential : phoneForm.smsCode.trim(),
+      loginType: loginType.value,
     }
-    if (captchaToken.value) {
+    if (isPassword && captchaToken.value) {
       params.captchaToken = captchaToken.value
     }
-    userInfoStore.login(params).then(() => {
+    userInfoStore.login(params as any).then(() => {
       ElMessage.success('登录成功，欢迎回来!')
       router.replace('/home')
     })
@@ -96,17 +169,25 @@ const performLogin = async () => {
 /* ── Login ─────────────────────────────────────────────────────────────────── */
 const handleLogin = async () => {
   formError.value = ''
-  const msg = validateForm()
-  if (msg) {
-    formError.value = msg
-    return
+  if (loginType.value === 'PASSWORD') {
+    const msg = validatePasswordMode()
+    if (msg) { formError.value = msg; return }
+    if (!isCaptchaVerified.value) {
+      formError.value = '请先完成滑动验证'
+      captchaTrigger('login')
+      return
+    }
+    performLogin()
+  } else {
+    const msg = validatePhoneMode()
+    if (msg) { formError.value = msg; return }
+    if (!isCaptchaVerified.value) {
+      formError.value = '请先完成滑动验证'
+      captchaTrigger('login')
+      return
+    }
+    performLogin()
   }
-  if (!isCaptchaVerified.value) {
-    formError.value = '请先完成滑动验证'
-    captchaTrigger()
-    return
-  }
-  performLogin()
 }
 
 /* ── Password toggle ──────────────────────────────────────── */
@@ -389,7 +470,7 @@ onMounted(() => {
     // 恢复记住的账户名
     const remembered = Local.get('rememberedUsername')
     if (remembered) {
-      loginForm.username = remembered
+      loginForm.principal = remembered
       loginForm.remember = true
     }
     initCanvas()
@@ -489,6 +570,18 @@ onUnmounted(() => {
             <p class="form-sub">请登录账户以继续使用系统</p>
           </div>
 
+          <!-- Login type tabs -->
+          <div class="login-tabs">
+            <button type="button" class="login-tab" :class="{ active: loginType === 'PASSWORD' }"
+              @click="loginType = 'PASSWORD'; formError = ''">
+              密码登录
+            </button>
+            <button type="button" class="login-tab" :class="{ active: loginType === 'PHONE' }"
+              @click="loginType = 'PHONE'; formError = ''">
+              手机验证码登录
+            </button>
+          </div>
+
           <form class="login-form" @submit.prevent="handleLogin" novalidate>
             <!-- 表单错误提示 -->
             <transition name="err-fade">
@@ -502,35 +595,56 @@ onUnmounted(() => {
               </div>
             </transition>
 
+            <!-- Principal field — password mode (username/email) or phone mode -->
             <div class="field">
-              <label class="field-lbl" for="login-user">账户名称</label>
+              <label class="field-lbl" for="login-user">
+                {{ loginType === 'PASSWORD' ? '账户名称' : '手机号' }}
+              </label>
               <div class="field-row">
                 <span class="field-ico">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <svg v-if="loginType === 'PASSWORD'" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.6">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                     <circle cx="12" cy="7" r="4" />
                   </svg>
+                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6">
+                    <path
+                      d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.59 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.73a16 16 0 0 0 6.29 6.29l.73-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
                 </span>
-                <input id="login-user" v-model="loginForm.username" class="field-input" type="text"
-                  placeholder="请输入账户名称" autocomplete="username" @input="formError = ''" />
+                <input id="login-user" v-if="loginType === 'PASSWORD'" v-model="loginForm.principal" class="field-input"
+                  type="text" placeholder="用户名 / 邮箱" autocomplete="username" @input="formError = ''" />
+                <input id="login-phone" v-else v-model="phoneForm.principal" class="field-input" type="tel"
+                  placeholder="请输入手机号" maxlength="11" @input="formError = ''" />
               </div>
             </div>
 
+            <!-- Credential field — password or SMS code -->
             <div class="field">
-              <label class="field-lbl" for="login-pass">登录密码</label>
+              <label class="field-lbl" for="login-pass">
+                {{ loginType === 'PASSWORD' ? '登录密码' : '短信验证码' }}
+              </label>
               <div class="field-row">
                 <span class="field-ico">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <svg v-if="loginType === 'PASSWORD'" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.6">
                     <rect x="3" y="11" width="18" height="11" rx="2" />
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
+                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.59 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.73a16 16 0 0 0 6.29 6.29l.73-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
                 </span>
-                <input id="login-pass" v-model="loginForm.password" class="field-input"
-                  :type="showPassword ? 'text' : 'password'" placeholder="请输入登录密码" autocomplete="current-password"
-                  @input="formError = ''" />
-                <!-- Password toggle -->
-                <button type="button" class="pwd-toggle" :title="showPassword ? '隐藏密码' : '显示密码'"
-                  @click="togglePassword">
+                <input v-if="loginType === 'PASSWORD'" id="login-pass" v-model="loginForm.credential" class="field-input"
+                  :type="showPassword ? 'text' : 'password'" placeholder="请输入登录密码"
+                  autocomplete="current-password" @input="formError = ''" />
+                <input v-else id="login-sms" v-model="phoneForm.smsCode" class="field-input" type="text"
+                  placeholder="请输入短信验证码" maxlength="6" autocomplete="one-time-code" @input="formError = ''" />
+                <!-- Password toggle (password mode only) -->
+                <button v-if="loginType === 'PASSWORD'" type="button" class="pwd-toggle"
+                  :title="showPassword ? '隐藏密码' : '显示密码'" @click="togglePassword">
                   <svg v-if="!showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="1.6">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -543,11 +657,14 @@ onUnmounted(() => {
                     <line x1="1" y1="1" x2="23" y2="23" />
                   </svg>
                 </button>
-                <!-- <span class="field-cursor" aria-hidden="true" /> -->
+                <!-- Send SMS code button (phone mode only) -->
+                <button v-else type="button" class="send-code-btn" :disabled="smsCountdown > 0" @click="triggerSendSms">
+                  {{ smsCountdown > 0 ? `${smsCountdown}s` : '发送验证码' }}
+                </button>
               </div>
             </div>
 
-            <div class="form-ops">
+            <!-- <div v-if="loginType === 'PASSWORD'" class="form-ops">
               <label class="check-wrap">
                 <input v-model="loginForm.remember" type="checkbox" class="check-input" />
                 <span class="check-box">
@@ -559,11 +676,11 @@ onUnmounted(() => {
                 <span class="check-label">记住账户</span>
               </label>
               <a href="#" class="link-forgot" @click.prevent>忘记密码？</a>
-            </div>
+            </div> -->
 
             <div class="captcha-wrap">
               <button type="button" class="captcha-trigger" :class="{ verified: isCaptchaVerified }"
-                @click="captchaTrigger">
+                @click="!isCaptchaVerified && captchaTrigger('login')">
                 <span class="ct-icon">
                   <svg v-if="!isCaptchaVerified" width="15" height="15" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2">
@@ -986,10 +1103,41 @@ onUnmounted(() => {
 }
 
 .form-sub {
-  margin: 0 0 36px;
+  margin: 0 0 20px;
   font-size: 14px;
   color: var(--c-text-dim);
   letter-spacing: 0.03em;
+}
+
+.login-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.login-tab {
+  flex: 1;
+  height: 36px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-family: var(--font-d);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--c-text-dim);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.login-tab.active {
+  background: var(--c-blue);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(96, 165, 250, 0.35);
 }
 
 .login-form {
@@ -1266,6 +1414,36 @@ onUnmounted(() => {
 
 .pwd-toggle:hover {
   color: var(--c-text-dim);
+}
+
+.send-code-btn {
+  height: 32px;
+  padding: 0 12px;
+  margin-right: 4px;
+  border: 1px solid var(--c-blue);
+  border-radius: 6px;
+  background: rgba(96, 165, 250, 0.1);
+  font-family: var(--font-d);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--c-blue);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, box-shadow 0.2s;
+  white-space: nowrap;
+}
+
+.send-code-btn:hover:not(:disabled) {
+  background: rgba(96, 165, 250, 0.2);
+  box-shadow: 0 0 8px rgba(96, 165, 250, 0.3);
+}
+
+.send-code-btn:disabled {
+  border-color: var(--c-text-mute);
+  color: var(--c-text-mute);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: not-allowed;
 }
 
 /* === Primary button === */

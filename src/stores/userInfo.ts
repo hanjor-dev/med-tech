@@ -45,7 +45,7 @@ export const useUserInfo = defineStore("userInfo", {
       this.permissions = permissions;
     },
     /** 登录 */
-    async login(data: { username: string; password: string }) {
+    async login(data: { principal: string; credential: string; loginType: string; captchaToken?: string }) {
       const res = await $axios.post("/system/auth/login", data) as any;
       this.token = res.token || "";
       Session.set("token", this.token);
