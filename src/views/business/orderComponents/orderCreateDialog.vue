@@ -1,6 +1,6 @@
 <template>
   <dialog-modal ref="dialogRef" v-model="visible" :title="dialogTitle" :subtitle="dialogSubtitle" width="960px"
-    :show-footer="true">
+    :show-footer="true" @modal-close="visible = false">
     <div class="ocd-root">
       <!-- 01 基础信息 -->
       <div class="ocd-section" :class="{ 'ocd-section--disabled': !canEditBasicInfo }">
@@ -188,12 +188,12 @@
     </div>
 
     <template #footer-btn>
-      <el-button @click="visible = false">取消</el-button>
-      <el-button v-if="!isModifyMode" @click="handleSaveDraft" :loading="savingDraft">保存为草稿</el-button>
-      <el-button v-if="!isModifyMode" type="primary" @click="handleSaveAndUpload" :loading="saving">
+      <el-button class="btn btn-ghost" @click="visible = false">取消</el-button>
+      <el-button class="btn btn-ghost" v-if="!isModifyMode" @click="handleSaveDraft" :loading="savingDraft">保存为草稿</el-button>
+      <el-button class="btn btn-primary" v-if="!isModifyMode" type="primary" @click="handleSaveAndUpload" :loading="saving">
         下一步，上传附件
       </el-button>
-      <el-button v-else type="primary" @click="handleSaveModified" :loading="saving">
+      <el-button class="btn btn-primary" v-else type="primary" @click="handleSaveModified" :loading="saving">
         确认修改
       </el-button>
     </template>
@@ -873,8 +873,7 @@ watch(() => props.draft, (newDraft) => {
 }
 
 .ocd-root {
-  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  color: #1e293b;
+  padding: 10px 15px;
 }
 
 .ocd-section {

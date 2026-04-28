@@ -54,6 +54,8 @@
 </template>
 
 <script setup>
+// @ts-nocheck
+
 import '@kitware/vtk.js/Rendering/Profiles/Geometry';
 import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor';
 import vtkFullScreenRenderWindow from '@kitware/vtk.js/Rendering/Misc/FullScreenRenderWindow';
@@ -74,11 +76,13 @@ import vtkMatrixBuilder from '@kitware/vtk.js/Common/Core/MatrixBuilder';
 import vtkInteractorStyleTrackballCamera from '@kitware/vtk.js/Interaction/Style/InteractorStyleTrackballCamera';
 import svgRoi from '@/utils/ruler';
 import { cellPicker, getActors } from '@/utils/coordTool';
-import { useRoute, useRouter } from 'vue-router'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 
-const route = useRoute();
-const router = useRouter();
+const props = defineProps({
+  modelList: { type: Array, default: () => [] },
+})
+
+const modelLsit = computed(() => props.modelList ?? [])
 
 // ========== 常量 / 工具函数 ==========
 /**
@@ -137,8 +141,7 @@ const currentShowName = computed(() => {
  * 组件挂载时初始化：加载 STL 模型列表并禁用浏览器默认右键菜单和文字选中
  */
 onMounted(() => {
-  console.log(1111111111111);
-  getStlImg();
+  loadModels();
 
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('selectionchange', () => {
@@ -149,28 +152,23 @@ onMounted(() => {
   });
 });
 
+/** 监听 modelList prop 变化，重新加载模型 */
+watch(
+  () => props.modelList,
+  () => { if (!isLoading.value) loadModels() },
+  { deep: true }
+)
 
-
-const updateSvgLabel = () => {
-  wordActorList.value.forEach(ele => {
-    if (!ele.update) return;
-    ele.update();
-  });
-};
-
-const modelLsit = [
-  { packageFileId: 1, fileName: '皮肤.stl', fileExt: 'stl', filePath: 'http://localhost:5173/右肺下叶.stl', fileSize: -1 },
-  { packageFileId: 2, fileName: '脾脏.stl', fileExt: 'stl', filePath: 'http://localhost:5173/右肺下叶.stl', fileSize: -1, colorCode: '85,170,127', opacity: 1.0 },
-  { packageFileId: 3, fileName: '门静脉.stl', fileExt: 'stl', filePath: 'http://localhost:5173/右肺下叶.stl', fileSize: -1, colorCode: '0,255,255', opacity: 1.0 },
-];
-
-const getStlImg = () => {
-  modelLsit.forEach((item) => {
+/** 加载模型并初始化渲染 */
+const loadModels = () => {
+  if (!modelLsit.value.length) return
+  urls.value = []
+  modelLsit.value.forEach((item) => {
     const opacity = item.opacity ?? 0.3;
     const colorCode = item.colorCode
       ? `rgba(${item.colorCode},${opacity})`
       : hexToRgb(null, opacity);
-    const group = {
+    urls.value.push({
       url: item.filePath,
       color: colorCode,
       name: item.fileName,
@@ -179,11 +177,12 @@ const getStlImg = () => {
       currentState: opcaityPercent(opacity * 100),
       isShow: true,
       packageFileId: item.packageFileId,
-    };
-    urls.value.push(group);
+    });
   });
   init();
 };
+
+defineExpose({ reload: loadModels });
 
 /**
  * 初始化 vtk 渲染环境

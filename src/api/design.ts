@@ -315,8 +315,10 @@ export async function designPrintInfoOptions(orderId: number, packageId: number)
 }
 
 /** 获取数据包列表 GET /api/design/packages?orderId= */
-export async function designPackageList(orderId: number): Promise<any> {
-  return $axios(`/design/packages?orderId=${orderId}`)
+export async function designPackageList(orderId: number): Promise<PackageListItem[]> {
+  // $axios interceptor unwraps res.data on code===200, so res is already the array
+  const res: any = await $axios(`/design/packages?orderId=${orderId}`)
+  return Array.isArray(res) ? res : (res?.records ?? res?.list ?? [])
 }
 
 /** 获取包内文件列表 GET /api/design/workorder/{orderId}/package/{packageId}/files */
@@ -334,7 +336,7 @@ export async function designPrintInfoSave(orderId: number, packageId: number, da
 
 /** 查询打印信息列表 GET /api/design/workorder/{orderId}/package/{packageId}/print-info */
 export async function designPrintInfoList(orderId: number, packageId: number): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info?orderId=${orderId}`)
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info`)
 }
 
 /** 查询工单下所有打印信息 GET /api/design/workorder/{orderId}/print-info */
@@ -376,6 +378,68 @@ export async function designInstructionVersions(orderId: number, packageId: numb
  */
 export async function designDrawingVersions(orderId: number, packageId: number): Promise<any> {
   return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions`)
+}
+
+/**
+ * 查询可视化模型列表
+ * GET /api/design/models?orderId={orderId}
+ */
+export async function designModelList(orderId: number): Promise<ModelListItem[]> {
+  // $axios interceptor unwraps res.data on code===200, so res is already the array
+  const res: any = await $axios(`/design/models?orderId=${orderId}`)
+  return Array.isArray(res) ? res : (res?.records ?? res?.list ?? [])
+}
+
+/**
+ * 关联可视化模型（上传后调用，将 fileIds 与 orderId 绑定）
+ * POST /api/design/models/link
+ */
+export async function designModelLink(orderId: number, fileIds: string[]): Promise<void> {
+  await $axios('/design/models/link', {
+    method: 'post',
+    data: { orderId, fileIds },
+  })
+}
+
+/**
+ * 查询设计报告
+ * GET /api/design/report?orderId={orderId}
+ */
+export async function designReportGet(orderId: number): Promise<DesignReportVO | null> {
+  // $axios interceptor unwraps res.data on code===200, so res is already DesignReportVO
+  const res: any = await $axios(`/design/report?orderId=${orderId}`)
+  if (Array.isArray(res)) return res[0] ?? null
+  return (res ?? null) as DesignReportVO | null
+}
+
+/**
+ * 确认图纸
+ * POST /api/design/workorder/{orderId}/package/{packageId}/drawing/confirm/{drawId}
+ */
+export async function designDrawingConfirm(orderId: number, packageId: number, drawId: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/confirm/${drawId}`, {
+    method: 'post',
+  })
+}
+
+/**
+ * 确认指令单
+ * POST /api/design/workorder/{orderId}/package/{packageId}/instruction/confirm/{instrId}
+ */
+export async function designInstructionConfirm(orderId: number, packageId: number, instrId: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/confirm/${instrId}`, {
+    method: 'post',
+  })
+}
+
+/**
+ * 提交设计审核
+ * POST /api/design/workorder/{orderId}/submit-design
+ */
+export async function designWorkorderSubmitDesign(orderId: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/submit-design`, {
+    method: 'post',
+  })
 }
 
 /**

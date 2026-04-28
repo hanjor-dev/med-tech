@@ -1,11 +1,9 @@
 <template>
-  <dialog-modal v-model="visible" :title="workorder ? '工单详情' : '加载中…'" :subtitle="subtitle"
-    width="1100px" @modal-close="visible = false">
-    <div class="dwd-root" v-if="workorder">
-
+  <dialog-modal v-model="visible" :title="workorder ? '工单详情' : '加载中…'" :subtitle="subtitle" width="1100px"
+    @modal-close="visible = false">
+    <div class="dlr-root" v-if="workorder">
       <!-- Left Sidebar: Redesigned Medical Dashboard -->
-      <aside class="dwd-sidebar">
-
+      <aside class="dlr-slidebar">
         <!-- Patient Identity Card -->
         <div class="dwd-pt-card">
           <div class="dwd-pt-avatar">
@@ -120,9 +118,8 @@
           <span style="flex:1;word-break:break-all">{{ workorder.postalAddress }}</span>
         </div>
       </aside>
-
       <!-- Right Main Content -->
-      <main class="dwd-main">
+      <main class="dlr-main">
 
         <!-- 01 重建项目 -->
         <section class="dwd-section" v-if="workorder.rebuildProjectList?.length">
@@ -259,7 +256,6 @@
           </div>
           <div class="dwd-pkg-list">
             <div v-for="(pkg, idx) in workorder.packageList" :key="pkg.id" class="dwd-pkg-card">
-              <div class="dwd-pkg-card__index">{{ String(idx + 1).padStart(2, '0') }}</div>
               <div class="dwd-pkg-card__body">
                 <div class="dwd-pkg-card__head">
                   <div class="dwd-pkg-card__code">
@@ -267,7 +263,7 @@
                       <path
                         d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                     </svg>
-                    {{ pkg.packageCode }}
+                    {{pkg.fileName}}-({{ pkg.packageCode }})
                   </div>
                   <div class="dwd-pkg-card__tags">
                     <el-tag size="small" effect="light" v-if="pkg.latestInstruction">指令单</el-tag>
@@ -278,16 +274,21 @@
 
                 <!-- 文件列表 -->
                 <div v-if="pkg.files?.length" class="dwd-pkg-files">
-                  <div v-for="f in pkg.files" :key="f.id" class="dwd-pkg-file">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2">
-                      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-                    </svg>
-                    <span class="dwd-pkg-file__name">{{ f.fileName }}</span>
-                    <el-icon size="10" color="#10b981" v-if="f.hasPrintInfo">
+                  <div v-for="f in pkg.files" :key="f.id" class="dwd-pkg-file-chip">
+                    <div class="dwd-pkg-file-chip__icon">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.8">
+                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                        <polyline points="14 2 14 8 20 8" />
+                      </svg>
+                    </div>
+                    <span class="dwd-pkg-file-chip__name" :title="f.fileName">{{ f.fileName }}</span>
+                    <el-icon size="10" color="#10b981" v-if="f.hasPrintInfo" class="dwd-pkg-file-chip__badge">
                       <CircleCheckFilled />
                     </el-icon>
-                    <el-button link size="small" @click="handleDownloadFile(f.filePath || String(f.id), f.fileName)">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    <el-button link size="small" class="dwd-pkg-file-chip__dl"
+                      @click="handleDownloadFile(f.filePath || String(f.id), f.fileName)">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2.5">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                         <polyline points="7 10 12 15 17 10" />
@@ -299,12 +300,20 @@
 
                 <!-- 版本信息 -->
                 <div v-if="pkg.latestInstruction || pkg.latestDrawing" class="dwd-pkg-versions">
-                  <div v-if="pkg.latestInstruction" class="dwd-pkg-ver">
+                  <div v-if="pkg.latestInstruction" class="dwd-pkg-ver dwd-pkg-ver--instr">
                     <div class="dwd-pkg-ver__label">
                       <el-icon size="10" color="#0891b2">
                         <Document />
                       </el-icon>
                       指令单
+                      <span class="dwd-confirmed-badge" v-if="pkg.latestInstruction.isConfirmed === 1">
+                        <span class="dwd-confirmed-badge__dot"></span>
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        已确认
+                      </span>
                     </div>
                     <div class="dwd-pkg-ver__items">
                       <div v-if="pkg.latestInstruction.templateFileUrl" class="dwd-pkg-ver__item">
@@ -321,8 +330,6 @@
                       </div>
                       <div v-if="pkg.latestInstruction.revisedFileUrl" class="dwd-pkg-ver__item">
                         <span>修订版</span>
-                        <el-tag size="small" type="warning" effect="plain"
-                          v-if="pkg.latestInstruction.isConfirmed === 1">已确认</el-tag>
                         <el-button link size="small"
                           @click="handleDownloadFile(pkg.latestInstruction!.revisedFileId, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -335,12 +342,20 @@
                       </div>
                     </div>
                   </div>
-                  <div v-if="pkg.latestDrawing" class="dwd-pkg-ver">
+                  <div v-if="pkg.latestDrawing" class="dwd-pkg-ver dwd-pkg-ver--draw">
                     <div class="dwd-pkg-ver__label">
                       <el-icon size="10" color="#0891b2">
                         <DocumentChecked />
                       </el-icon>
                       图纸
+                      <span class="dwd-confirmed-badge" v-if="pkg.latestDrawing.isConfirmed === 1">
+                        <span class="dwd-confirmed-badge__dot"></span>
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        已确认
+                      </span>
                     </div>
                     <div class="dwd-pkg-ver__items">
                       <div v-if="pkg.latestDrawing.templateFileUrl" class="dwd-pkg-ver__item">
@@ -357,8 +372,6 @@
                       </div>
                       <div v-if="pkg.latestDrawing.revisedFileUrl" class="dwd-pkg-ver__item">
                         <span>修订版</span>
-                        <el-tag size="small" type="warning" effect="plain"
-                          v-if="pkg.latestDrawing.isConfirmed === 1">已确认</el-tag>
                         <el-button link size="small"
                           @click="handleDownloadFile(pkg.latestDrawing!.revisedFileId, `图纸修订版.${getExt(pkg.latestDrawing!.revisedFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -391,7 +404,7 @@
             <span class="dwd-section-eyebrow__line"></span>
             <span class="dwd-section-eyebrow__title">模型 & 报告</span>
             <span class="dwd-section-eyebrow__count">{{ (workorder.modelList?.length || 0) + (workorder.report ? 1 : 0)
-              }}</span>
+            }}</span>
           </div>
 
           <!-- 可视化模型 -->
@@ -475,13 +488,11 @@
 
       </main>
     </div>
-
     <div v-else-if="loading" class="dwd-loading">
       <el-icon class="is-loading" :size="24" color="#818cf8">
         <Loading />
       </el-icon>
     </div>
-
     <template #footer-btn>
       <div class="maad-actions">
         <div v-if="workorder?.status === 2040" class="maad-action-btn maad-action-approve"
@@ -492,12 +503,16 @@
           :class="{ 'is-loading': rejectLoading }" @click="handleReject">
           <span class="maad-action-label">审核驳回</span>
         </div>
+        <div class="maad-action-btn maad-action-submit" v-if="workorder?.submitCheck.canSubmit" :class="{ 'is-loading': submitLoading }" @click="handleSubmitCheck">
+          <span class="maad-action-label">提交设计审核</span>
+        </div>
         <el-button type="primary" @click="handleStartDesign" :loading="startingDesign"
           v-if="workorder?.status === 2010">开始设计</el-button>
         <el-button @click="visible = false" class="btn btn-ghost">关闭</el-button>
       </div>
     </template>
   </dialog-modal>
+ 
 </template>
 
 <script setup lang="ts">
@@ -508,7 +523,7 @@ import {
   CircleCheckFilled, Loading,
   Document, DocumentChecked,
 } from '@element-plus/icons-vue'
-import { designWorkorderDetail, designWorkorderStart, designWorkorderAuditPass, designWorkorderAuditReject, type DesignWorkorderDetailVO } from '@/api/design'
+import { designWorkorderDetail, designWorkorderStart, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, type DesignWorkorderDetailVO } from '@/api/design'
 import { Session } from '@/utils/storage'
 import dayjs from 'dayjs'
 
@@ -531,6 +546,7 @@ const visible = computed({
 
 const loading = ref(false)
 const startingDesign = ref(false)
+const submitLoading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 const workorder = ref<DesignWorkorderDetailVO | null>(null)
@@ -564,6 +580,21 @@ const handleStartDesign = async () => {
   } catch {
   } finally {
     startingDesign.value = false
+  }
+}
+
+const handleSubmitCheck = async () => {
+  if (!workorder.value) return
+  try {
+    submitLoading.value = true
+    await designWorkorderSubmitDesign(workorder.value.id)
+    ElMessage.success('已提交设计审核')
+    emit('refresh')
+    visible.value = false
+  } catch (err: any) {
+    ElMessage.error(err.message || '提交失败')
+  } finally {
+    submitLoading.value = false
   }
 }
 
@@ -654,52 +685,11 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 
 <style scoped lang="scss">
 @use '@/assets/style/business.scss' as *;
-
-.dwd-root {
-  display: flex;
-  gap: 0;
-  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  color: #1e293b;
-  overflow: hidden;
-}
-
-// ── Left Sidebar ───────────────────────────────────────────────────────────────
-.dwd-sidebar {
-  width: 260px;
-  flex-shrink: 0;
-  background: #f8fafc;
-  border-right: 1.5px solid #e2e8f0;
-  padding: 20px 20px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  overflow-y: auto;
-  max-height: 72vh;
-  position: relative;
-  // box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.04);
-
-  &::-webkit-scrollbar {
-    width: 3px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 3px;
-  }
-
-  // &::before {
-  //   content: '';
-  //   position: absolute;
-  //   top: 0;
-  //   left: 0;
-  //   right: 0;
-  //   height: 2px;
-  //   background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 50%, #818cf8 100%);
-  // }
-}
+@use '@/assets/style/dialogLeftRight.scss' as *;
 
 // ── Patient Identity Card ───────────────────────────────────────────────────────
 .dwd-pt-card {
+  margin: 10px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -813,7 +803,7 @@ const getExt = (url: string): string => url.split('.').pop() || ''
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 2px;
+  padding: 0 20px;
   margin-bottom: 14px;
   animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
 }
@@ -843,11 +833,12 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 .dwd-sidebar-rule {
   height: 1px;
   background: linear-gradient(to right, rgba(6, 182, 212, 0.3), rgba(59, 130, 246, 0.1), transparent);
-  margin: 0 0 14px;
+  margin: 0 10px 10px;
 }
 
 // ── Order Info Grid ─────────────────────────────────────────────────────────────
 .dwd-order-grid {
+  padding: 0 20px;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0;
@@ -1011,6 +1002,7 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 
 // ── Flags ──────────────────────────────────────────────────────────────────────
 .dwd-sidebar-flags {
+  margin: 0 15px;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
@@ -1169,29 +1161,6 @@ const getExt = (url: string): string => url.split('.').pop() || ''
   line-height: 1.5;
 }
 
-// ── Right Main ────────────────────────────────────────────────────────────────
-.dwd-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow-y: auto;
-  max-height: 72vh;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #e2e8f0;
-    border-radius: 4px;
-  }
-}
 
 // ── Sections ────────────────────────────────────────────────────────────────────
 .dwd-section {
@@ -1532,67 +1501,97 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 
 .dwd-pkg-files {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 8px;
 }
 
-.dwd-pkg-file {
-  display: flex;
+.dwd-pkg-file-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  background: #f8fafc;
-  border-radius: 6px;
-  transition: background 0.15s;
+  gap: 5px;
+  padding: 4px 8px 4px 6px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  transition: all 0.18s ease;
+  max-width: 200px;
+  cursor: default;
 
   &:hover {
-    background: #f0f9ff;
-  }
-
-  .el-button {
-    margin-left: auto;
-    color: #94a3b8;
-    padding: 2px;
-    border-radius: 4px;
-    transition: all 0.15s;
-
-    &:hover {
-      color: #0891b2;
-    }
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-color: #7dd3fc;
+    box-shadow: 0 2px 8px rgba(8, 145, 178, 0.1);
+    transform: translateY(-1px);
   }
 }
 
-.dwd-pkg-file__name {
+.dwd-pkg-file-chip__icon {
+  color: #64748b;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.dwd-pkg-file-chip__name {
   font-size: 11px;
-  color: #475569;
+  color: #334155;
   font-weight: 500;
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1;
+}
+
+.dwd-pkg-file-chip__badge {
+  flex-shrink: 0;
+}
+
+.dwd-pkg-file-chip__dl {
+  color: #94a3b8;
+  padding: 2px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: all 0.15s;
+
+  &:hover {
+    color: #0891b2;
+    background: rgba(8, 145, 178, 0.08);
+  }
+
+  .el-icon {
+    display: flex;
+  }
 }
 
 .dwd-pkg-versions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0;
-  border: 1px solid #f1f5f9;
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .dwd-pkg-ver {
   padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
 
-  &:first-child {
-    border-right: 1px solid #f1f5f9;
+  &--instr {
+    background: linear-gradient(135deg, var(--blue-pale) 0%, #e8f2ff 100%);
+    border-color: #bfdbfe;
+  }
+
+  &--draw {
+    background: linear-gradient(135deg, #fffbf0 0%, #fff9e6 100%);
+    border-color: #fde68a;
   }
 }
+
 
 .dwd-pkg-ver__label {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   font-size: 10px;
   font-weight: 800;
@@ -1631,6 +1630,41 @@ const getExt = (url: string): string => url.split('.').pop() || ''
       color: #0891b2;
     }
   }
+}
+
+.dwd-confirmed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 4px;
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  border: 1px solid #6ee7b7;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #065f46;
+  letter-spacing: 0.2px;
+  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.2);
+  flex-shrink: 0;
+
+  svg {
+    color: #059669;
+    flex-shrink: 0;
+  }
+
+  &__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #059669;
+    flex-shrink: 0;
+    animation: dwd-confirmed-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes dwd-confirmed-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
 }
 
 // ── Empty ───────────────────────────────────────────────────────────────────────
@@ -1695,6 +1729,24 @@ const getExt = (url: string): string => url.split('.').pop() || ''
   &:hover {
     background: #dcfce7;
     border-color: #86efac;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, .2);
+    transform: translateY(-1px);
+  }
+
+  &.is-loading {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+.maad-action-submit {
+  background: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-8);;
+  color: var(--el-color-primary);;
+
+  &:hover {
+    background: var(--el-color-primary-light-8);
+    border-color: var(--el-color-primary-light-7);
     box-shadow: 0 4px 12px rgba(34, 197, 94, .2);
     transform: translateY(-1px);
   }

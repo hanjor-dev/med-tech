@@ -37,9 +37,8 @@
           </div>
         </template>
         <div class="roles-list-wrap">
-          --{{ loading }}
           <el-table :data="tableData" v-loading="loading" @selection-change="handleSelectionChange" ref="tableRef"
-            :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClassName" stripe>
+            :header-cell-style="{ background: '#f9fafb' }"  stripe>
             <el-table-column type="selection" width="42" align="center" />
             <el-table-column type="index" label="序号" width="55" align="center" />
 
@@ -228,10 +227,12 @@
                   <div class="action-cell">
                     <el-dropdown trigger="click" @command="(cmd: string) => handleActionCommand(cmd, row)">
                       <el-button link type="primary" size="small" class="action-more-btn">
-                        <el-icon><MoreFilled /></el-icon>
+                        <el-icon>
+                          <MoreFilled />
+                        </el-icon>
                       </el-button>
                       <template #dropdown>
-                        <el-dropdown-menu class="action-dropdown-menu">
+                        <el-dropdown-menu>
                           <el-dropdown-item command="view">
                             <el-icon><View /></el-icon>
                             查看详情
@@ -240,13 +241,21 @@
                             <el-icon><Upload /></el-icon>
                             上传设计文件
                           </el-dropdown-item>
-                          <el-dropdown-item command="printInfo" v-if="row.status === 2020 && row.packageCount > 0">
+                          <el-dropdown-item command="printInfo">
                             <el-icon><Printer /></el-icon>
                             填写打印信息
                           </el-dropdown-item>
-                          <el-dropdown-item command="printInfoView" v-if="row.submitCheck.hasPrintInfo">
-                            <el-icon><Printer /></el-icon>
+                          <el-dropdown-item command="printInfoView">
+                            <el-icon><Document /></el-icon>
                             图纸指令单预览
+                          </el-dropdown-item>
+                          <el-dropdown-item command="stlInfoView" :divided="true">
+                            <el-icon><DataAnalysis /></el-icon>
+                            影像在线预览
+                          </el-dropdown-item>
+                          <el-dropdown-item command="qrCodeGenerate" >
+                            <el-icon><Link /></el-icon>
+                            生成二维码
                           </el-dropdown-item>
                         </el-dropdown-menu>
                       </template>
@@ -292,39 +301,32 @@
   <design-workorder-detail-dialog v-model="showDetailDialog" :workorder-id="detailWorkorderId"
     @close="showDetailDialog = false" @refresh="fetchList" />
 
-  <design-file-upload-dialog v-model="showFileUploadDialog" :order-id="fileUploadOrderId" :order-code="currentOrderCode || ''"  @refresh="fetchList" />
+  <design-file-upload-dialog v-model="showFileUploadDialog" :order-id="fileUploadOrderId"
+    :order-code="currentOrderCode || ''" @refresh="fetchList" />
 
   <design-print-info-dialog v-model="showPrintInfoDialog" :order-id="printInfoOrderId" @refresh="fetchList" />
 
-  <design-print-info-view-dialog v-model="showPrintInfoViewDialog"
-    :order-id="printInfoViewOrderId" :order-code="printInfoViewOrderCode || undefined" />
-
-  <design-document-preview-dialog v-model="showDocumentPreviewDialog"
-    :order-id="documentPreviewOrderId" :order-code="documentPreviewOrderCode || undefined"
-    @refresh="fetchList" />
-
-  <design-instruction-drawing-dialog v-model="showInstructionDrawingDialog"
-    :order-id="instructionDrawingOrderId" :order-code="instructionDrawingOrderCode || undefined" />
+  <design-document-preview-dialog v-model="showDocumentPreviewDialog" :order-id="documentPreviewOrderId"
+    :order-code="documentPreviewOrderCode || undefined" @refresh="fetchList" />
 
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
-  Download, View, Check, WarningFilled,
+  Download, View,
   Box, Clock, EditPen, CircleCheck,
   Sort, CaretTop, CaretBottom,
   MoreFilled, Upload, Printer,
+  Document, DataAnalysis, Link
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import designWorkorderDetailDialog from './designComponents/designWorkorderDetailDialog.vue'
 import designFileUploadDialog from './designComponents/designFileUploadDialog.vue'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
-import designPrintInfoViewDialog from './designComponents/designPrintInfoViewDialog.vue'
-import designInstructionDrawingDialog from './designComponents/designInstructionDrawingDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
 import { useUserInfo } from '@/stores/userInfo'
 import {
@@ -333,10 +335,8 @@ import {
   designColumnConfigSave,
   type DesignWorkorderVO,
   type DesignWorkorderQuery,
-  designWorkorderStart,
 } from '@/api/design'
 import pageBox from '@/components/pageBox.vue'
-import { getOrderStatus } from '@/api/order'
 
 defineOptions({ name: 'DesignView' })
 
@@ -349,7 +349,6 @@ const tableRef = ref<InstanceType<typeof ElTable>>()
 const loading = ref(false)
 const tableData = ref<DesignWorkorderVO[]>([])
 const selectedRows = ref<DesignWorkorderVO[]>([])
-const expandedIds = ref(new Set<number>())
 
 const pager = reactive({
   currentPage: 1,
@@ -531,20 +530,6 @@ const handleSelectionChange = (rows: DesignWorkorderVO[]) => {
   selectedRows.value = rows
 }
 
-// ── 展开行 ───────────────────────────────────────────────────────
-
-const toggleExpand = (row: DesignWorkorderVO) => {
-  if (expandedIds.value.has(row.id)) {
-    expandedIds.value.delete(row.id)
-  } else {
-    expandedIds.value.add(row.id)
-  }
-}
-
-const tableRowClassName = ({ row }: { row: DesignWorkorderVO }) => {
-  return expandedIds.value.has(row.id) ? 'row--expanded' : ''
-}
-
 // ── 状态标签类型 ──────────────────────────────────────────────────
 
 const statusTagType = (status: number): '' | 'info' | 'warning' | 'danger' | 'success' => {
@@ -633,14 +618,10 @@ const loadColumnConfig = async () => {
     allColumns.value = []
   }
   await nextTick()
-  initColumnSortable()
+  // initColumnSortable()
 }
 
 // ── 操作 ──────────────────────────────────────────────────────────
-
-const handleProcess = (row: DesignWorkorderVO) => {
-  ElMessage.info(`打开工单 ${row.orderCode} 详情`)
-}
 
 const showDetailDialog = ref(false)
 const detailWorkorderId = ref<number | null>(null)
@@ -649,12 +630,6 @@ const fileUploadOrderId = ref<number | null>(null)
 const currentOrderCode = ref<string | null>(null)
 const showPrintInfoDialog = ref(false)
 const printInfoOrderId = ref<number | null>(null)
-const showPrintInfoViewDialog = ref(false)
-const printInfoViewOrderId = ref<number | null>(null)
-const printInfoViewOrderCode = ref<string | null>(null)
-const showInstructionDrawingDialog = ref(false)
-const instructionDrawingOrderId = ref<number | null>(null)
-const instructionDrawingOrderCode = ref<string | null>(null)
 const showDocumentPreviewDialog = ref(false)
 const documentPreviewOrderId = ref<number | null>(null)
 const documentPreviewOrderCode = ref<string | null>(null)
@@ -675,18 +650,25 @@ const handlePrintInfo = (row: DesignWorkorderVO) => {
   showPrintInfoDialog.value = true
 }
 
-const handlePrintInfoView = (row: DesignWorkorderVO) => {
-  instructionDrawingOrderId.value = row.id
-  instructionDrawingOrderCode.value = row.orderCode
-  showInstructionDrawingDialog.value = true
-}
-
 const handleDocumentPreview = (row: DesignWorkorderVO) => {
   documentPreviewOrderId.value = row.id
   documentPreviewOrderCode.value = row.orderCode
   showDocumentPreviewDialog.value = true
 }
-
+const handleStlView = async (row: DesignWorkorderVO) => {
+  try {
+   //这里做跳转
+  } catch {
+    ElMessage.error('加载影像失败')
+  }
+}
+const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
+  try {
+    //这里做生成二维码
+  } catch {
+    ElMessage.error('生成二维码失败')
+  }
+}
 const handleActionCommand = (cmd: string, row: DesignWorkorderVO) => {
   switch (cmd) {
     case 'upload':
@@ -701,22 +683,12 @@ const handleActionCommand = (cmd: string, row: DesignWorkorderVO) => {
     case 'view':
       handleView(row)
       break
-  }
-}
-
-const handleBatchAccept = async () => {
-  if (!selectedRows.value.length) return
-  try {
-    await ElMessageBox.confirm(
-      `确定批量接手选中的 ${selectedRows.value.length} 个工单？`,
-      '批量接单',
-      { type: 'info', confirmButtonText: '确定', cancelButtonText: '取消' }
-    )
-    ElMessage.success(`已接手 ${selectedRows.value.length} 个工单`)
-    selectedRows.value = []
-    fetchList()
-  } catch {
-    // cancelled
+    case 'stlInfoView':
+      handleStlView(row)
+      break
+    case 'qrCodeGenerate':
+      handleQrCodeGenerate(row)
+      break
   }
 }
 
@@ -944,7 +916,9 @@ onMounted(async () => {
       background: #eef2ff;
       color: #4338ca;
 
-      .el-icon { color: #6366f1; }
+      .el-icon {
+        color: #6366f1;
+      }
     }
   }
 }
