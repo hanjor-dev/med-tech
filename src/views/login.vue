@@ -181,11 +181,6 @@ const handleLogin = async () => {
   } else {
     const msg = validatePhoneMode()
     if (msg) { formError.value = msg; return }
-    if (!isCaptchaVerified.value) {
-      formError.value = '请先完成滑动验证'
-      captchaTrigger('login')
-      return
-    }
     performLogin()
   }
 }
