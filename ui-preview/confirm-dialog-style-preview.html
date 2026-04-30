@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>确认框 Confirm 样式预览</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eef3fb;
+      --line: #e4eaf5;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2f5bff;
+      --primary-soft: rgba(47, 91, 255, 0.1);
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+      --shadow-sm: 0 4px 12px rgba(31, 41, 55, 0.06);
+      --shadow-lg: 0 20px 60px rgba(31, 41, 55, 0.14);
+      --el-color-primary: #2f5bff;
+      --el-color-white: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at -10% -10%, rgba(47, 91, 255, 0.09) 0%, transparent 55%),
+        radial-gradient(700px 400px at 110% 105%, rgba(59, 130, 246, 0.08) 0%, transparent 60%),
+        #eef3fb;
+      padding: 48px 24px;
+    }
+
+    .page { max-width: 1100px; margin: 0 auto; }
+
+    .page-header { margin-bottom: 40px; }
+
+    .page-title {
+      margin: 0 0 6px;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .page-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .scene + .scene { margin-top: 48px; }
+
+    .variant-label {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* ══════════════════════════════════════════
+       CONFIRM BOX
+    ══════════════════════════════════════════ */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+
+    .confirm-card {
+      width: 400px;
+      max-width: calc(100vw - 48px);
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: cardIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(0.88) translateY(12px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .confirm-body {
+      padding: 28px 28px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .confirm-icon-wrap {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      position: relative;
+    }
+
+    .confirm-icon-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+    }
+
+    /* Variant icon colors */
+    .variant-danger  .confirm-icon-wrap { background: rgba(239,68,68,0.08); color: #ef4444; }
+    .variant-danger  .confirm-icon-wrap::before { background: rgba(239,68,68,0.1); }
+    .variant-warning .confirm-icon-wrap { background: rgba(245,158,11,0.08); color: #f59e0b; }
+    .variant-warning .confirm-icon-wrap::before { background: rgba(245,158,11,0.1); }
+    .variant-info    .confirm-icon-wrap { background: rgba(59,130,246,0.08); color: #3b82f6; }
+    .variant-info    .confirm-icon-wrap::before { background: rgba(59,130,246,0.1); }
+
+    .confirm-icon svg {
+      position: relative;
+      z-index: 1;
+    }
+
+    .confirm-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: #1f2937;
+    }
+
+    .confirm-message {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #6b7280;
+      margin: 0;
+    }
+
+    .confirm-message strong {
+      color: #1f2937;
+      font-weight: 600;
+    }
+
+    .confirm-message em {
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    .confirm-footer {
+      display: flex;
+      gap: 10px;
+      padding: 20px 28px 28px;
+    }
+
+    /* System-colored buttons */
+    .btn {
+      flex: 1;
+      height: 38px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      border: none;
+      padding: 0 20px;
+    }
+
+    .btn-cancel {
+      background: #fff;
+      border: 1.5px solid #e4eaf5;
+      color: #475569;
+    }
+
+    .btn-cancel:hover {
+      border-color: #b0bfd6;
+      background: #f8fafc;
+      color: #374151;
+    }
+
+    .btn-confirm {
+      background: var(--el-color-primary);
+      color: var(--el-color-white);
+    }
+
+    .btn-confirm:hover {
+      opacity: 0.88;
+    }
+
+    .btn-confirm:active {
+      opacity: 0.75;
+    }
+
+    /* Danger — red confirm button only */
+    .btn-confirm-danger {
+      background: #ef4444;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(239,68,68,0.3);
+    }
+
+    .btn-confirm-danger:hover {
+      background: #dc2626;
+      box-shadow: 0 6px 20px rgba(239,68,68,0.35);
+      opacity: 1;
+    }
+
+    .btn-confirm-danger:active {
+      opacity: 0.85;
+    }
+
+    /* ══════════════════════════════════════════
+       SCENE SECTION
+    ══════════════════════════════════════════ */
+    .scene-wrap {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(ellipse 60% 80% at 50% 0%, rgba(47,91,255,0.04), transparent),
+        #f0f4ff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scene-label-bar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scene-label-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .scene-label-dot.danger  { background: var(--danger); }
+    .scene-label-dot.warning { background: var(--warning); }
+    .scene-label-dot.info    { background: var(--info); }
+
+    .scene-label-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .scene-label-api {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .scene-body {
+      padding: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+    }
+
+    /* ══════════════════════════════════════════
+       CODE BLOCK
+    ══════════════════════════════════════════ */
+    .code-section {
+      margin-top: 48px;
+      background: #0f172a;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .code-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .code-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .code-dot.r { background: #ff5f57; }
+    .code-dot.y { background: #febc2e; }
+    .code-dot.g { background: #28c840; }
+
+    .code-title {
+      margin-left: 10px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.4);
+      font-family: ui-monospace, monospace;
+    }
+
+    .code-body {
+      padding: 20px 24px;
+      font-family: ui-monospace, SFMono-Regular, "Fira Code", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #94a3b8;
+      overflow-x: auto;
+    }
+
+    .code-body .kw  { color: #7dd3fc; }
+    .code-body .str { color: #86efac; }
+    .code-body .fn  { color: #c084fc; }
+    .code-body .cm  { color: #475569; font-style: italic; }
+    .code-body .nb  { color: #fbbf24; }
+    .code-body .op  { color: #67e8f9; }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="page-header">
+    <h1 class="page-title">确认框 Confirm 视觉规范</h1>
+    <p class="page-desc">
+      ElMessageBox.confirm 二次确认弹框 — 无顶部色条 · 按钮跟随系统主题色<br />
+      配套 <code style="background:#1e293b;color:#86efac;padding:2px 6px;border-radius:4px;font-size:12px">auth-confirm-dialog</code> + <code style="background:#1e293b;color:#86efac;padding:2px 6px;border-radius:4px;font-size:12px">auth-confirm-dialog--danger</code> 使用
+    </p>
+  </header>
+
+  <!-- SCENE 1: DELETE -->
+  <section class="scene">
+    <div class="variant-label">Scene 1 — 危险操作 · 删除确认</div>
+    <div class="scene-wrap">
+      <div class="scene-label-bar">
+        <span class="scene-label-dot danger"></span>
+        <span class="scene-label-text">ElMessageBox.confirm — 删除角色</span>
+        <span class="scene-label-api">type: 'error' · customClass: 'auth-confirm-dialog auth-confirm-dialog--danger'</span>
+      </div>
+      <div class="scene-body">
+        <div class="confirm-overlay">
+          <div class="confirm-card variant-danger">
+            <div class="confirm-body">
+              <div class="confirm-icon-wrap">
+                <div class="confirm-icon">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path>
+                    <path d="M10 11v6M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="confirm-title">删除确认</div>
+              <p class="confirm-message">
+                确定要删除角色「<strong>超级管理员</strong>」吗？<br />
+                删除后不可恢复。
+              </p>
+            </div>
+            <div class="confirm-footer">
+              <button class="btn btn-cancel">取消</button>
+              <button class="btn btn-confirm-danger">删除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 2: DISABLE -->
+  <section class="scene">
+    <div class="variant-label" style="margin-top:32px">Scene 2 — 状态切换 · 禁用确认</div>
+    <div class="scene-wrap">
+      <div class="scene-label-bar">
+        <span class="scene-label-dot warning"></span>
+        <span class="scene-label-text">ElMessageBox.confirm — 禁用角色</span>
+        <span class="scene-label-api">customClass: 'auth-confirm-dialog'</span>
+      </div>
+      <div class="scene-body">
+        <div class="confirm-overlay">
+          <div class="confirm-card variant-warning">
+            <div class="confirm-body">
+              <div class="confirm-icon-wrap">
+                <div class="confirm-icon">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="confirm-title">禁用确认</div>
+              <p class="confirm-message">
+                确定要<em style="color:#f59e0b">禁用</em>角色「<strong>张三</strong>」吗？<br />
+                禁用后该账户将无法登录系统。
+              </p>
+            </div>
+            <div class="confirm-footer">
+              <button class="btn btn-cancel">取消</button>
+              <button class="btn btn-confirm">确定</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: ENABLE -->
+  <section class="scene">
+    <div class="variant-label" style="margin-top:32px">Scene 3 — 状态切换 · 启用确认</div>
+    <div class="scene-wrap">
+      <div class="scene-label-bar">
+        <span class="scene-label-dot info"></span>
+        <span class="scene-label-text">ElMessageBox.confirm — 启用角色</span>
+        <span class="scene-label-api">customClass: 'auth-confirm-dialog'</span>
+      </div>
+      <div class="scene-body">
+        <div class="confirm-overlay">
+          <div class="confirm-card variant-info">
+            <div class="confirm-body">
+              <div class="confirm-icon-wrap">
+                <div class="confirm-icon">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="confirm-title">启用确认</div>
+              <p class="confirm-message">
+                确定要<em style="color:#3b82f6">启用</em>角色「<strong>王五</strong>」吗？<br />
+                启用后该账户将恢复正常访问权限。
+              </p>
+            </div>
+            <div class="confirm-footer">
+              <button class="btn btn-cancel">取消</button>
+              <button class="btn btn-confirm">确定</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CODE REFERENCE -->
+  <div class="code-section">
+    <div class="code-header">
+      <span class="code-dot r"></span>
+      <span class="code-dot y"></span>
+      <span class="code-dot g"></span>
+      <span class="code-title">使用示例 — role.vue</span>
+    </div>
+    <div class="code-body">
+<span class="cm">// 删除角色 — 危险操作，用 --danger 变体</span>
+<span class="kw">const</span> handleDelete = <span class="kw">async</span> (row: Role) => {
+  <span class="kw">try</span> {
+    <span class="kw">await</span> ElMessageBox.<span class="fn">confirm</span>(
+      <span class="str">`确定要删除角色「${row.roleName}」吗？删除后不可恢复。`</span>,
+      <span class="str">'删除确认'</span>,
+      {
+        type: <span class="str">'error'</span>,
+        confirmButtonText: <span class="str">'删除'</span>,
+        cancelButtonText: <span class="str">'取消'</span>,
+        <span class="nb">customClass: 'auth-confirm-dialog auth-confirm-dialog--danger'</span>,
+      }
+    )
+    <span class="cm">// ... API 调用</span>
+  } <span class="kw">catch</span> {
+    <span class="cm">// 用户取消</span>
+  }
+}
+
+<span class="cm">// 禁用 / 启用 — 普通确认</span>
+<span class="kw">const</span> handleToggleStatus = <span class="kw">async</span> (row: Role) => {
+  <span class="kw">const</span> action = row.status === <span class="nb">1</span> ? <span class="str">'禁用'</span> : <span class="str">'启用'</span>
+  <span class="kw">try</span> {
+    <span class="kw">await</span> ElMessageBox.<span class="fn">confirm</span>(
+      <span class="str">`确定要${action}角色「${row.roleName}」吗？`</span>,
+      <span class="str">`${action}确认`</span>,
+      {
+        type: <span class="str">'warning'</span>,
+        confirmButtonText: <span class="str">'确定'</span>,
+        cancelButtonText: <span class="str">'取消'</span>,
+        <span class="nb">customClass: 'auth-confirm-dialog'</span>,
+      }
+    )
+    <span class="cm">// ... API 调用</span>
+  } <span class="kw">catch</span> {
+    <span class="cm">// 用户取消</span>
+  }
+}
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

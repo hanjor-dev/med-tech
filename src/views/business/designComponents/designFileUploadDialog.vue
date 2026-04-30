@@ -165,7 +165,6 @@
                 </div>
               </div>
             </el-upload>
-
             <div class="dfud-file-list" v-if="printPackageFiles.length > 0">
               <div v-for="file in printPackageFiles" :key="file.uid || file.fileId"
                 class="dfud-file-card dfud-file-card--pkg"
@@ -218,6 +217,19 @@
                     <line x1="12" y1="15" x2="12" y2="3" />
                   </svg>
                 </a>
+                <button v-if="file.isExisting" class="dfud-file-card__action" title="删除"
+                  :disabled="file.deleting" @click="handleRemoveFile('printPackage', file)">
+                  <svg v-if="file.deleting" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="is-loading">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                  <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                    <path d="M9 6V4h6v2" />
+                  </svg>
+                </button>
                 <button v-else class="dfud-file-card__action" @click="handleRemoveFile('printPackage', file)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -325,6 +337,19 @@
                     <line x1="12" y1="15" x2="12" y2="3" />
                   </svg>
                 </a>
+                <button v-if="file.isExisting" class="dfud-file-card__action" title="删除"
+                  :disabled="file.deleting" @click="handleRemoveFile('model', file)">
+                  <svg v-if="file.deleting" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="is-loading">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                  <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                    <path d="M9 6V4h6v2" />
+                  </svg>
+                </button>
                 <button v-else class="dfud-file-card__action" @click="handleRemoveFile('model', file)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -431,6 +456,19 @@
                     <line x1="12" y1="15" x2="12" y2="3" />
                   </svg>
                 </a>
+                <button v-if="file.isExisting" class="dfud-file-card__action" title="删除"
+                  :disabled="file.deleting" @click="handleRemoveFile('designReport', file)">
+                  <svg v-if="file.deleting" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="is-loading">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                  <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                    <path d="M9 6V4h6v2" />
+                  </svg>
+                </button>
                 <button v-else class="dfud-file-card__action" @click="handleRemoveFile('designReport', file)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -468,8 +506,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
-import { UploadFilled, CircleCheckFilled, CircleCloseFilled, Loading, Close } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { UploadFile, UploadRawFile, UploadInstance } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import { Session } from '@/utils/storage'
@@ -478,9 +515,11 @@ import {
   designModelList,
   designModelLink,
   designReportGet,
+  designPackageDelete,
+  designModelDelete,
+  designReportDelete,
   type PackageListItem,
   type ModelListItem,
-  type DesignReportVO,
 } from '@/api/design'
 
 interface FileUploadResponse {
@@ -499,6 +538,8 @@ interface FileItem extends UploadFile {
   isExisting?: boolean
   /** 已上传文件的下载地址 */
   url?: string
+  /** 标记为正在删除中 */
+  deleting?: boolean
 }
 
 defineOptions({ name: 'DesignFileUploadDialog' })
@@ -764,19 +805,50 @@ const removeFileFromList = (list: typeof printPackageFiles, uid: number | string
   list.value = list.value.filter(f => (f.raw as any)?.uid !== uid && f.uid !== uid)
 }
 
-const handleRemoveFile = (type: 'printPackage' | 'designReport' | 'model', file: FileItem) => {
-  if (type === 'printPackage') {
-    printPackageFiles.value = printPackageFiles.value.filter(
-      f => f.uid !== file.uid && f.fileId !== file.fileId
-    )
-  } else if (type === 'designReport') {
-    designReportFiles.value = designReportFiles.value.filter(
-      f => f.uid !== file.uid && f.fileId !== file.fileId
-    )
+const handleRemoveFile = async (type: 'printPackage' | 'designReport' | 'model', file: FileItem) => {
+  console.log(file, 'file')
+  if (file.isExisting && file.id) {
+    const actionMap = {
+      printPackage: { api: designPackageDelete, label: '数据包' },
+      designReport: { api: designReportDelete, label: '设计报告' },
+      model: { api: designModelDelete, label: '可视化模型' },
+    } as const
+    const { api, label } = actionMap[type]
+    try {
+      await ElMessageBox.confirm(`确定要删除该${label}吗？删除后无法恢复。`, `删除${label}`, {
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger',
+      })
+    } catch {
+      return
+    }
+    const id = Number(file.id)
+    const order = props.orderId!
+    file.deleting = true
+    try {
+      await api(id, order)
+      if (type === 'printPackage') {
+        printPackageFiles.value = printPackageFiles.value.filter(f => f.uid !== file.uid && f.fileId !== file.fileId)
+      } else if (type === 'designReport') {
+        designReportFiles.value = designReportFiles.value.filter(f => f.uid !== file.uid && f.fileId !== file.fileId)
+      } else {
+        modelFiles.value = modelFiles.value.filter(f => f.uid !== file.uid && f.fileId !== file.fileId)
+      }
+      ElMessage.success(`${label}删除成功`)
+    } catch {
+    } finally {
+      file.deleting = false
+    }
   } else {
-    modelFiles.value = modelFiles.value.filter(
-      f => f.uid !== file.uid && f.fileId !== file.fileId
-    )
+    if (type === 'printPackage') {
+      printPackageFiles.value = printPackageFiles.value.filter(f => f.uid !== file.uid && f.fileId !== file.fileId)
+    } else if (type === 'designReport') {
+      designReportFiles.value = designReportFiles.value.filter(f => f.uid !== file.uid && f.fileId !== file.fileId)
+    } else {
+      modelFiles.value = modelFiles.value.filter(f => f.uid !== file.uid && f.fileId !== file.fileId)
+    }
   }
 }
 
@@ -905,6 +977,7 @@ const fetchExistingFiles = async (orderId: number) => {
     const packages = await designPackageList(orderId)
     printPackageFiles.value = packages.map((pkg: PackageListItem) => ({
       uid: -pkg.id,
+      id: pkg.id,
       name: pkg.fileName,
       fileName: pkg.fileName,
       status: 'success' as const,
@@ -921,6 +994,7 @@ const fetchExistingFiles = async (orderId: number) => {
     const models = await designModelList(orderId)
     modelFiles.value = models.map((m: ModelListItem) => ({
       uid: -m.id,
+      id: m.id,
       name: m.fileName,
       fileName: m.fileName,
       status: 'success' as const,
@@ -937,6 +1011,7 @@ const fetchExistingFiles = async (orderId: number) => {
     if (report) {
       designReportFiles.value = [{
         uid: -Number(report.id),
+        id: Number(report.id),
         name: report.fileName,
         fileName: report.fileName,
         status: 'success' as const,

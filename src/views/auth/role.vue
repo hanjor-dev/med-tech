@@ -13,18 +13,13 @@
         </template>
         <div class="roles-list-wrap">
           <el-table ref="tableRef" :data="filteredRoles" highlight-current-row @current-change="handleCurrentChange"
-            :row-class-name="getRowClassName" :header-cell-style="{ background: '#f9fafb' }" height="100%">
-            <el-table-column label="角色名称" min-width="160">
+            :row-class-name="getRowClassName" :header-cell-style="{ background: '#f9fafb' }">
+            <el-table-column label="角色名称" min-width="180">
               <template #default="{ row }">
                 <div>
                   <div class="role-name">{{ row.roleName }}</div>
                   <div class="role-description">{{ row.roleDesc }}</div>
                 </div>
-              </template>
-            </el-table-column>
-            <el-table-column label="角色编码">
-              <template #default="{ row }">
-                <span class="role-code-tag">{{ row.roleCode }}</span>
               </template>
             </el-table-column>
             <el-table-column label="账户类型">
@@ -38,7 +33,7 @@
                 <span>{{ row.dataScopeTypeName }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="状态">
+            <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <span class="status-badge"
                   :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
@@ -48,10 +43,10 @@
             </el-table-column>
             <el-table-column label="创建时间" width="180">
               <template #default="{ row }">
-                <span class="date-text">{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
+                <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="60" fixed="right">
+            <el-table-column label="操作" width="90" fixed="right" align="center">
               <template #default="{ row }">
                 <el-dropdown trigger="click" @command="(cmd: RoleCommand) => handleCommand(cmd, row)">
                   <el-button text :icon="MoreFilled" />
@@ -92,8 +87,12 @@
         </div>
       </el-card>
     </div>
-    <div class="page-body-panel panel-flex-1 ml-10">
+    <div class="page-body-panel ml-10">
       <div class="detail-column" :class="{ 'detail-column--empty': !selectedRole }">
+        <!-- 空状态 -->
+        <div v-if="!selectedRole" class="detail-empty">
+          <el-empty description="请从左侧选择一个角色" :image-size="80" />
+        </div>
         <!-- 已选角色详情 -->
         <el-card v-if="selectedRole" class="detail-card" shadow="never">
           <template #header>
@@ -110,7 +109,7 @@
               </span>
             </div>
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedRole.roleCode
-            }}</span>
+              }}</span>
             <div class="detail-item">
               <p class="detail-label">角色描述</p>
               <p class="detail-value">{{ selectedRole.roleDesc || '-' }}</p>
@@ -128,7 +127,8 @@
             <div class="detail-item">
               <p class="detail-label">菜单权限</p>
               <div class="perm-tree-tags" v-if="detailPermTags.length > 0">
-                <div v-for="group in detailPermTags" :key="group.type" class="perm-tree-tag-group" :class="'group-type-' + group.type">
+                <div v-for="group in detailPermTags" :key="group.type" class="perm-tree-tag-group"
+                  :class="'group-type-' + group.type">
                   <span class="perm-tree-tag-type">{{ getPermTypeName(group.type) }}</span>
                   <div class="perm-tree-tag-list">
                     <el-tag v-for="item in group.items" :key="item.id" size="small"
@@ -154,10 +154,6 @@
             </div>
           </div>
         </el-card>
-        <!-- 未选角色空状态 -->
-        <div v-else class="detail-empty">
-          <el-empty description="请从左侧选择一个角色" :image-size="80" />
-        </div>
       </div>
     </div>
   </list-template>
@@ -328,8 +324,8 @@
           已选择 <strong style="color:#2f5bff">{{ checkedPermCount }}</strong> 项权限
         </span>
         <div style="display:flex;gap:10px">
-          <el-button size="default" @click="permissionDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSavePermissions">保存配置</el-button>
+          <el-button class="btn btn-ghost" @click="permissionDialogVisible = false">取消</el-button>
+          <el-button class="btn btn-primary" @click="handleSavePermissions">保存配置</el-button>
         </div>
       </div>
     </template>
@@ -928,6 +924,7 @@ onMounted(() => {
   border-radius: 14px;
   border: 1px solid var(--el-border-color);
   background: #fafbff;
+  margin: 10px 15px;
 }
 
 .perm-tree-panel {
@@ -1057,9 +1054,20 @@ onMounted(() => {
   flex-direction: column;
   gap: 6px;
 
-  &.group-type-1 { --perm-type-color: #2f5bff; --perm-type-bg: rgba(47, 91, 255, 0.08); }
-  &.group-type-2 { --perm-type-color: #16a34a; --perm-type-bg: rgba(34, 197, 94, 0.08); }
-  &.group-type-3 { --perm-type-color: #b45309; --perm-type-bg: rgba(245, 158, 11, 0.08); }
+  &.group-type-1 {
+    --perm-type-color: #2f5bff;
+    --perm-type-bg: rgba(47, 91, 255, 0.08);
+  }
+
+  &.group-type-2 {
+    --perm-type-color: #16a34a;
+    --perm-type-bg: rgba(34, 197, 94, 0.08);
+  }
+
+  &.group-type-3 {
+    --perm-type-color: #b45309;
+    --perm-type-bg: rgba(245, 158, 11, 0.08);
+  }
 }
 
 .perm-tree-tag-type {
@@ -1078,6 +1086,7 @@ onMounted(() => {
 
 // 标签颜色与权限弹框保持一致：1=菜单(蓝), 2=子菜单(绿), 3=按钮(黄)
 .perm-tree-tag {
+
   &--1,
   &--menu {
     background: rgba(47, 91, 255, 0.08) !important;

@@ -95,3 +95,11 @@ export function deleteConfig(id: number) {
 export function getPublicConfigList() {
   return $axios<ConfigVO[]>('/system/config/public', { method: 'get' })
 }
+
+/** 9.7 获取下拉选项（如配置分组） GET /system/select/options?type=&parentId= */
+export function getSelectOptions(type: string, parentId?: number) {
+  return $axios('/system/select/options', {
+    method: 'post',
+    data: { type, parentId: parentId ?? 0 },
+  })
+}

@@ -23,6 +23,7 @@ export interface UserVO {
   employeeNo: string
   specialtyList: string[]
   specialtyNameList: string
+  specialtyName: string
   qualification: string
   settlementType: number
   settlementTypeName: string

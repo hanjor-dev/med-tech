@@ -1,9 +1,9 @@
 <template>
 	<list-template ref="listTemplateRef" page-class="param" hero-eyebrow="系统管理" hero-title="系统参数配置"
 		hero-desc="集中管理运行时可动态调整的配置参数，支持分组、类型筛选与敏感值保护。修改立即生效，无需重启服务。" filter-searchable filter-search-placeholder="搜索配置键或名称…"
-		:stats="stats" :filter-selects="filterSelects" filter-create-label="新建配置" @filter-search="handleSearch"
-		@filter-change="handleFilterChange" @filter-create="handleCreate">
-		<div class="page-body-panel panel-flex-1">
+		:stats="stats" :show-filter-create="false" :filter-selects="filterSelects"  @filter-search="handleSearch"
+		@filter-change="handleFilterChange">
+		<div class="page-body-panel">
 			<el-card class="list-card" shadow="never">
 				<template #header>
 					<div class="card-header">
@@ -11,11 +11,11 @@
 					</div>
 				</template>
 				<div class="type-list" style="padding:0;">
-					<div v-for="group in filteredGroups" :key="group.value" class="type-item"
+					<div v-for="group in configGroupOptions" :key="group.value" class="type-item"
 						:class="{ 'is-active': activeGroup === group.value }" @click="handleSelectGroup(group.value)">
 						<div class="type-item__icon">
 							<el-icon>
-								<component :is="group.icon" />
+								<component :is="getGroupIcon(group.value)" />
 							</el-icon>
 						</div>
 						<div class="type-item__info">
@@ -23,9 +23,9 @@
 						</div>
 					</div>
 				</div>
-			</el-card>
+			</el-card>x
 		</div>
-		<div class="page-body-panel panel-flex-4 ml-10">
+		<div class="page-body-panel panel-flex-5 ml-10">
 			<el-card class="list-card" shadow="never">
 				<template #header>
 					<div class="card-header">
@@ -35,7 +35,7 @@
 				<!-- 有选中类型：显示数据表格 -->
 				<div v-if="activeGroup" class="roles-list-wrap">
 					<el-table :data="tableData" :header-cell-style="{ background: '#f9fafb' }" v-loading="loading">
-						<el-table-column label="配置项" min-width="28%">
+						<el-table-column label="配置项" min-width="17%">
 							<template #default="{ row }">
 								<div>
 									<div class="role-name">
@@ -52,13 +52,13 @@
 							</template>
 						</el-table-column>
 
-						<el-table-column label="配置键" min-width="18%">
+						<el-table-column label="配置键" min-width="15%">
 							<template #default="{ row }">
 								<code class="role-code-tag">{{ row.configKey }}</code>
 							</template>
 						</el-table-column>
 
-						<el-table-column label="配置值" min-width="20%">
+						<el-table-column label="配置值" min-width="10%">
 							<template #default="{ row }">
 								<!-- JSON 类型 -->
 								<div v-if="row.configType === 'json'" class="config-value-preview" style="position:relative;">
@@ -110,7 +110,7 @@
 							</template>
 						</el-table-column>
 
-						<el-table-column label="类型" width="90">
+						<el-table-column label="类型" width="110" align="center">
 							<template #default="{ row }">
 								<span class="type-badge" :class="`type-badge--${row.configType}`">
 									{{ configTypeNameMap[row.configType] }}
@@ -118,7 +118,7 @@
 							</template>
 						</el-table-column>
 
-						<el-table-column label="属性" width="90">
+						<el-table-column label="属性" width="110" align="center">
 							<template #default="{ row }">
 								<span class="public-badge">
 									<el-icon>
@@ -129,7 +129,7 @@
 							</template>
 						</el-table-column>
 
-						<el-table-column label="状态" width="80">
+						<el-table-column label="状态" width="100" align="center">
 							<template #default="{ row }">
 								<span class="status-badge"
 									:class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
@@ -172,7 +172,7 @@
 
 	<!-- Config Dialog: Create / Edit -->
 	<dialog-modal v-model="dialogVisible" :title="editingConfig ? '编辑配置' : '新建配置'"
-		:subtitle="editingConfig ? '修改配置值将立即生效' : '新增自定义配置参数'" width="560px" @modal-close="dialogVisible = false"
+		:subtitle="editingConfig ? '修改配置值将立即生效' : '新增自定义配置参数'" width="650px" @modal-close="dialogVisible = false"
 		@modal-confirm="handleSave">
 		<div class="dialog-shell">
 			<el-form ref="formRef" :model="form" :rules="rules" label-position="top">
@@ -186,10 +186,7 @@
 					<el-col :span="12">
 						<el-form-item label="配置分组" prop="configGroup">
 							<el-select v-model="form.configGroup" placeholder="请选择" style="width: 100%">
-								<el-option label="系统配置" value="system" />
-								<el-option label="安全配置" value="security" />
-								<el-option label="上传配置" value="upload" />
-								<el-option label="其他配置" value="other" />
+								<el-option v-for="opt in configGroupOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
 							</el-select>
 						</el-form-item>
 					</el-col>
@@ -223,12 +220,6 @@
 						<el-form-item label="排序值">
 							<el-input-number v-model="form.sort" :min="0" :max="9999" controls-position="right" style="width: 100%" />
 							<div class="form-hint">升序排列，数值越小越靠前</div>
-						</el-form-item>
-					</el-col>
-					<el-col :span="12">
-						<el-form-item label="状态">
-							<el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="正常"
-								inactive-text="禁用" />
 						</el-form-item>
 					</el-col>
 					<el-col :span="12">
@@ -273,7 +264,7 @@ import {
 import listTemplate, { type FilterSelect } from '@/components/listTemplate.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import {
-	getConfigList, createConfig, updateConfig, deleteConfig,
+	getConfigList, createConfig, updateConfig, deleteConfig, getSelectOptions,
 	type ConfigVO,
 } from '@/api/param'
 import PageBox from '@/components/pageBox.vue'
@@ -315,7 +306,7 @@ const allData = ref<ConfigRow[]>([])
 const loading = ref(false)
 
 // Group sidebar
-const activeGroup = ref<ConfigGroup>('system')
+const activeGroup = ref<string>('system')
 
 // Local filter state (mirrors listTemplate's filterSelects)
 const filterSearchText = ref('')
@@ -332,6 +323,16 @@ const stats = ref<StatDef[]>([])
 const dialogVisible = ref(false)
 const editingConfig = ref<ConfigRow | null>(null)
 const formRef = ref<FormInstance>()
+const configGroupOptions = ref<{ label: string; value: string }[]>([])
+
+const loadConfigGroupOptions = async () => {
+  const res: any = await getSelectOptions('config_group', 0)
+  const list = res?.data ?? res ?? []
+  configGroupOptions.value = list.map((item: any) => ({
+    label: item.name || item.label,
+    value: String(item.code ?? item.value),
+  }))
+}
 
 const form = ref({
 	configKey: '',
@@ -361,13 +362,6 @@ const configTypeNameMap: Record<string, string> = {
 	string: '字符串', number: '数值', boolean: '布尔', json: 'JSON',
 }
 
-const ALL_GROUPS: GroupDef[] = [
-	{ label: '系统配置', value: 'system', icon: Setting },
-	{ label: '安全配置', value: 'security', icon: Key },
-	{ label: '上传配置', value: 'upload', icon: Grid },
-	{ label: '其他配置', value: 'other', icon: FolderOpened },
-]
-
 // filterSelects: used by listTemplate for rendering default filter bar
 // (we hide default filter bar via slot, but pass it so the search input is wired up)
 const filterSelects: FilterSelect[] = [
@@ -388,7 +382,15 @@ const filterSelects: FilterSelect[] = [
 ]
 
 // ── Computed ─────────────────────────────────────────────────────────────────
-const filteredGroups = computed(() => ALL_GROUPS)
+
+const iconMap: Record<string, any> = {
+  system: Setting,
+  security: Key,
+  upload: Grid,
+  other: FolderOpened,
+}
+
+const getGroupIcon = (value: string) => iconMap[value] || Setting
 
 const valuePlaceholder = computed(() => ({
 	string: '请输入配置值…',
@@ -404,7 +406,7 @@ const valueHint = computed(() => ({
 
 // ── Methods ──────────────────────────────────────────────────────────────────
 
-const handleSelectGroup = (group: ConfigGroup) => {
+const handleSelectGroup = (group: string) => {
 	activeGroup.value = group
 	pagination.current = 1
 	doFetch()
@@ -553,7 +555,7 @@ const buildParams = () => ({
 	pageSize: pagination.size,
 	configKey: filterSearchText.value || undefined,
 	configName: filterSearchText.value || undefined,
-	configGroup: activeGroup.value || undefined,
+	configGroup: (activeGroup.value as ConfigGroup) || undefined,
 	configType: (filterConfigType.value as ConfigType) || undefined,
 	status: (filterStatus.value !== '' ? filterStatus.value : undefined) as 0 | 1 | undefined,
 })
@@ -666,7 +668,9 @@ const handleDelete = async (row: ConfigRow) => {
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
-onMounted(() => { doFetch() })
+onMounted(async () => {
+  await Promise.all([doFetch(), loadConfigGroupOptions()])
+})
 </script>
 
 <style lang="scss" scoped>

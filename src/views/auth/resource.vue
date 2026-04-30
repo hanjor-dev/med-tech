@@ -19,7 +19,7 @@
     </template>
 
     <!-- 菜单权限 -->
-    <div v-show="activeTab === 'menu'" class="page-body-panel" style="flex: 1;">
+    <div v-show="activeTab === 'menu'" class="page-body-panel">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
@@ -43,7 +43,7 @@
             </el-table-column>
             <el-table-column label="排序" prop="sort" min-width="80" align="center" />
             <el-table-column label="菜单路径" prop="path" min-width="100" show-overflow-tooltip />
-            <el-table-column label="状态" min-width="100">
+            <el-table-column label="状态" min-width="100" align="center">
               <template #default="{ row }">
                 <div class="status-cell">
                   <el-switch :model-value="row.enabled" @change="handleToggleMenuStatus(row.id)" />
@@ -67,7 +67,7 @@
       </el-card>
     </div>
     <!-- 功能权限 -->
-    <div v-show="activeTab === 'function'" class="page-body-panel" style="flex: 1">
+    <div v-show="activeTab === 'function'" class="page-body-panel">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
@@ -97,7 +97,7 @@
                 <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="状态">
+            <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <div v-if="!row.isGroup" class="status-cell">
                   <el-switch :model-value="row.enabled" @change="handleToggleFunctionStatus(row.id)" />

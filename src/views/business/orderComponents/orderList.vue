@@ -1,6 +1,5 @@
 <template>
-
-  <div class="page-body-panel panel-flex-1">
+  <div class="page-body-panel">
     <el-card class="list-card" shadow="never">
       <template #header>
         <div class="card-header">
@@ -372,7 +371,7 @@ const allColumns = ref<Array<{
   visible: boolean
   width?: number
   sortField?: string
-  fixed?:string
+  fixed?: string
 }>>([])
 
 const visibleColumns = computed(() => allColumns.value.filter(c => c.visible))
@@ -943,13 +942,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.panel-flex-1 {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
 
 .list-card {
   flex: 1;
@@ -957,13 +949,7 @@ onMounted(() => {
   flex-direction: column;
   overflow: hidden;
 
-  :deep(.el-card__body) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0;
-  }
+
 
   :deep(.el-table) {
     flex: 1;

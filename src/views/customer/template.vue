@@ -199,7 +199,7 @@
     @modal-close="templateDialogVisible = false"
     @modal-confirm="handleSaveTemplate"
   >
-    <div class="template-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="templateForm" label-position="top" :rules="templateRules" ref="templateFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="24">

@@ -503,7 +503,7 @@
           :class="{ 'is-loading': rejectLoading }" @click="handleReject">
           <span class="maad-action-label">审核驳回</span>
         </div>
-        <div class="maad-action-btn maad-action-submit" v-if="workorder?.submitCheck.canSubmit" :class="{ 'is-loading': submitLoading }" @click="handleSubmitCheck">
+        <div class="maad-action-btn maad-action-submit" v-if="workorder?.submitCheck.canSubmit && workorder?.status !== 2040" :class="{ 'is-loading': submitLoading }" @click="handleSubmitCheck">
           <span class="maad-action-label">提交设计审核</span>
         </div>
         <el-button type="primary" @click="handleStartDesign" :loading="startingDesign"

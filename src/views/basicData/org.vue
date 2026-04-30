@@ -209,7 +209,7 @@
     @modal-close="handleClose"
     @modal-confirm="handleSave"
   >
-    <div class="org-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="orgForm" label-position="top" :rules="orgRules" ref="orgFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -344,7 +344,7 @@
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
-    <div class="org-detail-dialog-shell" v-if="viewingOrg">
+    <div class="dialog-shell" v-if="viewingOrg">
       <div class="detail-section">
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">

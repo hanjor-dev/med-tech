@@ -239,7 +239,7 @@
     @modal-close="productDialogVisible = false"
     @modal-confirm="handleSaveProduct"
   >
-    <div class="product-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="productForm" label-position="top" :rules="productRules" ref="productFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -286,7 +286,7 @@
     @modal-close="specDialogVisible = false"
     @modal-confirm="handleSaveSpec"
   >
-    <div class="product-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="specForm" label-position="top" :rules="specRules" ref="specFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -355,7 +355,7 @@
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
-    <div class="product-detail-dialog-shell" v-if="viewingProduct">
+    <div class="dialog-shell" v-if="viewingProduct">
       <div class="detail-section">
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">

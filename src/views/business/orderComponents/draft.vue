@@ -1,6 +1,5 @@
 <template>
-
-  <div class="panel-flex-1">
+  <div class="page-body-panel">
     <el-card class="list-card" shadow="never">
       <template #header>
         <div class="card-header">
@@ -233,13 +232,7 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.panel-flex-1 {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
+
 
 .list-card {
   flex: 1;
@@ -247,13 +240,7 @@ onMounted(() => {
   flex-direction: column;
   overflow: hidden;
 
-  :deep(.el-card__body) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0;
-  }
+  
 
   :deep(.el-table) {
     flex: 1;

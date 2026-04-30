@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>医工宝 - 左侧菜单栏设计</title>
+  <style>
+    /* ── Google Fonts ── */
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --sidebar-w: 268px;
+      /* Light palette - #2f5bff Blue */
+      --sidebar-bg: #fafaf9;
+      --sidebar-deep: #f5f5f4;
+      --sidebar-card: #ffffff;
+      --sidebar-border: #e5e7eb;
+      --brand: #2f5bff;
+      --brand-light: #93c5fd;
+      --brand-dark: #1e40af;
+      --brand-soft: rgba(47,91,255,0.08);
+      --brand-soft-hover: rgba(47,91,255,0.12);
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --text-muted: #9ca3af;
+      --text-on-brand: #ffffff;
+      --hover-bg: rgba(0,0,0,0.04);
+      --active-bg: #eef2ff;
+      --active-border: rgba(47,91,255,0.25);
+      --divider: #f0f0ee;
+      --shadow-sidebar: 4px 0 40px rgba(0,0,0,0.06), 1px 0 0 rgba(0,0,0,0.04);
+      --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-brand: 0 4px 14px rgba(47,91,255,0.3);
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --transition: 0.18s ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', 'PingFang SC', sans-serif;
+      background: #fafaf9;
+      min-height: 100vh;
+      display: flex;
+      overflow: hidden;
+      color: var(--text-primary);
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      height: 100vh;
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-sidebar);
+      border-right: 1px solid var(--sidebar-border);
+    }
+
+    /* Subtle top gradient band */
+    .sidebar::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--brand) 0%, var(--accent-violet) 60%, var(--brand-light) 100%);
+      z-index: 10;
+    }
+
+    /* Organic blob decoration bottom-right */
+    .sidebar::after {
+      content: '';
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      bottom: -120px;
+      right: -80px;
+      background: radial-gradient(circle, rgba(47,91,255,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── Logo Area ── */
+    .sidebar-logo {
+      padding: 28px 20px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1e3a8a 0%, var(--brand) 50%, #93c5fd 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-brand);
+      flex-shrink: 0;
+    }
+
+    .logo-icon svg { width: 22px; height: 22px; }
+
+    .logo-text { flex: 1; min-width: 0; }
+
+    .logo-name {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text-primary);
+      letter-spacing: -0.2px;
+      line-height: 1.2;
+    }
+
+    .logo-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    /* ── User Profile ── */
+    .user-profile {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 10px 12px 4px;
+      border-radius: var(--radius-md);
+      background: var(--sidebar-card);
+      border: 1px solid var(--sidebar-border);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      z-index: 1;
+    }
+
+    .user-profile:hover {
+      border-color: rgba(47,91,255,0.25);
+      box-shadow: 0 0 0 3px rgba(47,91,255,0.06), var(--shadow-card);
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1e3a8a, var(--brand));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      flex-shrink: 0;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(47,91,255,0.3);
+    }
+
+    .avatar::after {
+      content: '';
+      position: absolute;
+      bottom: 1px;
+      right: 1px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid var(--sidebar-card);
+    }
+
+    .user-info { flex: 1; min-width: 0; }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-role {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .user-arrow {
+      color: var(--text-muted);
+      transition: transform var(--transition);
+      flex-shrink: 0;
+    }
+
+    .user-profile:hover .user-arrow { transform: translateX(2px); }
+
+    /* ── Nav Scroll ── */
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .nav-scroll::-webkit-scrollbar { width: 4px; }
+    .nav-scroll::-webkit-scrollbar-track { background: transparent; }
+    .nav-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.1);
+      border-radius: 4px;
+    }
+
+    /* ── Nav Group ── */
+    .nav-group { margin-bottom: 2px; }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 10px 10px 5px;
+    }
+
+    /* ── Nav Item ── */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      position: relative;
+      transition: all var(--transition);
+      text-decoration: none;
+      border: 1px solid transparent;
+      margin-bottom: 2px;
+      user-select: none;
+    }
+
+    .nav-item:hover {
+      background: var(--hover-bg);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--active-bg);
+      color: var(--brand);
+      font-weight: 600;
+      border-color: rgba(47,91,255,0.15);
+    }
+
+    .nav-item.active .nav-icon { color: var(--brand); }
+
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 60%;
+      background: var(--brand);
+      border-radius: 0 3px 3px 0;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: color var(--transition);
+    }
+
+    .nav-icon svg { width: 16px; height: 16px; }
+
+    .nav-label { flex: 1; }
+
+    .nav-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .nav-badge.warn {
+      background: rgba(217,119,6,0.1);
+      color: var(--accent-amber);
+    }
+
+    .nav-badge.danger {
+      background: rgba(225,29,72,0.1);
+      color: var(--accent-rose);
+    }
+
+    .nav-arrow {
+      color: var(--text-muted);
+      transition: transform 0.22s cubic-bezier(0.4,0,0.2,1), color var(--transition);
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow svg { width: 12px; height: 12px; }
+
+    .nav-item:hover .nav-arrow { color: var(--text-secondary); }
+
+    .nav-item.open .nav-arrow { transform: rotate(90deg); }
+
+    /* ── Sub Nav ── */
+    .sub-nav {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-left: 2px solid var(--divider);
+      margin-left: 24px;
+      padding-left: 0;
+    }
+
+    .sub-nav.open { max-height: 600px; }
+
+    .sub-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px 7px 16px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 12.8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin: 1px 0;
+      position: relative;
+    }
+
+    .sub-nav-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 0;
+      background: var(--accent-violet);
+      border-radius: 0 3px 3px 0;
+      transition: height 0.2s ease;
+    }
+
+    .sub-nav-item:hover {
+      background: var(--hover-bg);
+      color: var(--text-primary);
+    }
+
+    .sub-nav-item:hover::before { height: 50%; }
+
+    .sub-nav-item.active {
+      background: #dbeafe;
+      color: #2f5bff;
+      font-weight: 600;
+    }
+
+    .sub-nav-item.active::before { height: 60%; background: var(--accent-cyan); }
+
+    .sub-nav-item .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .sub-nav-item.active .dot { background: var(--accent-cyan); }
+
+    .sub-nav-item:hover .dot { background: var(--text-secondary); }
+
+    /* ── Sidebar Footer ── */
+    .sidebar-footer {
+      padding: 10px;
+      border-top: 1px solid var(--divider);
+      position: relative;
+      z-index: 1;
+    }
+
+    .footer-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      border: 1px solid transparent;
+    }
+
+    .footer-btn:hover {
+      background: var(--hover-bg);
+      color: var(--text-primary);
+    }
+
+    .footer-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* ── Main Area ── */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .top-header {
+      height: 58px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--sidebar-border);
+      display: flex;
+      align-items: center;
+      padding: 0 28px;
+      gap: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.03);
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb span { color: var(--text-secondary); }
+    .breadcrumb .current { color: var(--text-primary); font-weight: 600; }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f9fafb;
+      border: 1px solid var(--sidebar-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      width: 200px;
+      transition: all var(--transition);
+    }
+
+    .header-search:focus-within {
+      border-color: var(--brand-light);
+      box-shadow: 0 0 0 3px rgba(47,91,255,0.08);
+      background: #fff;
+    }
+
+    .header-search input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .header-search input::placeholder { color: var(--text-muted); }
+
+    .header-search svg { width: 14px; height: 14px; color: var(--text-muted); flex-shrink: 0; }
+
+    .header-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all var(--transition);
+      position: relative;
+    }
+
+    .header-icon-btn:hover {
+      background: #f3f4f6;
+      color: var(--text-primary);
+    }
+
+    .header-icon-btn svg { width: 18px; height: 18px; }
+
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-rose);
+      border: 2px solid #fff;
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--sidebar-border);
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      padding: 28px 32px;
+      overflow-y: auto;
+      background: #f0f2f5;
+    }
+
+    /* Page Hero */
+    .page-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .page-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .page-eyebrow::before {
+      content: '';
+      width: 14px;
+      height: 2px;
+      background: var(--brand);
+      border-radius: 2px;
+    }
+
+    .page-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #111827;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+    }
+
+    .page-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-top: 5px;
+    }
+
+    /* Filter bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid var(--sidebar-border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .filter-input {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #f9fafb;
+      border: 1px solid var(--sidebar-border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      flex: 1;
+      max-width: 220px;
+    }
+
+    .filter-input:focus-within {
+      border-color: var(--brand-light);
+      box-shadow: 0 0 0 3px rgba(47,91,255,0.08);
+      background: #fff;
+    }
+
+    .filter-input input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .filter-input input::placeholder { color: var(--text-muted); }
+
+    .filter-input svg { width: 13px; height: 13px; color: var(--text-muted); flex-shrink: 0; }
+
+    .filter-select {
+      background: #f9fafb;
+      border: 1px solid var(--sidebar-border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-secondary);
+      outline: none;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .filter-select:focus {
+      border-color: var(--brand-light);
+      box-shadow: 0 0 0 3px rgba(47,91,255,0.08);
+    }
+
+    .filter-actions { margin-left: auto; display: flex; gap: 8px; }
+
+    .filter-btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      border: 1px solid var(--sidebar-border);
+      background: #fff;
+      color: var(--text-secondary);
+      font-family: inherit;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--brand-light);
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .filter-btn.primary {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    .filter-btn.primary:hover {
+      background: #1d35d6;
+      box-shadow: var(--shadow-brand);
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid var(--sidebar-border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s;
+      box-shadow: var(--shadow-card);
+    }
+
+    .stat-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      transform: translateY(-1px);
+    }
+
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: -20px; right: -20px;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      opacity: 0.05;
+    }
+
+    .stat-card:nth-child(1)::after { background: var(--brand); }
+    .stat-card:nth-child(2)::after { background: var(--accent-emerald); }
+    .stat-card:nth-child(3)::after { background: var(--accent-amber); }
+    .stat-card:nth-child(4)::after { background: var(--accent-rose); }
+
+    .stat-icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .stat-icon-wrap svg { width: 18px; height: 18px; }
+
+    .stat-card:nth-child(1) .stat-icon-wrap { background: var(--brand-soft); color: var(--brand); }
+    .stat-card:nth-child(2) .stat-icon-wrap { background: rgba(5,150,105,0.1); color: var(--accent-emerald); }
+    .stat-card:nth-child(3) .stat-icon-wrap { background: rgba(217,119,6,0.1); color: var(--accent-amber); }
+    .stat-card:nth-child(4) .stat-icon-wrap { background: rgba(225,29,72,0.1); color: var(--accent-rose); }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .stat-change {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 7px;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .stat-change.up {
+      color: var(--accent-emerald);
+      background: rgba(5,150,105,0.1);
+    }
+
+    .stat-change.down {
+      color: var(--accent-rose);
+      background: rgba(225,29,72,0.1);
+    }
+
+    /* Table panel */
+    .table-panel {
+      background: #ffffff;
+      border: 1px solid var(--sidebar-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .table-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .table-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .table-tabs {
+      display: flex;
+      gap: 2px;
+      margin-left: 12px;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 7px;
+    }
+
+    .table-tab {
+      padding: 4px 11px;
+      border-radius: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+
+    .table-tab.active {
+      background: #fff;
+      color: var(--brand);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .table-actions { margin-left: auto; display: flex; gap: 8px; }
+
+    .table-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid var(--sidebar-border);
+      background: #fff;
+      color: var(--text-secondary);
+      font-family: inherit;
+    }
+
+    .table-btn:hover {
+      border-color: var(--brand-light);
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .table-btn.primary {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    .table-btn.primary:hover {
+      background: #1d35d6;
+      box-shadow: var(--shadow-brand);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .data-table th {
+      padding: 10px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-height: 1.5px;
+      text-align: left;
+      border-bottom: 1px solid var(--divider);
+      background: #f9fafb;
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 13px 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--divider);
+      white-space: nowrap;
+    }
+
+    .data-table tr:last-child td { border-bottom: none; }
+
+    .data-table tbody tr:hover td { background: #fafafa; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .status-badge.active {
+      background: rgba(5,150,105,0.1);
+      color: var(--accent-emerald);
+    }
+
+    .status-badge.active::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+    }
+
+    .status-badge.inactive {
+      background: rgba(225,29,72,0.08);
+      color: var(--accent-rose);
+    }
+
+    .status-badge.inactive::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-rose);
+    }
+
+    .status-badge.pending {
+      background: rgba(217,119,6,0.1);
+      color: var(--accent-amber);
+    }
+
+    .status-badge.pending::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+    }
+
+    .table-pagination {
+      padding: 14px 20px;
+      border-top: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f9fafb;
+    }
+
+    .pagination-info { font-size: 12px; color: var(--text-muted); }
+
+    .pagination-controls { display: flex; gap: 4px; align-items: center; }
+
+    .page-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      border: 1px solid var(--sidebar-border);
+      background: #fff;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .page-btn:hover { background: #f3f4f6; color: var(--text-primary); }
+
+    .page-btn.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    .page-btn svg { width: 13px; height: 13px; }
+
+    /* Entrance animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .sidebar .nav-group { animation: fadeSlideUp 0.4s ease both; }
+    .sidebar .nav-group:nth-child(1) { animation-delay: 0.04s; }
+    .sidebar .nav-group:nth-child(2) { animation-delay: 0.09s; }
+    .sidebar .nav-group:nth-child(3) { animation-delay: 0.14s; }
+    .sidebar .nav-group:nth-child(4) { animation-delay: 0.19s; }
+    .sidebar .nav-group:nth-child(5) { animation-delay: 0.24s; }
+    .sidebar .nav-group:nth-child(6) { animation-delay: 0.29s; }
+
+    .stat-card { animation: fadeSlideUp 0.4s ease both; }
+    .stat-card:nth-child(1) { animation-delay: 0.12s; }
+    .stat-card:nth-child(2) { animation-delay: 0.16s; }
+    .stat-card:nth-child(3) { animation-delay: 0.20s; }
+    .stat-card:nth-child(4) { animation-delay: 0.24s; }
+
+    .filter-bar { animation: fadeSlideUp 0.4s ease 0.15s both; }
+    .table-panel { animation: fadeSlideUp 0.5s ease 0.28s both; }
+    .page-hero { animation: fadeSlideUp 0.4s ease 0.08s both; }
+
+    @media (max-width: 900px) {
+      :root { --sidebar-w: 240px; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ -->
+<aside class="sidebar">
+
+  <!-- Logo -->
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <div class="logo-name">医工宝</div>
+      <div class="logo-sub">MedTech Platform</div>
+    </div>
+  </div>
+
+  <!-- User Profile -->
+  <div class="user-profile">
+    <div class="avatar">张</div>
+    <div class="user-info">
+      <div class="user-name">张明华</div>
+      <div class="user-role">系统管理员</div>
+    </div>
+    <div class="user-arrow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-scroll">
+
+    <!-- Group 1: 业务运营 -->
+    <div class="nav-group">
+      <div class="nav-group-label">业务运营</div>
+
+      <div class="nav-item open" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <span class="nav-label">订单管理</span>
+        <span class="nav-badge warn">3</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav open" style="max-height: 600px;">
+        <div class="sub-nav-item active"><div class="dot"></div>订单列表</div>
+        <div class="sub-nav-item"><div class="dot"></div>草稿订单</div>
+        <div class="sub-nav-item"><div class="dot"></div>订单审核</div>
+        <div class="sub-nav-item"><div class="dot"></div>订单修改申请</div>
+        <div class="sub-nav-item"><div class="dot"></div>订单查询</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </div>
+        <span class="nav-label">设计管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>我的工单</div>
+        <div class="sub-nav-item"><div class="dot"></div>设计审核</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+          </svg>
+        </div>
+        <span class="nav-label">生产管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>生产任务</div>
+        <div class="sub-nav-item"><div class="dot"></div>生产作业记录</div>
+        <div class="sub-nav-item"><div class="dot"></div>扫码流转</div>
+        <div class="sub-nav-item"><div class="dot"></div>生产设备管理</div>
+        <div class="sub-nav-item"><div class="dot"></div>生产统计</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+        </div>
+        <span class="nav-label">质检管理</span>
+        <span class="nav-badge danger">1</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>质检任务</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          </svg>
+        </div>
+        <span class="nav-label">仓储管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>入库管理</div>
+        <div class="sub-nav-item"><div class="dot"></div>库存管理</div>
+        <div class="sub-nav-item"><div class="dot"></div>出库管理</div>
+        <div class="sub-nav-item"><div class="dot"></div>UDI管理</div>
+      </div>
+    </div>
+
+    <!-- Group 2: 客户管理 -->
+    <div class="nav-group">
+      <div class="nav-group-label">客户管理</div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        <span class="nav-label">医院管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>医院列表</div>
+        <div class="sub-nav-item"><div class="dot"></div>医院查询</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <span class="nav-label">医生管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>医生列表</div>
+        <div class="sub-nav-item"><div class="dot"></div>医生查询</div>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2"/>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+          </svg>
+        </div>
+        <span class="nav-label">科室管理</span>
+      </div>
+    </div>
+
+    <!-- Group 3: 基础数据 -->
+    <div class="nav-group">
+      <div class="nav-group-label">基础数据</div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+        </div>
+        <span class="nav-label">机构管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>机构列表</div>
+        <div class="sub-nav-item"><div class="dot"></div>机构查询</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <span class="nav-label">项目管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>部位管理</div>
+        <div class="sub-nav-item"><div class="dot"></div>重建项目</div>
+        <div class="sub-nav-item"><div class="dot"></div>项目分类</div>
+        <div class="sub-nav-item"><div class="dot"></div>项目-部位关联</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/>
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          </svg>
+        </div>
+        <span class="nav-label">产品管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>产品目录</div>
+        <div class="sub-nav-item"><div class="dot"></div>产品型号</div>
+        <div class="sub-nav-item"><div class="dot"></div>注册证管理</div>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <span class="nav-label">物料管理</span>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </div>
+        <span class="nav-label">医院范围模板</span>
+      </div>
+    </div>
+
+    <!-- Group 4: 用户和权限管理 -->
+    <div class="nav-group">
+      <div class="nav-group-label">用户和权限</div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <span class="nav-label">账户管理</span>
+        <span class="nav-badge">8</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>账户列表</div>
+        <div class="sub-nav-item"><div class="dot"></div>机构用户管理</div>
+        <div class="sub-nav-item"><div class="dot"></div>账户查询</div>
+      </div>
+
+      <div class="nav-item active">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <span class="nav-label">角色权限管理</span>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/>
+            <line x1="8" y1="12" x2="21" y2="12"/>
+            <line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/>
+            <line x1="3" y1="12" x2="3.01" y2="12"/>
+            <line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+        </div>
+        <span class="nav-label">资源管理</span>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="8.5" cy="7" r="4"/>
+            <line x1="20" y1="8" x2="20" y2="14"/>
+            <line x1="23" y1="11" x2="17" y2="11"/>
+          </svg>
+        </div>
+        <span class="nav-label">注册审核管理</span>
+      </div>
+    </div>
+
+    <!-- Group 5: 系统配置 -->
+    <div class="nav-group">
+      <div class="nav-group-label">系统配置</div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"/>
+            <line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/>
+            <line x1="20" y1="12" x2="20" y2="3"/>
+            <line x1="1" y1="14" x2="7" y2="14"/>
+            <line x1="9" y1="8" x2="15" y2="8"/>
+            <line x1="17" y1="16" x2="23" y2="16"/>
+          </svg>
+        </div>
+        <span class="nav-label">字典管理</span>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <span class="nav-label">流程配置管理</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>流程定义</div>
+        <div class="sub-nav-item"><div class="dot"></div>节点配置</div>
+        <div class="sub-nav-item"><div class="dot"></div>转移规则配置</div>
+        <div class="sub-nav-item"><div class="dot"></div>流程监控</div>
+      </div>
+
+      <div class="nav-item" onclick="toggleSub(this)">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+          </svg>
+        </div>
+        <span class="nav-label">系统参数配置</span>
+        <div class="nav-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sub-nav">
+        <div class="sub-nav-item"><div class="dot"></div>参数配置</div>
+        <div class="sub-nav-item"><div class="dot"></div>编码规则</div>
+        <div class="sub-nav-item"><div class="dot"></div>消息模板</div>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <span class="nav-label">操作日志</span>
+      </div>
+    </div>
+
+    <!-- Group 6: 个人中心 -->
+    <div class="nav-group">
+      <div class="nav-group-label">个人中心</div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <span class="nav-label">个人资料</span>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <span class="nav-label">密码管理</span>
+      </div>
+
+      <div class="nav-item">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+            <path d="M2 2l7.586 7.586"/>
+          </svg>
+        </div>
+        <span class="nav-label">签名管理</span>
+      </div>
+    </div>
+
+  </div><!-- /.nav-scroll -->
+
+  <!-- Footer -->
+  <div class="sidebar-footer">
+    <div class="footer-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      帮助文档
+    </div>
+    <div class="footer-btn" style="margin-top:2px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+      退出登录
+    </div>
+  </div>
+
+</aside>
+
+<!-- ═══════════════════════════════ MAIN AREA ═══════════════════════════ -->
+<main class="main-area">
+
+  <!-- Top Header -->
+  <header class="top-header">
+    <div class="breadcrumb">
+      <span>首页</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;color:var(--text-muted)">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+      <span>用户和权限</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;color:var(--text-muted)">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+      <span class="current">角色权限管理</span>
+    </div>
+    <div class="header-right">
+      <div class="header-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input placeholder="搜索菜单、功能…" />
+      </div>
+      <div class="header-icon-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <div class="notif-dot"></div>
+      </div>
+      <div class="header-icon-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+        </svg>
+      </div>
+      <div class="header-divider"></div>
+      <div style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <div class="avatar" style="width:32px;height:32px;font-size:12px;box-shadow:none;">张</div>
+        <span style="font-size:13px;color:var(--text-secondary);font-weight:500;">张明华</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <div class="content-area">
+
+    <div class="page-hero">
+      <div>
+        <div class="page-eyebrow">系统管理</div>
+        <h1 class="page-title">角色权限管理</h1>
+        <p class="page-desc">管理系统角色，配置角色功能权限与数据访问范围</p>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar" style="margin-bottom:20px;">
+      <div class="filter-input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input placeholder="搜索角色名称、编码…" />
+      </div>
+      <select class="filter-select">
+        <option>全部机构</option>
+        <option>医工宝科技</option>
+        <option>北京协和医院</option>
+      </select>
+      <select class="filter-select">
+        <option>全部状态</option>
+        <option>启用</option>
+        <option>停用</option>
+      </select>
+      <div class="filter-actions">
+        <button class="filter-btn">重置</button>
+        <button class="filter-btn primary">+ 新增角色</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="stat-label">角色总数</div>
+        <div class="stat-value">24</div>
+        <div class="stat-change up">↑ 2 本月</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <div class="stat-label">账户总数</div>
+        <div class="stat-value">186</div>
+        <div class="stat-change up">↑ 12 本月</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="stat-label">活跃角色</div>
+        <div class="stat-value">19</div>
+        <div class="stat-change down">↓ 1 周内</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <div class="stat-label">待审核</div>
+        <div class="stat-value">3</div>
+        <div class="stat-change up">↑ 1 今天</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-panel">
+      <div class="table-header">
+        <div class="table-title">角色列表</div>
+        <div class="table-tabs">
+          <div class="table-tab active">全部</div>
+          <div class="table-tab">启用</div>
+          <div class="table-tab">停用</div>
+        </div>
+        <div class="table-actions">
+          <div class="table-btn">导出</div>
+          <div class="table-btn primary">+ 新增角色</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>角色名称</th>
+              <th>角色编码</th>
+              <th>所属机构</th>
+              <th>账户类型</th>
+              <th>数据范围</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color:#111827;font-weight:600;">系统管理员</td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--brand);">ROLE_ADMIN</td>
+              <td>医工宝科技</td>
+              <td>内部用户</td>
+              <td>全部数据</td>
+              <td><span class="status-badge active">启用</span></td>
+              <td>2026-01-15</td>
+              <td style="color:var(--brand);cursor:pointer;font-size:12px;font-weight:600;">编辑 · 权限</td>
+            </tr>
+            <tr>
+              <td style="color:#111827;font-weight:600;">医院管理员</td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--brand);">ROLE_HOSPITAL</td>
+              <td>北京协和医院</td>
+              <td>外部用户</td>
+              <td>本医院</td>
+              <td><span class="status-badge active">启用</span></td>
+              <td>2026-02-03</td>
+              <td style="color:var(--brand);cursor:pointer;font-size:12px;font-weight:600;">编辑 · 权限</td>
+            </tr>
+            <tr>
+              <td style="color:#111827;font-weight:600;">订单审核员</td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--brand);">ROLE_AUDITOR</td>
+              <td>医工宝科技</td>
+              <td>内部用户</td>
+              <td>本人数据</td>
+              <td><span class="status-badge active">启用</span></td>
+              <td>2026-02-18</td>
+              <td style="color:var(--brand);cursor:pointer;font-size:12px;font-weight:600;">编辑 · 权限</td>
+            </tr>
+            <tr>
+              <td style="color:#111827;font-weight:600;">设计师</td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--brand);">ROLE_DESIGNER</td>
+              <td>医工宝科技</td>
+              <td>内部用户</td>
+              <td>本人数据</td>
+              <td><span class="status-badge active">启用</span></td>
+              <td>2026-02-20</td>
+              <td style="color:var(--brand);cursor:pointer;font-size:12px;font-weight:600;">编辑 · 权限</td>
+            </tr>
+            <tr>
+              <td style="color:#9ca3af;font-weight:600;">质检员（停用）</td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#d1d5db;">ROLE_QC</td>
+              <td>医工宝科技</td>
+              <td>内部用户</td>
+              <td>本人数据</td>
+              <td><span class="status-badge inactive">停用</span></td>
+              <td>2026-03-01</td>
+              <td style="color:var(--brand);cursor:pointer;font-size:12px;font-weight:600;">编辑 · 权限</td>
+            </tr>
+            <tr>
+              <td style="color:#111827;font-weight:600;">生产主管</td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--brand);">ROLE_PROD</td>
+              <td>医工宝科技</td>
+              <td>内部用户</td>
+              <td>本机构</td>
+              <td><span class="status-badge pending">待审核</span></td>
+              <td>2026-03-10</td>
+              <td style="color:var(--brand);cursor:pointer;font-size:12px;font-weight:600;">编辑 · 权限</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-pagination">
+        <div class="pagination-info">共 24 条，第 1/3 页</div>
+        <div class="pagination-controls">
+          <div class="page-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn">2</div>
+          <div class="page-btn">3</div>
+          <div class="page-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  function toggleSub(el) {
+    const navItem = el;
+    const subNav = navItem.nextElementSibling;
+    if (!subNav || !subNav.classList.contains('sub-nav')) return;
+    const isOpen = subNav.classList.contains('open');
+    const siblings = navItem.parentElement.querySelectorAll('.sub-nav');
+    const siblingItems = navItem.parentElement.querySelectorAll('.nav-item');
+    siblings.forEach(s => s.classList.remove('open'));
+    siblingItems.forEach(i => i.classList.remove('open'));
+    if (!isOpen) {
+      subNav.classList.add('open');
+      navItem.classList.add('open');
+    }
+  }
+
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', function(e) {
+      if (this.classList.contains('nav-item') && !this.nextElementSibling?.classList.contains('sub-nav')) {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        this.classList.add('active');
+      }
+    });
+  });
+
+  document.querySelectorAll('.header-icon-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      this.style.transform = 'scale(0.92)';
+      setTimeout(() => this.style.transform = '', 150);
+    });
+  });
+</script>
+</body>
+</html>

@@ -29,7 +29,7 @@
     </template>
 
     <!-- 主内容：数据表格 -->
-    <div class="page-body-panel panel-flex-1">
+    <div class="page-body-panel">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
@@ -708,27 +708,12 @@ onMounted(async () => {
 <style lang="scss" scoped>
 // ── Card ─────────────────────────────────────────────────────────
 
-.panel-flex-1 {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
 .list-card {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 
-  :deep(.el-card__body) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0;
-  }
 
   :deep(.el-table) {
     flex: 1;

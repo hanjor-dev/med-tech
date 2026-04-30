@@ -187,7 +187,7 @@
     @modal-close="certDialogVisible = false"
     @modal-confirm="handleSaveCert"
   >
-    <div class="cert-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="certForm" label-position="top" :rules="certRules" ref="certFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -259,7 +259,7 @@
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
-    <div class="cert-detail-dialog-shell" v-if="viewingCert">
+    <div class="dialog-shell" v-if="viewingCert">
       <div class="detail-section">
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">

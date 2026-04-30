@@ -443,7 +443,7 @@
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
-    <div class="detail-dialog-shell" v-if="viewingItem">
+    <div class="dialog-shell" v-if="viewingItem">
       <div class="detail-section">
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">

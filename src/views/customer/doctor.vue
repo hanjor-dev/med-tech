@@ -189,7 +189,7 @@
     @modal-close="handleClose"
     @modal-confirm="handleSave"
   >
-    <div class="doctor-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="doctorForm" label-position="top" :rules="doctorRules" ref="doctorFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -261,7 +261,7 @@
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
-    <div class="doctor-detail-dialog-shell" v-if="viewingDoctor">
+    <div class="dialog-shell" v-if="viewingDoctor">
       <div class="detail-section">
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">

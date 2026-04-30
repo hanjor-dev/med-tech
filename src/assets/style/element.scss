@@ -102,6 +102,12 @@
       margin-bottom: 18px !important;
     }
   }
+  .el-form-item .el-form-item__label{
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    margin-bottom: 5px;
+  }
   // https://gitee.com/lyt-top/vue-next-admin/issues/I5K1PM
   .el-form-item .el-form-item__label .el-icon {
     margin-right: 0px;
@@ -452,9 +458,6 @@
       }
       .el-dialog__body {
         .el-form {
-          .el-row {
-            margin-bottom: 15px;
-          }
           .el-radio-group {
             .el-radio-button__inner {
               font-size: 12px;
@@ -531,6 +534,7 @@
 /* Card 卡片
 ------------------------------- */
 .el-card {
+  --el-card-padding: 10px;
   --el-card-border-radius: 10px;
   .el-card__header {
     padding: 10px 15px;

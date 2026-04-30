@@ -220,7 +220,7 @@
     @modal-close="hospitalDialogVisible = false"
     @modal-confirm="handleSaveHospital"
   >
-    <div class="hospital-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="hospitalForm" label-position="top" :rules="hospitalRules" ref="hospitalFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -292,7 +292,7 @@
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
-    <div class="hospital-detail-dialog-shell" v-if="viewingHospital">
+    <div class="dialog-shell" v-if="viewingHospital">
       <div class="detail-section">
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">

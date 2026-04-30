@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统参数配置 — 医工宝</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --amber-400: #fbbf24;
+    --amber-500: #f59e0b;
+    --amber-600: #d97706;
+    --teal-500: #14b8a6;
+    --teal-600: #0d9488;
+    --stone-950: #0c0a09;
+    --stone-900: #1c1917;
+    --stone-800: #292524;
+    --stone-700: #44403c;
+    --stone-600: #57534e;
+    --stone-400: #a8a29e;
+    --stone-300: #d6d3d1;
+    --stone-200: #e7e5e4;
+    --stone-100: #f5f5f4;
+    --stone-50: #fafaf9;
+    --red-400: #f87171;
+    --red-500: #ef4444;
+    --blue-500: #3b82f6;
+    --blue-600: #2563eb;
+    --green-500: #22c55e;
+    --purple-500: #a78bfa;
+    --font-head: 'Manrope', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: var(--font-body);
+    background: var(--stone-100);
+    color: var(--stone-800);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: rgba(245, 158, 11, 0.2);
+    color: var(--stone-900);
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--stone-300); border-radius: 99px; }
+
+  /* ═══════════════════════════════════════════
+     LAYOUT
+  ═══════════════════════════════════════════ */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Top Bar ── */
+  .top-bar {
+    height: 56px;
+    background: var(--stone-900);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 20px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .top-logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .top-logo-icon {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(135deg, var(--amber-500), var(--amber-600));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .top-logo-icon svg { width: 16px; height: 16px; }
+
+  .top-logo-name {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.2px;
+  }
+
+  .top-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--stone-400);
+  }
+
+  .top-breadcrumb .crumb {
+    color: var(--stone-400);
+    transition: color 0.15s;
+    cursor: pointer;
+  }
+  .top-breadcrumb .crumb:hover { color: var(--stone-200); }
+  .top-breadcrumb .sep { color: var(--stone-600); font-size: 11px; }
+  .top-breadcrumb .current { color: var(--stone-100); font-weight: 500; }
+
+  .top-spacer { flex: 1; }
+
+  .top-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: var(--radius-md);
+    transition: background 0.15s;
+  }
+  .top-user:hover { background: rgba(255,255,255,0.06); }
+  .top-user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--teal-500), var(--teal-600));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-head);
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .top-user-name {
+    font-size: 13px;
+    color: var(--stone-200);
+    font-weight: 500;
+  }
+  .top-user-role {
+    font-size: 11px;
+    color: var(--stone-500);
+  }
+
+  /* ── Page Body ── */
+  .page-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px;
+    gap: 16px;
+    overflow: hidden;
+  }
+
+  /* ═══════════════════════════════════════════
+     PAGE HERO
+  ═══════════════════════════════════════════ */
+  .page-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1) 0.05s both;
+  }
+
+  .hero-text {}
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--amber-500);
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 14px;
+    height: 2px;
+    background: var(--amber-500);
+    border-radius: 2px;
+  }
+
+  .hero-title {
+    font-family: var(--font-head);
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--stone-900);
+    letter-spacing: -0.4px;
+    line-height: 1.15;
+    margin-bottom: 5px;
+  }
+
+  .hero-desc {
+    font-size: 13px;
+    color: var(--stone-500);
+    line-height: 1.6;
+    max-width: 500px;
+  }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1) 0.12s both;
+  }
+
+  .stat-card {
+    background: #fff;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    cursor: default;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .stat-card:nth-child(1)::after { background: var(--amber-500); }
+  .stat-card:nth-child(2)::after { background: var(--teal-500); }
+  .stat-card:nth-child(3)::after { background: var(--blue-500); }
+  .stat-card:nth-child(4)::after { background: var(--green-500); }
+  .stat-card:nth-child(5)::after { background: var(--red-500); }
+
+  .stat-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+    border-color: var(--stone-300);
+  }
+
+  .stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--stone-400);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .stat-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stat-icon svg { width: 14px; height: 14px; }
+  .stat-card:nth-child(1) .stat-icon { background: rgba(245,158,11,0.1); color: var(--amber-600); }
+  .stat-card:nth-child(2) .stat-icon { background: rgba(20,184,166,0.1); color: var(--teal-600); }
+  .stat-card:nth-child(3) .stat-icon { background: rgba(59,130,246,0.1); color: var(--blue-600); }
+  .stat-card:nth-child(4) .stat-icon { background: rgba(34,197,94,0.1); color: #16a34a; }
+  .stat-card:nth-child(5) .stat-icon { background: rgba(239,68,68,0.1); color: var(--red-500); }
+
+  .stat-value {
+    font-family: var(--font-head);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--stone-900);
+    letter-spacing: -0.8px;
+    line-height: 1;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--stone-400);
+    margin-top: 4px;
+  }
+
+  /* ═══════════════════════════════════════════
+     FILTER BAR
+  ═══════════════════════════════════════════ */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-lg);
+    padding: 10px 14px;
+    box-shadow: var(--shadow-sm);
+    animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1) 0.18s both;
+    flex-wrap: wrap;
+  }
+
+  .filter-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    background: var(--stone-50);
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    flex: 1;
+    max-width: 230px;
+    transition: all 0.18s ease;
+  }
+  .filter-input-wrap:focus-within {
+    border-color: var(--amber-400);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.1);
+  }
+  .filter-input-wrap svg { color: var(--stone-400); flex-shrink: 0; }
+  .filter-input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--stone-800);
+    padding: 7px 0;
+    width: 100%;
+  }
+  .filter-input::placeholder { color: var(--stone-400); }
+
+  .filter-select {
+    padding: 7px 10px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--stone-700);
+    background: var(--stone-50);
+    cursor: pointer;
+    outline: none;
+    transition: all 0.15s;
+    min-width: 120px;
+  }
+  .filter-select:hover { border-color: var(--stone-300); background: #fff; }
+  .filter-select:focus { border-color: var(--amber-400); box-shadow: 0 0 0 3px rgba(245,158,11,0.1); }
+
+  .filter-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  .btn-reset {
+    padding: 7px 13px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--stone-600);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-reset:hover { border-color: var(--amber-400); color: var(--amber-600); background: rgba(245,158,11,0.04); }
+
+  .btn-primary {
+    padding: 7px 14px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--amber-500);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 1px 2px rgba(245,158,11,0.3);
+  }
+  .btn-primary:hover {
+    background: var(--amber-600);
+    box-shadow: 0 4px 12px rgba(245,158,11,0.35);
+    transform: translateY(-0.5px);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ═══════════════════════════════════════════
+     MAIN CONTENT — 3-Column Layout
+  ═══════════════════════════════════════════ */
+  .main-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 12px;
+    overflow: hidden;
+    animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1) 0.22s both;
+  }
+
+  /* ── Group Sidebar ── */
+  .group-sidebar {
+    width: 200px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: #fff;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sidebar-header {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--stone-100);
+    flex-shrink: 0;
+  }
+
+  .sidebar-title {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--stone-400);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .sidebar-search {
+    margin: 8px 10px 0;
+    padding: 6px 10px;
+    background: var(--stone-50);
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .sidebar-search:focus-within {
+    border-color: var(--amber-400);
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba(245,158,11,0.1);
+  }
+  .sidebar-search svg { color: var(--stone-400); }
+  .sidebar-search input {
+    border: none; background: transparent; outline: none;
+    font-family: var(--font-body); font-size: 12.5px;
+    color: var(--stone-700); width: 100%;
+  }
+  .sidebar-search input::placeholder { color: var(--stone-400); }
+
+  .group-list { flex: 1; overflow-y: auto; padding: 8px 6px; }
+
+  .group-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 10px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+  }
+
+  .group-item:hover {
+    background: var(--stone-50);
+  }
+
+  .group-item.active {
+    background: rgba(245,158,11,0.07);
+    border-color: rgba(245,158,11,0.2);
+  }
+
+  .group-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .group-icon svg { width: 15px; height: 15px; }
+
+  .group-item:nth-child(1) .group-icon { background: rgba(59,130,246,0.1); color: var(--blue-600); }
+  .group-item:nth-child(2) .group-icon { background: rgba(239,68,68,0.1); color: var(--red-500); }
+  .group-item:nth-child(3) .group-icon { background: rgba(168,85,247,0.1); color: #7c3aed; }
+  .group-item:nth-child(4) .group-icon { background: rgba(20,184,166,0.1); color: var(--teal-600); }
+
+  .group-info { flex: 1; min-width: 0; }
+
+  .group-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--stone-800);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .group-item.active .group-name { color: var(--amber-600); }
+
+  .group-count {
+    font-size: 11px;
+    color: var(--stone-400);
+    margin-top: 1px;
+  }
+
+  .group-badge {
+    background: var(--stone-100);
+    color: var(--stone-500);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .group-item.active .group-badge {
+    background: rgba(245,158,11,0.15);
+    color: var(--amber-600);
+  }
+
+  /* ── Table Panel ── */
+  .table-panel {
+    flex: 1;
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .table-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--stone-100);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .table-title {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--stone-800);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .table-title-count {
+    background: var(--stone-100);
+    color: var(--stone-500);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 99px;
+  }
+
+  .table-actions-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-icon {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--stone-500);
+  }
+  .btn-icon:hover { border-color: var(--stone-300); color: var(--stone-700); background: var(--stone-50); }
+  .btn-icon svg { width: 13px; height: 13px; }
+
+  /* ── Table ── */
+  .config-table-wrap { flex: 1; overflow-y: auto; }
+
+  .config-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .config-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .config-table thead tr {
+    background: var(--stone-50);
+  }
+
+  .config-table th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--stone-500);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--stone-200);
+  }
+
+  .config-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--stone-100);
+    vertical-align: middle;
+    color: var(--stone-700);
+  }
+
+  .config-table tbody tr {
+    transition: background 0.12s ease;
+    cursor: pointer;
+  }
+  .config-table tbody tr:hover { background: rgba(245,158,11,0.025); }
+  .config-table tbody tr:last-child td { border-bottom: none; }
+
+  .config-name-cell { display: flex; flex-direction: column; gap: 2px; }
+
+  .config-name {
+    font-weight: 600;
+    color: var(--stone-800);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .config-desc {
+    font-size: 11.5px;
+    color: var(--stone-400);
+  }
+
+  .config-key {
+    font-family: 'SF Mono', Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--stone-500);
+    background: var(--stone-50);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--stone-200);
+    display: inline-block;
+  }
+
+  .config-value-preview {
+    font-family: 'SF Mono', Consolas, monospace;
+    font-size: 12px;
+    color: var(--stone-600);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .value-toggle {
+    color: var(--stone-400);
+    font-size: 10px;
+    cursor: pointer;
+    transition: color 0.15s;
+    font-family: var(--font-body);
+    font-style: italic;
+  }
+  .value-toggle:hover { color: var(--stone-600); }
+
+  .config-value-hidden {
+    filter: blur(4px);
+    user-select: none;
+    transition: filter 0.2s;
+  }
+
+  /* ── Type Badges ── */
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .type-badge--string { background: rgba(59,130,246,0.1); color: var(--blue-600); }
+  .type-badge--number { background: rgba(34,197,94,0.1); color: #16a34a; }
+  .type-badge--boolean { background: rgba(245,158,11,0.1); color: var(--amber-600); }
+  .type-badge--json { background: rgba(168,85,247,0.1); color: #7c3aed; }
+
+  /* ── Status Badge ── */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .status-badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-badge--on { background: rgba(34,197,94,0.1); color: #16a34a; }
+  .status-badge--on::before { background: #22c55e; }
+  .status-badge--off { background: rgba(239,68,68,0.08); color: var(--red-500); }
+  .status-badge--off::before { background: var(--red-400); }
+
+  /* ── System Badge ── */
+  .system-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(239,68,68,0.08);
+    color: var(--red-500);
+    border: 1px solid rgba(239,68,68,0.15);
+    letter-spacing: 0.3px;
+  }
+  .system-badge svg { width: 9px; height: 9px; }
+
+  /* ── Public Badge ── */
+  .public-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    background: rgba(59,130,246,0.08);
+    color: var(--blue-600);
+    border: 1px solid rgba(59,130,246,0.15);
+  }
+  .public-badge svg { width: 9px; height: 9px; }
+
+  /* ── Row Actions ── */
+  .row-actions { display: flex; align-items: center; gap: 3px; }
+
+  .action-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--stone-400);
+  }
+  .action-btn svg { width: 13px; height: 13px; }
+  .action-btn:hover { background: var(--stone-100); color: var(--stone-700); }
+  .action-btn--danger:hover { background: rgba(239,68,68,0.08); color: var(--red-500); }
+  .action-btn--edit:hover { background: rgba(245,158,11,0.08); color: var(--amber-600); }
+
+  .action-btn.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .action-btn.disabled:hover { background: transparent; color: var(--stone-400); }
+
+  /* ── Pagination ── */
+  .table-footer {
+    padding: 10px 16px;
+    border-top: 1px solid var(--stone-100);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .page-info { font-size: 12px; color: var(--stone-400); }
+  .page-info strong { color: var(--stone-700); font-weight: 600; }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .page-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--stone-600);
+    font-weight: 500;
+    transition: all 0.12s;
+  }
+  .page-btn:hover { border-color: var(--stone-300); background: var(--stone-50); }
+  .page-btn.active {
+    background: var(--amber-500);
+    border-color: var(--amber-500);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(245,158,11,0.3);
+  }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .page-btn:disabled:hover { border-color: var(--stone-200); background: #fff; }
+
+  /* ═══════════════════════════════════════════
+     DIALOG — CREATE / EDIT CONFIG
+  ═══════════════════════════════════════════ */
+  .dialog-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(12,10,9,0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .dialog {
+    width: 560px;
+    max-height: 85vh;
+    background: #fff;
+    border-radius: var(--radius-xl);
+    box-shadow: 0 25px 50px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: slideUp 0.28s cubic-bezier(0.22,1,0.36,1);
+  }
+
+  .dialog-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--stone-100);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .dialog-title-group {}
+
+  .dialog-title {
+    font-family: var(--font-head);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--stone-900);
+    letter-spacing: -0.2px;
+    margin-bottom: 3px;
+  }
+
+  .dialog-subtitle {
+    font-size: 12px;
+    color: var(--stone-400);
+  }
+
+  .dialog-close {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--stone-500);
+    flex-shrink: 0;
+  }
+  .dialog-close:hover { border-color: var(--stone-300); color: var(--stone-700); background: var(--stone-50); }
+  .dialog-close svg { width: 13px; height: 13px; }
+
+  .dialog-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+
+  .form-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--stone-700);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .form-label .required { color: var(--red-500); font-size: 13px; }
+
+  .form-hint {
+    font-size: 11px;
+    color: var(--stone-400);
+    margin-top: 2px;
+  }
+
+  .form-input {
+    padding: 8px 11px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--stone-800);
+    background: var(--stone-50);
+    outline: none;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .form-input:hover { border-color: var(--stone-300); }
+  .form-input:focus {
+    border-color: var(--amber-400);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.1);
+  }
+  .form-input--mono {
+    font-family: 'SF Mono', Consolas, monospace;
+    font-size: 12px;
+  }
+
+  .form-textarea {
+    padding: 8px 11px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--stone-800);
+    background: var(--stone-50);
+    outline: none;
+    resize: vertical;
+    min-height: 72px;
+    width: 100%;
+    transition: all 0.15s;
+  }
+  .form-textarea:hover { border-color: var(--stone-300); }
+  .form-textarea:focus {
+    border-color: var(--amber-400);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.1);
+  }
+
+  .form-select {
+    padding: 8px 11px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--stone-800);
+    background: var(--stone-50);
+    outline: none;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.15s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29e' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  .form-select:hover { border-color: var(--stone-300); background-color: #fff; }
+  .form-select:focus { border-color: var(--amber-400); box-shadow: 0 0 0 3px rgba(245,158,11,0.1); background-color: #fff; }
+
+  .form-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+
+  .form-switch-label {
+    font-size: 12.5px;
+    color: var(--stone-700);
+    font-weight: 500;
+  }
+
+  .form-switch-desc {
+    font-size: 11px;
+    color: var(--stone-400);
+    margin-top: 1px;
+  }
+
+  /* Toggle Switch */
+  .toggle-switch {
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: var(--stone-300);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+  }
+  .toggle-switch.on { background: var(--teal-500); }
+  .toggle-switch::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle-switch.on::after { transform: translateX(16px); }
+
+  .dialog-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--stone-100);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn-cancel {
+    padding: 8px 16px;
+    border: 1px solid var(--stone-200);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--stone-600);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover { border-color: var(--stone-300); color: var(--stone-800); background: var(--stone-50); }
+
+  .btn-confirm {
+    padding: 8px 20px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--amber-500);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 1px 3px rgba(245,158,11,0.3);
+  }
+  .btn-confirm:hover {
+    background: var(--amber-600);
+    box-shadow: 0 4px 12px rgba(245,158,11,0.35);
+  }
+
+  /* ═══════════════════════════════════════════
+     ANIMATIONS
+  ═══════════════════════════════════════════ */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ═══════════════════════════════════════════
+     JSON PREVIEW TOOLTIP
+  ═══════════════════════════════════════════ */
+  .json-preview {
+    background: var(--stone-900);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-family: 'SF Mono', Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #a5f3fc;
+    max-width: 320px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .json-preview .key { color: #93c5fd; }
+  .json-preview .str { color: #86efac; }
+  .json-preview .num { color: #fcd34d; }
+  .json-preview .bool { color: #f9a8d4; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ── Top Bar ── -->
+  <header class="top-bar">
+    <div class="top-logo">
+      <div class="top-logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </div>
+      <span class="top-logo-name">医工宝</span>
+    </div>
+    <div class="top-breadcrumb">
+      <span class="crumb">系统管理</span>
+      <span class="sep">›</span>
+      <span class="current">系统参数配置</span>
+    </div>
+    <div class="top-spacer"></div>
+    <div class="top-user">
+      <div class="top-user-avatar">林</div>
+      <div>
+        <div class="top-user-name">林思远</div>
+        <div class="top-user-role">超级管理员</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Page Body ── -->
+  <main class="page-body">
+
+    <!-- Page Hero -->
+    <div class="page-hero">
+      <div class="hero-text">
+        <div class="hero-eyebrow">系统管理</div>
+        <h1 class="hero-title">系统参数配置</h1>
+        <p class="hero-desc">集中管理运行时可动态调整的配置参数，支持分组、类型筛选与敏感值保护。修改立即生效，无需重启服务。</p>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-label">配置总数</div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          </div>
+        </div>
+        <div class="stat-value">24</div>
+        <div class="stat-sub">系统配置</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-label">安全配置</div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+        </div>
+        <div class="stat-value">8</div>
+        <div class="stat-sub">安全相关</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-label">系统内置</div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+        </div>
+        <div class="stat-value">4</div>
+        <div class="stat-sub">不可修改</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-label">已启用</div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+        </div>
+        <div class="stat-value">22</div>
+        <div class="stat-sub">正常运行</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-label">已禁用</div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          </div>
+        </div>
+        <div class="stat-value">2</div>
+        <div class="stat-sub">已停用</div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="filter-input-wrap">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="filter-input" type="text" placeholder="搜索配置键或名称…" />
+      </div>
+      <select class="filter-select">
+        <option value="">全部分组</option>
+        <option value="system" selected>系统配置</option>
+        <option value="security">安全配置</option>
+        <option value="other">其他配置</option>
+      </select>
+      <select class="filter-select">
+        <option value="">全部类型</option>
+        <option value="string">字符串</option>
+        <option value="number">数值</option>
+        <option value="boolean">布尔</option>
+        <option value="json">JSON</option>
+      </select>
+      <select class="filter-select">
+        <option value="">全部状态</option>
+        <option value="1">正常</option>
+        <option value="0">禁用</option>
+      </select>
+      <div class="filter-actions">
+        <button class="btn-reset">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 01-9 9 9.75 9.75 0 01-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          重置
+        </button>
+        <button class="btn-primary">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          新建配置
+        </button>
+      </div>
+    </div>
+
+    <!-- Main 3-Column Layout -->
+    <div class="main-content">
+
+      <!-- Group Sidebar -->
+      <aside class="group-sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-title">配置分组</div>
+        </div>
+        <div class="sidebar-search">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="搜索分组…" />
+        </div>
+        <div class="group-list">
+          <div class="group-item active">
+            <div class="group-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            </div>
+            <div class="group-info">
+              <div class="group-name">系统配置</div>
+              <div class="group-count">12 项</div>
+            </div>
+            <span class="group-badge">12</span>
+          </div>
+          <div class="group-item">
+            <div class="group-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="group-info">
+              <div class="group-name">安全配置</div>
+              <div class="group-count">8 项</div>
+            </div>
+            <span class="group-badge">8</span>
+          </div>
+          <div class="group-item">
+            <div class="group-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="group-info">
+              <div class="group-name">其他配置</div>
+              <div class="group-count">4 项</div>
+            </div>
+            <span class="group-badge">4</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Table Panel -->
+      <section class="table-panel">
+        <div class="table-header">
+          <div class="table-title">
+            配置列表
+            <span class="table-title-count">12 条</span>
+          </div>
+          <div class="table-actions-bar">
+            <button class="btn-icon" title="导出">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="btn-icon" title="刷新">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="config-table-wrap">
+          <table class="config-table">
+            <thead>
+              <tr>
+                <th style="width:30%">配置项</th>
+                <th style="width:18%">配置键</th>
+                <th style="width:20%">配置值</th>
+                <th style="width:8%">类型</th>
+                <th style="width:12%">属性</th>
+                <th style="width:8%">状态</th>
+                <th style="width:4%">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- System Config Row 1 -->
+              <tr>
+                <td>
+                  <div class="config-name-cell">
+                    <div class="config-name">
+                      默认密码
+                      <span class="system-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        内置
+                      </span>
+                    </div>
+                    <div class="config-desc">新用户注册时的默认初始密码</div>
+                  </div>
+                </td>
+                <td><code class="config-key">default.password</code></td>
+                <td>
+                  <div class="config-value-preview">
+                    <span class="config-value-hidden">••••••</span>
+                    <span class="value-toggle">[显示]</span>
+                  </div>
+                </td>
+                <td><span class="type-badge type-badge--string">字符串</span></td>
+                <td>
+                  <span class="public-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                    私密
+                  </span>
+                </td>
+                <td><span class="status-badge status-badge--on">正常</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="action-btn disabled" title="系统内置，不可编辑" style="cursor:not-allowed;opacity:0.3">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button class="action-btn action-btn--danger disabled" title="系统内置，不可删除" style="opacity:0.3">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- System Config Row 2 -->
+              <tr>
+                <td>
+                  <div class="config-name-cell">
+                    <div class="config-name">会话超时时间</div>
+                    <div class="config-desc">用户无操作自动退出登录的时长（秒）</div>
+                  </div>
+                </td>
+                <td><code class="config-key">session.timeout</code></td>
+                <td>
+                  <div class="config-value-preview">7200</div>
+                </td>
+                <td><span class="type-badge type-badge--number">数值</span></td>
+                <td>
+                  <span class="public-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                    公开
+                  </span>
+                </td>
+                <td><span class="status-badge status-badge--on">正常</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="action-btn action-btn--edit" title="编辑">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button class="action-btn action-btn--danger" title="删除">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- System Config Row 3 -->
+              <tr>
+                <td>
+                  <div class="config-name-cell">
+                    <div class="config-name">系统名称</div>
+                    <div class="config-desc">显示在登录页、页眉、邮件签名等位置</div>
+                  </div>
+                </td>
+                <td><code class="config-key">system.name</code></td>
+                <td>
+                  <div class="config-value-preview">医工宝管理系统</div>
+                </td>
+                <td><span class="type-badge type-badge--string">字符串</span></td>
+                <td>
+                  <span class="public-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                    公开
+                  </span>
+                </td>
+                <td><span class="status-badge status-badge--on">正常</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="action-btn action-btn--edit" title="编辑">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button class="action-btn action-btn--danger" title="删除">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- System Config Row 4 — JSON -->
+              <tr>
+                <td>
+                  <div class="config-name-cell">
+                    <div class="config-name">邮件服务配置</div>
+                    <div class="config-desc">SMTP 邮件发送服务完整参数</div>
+                  </div>
+                </td>
+                <td><code class="config-key">mail.smtp.config</code></td>
+                <td>
+                  <div class="config-value-preview">
+                    <span style="color:var(--purple-500)">{</span>
+                    <span class="value-toggle" style="color:var(--purple-500)">查看 JSON</span>
+                  </div>
+                </td>
+                <td><span class="type-badge type-badge--json">JSON</span></td>
+                <td>
+                  <span class="public-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                    私密
+                  </span>
+                </td>
+                <td><span class="status-badge status-badge--on">正常</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="action-btn action-btn--edit" title="编辑">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button class="action-btn action-btn--danger" title="删除">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- System Config Row 5 — Boolean -->
+              <tr>
+                <td>
+                  <div class="config-name-cell">
+                    <div class="config-name">短信通知开关</div>
+                    <div class="config-desc">是否启用订单状态变更短信通知</div>
+                  </div>
+                </td>
+                <td><code class="config-key">sms.enabled</code></td>
+                <td>
+                  <div class="config-value-preview">
+                    <span style="color:var(--teal-600);font-weight:600">true</span>
+                  </div>
+                </td>
+                <td><span class="type-badge type-badge--boolean">布尔</span></td>
+                <td>
+                  <span class="public-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                    私密
+                  </span>
+                </td>
+                <td><span class="status-badge status-badge--on">正常</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="action-btn action-btn--edit" title="编辑">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button class="action-btn action-btn--danger" title="删除">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- System Config Row 6 — Disabled -->
+              <tr>
+                <td>
+                  <div class="config-name-cell">
+                    <div class="config-name">文件上传大小限制</div>
+                    <div class="config-desc">单次上传文件的最大字节数（已停用）</div>
+                  </div>
+                </td>
+                <td><code class="config-key">upload.max.size</code></td>
+                <td>
+                  <div class="config-value-preview" style="color:var(--stone-400)">10485760</div>
+                </td>
+                <td><span class="type-badge type-badge--number">数值</span></td>
+                <td>
+                  <span class="public-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                    私密
+                  </span>
+                </td>
+                <td><span class="status-badge status-badge--off">禁用</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="action-btn action-btn--edit" title="编辑">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button class="action-btn action-btn--danger" title="删除">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <div class="page-info">共 <strong>12</strong> 条，第 <strong>1</strong> / <strong>2</strong> 页</div>
+          <div class="pagination">
+            <button class="page-btn" disabled>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ── Dialog: Edit Config ── -->
+  <div class="dialog-overlay" style="position:fixed;inset:0;z-index:200">
+    <div class="dialog">
+      <div class="dialog-header">
+        <div class="dialog-title-group">
+          <div class="dialog-title">编辑配置</div>
+          <div class="dialog-subtitle">系统配置 › 修改配置值将立即生效</div>
+        </div>
+        <button class="dialog-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">
+              配置键 <span class="required">*</span>
+            </label>
+            <input class="form-input form-input--mono" type="text" value="session.timeout" readonly style="color:var(--stone-400);cursor:not-allowed" />
+            <div class="form-hint">系统内置标识，无法修改</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              配置分组 <span class="required">*</span>
+            </label>
+            <select class="form-select">
+              <option value="system" selected>系统配置</option>
+              <option value="security">安全配置</option>
+              <option value="other">其他配置</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">
+              配置名称 <span class="required">*</span>
+            </label>
+            <input class="form-input" type="text" value="会话超时时间" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              配置类型 <span class="required">*</span>
+            </label>
+            <select class="form-select">
+              <option value="string">字符串</option>
+              <option value="number" selected>数值</option>
+              <option value="boolean">布尔</option>
+              <option value="json">JSON</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            配置值 <span class="required">*</span>
+          </label>
+          <input class="form-input form-input--mono" type="text" value="7200" />
+          <div class="form-hint">数值类型，单位：秒，7200 秒 = 2 小时</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">配置说明</label>
+          <textarea class="form-textarea" placeholder="请输入配置说明或备注信息…" rows="3">用户无操作自动退出登录的时长，单位为秒。设置为 0 表示不超时。</textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">排序值</label>
+            <input class="form-input" type="number" value="10" min="0" />
+            <div class="form-hint">升序排列，数值越小越靠前</div>
+          </div>
+          <div class="form-group" style="gap:8px">
+            <div class="form-switch-row">
+              <div>
+                <div class="form-switch-label">是否公开</div>
+                <div class="form-switch-desc">公开配置无需登录即可查询</div>
+              </div>
+              <div class="toggle-switch on" onclick="this.classList.toggle('on')"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button class="btn-cancel">取消</button>
+        <button class="btn-confirm">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Interactive: toggle password visibility
+  document.querySelectorAll('.value-toggle').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const preview = this.closest('.config-value-preview');
+      const hidden = preview.querySelector('.config-value-hidden');
+      if (hidden) {
+        const isHidden = hidden.style.filter !== 'none';
+        hidden.style.filter = isHidden ? 'none' : 'blur(4px)';
+        this.textContent = isHidden ? '[隐藏]' : '[显示]';
+      } else {
+        // JSON toggle
+        if (!this.dataset.active) {
+          this.dataset.active = 'true';
+          this.textContent = '[收起]';
+          const valSpan = preview.querySelector('span');
+          const orig = valSpan ? valSpan.textContent : '';
+          valSpan.textContent = '';
+          const tooltip = document.createElement('div');
+          tooltip.className = 'json-preview';
+          tooltip.style.cssText = 'position:fixed;z-index:999;top:'+(e.clientY-10)+'px;left:'+(e.clientX+10)+'px';
+          tooltip.innerHTML = '<span class="str">"host"</span>: <span class="str">"smtp.example.com"</span>,<br><span class="str">"port"</span>: <span class="num">465</span>,<br><span class="str">"username"</span>: <span class="str">"noreply@ygb.com"</span>';
+          preview.appendChild(tooltip);
+        } else {
+          delete this.dataset.active;
+          this.textContent = '[查看 JSON]';
+          const tp = preview.querySelector('.json-preview');
+          if (tp) tp.remove();
+        }
+      }
+    });
+  });
+
+  // Interactive: sidebar group switch
+  document.querySelectorAll('.group-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      document.querySelectorAll('.group-item').forEach(i => i.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // Interactive: dialog close
+  document.querySelector('.dialog-close').addEventListener('click', function() {
+    this.closest('.dialog-overlay').style.display = 'none';
+  });
+  document.querySelector('.btn-cancel').addEventListener('click', function() {
+    this.closest('.dialog-overlay').style.display = 'none';
+  });
+</script>
+</body>
+</html>

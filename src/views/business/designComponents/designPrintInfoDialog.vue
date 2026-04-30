@@ -285,10 +285,10 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Delete, Plus, Loading, CircleCheckFilled } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
-import { designPrintInfoOptions, designWorkorderDetail, designPackageList, designPackageFiles, designPrintInfoSave, designPrintInfoList } from '@/api/design'
+import { designPrintInfoOptions, designWorkorderDetail, designPackageList, designPackageFiles, designPrintInfoSave, designPrintInfoList, designPrintInfoDelete } from '@/api/design'
 import { getDictOptions } from '@/utils/dict'
 
 // ============================================================
@@ -331,8 +331,11 @@ interface PrintInfoOptionsVO {
 
 /** 产品行 */
 interface ProductRow {
+  id: number;
   _uid: string
   _packageFileId?: number
+  /** 已保存的打印信息 ID，删除时需要 */
+  _printInfoId?: number
   packageFileIds?: number[]
   categoryId?: string
   productId?: number
@@ -445,6 +448,7 @@ const makeRow = (partial: Partial<ProductRow> = {}): ProductRow => {
   const defaultMaterial = materialOptions.value.find((m: any) => m.isDefault === true)
   return {
     _uid: mkuid(),
+    id: -1,
     packageFileIds: [],
     categoryId: undefined,
     productId: undefined,
@@ -604,6 +608,7 @@ const applyPrintInfoToRows = (printData: any) => {
   productRows.value = infos.map((info: any) => {
     const row: Partial<ProductRow> = {
       _uid: mkuid(),
+      id: info.id,
       quantity: info.quantity || 1,
       deliveryDate: info.deliveryDate || undefined,
       remark: info.remark || '',
@@ -614,6 +619,7 @@ const applyPrintInfoToRows = (printData: any) => {
     if (info.specId) row.specId = info.specId
     if (info.materialId) row.materialId = String(info.materialId)
     if (info.colorId) row.colorId = String(info.colorId)
+    if (info.printInfoId) row._printInfoId = info.printInfoId
     // 打印模型
     if (info.files && Array.isArray(info.files)) {
       row.packageFileIds = info.files.map((file: any) => file.packageFileId)
@@ -641,8 +647,33 @@ const addRow = () => {
   productRows.value.push(makeRow())
 }
 
-const removeRow = (idx: number) => {
+const removeRow = async (idx: number) => {
+  const row = productRows.value[idx]
+  console.log(row, 'row')
+  if (!selectedPkgId.value || !props.orderId) return
+  try {
+    await ElMessageBox.confirm('确定要删除该打印信息吗？', '删除确认', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+      confirmButtonClass: 'el-button--danger',
+    })
+  } catch {
+    return
+  }
+  if (row.id) {
+    try {
+      await designPrintInfoDelete(props.orderId, selectedPkgId.value, row.id)
+      ElMessage.success('删除成功')
+    } catch {
+      ElMessage.error('删除失败')
+      return
+    }
+  }
   productRows.value.splice(idx, 1)
+  if (productRows.value.length === 0) {
+    productRows.value.push(makeRow({ materialId: getDefaultMaterialCode() }))
+  }
 }
 
 const handleSave = async () => {

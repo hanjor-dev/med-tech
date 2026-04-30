@@ -177,7 +177,7 @@
     @modal-close="handleClose"
     @modal-confirm="handleSave"
   >
-    <div class="dept-dialog-shell">
+    <div class="dialog-shell">
       <el-form :model="deptForm" label-position="top" :rules="deptRules" ref="deptFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -231,7 +231,7 @@
     @modal-close="detailDialogVisible = false"
     @modal-confirm="detailDialogVisible = false"
   >
-    <div class="dept-detail-dialog-shell" v-if="viewingDept">
+    <div class="dialog-shell" v-if="viewingDept">
       <div class="detail-section">
         <div class="detail-section-title">基本信息</div>
         <div class="detail-grid-2">

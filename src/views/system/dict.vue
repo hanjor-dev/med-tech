@@ -2,7 +2,7 @@
   <list-template page-class="dict" hero-eyebrow="系统管理" hero-title="字典管理" hero-desc="管理系统数据字典，维护字典类型与字典数据值，支持动态扩展系统配置项"
     :stats="stats" :hide-filter="true">
     <!-- 主内容区 -->
-    <div class="page-body-panel panel-flex-1">
+    <div class="page-body-panel">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
@@ -19,24 +19,24 @@
           <el-input v-model="typeSearchKeyword" placeholder="搜索字典类型..." clearable :prefix-icon="Search" />
         </div>
         <div class="type-list">
-          <div v-for="item in filteredTypeList" :key="item.id" class="type-card"
+          <div v-for="item in filteredTypeList" :key="item.id" class="type-item" style="display: grid;" 
             :class="{ 'is-active': selectedId === item.id }" @click="handleSelectType(item.id, item.dictName, item.dictCode)">
-            <div class="type-card__top">
-              <div class="type-card__left">
-                <div class="type-card__name">{{ item.dictName }}</div>
+            <div class="type-item__top">
+              <div class="type-item__left">
+                <div class="type-item__name">{{ item.dictName }}</div>
               </div>
-              <div class="type-card__right">
+              <div class="type-item__right">
                 <el-switch :model-value="item.status === 1" size="small"
                   @click.stop @change="handleToggleStatus(item)" />
               </div>
             </div>
-            <div class="type-card__footer">
-              <div class="type-card__meta" style="align-items: self-start;gap:8px;">
+            <div class="type-item__footer">
+              <div class="type-item__meta">
                 <!-- <el-tag size="small" type="info">{{ item.dictCode }}</el-tag> -->
                 <span v-if="item.remark" class="type-card__remark">备注：{{ item.remark }}</span>
                 <span v-if="item.createTime" class="type-card__time">{{ dayjs(item.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
               </div>
-              <div class="type-card__actions" @click.stop>
+              <div class="type-item__actions" @click.stop>
                 <el-button text size="small" class="action-btn" @click="handleEdit(item)"><span class="iconfont icon-bianji"></span></el-button>
                 <el-button text size="small" class="action-btn action-btn--danger" @click="handleDeleteType(item)"><span class="iconfont icon-shanchu"></span></el-button>
               </div>
@@ -47,7 +47,7 @@
         </div>
       </el-card>
     </div>
-    <div class="page-body-panel panel-flex-3 ml-10">
+    <div class="page-body-panel panel-flex-4 ml-10">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
@@ -74,7 +74,7 @@
             </el-table-column>
             <el-table-column label="数据值" prop="dictValue">
               <template #default="{ row }">
-                <el-tag>{{ row.dictValue ?? '—' }}</el-tag>
+                <el-tag  effect="plain">{{ row.dictValue ?? '—' }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="状态" align="center">
@@ -129,11 +129,6 @@
               <el-input v-model="dictForm.dictValue"
                 :placeholder="dialogMode === 'type' ? '请输入字典类型编码' : '请输入数据值'"
                 clearable />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-switch v-model="dictForm.status" :active-value="1" :inactive-value="0" active-text="启用" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -410,11 +405,6 @@ onMounted(() => {
 }
 
 // ── 字典卡片 ────────────────────────────────────────────────────────────────
-.type-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-}
 
 .type-card {
   border: 1px solid #e5e7eb;

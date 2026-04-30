@@ -15,7 +15,7 @@
 		</template>
 
 		<!-- 主内容区：通栏日志表格 -->
-		<div class="page-body-panel panel-flex-1">
+		<div class="page-body-panel">
 			<el-card class="list-card" shadow="never" v-loading="loading">
 				<template #header>
 					<div class="card-header">
@@ -24,10 +24,9 @@
 				</template>
 
 				<!-- 日志表格 -->
-				<div v-if="tableData.length > 0" class="roles-list-wrap" style="padding-bottom: 55px;">
+				<div v-if="tableData.length > 0" class="roles-list-wrap">
 					<el-table :data="tableData" :header-cell-style="{ background: '#f9fafb' }" @row-click="toggleExpand"
 						row-key="id" :expand-row-keys="expandedRows">
-
 						<!-- 展开详情 -->
 						<el-table-column type="expand" width="50">
 							<template #default="{ row }">
@@ -97,7 +96,7 @@
 						<el-table-column label="IP / 位置" min-width="4%">
 							<template #default="{ row }">
 								<div>
-									<code class="ip-tag">{{ row.ip }}</code>
+									<code class="role-name">{{ row.ip }}</code>
 									<div class="role-description">{{ row.location }}</div>
 								</div>
 							</template>
@@ -111,9 +110,6 @@
 										:class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
 										{{ row.statusName }}
 									</span>
-									<!-- <div v-if="row.status === 0 && row.errorMessage" class="error-tip">
-										{{ row.errorMessage }}
-									</div> -->
 								</div>
 							</template>
 						</el-table-column>
@@ -395,7 +391,8 @@ onMounted(() => {
 	}
 
 	// 查询
-	&--5, &--13 {
+	&--5,
+	&--13 {
 		background: rgba(217, 119, 6, 0.08);
 		color: #d97706;
 	}
@@ -462,10 +459,6 @@ onMounted(() => {
 	text-overflow: ellipsis;
 }
 
-.ip-tag {
-	font-size: 12px;
-	color: #374151;
-}
 
 // ========== 状态 / 耗时 ==========
 .status-cell {

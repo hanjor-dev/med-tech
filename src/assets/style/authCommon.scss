@@ -12,6 +12,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  flex: 1;
 }
 // panel-flex-N: flex-grow 值可枚举，便于组件按需引用
 @for $n from 1 through 5 {
@@ -40,16 +41,13 @@
   border-radius: 12px;
   overflow: hidden;
 
-  :deep(.el-card__body) {
+  .el-card__body {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     padding-bottom: 0;
     overflow: hidden;
-  }
-  .type-search {
-    margin: -8px;
   }
   .type-list {
     flex: 1;
@@ -90,6 +88,22 @@
           font-weight: 600;
         }
       }
+      &__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      &__left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      &__right {
+        flex-shrink: 0;
+      }
 
       &__icon {
         width: 34px;
@@ -125,7 +139,21 @@
         color: #9ca3af;
         margin-top: 2px;
       }
-
+      &__footer {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      &__meta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: #6b7280;
+        flex: 1;
+        overflow: hidden;
+      }
       &__actions {
         display: flex;
         align-items: center;
@@ -133,6 +161,18 @@
         opacity: 0;
         transition: opacity 0.15s ease;
         flex-shrink: 0;
+      }
+      &__time {
+        font-size: 12px;
+        color: #9ca3af;
+      }
+
+      &__remark {
+        font-size: 12px;
+        color: #9ca3af;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       &__badge {
         background: #f1f5f9;
@@ -217,8 +257,9 @@
   height: 100%;
   min-height: 0;
   position: relative;
+  padding-bottom: 55px;
 
-  :deep(.el-table) {
+  .el-table{
     --el-table-row-hover-bg-color: #{lighten(#2f5bff, 42)};
     --el-table-current-row-bg-color: #f3f4f6;
 
@@ -404,7 +445,7 @@
   }
 
   &.action-btn--danger {
-    color: #e85a60!important;
+    color: #e85a60 !important;
 
     &:hover {
       background: rgba(225, 29, 72, 0.06) !important;
@@ -578,7 +619,7 @@
     }
   }
 
-  :deep(.el-card__body) {
+  .el-card__body{
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -608,7 +649,7 @@
 /* ========== Dialog Shell (通用弹框内边距) ========== */
 
 .dialog-shell {
-  padding: 4px 0;
+  padding: 10px 20px;
   .form-hint {
     font-size: 11px;
     color: #9ca3af;
@@ -636,7 +677,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 4px 0;
+  padding: 10px 15px;
 
   .hospital-dialog-toolbar {
     display: flex;
@@ -800,7 +841,9 @@
     border-radius: 8px;
     margin-bottom: 4px;
     cursor: pointer;
-    transition: background 0.15s, box-shadow 0.15s;
+    transition:
+      background 0.15s,
+      box-shadow 0.15s;
     user-select: none;
 
     .hospital-item-inner {
@@ -838,7 +881,9 @@
       height: 16px;
       border-radius: 4px;
       border: 1.5px solid #d1d5db;
-      transition: border-color 0.15s, background 0.15s;
+      transition:
+        border-color 0.15s,
+        background 0.15s;
     }
 
     &:hover {
@@ -892,7 +937,9 @@
     border: 1px solid #e0e0fa;
     border-radius: 8px;
     gap: 8px;
-    transition: box-shadow 0.15s, border-color 0.15s;
+    transition:
+      box-shadow 0.15s,
+      border-color 0.15s;
 
     &:hover {
       box-shadow: 0 2px 8px rgba(99, 102, 241, 0.1);
@@ -982,7 +1029,9 @@
   border: none !important;
   font-weight: 500;
   border-radius: 6px !important;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
 
   &:hover {
     transform: translateY(-1px);
@@ -1141,11 +1190,22 @@
   flex-shrink: 0;
   margin-right: 4px;
 
-  &--all    { background: #9ca3af; }
-  &--wait   { background: #d1d5db; }
-  &--active { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
-  &--review { background: #8b5cf6; }
-  &--reject { background: #ef4444; }
+  &--all {
+    background: #9ca3af;
+  }
+  &--wait {
+    background: #d1d5db;
+  }
+  &--active {
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  }
+  &--review {
+    background: #8b5cf6;
+  }
+  &--reject {
+    background: #ef4444;
+  }
 }
 
 /*
@@ -1165,7 +1225,9 @@
   background-color: #fff;
   // background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 50%, #ddeeff 100%);
   border: 1px solid rgba(59, 130, 246, 0.2);
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 2px 8px rgba(59, 130, 246, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 
   &__btn {
     appearance: none;
@@ -1191,7 +1253,12 @@
 
     &.is-active {
       color: #ffffff;
-      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #60a5fa 100%);
+      background: linear-gradient(
+        135deg,
+        #2563eb 0%,
+        #3b82f6 50%,
+        #60a5fa 100%
+      );
       box-shadow:
         0 2px 6px rgba(37, 99, 235, 0.35),
         0 4px 16px rgba(59, 130, 246, 0.25),

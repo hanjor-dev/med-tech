@@ -408,8 +408,31 @@ export async function designModelLink(orderId: number, fileIds: string[]): Promi
 export async function designReportGet(orderId: number): Promise<DesignReportVO | null> {
   // $axios interceptor unwraps res.data on code===200, so res is already DesignReportVO
   const res: any = await $axios(`/design/report?orderId=${orderId}`)
-  if (Array.isArray(res)) return res[0] ?? null
-  return (res ?? null) as DesignReportVO | null
+  return res?.data ?? res ?? null
+}
+
+/**
+ * 删除数据包
+ * DELETE /design/package/{packageId}?orderId={orderId}
+ */
+export async function designPackageDelete(packageId: number, orderId: number): Promise<void> {
+  await $axios(`/design/package/${packageId}?orderId=${orderId}`, { method: 'delete' })
+}
+
+/**
+ * 删除可视化模型
+ * DELETE /design/model/{modelId}?orderId={orderId}
+ */
+export async function designModelDelete(modelId: number, orderId: number): Promise<void> {
+  await $axios(`/design/model/${modelId}?orderId=${orderId}`, { method: 'delete' })
+}
+
+/**
+ * 删除设计报告
+ * DELETE /design/report/{fileId}?orderId={orderId}
+ */
+export async function designReportDelete(fileId: number, orderId: number): Promise<void> {
+  await $axios(`/design/report/${fileId}?orderId=${orderId}`, { method: 'delete' })
 }
 
 /**
@@ -448,4 +471,14 @@ export async function designWorkorderSubmitDesign(orderId: number): Promise<void
  */
 export function designFileDownload(fileId: string): string {
   return `/basic/file/download/${fileId}`
+}
+
+/**
+ * 删除单条打印信息
+ * DELETE /api/design/workorder/{orderId}/package/{packageId}/print-info/{printInfoId}
+ */
+export async function designPrintInfoDelete(orderId: number, packageId: number, printInfoId: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/${printInfoId}`, {
+    method: 'delete',
+  })
 }
