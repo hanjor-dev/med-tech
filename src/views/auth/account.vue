@@ -362,17 +362,17 @@
           </div>
           <el-row :gutter="24">
             <el-col :span="12">
-              <el-form-item label="所属机构" prop="orgId">
-                <el-select v-model="userForm.orgId" placeholder="选择所属机构" style="width: 100%">
-                  <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
               <el-form-item label="所属部门">
                 <el-select v-model="userForm.deptId" placeholder="选择部门（可选）" style="width: 100%" clearable>
                   <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label"
                     :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="所属机构" prop="orgId">
+                <el-select v-model="userForm.orgId" placeholder="选择所属机构" style="width: 100%">
+                  <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
               </el-form-item>
             </el-col>
