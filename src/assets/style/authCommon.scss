@@ -262,6 +262,11 @@
   .el-table{
     --el-table-row-hover-bg-color: #{lighten(#2f5bff, 42)};
     --el-table-current-row-bg-color: #f3f4f6;
+    .selected-row {
+      // .el-table__cell{
+
+      // }
+    }
 
     .el-table__body-wrapper {
       overflow-y: auto;

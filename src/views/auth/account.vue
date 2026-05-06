@@ -14,7 +14,7 @@
           </div>
         </template>
         <div class="roles-list-wrap">
-          <el-table ref="tableRef" :data="filteredUsers" @current-change="handleCurrentChange"
+          <el-table ref="tableRef" :data="filteredUsers" highlight-current-row  @current-change="handleCurrentChange"
             :row-class-name="getRowClassName" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column label="账户信息" min-width="150">
               <template #default="{ row }">
@@ -31,14 +31,18 @@
                 </div>
               </template>
             </el-table-column>
-
-            <el-table-column label="所属机构" prop="orgName" min-width="120" show-overflow-tooltip />
-
+            <el-table-column label="账户分类" prop="accountTypeName" min-width="120">
+              <template #default="{ row }">
+                <el-tag type="success">{{ row.accountTypeName || '-' }}</el-tag>
+              </template>
+            </el-table-column>
             <el-table-column label="所属部门" prop="deptName" min-width="120" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="data-scope-text">{{ row.deptName || '-' }}</span>
               </template>
             </el-table-column>
+
+            <el-table-column label="所属机构" prop="orgName" min-width="120" show-overflow-tooltip />
 
             <el-table-column label="联系方式" width="180">
               <template #default="{ row }">
@@ -49,11 +53,11 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="工号" width="80">
+            <!-- <el-table-column label="工号" width="80">
               <template #default="{ row }">
                 <span class="role-code-tag">{{ row.employeeNo || '-' }}</span>
               </template>
-            </el-table-column>
+            </el-table-column> -->
 
             <el-table-column label="状态" width="100" align="center">
               <template #default="{ row }">
@@ -132,7 +136,7 @@
             </div>
 
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedUser.username
-              }}</span>
+            }}</span>
 
             <div class="detail-stats">
               <div class="detail-stat">
@@ -236,9 +240,9 @@
           <!-- Name + Username -->
           <div class="sidebar-profile-names">
             <div class="sidebar-profile-realname">{{ userForm.realName || '待填写姓名' }}</div>
-            <div class="sidebar-profile-username">
+            <!-- <div class="sidebar-profile-username">
               <span class="sidebar-profile-username-at">@</span>{{ userForm.username || '待填写用户名' }}
-            </div>
+            </div> -->
           </div>
 
           <!-- Account type pill -->
@@ -317,11 +321,11 @@
             <span class="form-section-line"></span>
           </div>
           <el-row :gutter="24">
-            <el-col :span="8">
+            <!-- <el-col :span="8">
               <el-form-item label="用户名" prop="username">
                 <el-input v-model="userForm.username" placeholder="登录账号，3-32字符" :disabled="!!editingUser" clearable />
               </el-form-item>
-            </el-col>
+            </el-col> -->
             <el-col :span="8">
               <el-form-item label="真实姓名" prop="realName">
                 <el-input v-model="userForm.realName" placeholder="请输入真实姓名" clearable />
@@ -362,16 +366,17 @@
           </div>
           <el-row :gutter="24">
             <el-col :span="12">
-              <el-form-item label="所属部门">
-                <el-select v-model="userForm.deptId" placeholder="选择部门（可选）" style="width: 100%" clearable>
+              <el-form-item label="所属部门" prop="deptId">
+                <el-select v-model="userForm.deptId" placeholder="选择部门" style="width: 100%" clearable
+                  @change="handleDeptChange">
                   <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label"
                     :value="item.value" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="所属机构" prop="orgId">
-                <el-select v-model="userForm.orgId" placeholder="选择所属机构" style="width: 100%">
+              <el-form-item label="所属机构">
+                <el-select v-model="userForm.orgId" placeholder="选择所属机构" style="width: 100%" clearable>
                   <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
               </el-form-item>
@@ -469,7 +474,10 @@
                     </p>
                   </div>
                   <label v-for="hospital in filteredHospitalCards" :key="hospital.id" class="hospital-card"
-                    :class="{ 'hospital-card--selected': userForm.hospitalIds?.includes(hospital.id) }">
+                    :class="{
+                      'hospital-card--selected': userForm.hospitalIds?.includes(hospital.id),
+                      'hospital-card--assigned': hospital.assigned
+                    }">
                     <input type="checkbox" :value="hospital.id" v-model="userForm.hospitalIds"
                       class="hospital-card__checkbox" />
                     <div class="hospital-card__check-indicator">
@@ -479,15 +487,8 @@
                     </div>
                     <div class="hospital-card__body">
                       <div class="hospital-card__name">{{ hospital.hospitalName }}</div>
-                      <div class="hospital-card__meta">
-                        <span class="hospital-card__level" v-if="hospital.level">
-                          <span class="level-dot" :class="`level-dot--${hospital.level}`"></span>
-                          {{ hospital.levelText || hospital.level }}
-                        </span>
-                        <span class="hospital-card__address" v-if="hospital.address">{{ hospital.address }}</span>
-                      </div>
-                      <div class="hospital-card__region" v-if="hospital.province || hospital.city">
-                        {{ [hospital.province, hospital.city].filter(Boolean).join(' · ') }}
+                      <div class="hospital-card__assigned-tip" v-if="hospital.assigned">
+                        <el-icon><WarningFilled /></el-icon> 已被其他用户分配
                       </div>
                     </div>
                   </label>
@@ -516,13 +517,25 @@
             </el-col>
             <el-col :span="12">
               <el-form-item label="资质证书" v-if="isDesignerRole" prop="qualification">
-                <el-input v-model="userForm.qualification" placeholder="请输入资质证书" clearable />
+                <uploadFile
+                  ref="qualificationUploadRef"
+                  :limit="1"
+                  :show-file-list="true"
+                  :show-tips="true"
+                  tips-text="支持 pdf、word、图片格式"
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  button-text="上传证书"
+                  :initial-files="qualificationFileList"
+                  :upload-data="{ bizType: '10.17' }"
+                  @success="handleQualificationSuccess"
+                  @remove="handleQualificationRemove"
+                />
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="结算类型" prop="settlementType">
                 <el-select v-model="userForm.settlementType" placeholder="选择结算类型" style="width: 100%" clearable>
-                  <el-option v-for="item in filteredSettlementTypeOptions" :key="item.value" :label="item.label"
+                  <el-option v-for="item in settlementTypeOptions" :key="item.value" :label="item.label"
                     :value="item.value" />
                 </el-select>
               </el-form-item>
@@ -735,7 +748,8 @@ import {
   Briefcase,
   Close,
   Check,
-  ArrowRight
+  ArrowRight,
+  WarningFilled
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -756,11 +770,12 @@ import {
   type UserQuery
 } from '@/api/user'
 import { orgAll } from '@/api/org'
-import { depAll } from '@/api/dept'
+import { depAll, deptDetail } from '@/api/dept'
 import { roleAll } from '@/api/role'
-import { hospitalOptions, hospitalTemplateOptions as getHospitalTemplateOptions, type HospitalTemplateSimpleVO } from '@/api/hospital'
+import { hospitalTemplateOptions as getHospitalTemplateOptions, type HospitalTemplateSimpleVO } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
 import { getConfigDetail } from '@/api/param'
+import uploadFile from '@/components/uploadFile.vue'
 import dayjs from 'dayjs'
 
 export type UserCommand = 'edit' | 'hospital' | 'resetPwd' | 'toggle' | 'delete'
@@ -909,11 +924,44 @@ const filteredUsers = computed(() => {
 
 })
 
-// 机构下拉选项
-const orgOptionsList = ref<{ label: string; value: number }[]>([])
+// 加载部门选项（已有值则跳过）
+const loadDeptOptions = async () => {
+  if (deptOptionsList.value.length > 0) return
+  try {
+    const res: any = await depAll()
+    deptOptionsList.value = ((res as any[]) || []).map((d: any) => ({
+      label: d.deptName,
+      value: d.id,
+    }))
+  } catch {
+    // ignore
+  }
+}
+
+// 部门变更时加载对应机构列表，并清空已选机构（resetOrg=false 时保留已选机构，用于编辑回显）
+const handleDeptChange = async (deptId: number | undefined, resetOrg = true) => {
+  if (resetOrg) {
+    userForm.value.orgId = undefined
+  }
+  orgOptionsList.value = []
+  if (!deptId) return
+  try {
+    const res: any = await deptDetail(deptId)
+    orgOptionsList.value = ((res.orgs as any[]) || []).map((o: any) => ({
+      label: o.orgName,
+      value: o.id,
+    }))
+  } catch {
+    // ignore
+  }
+}
+
 
 // 部门下拉选项
 const deptOptionsList = ref<{ label: string; value: number }[]>([])
+
+// 弹窗内机构下拉选项（根据所选部门动态加载）
+const orgOptionsList = ref<{ label: string; value: number }[]>([])
 
 // 角色下拉选项（包含 roleCode 和 dataScopeType）
 const roleOptions = ref<{ label: string; value: number; roleCode: string; dataScopeType: string }[]>([])
@@ -956,18 +1004,25 @@ const hospitalTransferOptions = ref<{ key: number; label: string; disabled: bool
 // 性别字典选项
 const sexOptions = ref<{ label: string; value: string }[]>([])
 
+// 资质证书文件列表（uploadFile 组件绑定）
+const qualificationFileList = ref<any[]>([])
+const qualificationUploadRef = ref()
+
+// 资质证书上传成功：更新 userForm.qualification
+const handleQualificationSuccess = (_file: any, response: any) => {
+  userForm.value.qualification = response.data?.url || response.url || response
+}
+
+// 资质证书移除：清空 userForm.qualification
+const handleQualificationRemove = () => {
+  userForm.value.qualification = ''
+}
+
 // 专业方向字典选项
 const specialtyOptions = ref<{ label: string; value: string }[]>([])
 
 // 结算类型选项
 const settlementTypeOptions = ref<{ label: string; value: number }[]>([])
-
-const filteredSettlementTypeOptions = computed(() => {
-  if (userForm.value.accountType === 1) {
-    return settlementTypeOptions.value.filter(o => o.value === 1 || o.value === 2)
-  }
-  return settlementTypeOptions.value.filter(o => o.value === 3 || o.value === 4)
-})
 
 // 当前选中角色的完整对象
 const currentSelectedRole = computed(() => {
@@ -1179,7 +1234,7 @@ const userRules: FormRules = {
     { required: true, message: '请输入手机号', trigger: 'blur' },
     { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }
   ],
-  orgId: [{ required: true, message: '请选择所属机构', trigger: 'change' }],
+  deptId: [{ required: true, message: '请选择所属部门', trigger: 'change' }],
   roleId: [{ required: true, message: '请选择关联角色', trigger: 'change' }],
   specialtyList: [
     {
@@ -1204,6 +1259,10 @@ const resetPwdRules: FormRules = {
 
 // ========== Methods ==========
 const loadData = async () => {
+  // 表格列需要 roleOptions，若尚未加载则先加载
+  if (roleOptions.value.length === 0) {
+    await loadTableOptions()
+  }
   loading.value = true
   try {
     const query: UserQuery = {
@@ -1234,61 +1293,71 @@ const loadData = async () => {
   }
 }
 
-const loadOptions = async () => {
+// ── 表格相关选项（角色、机构）──
+// 表格角色列需要 roleCode + dataScopeType，机构列需要 orgName，优先在 loadData 前加载
+const loadTableOptions = async () => {
   try {
-    const [orgRes, roleRes, hospitalRes, templateRes, configRes] = await Promise.all([
-      orgAll() as any,
+    const [roleRes] = await Promise.all([
       roleAll() as any,
-      hospitalOptions() as any,
-      getHospitalTemplateOptions() as any,
-      getConfigDetail(1) as any,
     ])
-    orgOptionsList.value = (((orgRes as any[]) || [])).map((r: any) => ({
-      label: r.orgName,
-      value: r.id,
-    }))
     roleOptions.value = (((roleRes as any[]) || [])).map((r: any) => ({
       label: r.roleName,
       value: r.id,
       roleCode: r.roleCode,
       dataScopeType: r.dataScopeType,
     }))
-    hospitalTransferOptions.value = (((hospitalRes as any[]) || [])).map((h: any) => ({
-      key: h.id,
-      label: h.hospitalName,
-      disabled: false,
-    }))
-    hospitalTemplateOptions.value = (((templateRes as any[]) || []))
-    if (configRes?.configValue) {
-      defaultPassword.value = configRes.configValue
-    }
   } catch {
     // ignore
   }
 }
 
-// 机构变更时动态加载对应部门列表
-watch(
-  () => userForm.value.orgId,
-  async (newOrgId) => {
-    if (!newOrgId) {
-      deptOptionsList.value = []
-      return
+// ── 弹窗相关选项（医院模板、默认密码、字典）──
+const loadDialogOptions = async () => {
+  try {
+    const [templateRes, configRes, specialtyData, sexData, settlementData] = await Promise.all([
+      getHospitalTemplateOptions() as any,
+      getConfigDetail(1) as any,
+      getDictOptions('7'),
+      getDictOptions('9'),
+      getDictOptions('8'),
+    ])
+    hospitalTemplateOptions.value = (((templateRes as any[]) || []))
+    if (configRes?.configValue) {
+      defaultPassword.value = configRes.configValue
     }
-    try {
-      const res: any = await depAll(newOrgId)
-      deptOptionsList.value = ((res as any[]) || []).map((d: any) => ({
-        label: d.deptName,
-        value: d.id,
-      }))
-      // 机构变更时清空部门选择
-      userForm.value.deptId = undefined
-    } catch {
-      // ignore
-    }
-  },
-  { immediate: false }
-)
+    specialtyOptions.value = specialtyData.map(d => ({ label: d.label, value: d.value }))
+    sexOptions.value = sexData.map(d => ({ label: d.label, value: d.value }))
+    settlementTypeOptions.value = settlementData.map(d => ({ label: d.label, value: Number(d.value) }))
+  } catch {
+    // ignore
+  }
+}
+
+const loadOptions = async () => {
+  // 兼容旧调用，改为调用 loadTableOptions
+  await loadTableOptions()
+}
+
+// 机构变更时动态加载对应部门列表（已废弃，部门列表全局加载，不再按机构过滤）
+// watch(
+//   () => userForm.value.orgId,
+//   async (newOrgId) => {
+//     if (!newOrgId) {
+//       deptOptionsList.value = []
+//       return
+//     }
+//     try {
+//       const res: any = await depAll(newOrgId)
+//       deptOptionsList.value = ((res as any[]) || []).map((d: any) => ({
+//         label: d.deptName,
+//         value: d.id,
+//       }))
+//     } catch {
+//       // ignore
+//     }
+//   },
+//   { immediate: false }
+// )
 
 const handleReset = () => {
   searchText.value = ''
@@ -1305,6 +1374,9 @@ const handleRoleChange = (value: string) => {
   selectedHospitalTemplateIds.value = []
   hospitalCards.value = []
   hospitalSearchKeyword.value = ''
+  // 重置资质证书
+  userForm.value.qualification = ''
+  qualificationFileList.value = []
 }
 
 // 多选模板变更：加载所有选中模板下的医院并合并去重
@@ -1391,6 +1463,13 @@ const handleCurrentChange = async (row: UserVO | null) => {
     selectedHospitalTemplateIds.value = []
     hospitalCards.value = []
     hospitalSearchKeyword.value = ''
+    qualificationFileList.value = detail.qualification
+      ? [{ name: '资质证书', url: detail.qualification, status: 'success' as const }]
+      : []
+    orgOptionsList.value = []
+    if (detail.deptId) {
+      handleDeptChange(detail.deptId, false)
+    }
     if (detail.roleId) {
       loadUserHospitals(detail.id)
     }
@@ -1426,7 +1505,7 @@ const handleCommand = (command: UserCommand, row: UserVO) => {
   }
 }
 
-const handleCreate = () => {
+const handleCreate = async () => {
   editingUser.value = null
   userForm.value = {
     username: '',
@@ -1450,10 +1529,13 @@ const handleCreate = () => {
   selectedHospitalTemplateIds.value = []
   hospitalCards.value = []
   hospitalSearchKeyword.value = ''
+  qualificationFileList.value = []
+  orgOptionsList.value = []
+  await Promise.all([loadDialogOptions(), loadDeptOptions()])
   userDialogVisible.value = true
 }
 
-const handleEdit = (user: UserVO) => {
+const handleEdit = async (user: UserVO) => {
   editingUser.value = user
   userForm.value = {
     username: user.username,
@@ -1477,9 +1559,16 @@ const handleEdit = (user: UserVO) => {
   selectedHospitalTemplateIds.value = []
   hospitalCards.value = []
   hospitalSearchKeyword.value = ''
-  // 加载用户已有的医院范围
+  qualificationFileList.value = user.qualification
+    ? [{ name: '资质证书', url: user.qualification, status: 'success' as const }]
+    : []
+  orgOptionsList.value = []
+  await Promise.all([loadDialogOptions(), loadDeptOptions()])
+  if (user.deptId) {
+    await handleDeptChange(user.deptId, false)
+  }
   if (user.roleId) {
-    loadUserHospitals(user.id)
+    await loadUserHospitals(user.id)
   }
   userDialogVisible.value = true
 }
@@ -1650,11 +1739,7 @@ const getAvatarText = (name: string): string => {
 }
 
 onMounted(async () => {
-  await loadOptions()
-  const [specialtyData, sexData, settlementData] = await Promise.all([getDictOptions('7'), getDictOptions('9'), getDictOptions('8')])
-  specialtyOptions.value = specialtyData.map(d => ({ label: d.label, value: d.value }))
-  sexOptions.value = sexData.map(d => ({ label: d.label, value: d.value }))
-  settlementTypeOptions.value = settlementData.map(d => ({ label: d.label, value: Number(d.value) }))
+  await loadTableOptions()
   await loadData()
 })
 </script>
@@ -2333,6 +2418,29 @@ onMounted(async () => {
     background: linear-gradient(135deg, #eef2ff, #e0e7ff);
     box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.2), 0 2px 8px rgba(99, 102, 241, 0.1);
   }
+
+  // 已被其他用户分配的医院
+  &--assigned {
+    border-color: #fbbf24;
+    background: #fffbeb;
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      border-radius: 7px 7px 0 0;
+    }
+
+    &:hover {
+      border-color: #f59e0b;
+      background: #fef3c7;
+    }
+  }
 }
 
 .hospital-card__checkbox {
@@ -2438,6 +2546,21 @@ onMounted(async () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.hospital-card__assigned-tip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: #d97706;
+  font-weight: 500;
+  margin-top: 2px;
+
+  .el-icon {
+    font-size: 11px;
+    color: #f59e0b;
+  }
 }
 
 // 标签入场动画

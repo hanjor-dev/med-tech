@@ -96,7 +96,7 @@ interface FileUploadProps {
 }
 
 const props = withDefaults(defineProps<FileUploadProps>(), {
-  uploadUrl: '/api/upload',
+  uploadUrl: '/yi/basic/file/upload',
   headers: () => ({}),
   uploadData: () => ({}),
   fileName: 'file',
