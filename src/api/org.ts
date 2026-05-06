@@ -38,14 +38,14 @@ export interface OrgVO {
   phone?: string
   email?: string
   creditCode?: string
-  businessLicense?: string
-  agentArea?: string
-  agentProductLine?: string
-  agentProductLineNames?: string
+  qualificationFile?: string
+  qualificationType?: number
   hospitalLevel?: string
   hospitalLevelName?: string
   hospitalType?: string
   hospitalTypeName?: string
+  hospitalOrgIds?: number[]
+  hospitalOrgNames?: string[]
   createTime?: string
   updateTime?: string
 }
@@ -58,16 +58,16 @@ export interface OrgOptions {
 /** 创建机构请求 */
 export interface CreateOrgDTO {
   orgName: string
-  orgType?: string
+  orgType: string
   areaId?: number
   address?: string
   contact?: string
   phone?: string
   email?: string
   creditCode?: string
-  businessLicense?: string
-  agentArea?: string
-  agentProductLine?: string
+  qualificationFile?: string
+  qualificationType?: number
+  hospitalOrgIds?: number[]
   hospitalLevel?: string
   hospitalType?: string
   remark?: string
@@ -76,6 +76,30 @@ export interface CreateOrgDTO {
 /** 更新机构请求 */
 export interface UpdateOrgDTO extends Partial<CreateOrgDTO> {
   status?: number
+}
+
+/** 预检查删除机构响应 */
+export interface CheckRemoveVO {
+  affected: boolean
+  message?: string
+  affectedUsers?: { id: number; realName: string }[]
+  affectedDoctors?: { id: number; doctorName: string }[]
+}
+
+/** 预检查禁用机构响应 */
+export interface CheckDisableVO {
+  affected: boolean
+  message?: string
+  affectedUsers?: { id: number; realName: string }[]
+  affectedDoctors?: never[]
+}
+
+/** 预检查经销商关联医院变更响应 */
+export interface HospitalChangeCheckVO {
+  affected: boolean
+  message?: string
+  removedHospitals?: { id: number; orgName: string }[]
+  affectedUsers?: { id: number; realName: string; removedHospitalIds: number[] }[]
 }
 
 // ========== API ==========
@@ -128,6 +152,33 @@ export function orgDelete(id: number) {
  */
 export function orgChangeStatus(id: number, status: number) {
   return $axios(`/system/org/${id}/status?status=${status}`, { method: 'put' })
+}
+
+/**
+ * 预检查删除机构影响
+ * GET /system/org/{id}/check-remove
+ */
+export async function orgCheckRemove(id: number): Promise<CheckRemoveVO> {
+  const res: any = await $axios(`/system/org/${id}/check-remove`, { method: 'get' })
+  return res as CheckRemoveVO
+}
+
+/**
+ * 预检查禁用机构影响
+ * GET /system/org/{id}/check-disable
+ */
+export async function orgCheckDisable(id: number): Promise<CheckDisableVO> {
+  const res: any = await $axios(`/system/org/${id}/check-disable`, { method: 'get' })
+  return res as CheckDisableVO
+}
+
+/**
+ * 预检查经销商关联医院变更影响
+ * POST /system/org/{id}/hospital-change-check
+ */
+export async function orgHospitalChangeCheck(id: number, hospitalOrgIds: number[]): Promise<HospitalChangeCheckVO> {
+  const res: any = await $axios(`/system/org/${id}/hospital-change-check`, { method: 'post', data: hospitalOrgIds })
+  return res as HospitalChangeCheckVO
 }
 
 /**

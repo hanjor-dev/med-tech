@@ -21,7 +21,7 @@
 				{{ userInitials }}
 				<span class="online-dot"></span>
 			</div>
-			<div class="user-info">
+			<div class="user-info" @click="handleUserClick">
 				<div class="user-name">{{ userName }}</div>
 				<div class="user-role">{{ roleName }}</div>
 			</div>
@@ -38,7 +38,8 @@
 <script setup lang="ts" name="layoutLogo">
 import { computed } from 'vue';
 import { useUserInfo } from '@/stores/userInfo';
-
+import { useRouter } from 'vue-router';
+const router = useRouter();
 
 const storesUserInfo = useUserInfo();
 const userName = computed(() => storesUserInfo.userInfos.realName || '管理员');
@@ -48,6 +49,9 @@ const userInitials = computed(() => {
 	return name.length > 0 ? name.slice(0, 1) : '管';
 });
 
+const handleUserClick = () => {
+	router.push('/personal');
+}
 </script>
 
 <style scoped lang="scss">

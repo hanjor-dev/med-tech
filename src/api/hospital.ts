@@ -47,13 +47,13 @@ export interface HospitalVO {
   updateTime: string
 }
 
-/** 医院下拉选项 */
+/** 医院下拉选项（orgType=1.3 的机构） */
 export interface HospitalOptionVO {
   id: number
-  hospitalName: string
-  hospitalCode: string
-  areaId?: number
-  areaName: string
+  orgName: string
+  orgCode: string
+  orgType: string
+  orgTypeName: string
 }
 
 /** 创建医院请求 */
@@ -104,6 +104,7 @@ export interface HospitalGroupTemplateDetailVO {
   hospitalLevelName: string
   contact: string
   phone: string
+  assigned: boolean
   createTime: string
 }
 
@@ -205,7 +206,7 @@ export function hospitalChangeStatus(id: number, status: number) {
  * GET /basic/hospital-group-template/list
  */
 export async function hospitalTemplateList(params: HospitalTemplateQuery): Promise<HospitalTemplatePageVO> {
-  const res: any = await $axios('/basic/hospital-group-template/list', { method: 'post', data: params })
+  const res: any = await $axios('/system/hospital-group-template/list', { method: 'post', data: params })
   return res as HospitalTemplatePageVO
 }
 
@@ -214,7 +215,7 @@ export async function hospitalTemplateList(params: HospitalTemplateQuery): Promi
  * GET /basic/hospital-group-template/{id}
  */
 export async function hospitalTemplateDetail(id: number): Promise<HospitalGroupTemplateVO> {
-  const res: any = await $axios(`/basic/hospital-group-template/${id}`, { method: 'get' })
+  const res: any = await $axios(`/system/hospital-group-template/${id}`, { method: 'get' })
   return res as HospitalGroupTemplateVO
 }
 
@@ -223,7 +224,7 @@ export async function hospitalTemplateDetail(id: number): Promise<HospitalGroupT
  * GET /basic/hospital-group-template/options
  */
 export function hospitalTemplateOptions(status?: number) {
-  return $axios('/basic/hospital-group-template/options', {
+  return $axios('/system/hospital-group-template/options', {
     method: 'get',
     params: status !== undefined ? { status } : undefined,
   })
@@ -234,7 +235,7 @@ export function hospitalTemplateOptions(status?: number) {
  * POST /basic/hospital-group-template
  */
 export function hospitalTemplateCreate(data: CreateHospitalTemplateDTO) {
-  return $axios('/basic/hospital-group-template', { method: 'post', data })
+  return $axios('/system/hospital-group-template', { method: 'post', data })
 }
 
 /**
@@ -242,7 +243,7 @@ export function hospitalTemplateCreate(data: CreateHospitalTemplateDTO) {
  * PUT /basic/hospital-group-template/{id}
  */
 export function hospitalTemplateUpdate(id: number, data: UpdateHospitalTemplateDTO) {
-  return $axios(`/basic/hospital-group-template/${id}`, { method: 'put', data })
+  return $axios(`/system/hospital-group-template/${id}`, { method: 'put', data })
 }
 
 /**
@@ -250,7 +251,7 @@ export function hospitalTemplateUpdate(id: number, data: UpdateHospitalTemplateD
  * DELETE /basic/hospital-group-template/{id}
  */
 export function hospitalTemplateDelete(id: number) {
-  return $axios(`/basic/hospital-group-template/${id}`, { method: 'delete' })
+  return $axios(`/system/hospital-group-template/${id}`, { method: 'delete' })
 }
 
 /**
@@ -258,7 +259,7 @@ export function hospitalTemplateDelete(id: number) {
  * PUT /basic/hospital-group-template/{id}/status?status=0|1
  */
 export function hospitalTemplateChangeStatus(id: number, status: number) {
-  return $axios(`/basic/hospital-group-template/${id}/status?status=${status}`, { method: 'put' })
+  return $axios(`/system/hospital-group-template/${id}/status?status=${status}`, { method: 'put' })
 }
 
 // ========== 获取地区树 ==========

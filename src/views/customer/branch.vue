@@ -3,7 +3,7 @@
     page-class="dept"
     hero-eyebrow="系统管理"
     hero-title="部门管理"
-    hero-desc="管理系统部门信息，支持按所属机构、部门名称、状态等条件筛选。"
+    hero-desc="管理系统部门信息，支持按部门类型、部门名称、状态等条件筛选。"
     :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索部门名称..."
@@ -34,7 +34,7 @@
             :header-cell-style="{ background: '#f9fafb' }"
             height="100%"
           >
-            <el-table-column label="部门信息" min-width="200">
+            <el-table-column label="部门信息" min-width="180">
               <template #default="{ row }">
                 <div class="dept-info-cell">
                   <div class="dept-avatar" :style="{ background: getAvatarBg(row.deptName) }">
@@ -50,9 +50,31 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="所属机构" min-width="180">
+            <el-table-column label="部门类型" width="100">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.orgName || '-' }}</span>
+                <span class="dept-type-tag" :class="row.deptType === 1 ? 'dept-type-tag--inner' : 'dept-type-tag--outer'">
+                  {{ row.deptType === 1 ? '内部' : '外部' }}
+                </span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="关联机构" min-width="200">
+              <template #default="{ row }">
+                <template v-if="row.orgNames && row.orgNames.length > 0">
+                  <div class="org-tags-wrap">
+                    <el-tag
+                      v-for="(name, idx) in row.orgNames.slice(0, 2)"
+                      :key="idx"
+                      size="small"
+                      type="info"
+                      style="margin-right: 4px"
+                    >{{ name }}</el-tag>
+                    <el-tag v-if="row.orgNames.length > 2" size="small" type="info">
+                      +{{ row.orgNames.length - 2 }}
+                    </el-tag>
+                  </div>
+                </template>
+                <span v-else class="data-scope-text">-</span>
               </template>
             </el-table-column>
 
@@ -62,7 +84,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" width="100">
+            <el-table-column label="状态" width="90">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -72,7 +94,7 @@
 
             <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                <el-dropdown trigger="click" @command="handleDropdownCommand">
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
@@ -126,10 +148,15 @@
           <div class="role-detail">
             <div class="detail-header">
               <div class="detail-role-name">{{ selectedDept.deptName }}</div>
-              <span class="status-badge"
-                :class="selectedDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-                {{ selectedDept.statusName }}
-              </span>
+              <div class="detail-badges">
+                <span class="dept-type-tag" :class="selectedDept.deptType === 1 ? 'dept-type-tag--inner' : 'dept-type-tag--outer'">
+                  {{ selectedDept.deptType === 1 ? '内部' : '外部' }}
+                </span>
+                <span class="status-badge"
+                  :class="selectedDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                  {{ selectedDept.statusName }}
+                </span>
+              </div>
             </div>
 
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">
@@ -138,8 +165,13 @@
 
             <div class="detail-stats">
               <div class="detail-stat">
-                <p class="detail-label">所属机构</p>
-                <p class="detail-value">{{ selectedDept.orgName || '-' }}</p>
+                <p class="detail-label">关联机构</p>
+                <p class="detail-value">
+                  <template v-if="selectedDept.orgNames && selectedDept.orgNames.length > 0">
+                    {{ selectedDept.orgNames.join('、') }}
+                  </template>
+                  <template v-else>-</template>
+                </p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">部门负责人</p>
@@ -173,7 +205,7 @@
     v-model="deptDialogVisible"
     :title="editingDept ? '编辑部门' : '新建部门'"
     subtitle="配置部门基本信息"
-    width="560px"
+    width="680px"
     @modal-close="handleClose"
     @modal-confirm="handleSave"
   >
@@ -186,12 +218,40 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="所属机构" prop="orgId">
-              <el-select v-model="deptForm.orgId" placeholder="请选择所属机构" clearable filterable style="width: 100%" :loading="orgLoading">
-                <el-option v-for="org in orgOptions" :key="org.id" :label="org.orgName" :value="org.id" />
+            <el-form-item label="部门类型" prop="deptType">
+              <el-select v-model="deptForm.deptType" placeholder="请选择部门类型" clearable style="width: 100%">
+                <el-option label="内部部门" :value="1" />
+                <el-option label="外部部门" :value="2" />
               </el-select>
             </el-form-item>
           </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :span="24">
+            <el-form-item label="关联机构">
+              <el-select
+                v-model="deptForm.orgIds"
+                multiple
+                :placeholder="deptForm.deptType ? (deptForm.deptType === 1 ? '请选择生产企业' : '请选择经销商') : '请先选择部门类型'"
+                clearable
+                filterable
+                style="width: 100%"
+                :loading="orgLoading"
+                :disabled="!deptForm.deptType"
+              >
+                <el-option
+                  v-for="org in filteredOrgOptions"
+                  :key="org.id"
+                  :label="org.orgName"
+                  :value="org.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="部门负责人">
               <el-select
@@ -201,7 +261,6 @@
                 filterable
                 style="width: 100%"
                 :loading="userLoading"
-                :disabled="!deptForm.orgId"
               >
                 <el-option
                   v-for="user in userOptions"
@@ -220,6 +279,9 @@
               </el-select>
             </el-form-item>
           </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="备注说明">
               <el-input
@@ -259,14 +321,24 @@
             <span class="detail-value strong">{{ viewingDept.deptName }}</span>
           </div>
           <div class="detail-item">
-            <span class="detail-label">所属机构</span>
-            <span class="detail-value">{{ viewingDept.orgName || '-' }}</span>
+            <span class="detail-label">部门类型</span>
+            <span class="dept-type-tag" :class="viewingDept.deptType === 1 ? 'dept-type-tag--inner' : 'dept-type-tag--outer'">
+              {{ viewingDept.deptType === 1 ? '内部' : '外部' }}
+            </span>
           </div>
           <div class="detail-item">
             <span class="detail-label">部门负责人</span>
             <span class="detail-value">{{ viewingDept.leaderUserName || '-' }}</span>
           </div>
         </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">关联机构</div>
+        <div v-if="viewingDept.orgNames && viewingDept.orgNames.length > 0" class="detail-org-list">
+          <el-tag v-for="(name, idx) in viewingDept.orgNames" :key="idx" style="margin: 0 4px 4px 0">{{ name }}</el-tag>
+        </div>
+        <span v-else class="detail-value">-</span>
       </div>
 
       <div class="detail-section">
@@ -314,7 +386,7 @@ import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
-import { orgList } from '@/api/org'
+import { orgAll } from '@/api/org'
 import { userList, type UserVO } from '@/api/user'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
@@ -322,7 +394,8 @@ export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 // ========== 数据类型 ==========
 interface DeptForm {
   deptName: string
-  orgId: number | null
+  deptType: number | null
+  orgIds: number[]
   leaderUserId: number | null
   status: number | null
   remark: string
@@ -332,6 +405,7 @@ interface DeptForm {
 const loading = ref(false)
 const orgLoading = ref(false)
 const searchText = ref('')
+const filterDeptType = ref<number | undefined>()
 const filterStatus = ref<number | undefined>()
 const selectedDept = ref<DeptVO | null>(null)
 const tableRef = ref()
@@ -350,30 +424,35 @@ const pageInfo = reactive<PageProps>({
 
 const deptForm = ref<DeptForm>({
   deptName: '',
-  orgId: null,
+  deptType: null,
+  orgIds: [],
   leaderUserId: null,
   status: 1,
   remark: '',
 })
 
-// ========== 部门列表数据 ==========
-const depts = ref<DeptVO[]>([])
-
 // ========== 机构下拉选项 ==========
 interface OrgOption {
   id: number
   orgName: string
+  orgType: string
 }
 const orgOptions = ref<OrgOption[]>([])
+
+const filteredOrgOptions = computed(() => {
+  if (!deptForm.value.deptType) return []
+  const targetType = deptForm.value.deptType === 1 ? '1.1' : '1.2'
+  return orgOptions.value.filter(org => org.orgType === targetType)
+})
 
 // ========== 部门负责人下拉选项 ==========
 const userOptions = ref<UserVO[]>([])
 const userLoading = ref(false)
 
-const loadUserOptions = async (orgId: number | null) => {
+const loadUserOptions = async () => {
   userLoading.value = true
   try {
-    const res: any = await userList({ pageNum: 1, pageSize: 200, orgId: orgId ?? undefined })
+    const res: any = await userList({ pageNum: 1, pageSize: 200 })
     userOptions.value = res.records || []
   } catch {
     // error handled by http interceptor
@@ -414,6 +493,14 @@ const stats = computed(() => [
 // ========== 筛选项配置 ==========
 const filterSelects = [
   {
+    modelKey: 'deptType',
+    placeholder: '部门类型',
+    options: [
+      { label: '内部部门', value: 1 },
+      { label: '外部部门', value: 2 },
+    ],
+  },
+  {
     modelKey: 'status',
     placeholder: '状态',
     options: [
@@ -424,8 +511,12 @@ const filterSelects = [
 ]
 
 const onFilterChange = (key: string, value: any) => {
+  if (key === 'deptType') filterDeptType.value = value
   if (key === 'status') filterStatus.value = value
 }
+
+// ========== 部门列表数据 ==========
+const depts = ref<DeptVO[]>([])
 
 // ========== 计算属性 ==========
 const paginatedDepts = computed(() => depts.value)
@@ -437,7 +528,7 @@ onMounted(() => {
 })
 
 // ========== 监听搜索和筛选变化 ==========
-watch([searchText, filterStatus], () => {
+watch([searchText, filterDeptType, filterStatus], () => {
   pageInfo.currentPage = 1
   loadData()
 })
@@ -446,11 +537,8 @@ watch(() => pageInfo.currentPage, () => {
   loadData()
 })
 
-watch(() => deptForm.value.orgId, (newOrgId) => {
-  deptForm.value.leaderUserId = null
-  if (deptDialogVisible.value) {
-    loadUserOptions(newOrgId)
-  }
+watch(() => deptForm.value.deptType, () => {
+  deptForm.value.orgIds = []
 })
 
 // ========== 工具函数 ==========
@@ -480,6 +568,7 @@ const loadData = async () => {
     const query: DeptQuery = {
       pageNum: pageInfo.currentPage,
       pageSize: pageInfo.pageSize,
+      deptType: filterDeptType.value,
       deptName: searchText.value.trim() || undefined,
       status: filterStatus.value,
     }
@@ -500,8 +589,12 @@ const loadData = async () => {
 const loadOrgOptions = async () => {
   orgLoading.value = true
   try {
-    const res = await orgList({ pageNum: 1, pageSize: 1000 })
-    orgOptions.value = res.records || []
+    const res: any = await orgAll()
+    orgOptions.value = (res || []).map((item: any) => ({
+      id: item.id,
+      orgName: item.orgName,
+      orgType: item.orgType,
+    }))
   } catch {
     // error handled by http interceptor
   } finally {
@@ -511,6 +604,7 @@ const loadOrgOptions = async () => {
 
 const handleReset = () => {
   searchText.value = ''
+  filterDeptType.value = undefined
   filterStatus.value = undefined
   pageInfo.currentPage = 1
 }
@@ -525,6 +619,12 @@ const handleCurrentChange = (row: DeptVO | null) => {
 
 const getRowClassName = ({ row }: { row: DeptVO }) => {
   return selectedDept.value?.id === row.id ? 'selected-row' : ''
+}
+
+const handleDropdownCommand = (cmd: any) => {
+  const row = selectedDept.value
+  if (!row) return
+  handleCommand(cmd as DeptCommand, row)
 }
 
 const handleCommand = (command: DeptCommand, row: DeptVO) => {
@@ -548,12 +648,13 @@ const handleCreate = () => {
   editingDept.value = null
   deptForm.value = {
     deptName: '',
-    orgId: null,
+    deptType: null,
+    orgIds: [],
     leaderUserId: null,
     status: 1,
     remark: '',
   }
-  loadUserOptions(null)
+  loadUserOptions()
   deptDialogVisible.value = true
 }
 
@@ -561,12 +662,13 @@ const handleEdit = (dept: DeptVO) => {
   editingDept.value = dept
   deptForm.value = {
     deptName: dept.deptName,
-    orgId: dept.orgId ?? null,
+    deptType: dept.deptType ?? null,
+    orgIds: dept.orgIds || [],
     leaderUserId: dept.leaderUserId ?? null,
     status: dept.status,
     remark: dept.remark || '',
   }
-  loadUserOptions(dept.orgId)
+  loadUserOptions()
   deptDialogVisible.value = true
 }
 
@@ -593,9 +695,9 @@ const handleSave = async () => {
         if (editingDept.value) {
           const data: UpdateDeptDTO = {
             deptName: deptForm.value.deptName,
-            orgId: deptForm.value.orgId ?? undefined,
+            deptType: deptForm.value.deptType ?? undefined,
+            orgIds: deptForm.value.orgIds.length > 0 ? deptForm.value.orgIds : undefined,
             leaderUserId: deptForm.value.leaderUserId ?? undefined,
-            status: deptForm.value.status ?? 1,
             remark: deptForm.value.remark || undefined,
           }
           await deptUpdate(editingDept.value.id, data)
@@ -603,7 +705,8 @@ const handleSave = async () => {
         } else {
           const data: CreateDeptDTO = {
             deptName: deptForm.value.deptName,
-            orgId: deptForm.value.orgId!,
+            deptType: deptForm.value.deptType!,
+            orgIds: deptForm.value.orgIds.length > 0 ? deptForm.value.orgIds : undefined,
             leaderUserId: deptForm.value.leaderUserId ?? undefined,
             remark: deptForm.value.remark || undefined,
           }
@@ -659,7 +762,7 @@ const handleToggleStatus = async (dept: DeptVO) => {
 // ========== 校验规则 ==========
 const deptRules: FormRules = {
   deptName: [{ required: true, message: '请输入部门名称', trigger: 'blur' }],
-  orgId: [{ required: true, message: '请选择所属机构', trigger: 'change' }],
+  deptType: [{ required: true, message: '请选择部门类型', trigger: 'change' }],
 }
 </script>
 
@@ -688,6 +791,33 @@ const deptRules: FormRules = {
   .dept-detail {
     min-width: 0;
   }
+}
+
+// ── 部门类型标签 ──
+.dept-type-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+
+  &--inner {
+    background: #ecf5ff;
+    color: #409eff;
+  }
+
+  &--outer {
+    background: #f0f9eb;
+    color: #67c23a;
+  }
+}
+
+// ── 机构标签列表 ──
+.org-tags-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
 }
 
 // ── 详情弹窗内部样式 ──
@@ -747,6 +877,18 @@ const deptRules: FormRules = {
     font-size: 12px;
     color: #6b7280;
   }
+}
+
+.detail-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-org-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 // ── 弹窗 ──

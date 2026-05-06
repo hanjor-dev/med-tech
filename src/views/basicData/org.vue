@@ -58,7 +58,7 @@
 
             <el-table-column label="所属地区" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">
-                <span class="data-scope-text">{{ getAreaName(row.areaId) }}</span>
+                <span class="data-scope-text">{{ row.areaName }}</span>
               </template>
             </el-table-column>
 
@@ -84,7 +84,7 @@
 
             <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
+                <el-dropdown trigger="click" @command="handleDropdownCommand">
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
@@ -99,7 +99,7 @@
                         {{ row.status === 1 ? '停用机构' : '启用机构' }}
                       </el-dropdown-item>
                       <el-dropdown-item command="delete" divided>
-                        <span style="color: #e11d48">
+                        <span style="color: #e85a60">
                           <el-icon><Delete /></el-icon>删除机构
                         </span>
                       </el-dropdown-item>
@@ -219,7 +219,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="机构类型" prop="orgType">
-              <el-select v-model="orgForm.orgType" placeholder="请选择机构类型" clearable style="width: 100%" @change="handleOrgTypeChange">
+              <el-select v-model="orgForm.orgType" placeholder="请选择机构类型" clearable style="width: 100%" :disabled="!!editingOrg" @change="handleOrgTypeChange">
                 <el-option v-for="item in orgTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -229,13 +229,14 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="所属地区" prop="areaId">
-              <el-cascader
-                v-model="orgForm.areaId"
-                :options="areaOptions"
-                placeholder="请选择所属地区"
-                :props="{ checkStrictly: true, emitPath: false, value: 'id', label: 'name', children: 'children' }"
-                style="width: 100%"
-              />
+              <el-select v-model="orgForm.areaId" placeholder="请选择所属地区" clearable style="width: 100%">
+                <el-option
+                  v-for="province in areaOptions"
+                  :key="province.id"
+                  :label="province.name"
+                  :value="province.id"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -271,47 +272,58 @@
           </el-col>
         </el-row>
 
-        <el-row :gutter="16">
+        <!-- 资质信息（经销商1.2 & 医疗机构1.3 & 其他1.4 可见） -->
+        <el-row :gutter="16" v-if="orgForm.orgType && orgForm.orgType !== '1.1'">
           <el-col :span="12">
-            <el-form-item label="营业执照">
-              <el-input v-model="orgForm.businessLicense" placeholder="请输入营业执照路径" maxlength="512" />
+            <el-form-item label="资质类型">
+              <el-select v-model="orgForm.qualificationType" placeholder="请选择资质类型" clearable style="width: 100%">
+                <el-option label="医疗器械" :value="1" />
+                <el-option label="非医疗器械" :value="2" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="代理区域">
-              <el-input v-model="orgForm.agentArea" placeholder="请输入代理区域（经销商）" maxlength="64" />
+            <el-form-item label="资质文件" :prop="orgForm.qualificationType === 1 ? 'qualificationFile' : ''">
+              <FileUpload v-model="orgForm.qualificationFile" biz-type="10.3" accept=".zip,.rar,.tar,.7z" />
             </el-form-item>
           </el-col>
         </el-row>
 
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="代理产品线">
-              <el-input v-model="orgForm.agentProductLine" placeholder="请输入代理产品线" maxlength="256" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="机构状态">
-              <el-select v-model="orgForm.status" placeholder="请选择机构状态" clearable style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
+        <!-- 关联医院（仅经销商1.2可见） -->
+        <el-row :gutter="16" v-if="orgForm.orgType === '1.2'">
+          <el-col :span="24">
+            <el-form-item label="关联医疗机构">
+              <el-select
+                v-model="orgForm.hospitalOrgIds"
+                multiple
+                placeholder="请选择关联的医疗机构"
+                style="width: 100%"
+                filterable
+              >
+                <el-option
+                  v-for="item in allOrgs.filter(o => o.orgType === '1.3')"
+                  :key="item.id"
+                  :label="item.orgName"
+                  :value="item.id"
+                />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
 
-        <el-row :gutter="16">
+        <!-- 医院等级/类型（仅医疗机构1.3可见） -->
+        <el-row :gutter="16" v-if="orgForm.orgType === '1.3'">
           <el-col :span="12">
-            <el-form-item label="医院类型" v-if="orgForm.orgType === '1.3'">
-              <el-select v-model="orgForm.hospitalType" placeholder="请选择医院类型" clearable style="width: 100%">
-                <el-option v-for="item in hospitalTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="医院等级" v-if="orgForm.orgType === '1.3'">
+            <el-form-item label="医院等级">
               <el-select v-model="orgForm.hospitalLevel" placeholder="请选择医院等级" clearable style="width: 100%">
                 <el-option v-for="item in hospitalLevelOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="医院类型">
+              <el-select v-model="orgForm.hospitalType" placeholder="请选择医院类型" clearable style="width: 100%">
+                <el-option v-for="item in hospitalTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -383,6 +395,20 @@
         </div>
       </div>
 
+      <div class="detail-section" v-if="viewingOrg.qualificationType">
+        <div class="detail-section-title">资质信息</div>
+        <div class="detail-grid-2">
+          <div class="detail-item">
+            <span class="detail-label">资质类型</span>
+            <span class="detail-value">{{ viewingOrg.qualificationType === 1 ? '医疗器械' : '非医疗器械' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">资质文件ID</span>
+            <span class="detail-value mono">{{ viewingOrg.qualificationFile || '-' }}</span>
+          </div>
+        </div>
+      </div>
+
       <div class="detail-section" v-if="viewingOrg.address">
         <div class="detail-section-title">详细地址</div>
         <div class="detail-item">
@@ -392,17 +418,12 @@
         </div>
       </div>
 
-      <div class="detail-section" v-if="viewingOrg.agentArea || viewingOrg.agentProductLineNames">
-        <div class="detail-section-title">代理信息</div>
-        <div class="detail-grid-2">
-          <div class="detail-item" v-if="viewingOrg.agentArea">
-            <span class="detail-label">代理区域</span>
-            <span class="detail-value">{{ viewingOrg.agentArea }}</span>
-          </div>
-          <div class="detail-item" v-if="viewingOrg.agentProductLineNames">
-            <span class="detail-label">代理产品线</span>
-            <span class="detail-value">{{ viewingOrg.agentProductLineNames }}</span>
-          </div>
+      <div class="detail-section" v-if="viewingOrg.hospitalOrgNames?.length">
+        <div class="detail-section-title">关联医疗机构</div>
+        <div class="hospital-tags">
+          <el-tag v-for="name in viewingOrg.hospitalOrgNames" :key="name" size="small" style="margin: 0 4px 4px 0">
+            {{ name }}
+          </el-tag>
         </div>
       </div>
 
@@ -462,35 +483,38 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
+import FileUpload from '@/components/FileUpload.vue'
+import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
 import { fetchAreaTree } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
 
 export type OrgCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
-// ========== 数据类型（对齐接口文档 OrgVO，定义在 @/api/org） ==========
+// ========== Data ==========
+// ── Types ──
 interface OrgForm {
   orgName: string
   orgType: string
-  areaId: string
+  areaId: number | undefined
   address: string
   contact: string
   phone: string
   email: string
   creditCode: string
-  businessLicense: string
-  agentArea: string
-  agentProductLine: string
+  qualificationFile: string
+  qualificationType: number | null
+  hospitalOrgIds: number[]
   hospitalLevel: string
   hospitalType: string
   status: number | null
   remark: string
 }
 
-// ========== 状态 ==========
+// ── State ──
 const loading = ref(false)
 const searchText = ref('')
 const filterOrgType = ref<string | undefined>()
+const filterAreaId = ref<number | undefined>()
 const filterStatus = ref<number | undefined>()
 const selectedOrg = ref<OrgVO | null>(null)
 const tableRef = ref()
@@ -510,31 +534,35 @@ const pageInfo = reactive<PageProps>({
 const orgForm = ref<OrgForm>({
   orgName: '',
   orgType: '',
-  areaId: '',
+  areaId: undefined,
   address: '',
   contact: '',
   phone: '',
   email: '',
   creditCode: '',
-  businessLicense: '',
-  agentArea: '',
-  agentProductLine: '',
+  qualificationFile: '',
+  qualificationType: null,
+  hospitalOrgIds: [],
   hospitalLevel: '',
   hospitalType: '',
   status: 1,
   remark: '',
 })
 
-// ========== 机构列表数据 ==========
+// ── List Data ──
 const orgs = ref<OrgVO[]>([])
 
-// ========== 字典数据 ==========
+// ── Dict Data ──
 const orgTypeOptions = ref<{ label: string; value: string }[]>([])
 const hospitalLevelOptions = ref<{ label: string; value: string }[]>([])
 const hospitalTypeOptions = ref<{ label: string; value: string }[]>([])
 const areaOptions = ref<any[]>([])
 
-// ========== 统计数据（Stats） ==========
+// ── All Orgs（用于经销商关联医院选择） ──
+const allOrgs = ref<OrgVO[]>([])
+
+// ========== Computed ==========
+// ── Stats ──
 const stats = computed(() => [
   {
     label: '机构总数',
@@ -563,12 +591,17 @@ const stats = computed(() => [
   },
 ])
 
-// ========== 筛选项配置 ==========
+// ── Filter Selects ──
 const filterSelects = computed(() => [
   {
     modelKey: 'orgType',
     placeholder: '机构类型',
     options: orgTypeOptions.value,
+  },
+  {
+    modelKey: 'areaId',
+    placeholder: '所属地区',
+    options: flatAreaOptions.value,
   },
   {
     modelKey: 'status',
@@ -580,32 +613,40 @@ const filterSelects = computed(() => [
   },
 ])
 
-const onFilterChange = (key: string, value: any) => {
-  if (key === 'orgType') filterOrgType.value = value
-  if (key === 'status') filterStatus.value = value
-}
+// ── Area Options（展平用于 Select） ──
+const flatAreaOptions = computed(() => {
+  const result: { label: string; value: number }[] = []
+  const flatten = (nodes: any[], depth = 0) => {
+    for (const node of nodes) {
+      result.push({ label: '　'.repeat(depth) + node.name, value: node.id })
+      if (node.children?.length) flatten(node.children, depth + 1)
+    }
+  }
+  flatten(areaOptions.value)
+  return result
+})
 
-// ========== 计算属性 ==========
+// ── Pagination ──
 const paginatedOrgs = computed(() => orgs.value)
 
-// ========== 生命周期 ==========
+// ========== Watchers ==========
 onMounted(async () => {
   loadData()
-  const [orgType, level, type, area] = await Promise.all([
-    getDictOptions('1'),
-    getDictOptions('3'),
-    getDictOptions('4'),
-    fetchAreaTree(),
-  ])
+    const [orgType, level, type, area, all] = await Promise.all([
+      getDictOptions('1'),
+      getDictOptions('3'),
+      getDictOptions('4'),
+      fetchAreaTree() as unknown as Promise<any[]>,
+      orgAll() as unknown as Promise<OrgVO[]>,
+    ])
   orgTypeOptions.value = orgType
   hospitalLevelOptions.value = level
   hospitalTypeOptions.value = type
   areaOptions.value = area
-  
+  allOrgs.value = all || []
 })
 
-// ========== 监听搜索和筛选变化 ==========
-watch([searchText, filterOrgType, filterStatus], () => {
+watch([searchText, filterOrgType, filterAreaId, filterStatus], () => {
   pageInfo.currentPage = 1
   loadData()
 })
@@ -614,11 +655,20 @@ watch(() => pageInfo.currentPage, () => {
   loadData()
 })
 
-const getAreaName = (areaId: number | undefined): string => {
+// ========== Methods ==========
+// ── Utils ──
+const onFilterChange = (key: string, value: any) => {
+  if (key === 'orgType') filterOrgType.value = value
+  if (key === 'areaId') filterAreaId.value = value
+  if (key === 'status') filterStatus.value = value
+}
+
+const getAreaName = (areaId: number | string | undefined): string => {
   if (!areaId) return '-'
+  const aid = typeof areaId === 'string' ? Number(areaId) : areaId
   const findName = (nodes: any[]): string => {
     for (const node of nodes) {
-      if (node.id === areaId) return node.name
+      if (node.id === aid) return node.name
       if (node.children?.length) {
         const found = findName(node.children)
         if (found) return found
@@ -629,7 +679,6 @@ const getAreaName = (areaId: number | undefined): string => {
   return findName(areaOptions.value) || '-'
 }
 
-// ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
   if (!dateStr) return '--'
   const d = new Date(dateStr)
@@ -655,8 +704,9 @@ const getAvatarText = (name: string): string => {
 
 const handleOrgTypeChange = async (val: string | undefined, skipClear = false) => {
   if (!skipClear) {
-    orgForm.value.hospitalLevel = undefined
-    orgForm.value.hospitalType = undefined
+    orgForm.value.hospitalLevel = ''
+    orgForm.value.hospitalType = ''
+    orgForm.value.hospitalOrgIds = []
   }
   if (val === '1.3') {
     if (hospitalLevelOptions.value.length === 0) {
@@ -667,7 +717,7 @@ const handleOrgTypeChange = async (val: string | undefined, skipClear = false) =
   }
 }
 
-// ========== 方法 ==========
+// ── Data Fetch ──
 const loadData = async () => {
   loading.value = true
   try {
@@ -676,6 +726,7 @@ const loadData = async () => {
       pageSize: pageInfo.pageSize,
       orgName: searchText.value.trim() || undefined,
       orgType: filterOrgType.value,
+      areaId: filterAreaId.value,
       status: filterStatus.value,
     })
     orgs.value = res.records || []
@@ -694,6 +745,7 @@ const loadData = async () => {
 const handleReset = () => {
   searchText.value = ''
   filterOrgType.value = undefined
+  filterAreaId.value = undefined
   filterStatus.value = undefined
   pageInfo.currentPage = 1
 }
@@ -702,12 +754,20 @@ const currentChange = (val: number) => {
   pageInfo.currentPage = val
 }
 
+// ── Row Selection ──
 const handleCurrentChange = (row: OrgVO | null) => {
   selectedOrg.value = row
 }
 
 const getRowClassName = ({ row }: { row: OrgVO }) => {
   return selectedOrg.value?.id === row.id ? 'selected-row' : ''
+}
+
+// ── Command ──
+const handleDropdownCommand = (cmd: any) => {
+  const row = selectedOrg.value
+  if (!row) return
+  handleCommand(cmd as OrgCommand, row)
 }
 
 const handleCommand = (command: OrgCommand, row: OrgVO) => {
@@ -727,20 +787,21 @@ const handleCommand = (command: OrgCommand, row: OrgVO) => {
   }
 }
 
+// ── Dialog ──
 const handleCreate = () => {
   editingOrg.value = null
   orgForm.value = {
     orgName: '',
     orgType: '',
-    areaId: '',
+    areaId: undefined,
     address: '',
     contact: '',
     phone: '',
     email: '',
     creditCode: '',
-    businessLicense: '',
-    agentArea: '',
-    agentProductLine: '',
+    qualificationFile: '',
+    qualificationType: null,
+    hospitalOrgIds: [],
     hospitalLevel: '',
     hospitalType: '',
     status: 1,
@@ -750,26 +811,31 @@ const handleCreate = () => {
 }
 
 const handleEdit = async (org: OrgVO) => {
-  editingOrg.value = org
-  orgForm.value = {
-    orgName: org.orgName,
-    orgType: org.orgType,
-    areaId: org.areaId ? String(org.areaId) : '',
-    address: org.address || '',
-    contact: org.contact || '',
-    phone: org.phone || '',
-    email: org.email || '',
-    creditCode: org.creditCode || '',
-    businessLicense: org.businessLicense || '',
-    agentArea: org.agentArea || '',
-    agentProductLine: org.agentProductLine || '',
-    hospitalLevel: org.hospitalLevel || '',
-    hospitalType: org.hospitalType || '',
-    status: org.status,
-    remark: org.remark || '',
+  try {
+    const detail = await orgDetail(org.id)
+    editingOrg.value = detail
+    orgForm.value = {
+      orgName: detail.orgName,
+      orgType: detail.orgType,
+      areaId: detail.areaId ?? undefined,
+      address: detail.address || '',
+      contact: detail.contact || '',
+      phone: detail.phone || '',
+      email: detail.email || '',
+      creditCode: detail.creditCode || '',
+      qualificationFile: detail.qualificationFile || '',
+      qualificationType: detail.qualificationType ?? null,
+      hospitalOrgIds: detail.hospitalOrgIds || [],
+      hospitalLevel: detail.hospitalLevel || '',
+      hospitalType: detail.hospitalType || '',
+      status: detail.status,
+      remark: detail.remark || '',
+    }
+    await handleOrgTypeChange(detail.orgType, true)
+    orgDialogVisible.value = true
+  } catch {
+    // error handled by http interceptor
   }
-  await handleOrgTypeChange(org.orgType, true)
-  orgDialogVisible.value = true
 }
 
 const handleView = async (org: OrgVO) => {
@@ -793,18 +859,51 @@ const handleSave = async () => {
     if (valid) {
       try {
         if (editingOrg.value) {
+          const isDistributor = editingOrg.value.orgType === '1.2'
+          const originalHospitalIds = editingOrg.value.hospitalOrgIds || []
+          const newHospitalIds = orgForm.value.hospitalOrgIds
+
+          // 经销商关联医院变更前预检查
+          if (isDistributor) {
+            const originalSet = new Set(originalHospitalIds)
+            const newSet = new Set(newHospitalIds)
+            const changed = originalHospitalIds.length !== newHospitalIds.length ||
+              newHospitalIds.some(id => !originalSet.has(id)) ||
+              originalHospitalIds.some(id => !newSet.has(id))
+
+            if (changed) {
+              const check = await orgHospitalChangeCheck(editingOrg.value.id, newHospitalIds)
+              if (check.affected) {
+                const hospitalList = (check.removedHospitals || []).map(h => `• ${h.orgName}`).join('<br>')
+                const userList = (check.affectedUsers || []).map(u =>
+                  `• ${u.realName}（失去 ${u.removedHospitalIds.length} 家医院权限）`
+                ).join('<br>')
+
+                const confirmMsg = check.message + '<div style="text-align:left;margin-top:10px;font-size:13px;color:#4b5563;line-height:1.8">'
+                  + (hospitalList ? `<b>被移除的医院：</b><br>${hospitalList}<br>` : '')
+                  + (userList ? `<b>受影响的业务员：</b><br>${userList}` : '')
+                  + '</div>'
+
+                await ElMessageBox.confirm(
+                  confirmMsg,
+                  '提示',
+                  { type: 'warning', customClass: 'auth-confirm-dialog', dangerouslyUseHTMLString: true }
+                )
+              }
+            }
+          }
+
           const data: UpdateOrgDTO = {
             orgName: orgForm.value.orgName,
-            orgType: orgForm.value.orgType || undefined,
             areaId: orgForm.value.areaId ? Number(orgForm.value.areaId) : undefined,
             address: orgForm.value.address || undefined,
             contact: orgForm.value.contact || undefined,
             phone: orgForm.value.phone || undefined,
             email: orgForm.value.email || undefined,
             creditCode: orgForm.value.creditCode || undefined,
-            businessLicense: orgForm.value.businessLicense || undefined,
-            agentArea: orgForm.value.agentArea || undefined,
-            agentProductLine: orgForm.value.agentProductLine || undefined,
+            qualificationFile: orgForm.value.qualificationFile || undefined,
+            qualificationType: orgForm.value.qualificationType ?? undefined,
+            hospitalOrgIds: orgForm.value.hospitalOrgIds.length ? orgForm.value.hospitalOrgIds : undefined,
             hospitalLevel: orgForm.value.hospitalLevel || undefined,
             hospitalType: orgForm.value.hospitalType || undefined,
             status: orgForm.value.status ?? 1,
@@ -817,16 +916,16 @@ const handleSave = async () => {
         } else {
           const data: CreateOrgDTO = {
             orgName: orgForm.value.orgName,
-            orgType: orgForm.value.orgType || undefined,
+            orgType: orgForm.value.orgType,
             areaId: orgForm.value.areaId ? Number(orgForm.value.areaId) : undefined,
             address: orgForm.value.address || undefined,
             contact: orgForm.value.contact || undefined,
             phone: orgForm.value.phone || undefined,
             email: orgForm.value.email || undefined,
             creditCode: orgForm.value.creditCode || undefined,
-            businessLicense: orgForm.value.businessLicense || undefined,
-            agentArea: orgForm.value.agentArea || undefined,
-            agentProductLine: orgForm.value.agentProductLine || undefined,
+            qualificationFile: orgForm.value.qualificationFile || undefined,
+            qualificationType: orgForm.value.qualificationType ?? undefined,
+            hospitalOrgIds: orgForm.value.hospitalOrgIds.length ? orgForm.value.hospitalOrgIds : undefined,
             hospitalLevel: orgForm.value.hospitalLevel || undefined,
             hospitalType: orgForm.value.hospitalType || undefined,
             remark: orgForm.value.remark || undefined,
@@ -836,6 +935,7 @@ const handleSave = async () => {
         }
         orgDialogVisible.value = false
         loadData()
+        allOrgs.value = (await orgAll() as unknown as OrgVO[]) || []
       } catch {
         // error handled by http interceptor
       }
@@ -845,10 +945,23 @@ const handleSave = async () => {
 
 const handleDelete = async (org: OrgVO) => {
   try {
+    const check = await orgCheckRemove(org.id)
+    let confirmMsg = check.message || `确定要删除机构「${org.orgName}」吗？删除后不可恢复。`
+
+    if (check.affected) {
+      const userList = (check.affectedUsers || []).map(u => `• ${u.realName}`).join('<br>')
+      const doctorList = (check.affectedDoctors || []).map(d => `• ${d.doctorName}`).join('<br>')
+
+      confirmMsg += '<div style="text-align:left;margin-top:10px;font-size:13px;color:#4b5563;line-height:1.8">'
+      if (userList) confirmMsg += `<b>受影响用户：</b><br>${userList}<br>`
+      if (doctorList) confirmMsg += `<b>受影响医生：</b><br>${doctorList}`
+      confirmMsg += '</div>'
+    }
+
     await ElMessageBox.confirm(
-      `确定要删除机构「${org.orgName}」吗？删除后不可恢复。`,
+      confirmMsg,
       '提示',
-      { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
+      { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger', dangerouslyUseHTMLString: true }
     )
     await orgDelete(org.id)
     ElMessage.success('删除成功')
@@ -867,11 +980,29 @@ const handleDelete = async (org: OrgVO) => {
 const handleToggleStatus = async (org: OrgVO) => {
   const newStatus = org.status === 1 ? 0 : 1
   try {
-    await ElMessageBox.confirm(
-      `确定要${newStatus === 1 ? '启用' : '停用'}机构「${org.orgName}」吗？`,
-      '提示',
-      { type: 'warning', customClass: 'auth-confirm-dialog' }
-    )
+    if (newStatus === 0) {
+      const check = await orgCheckDisable(org.id)
+      let confirmMsg = check.message || `确定要停用机构「${org.orgName}」吗？`
+
+      if (check.affected) {
+        const userList = (check.affectedUsers || []).map(u => `• ${u.realName}`).join('<br>')
+        confirmMsg += '<div style="text-align:left;margin-top:10px;font-size:13px;color:#4b5563;line-height:1.8">'
+        if (userList) confirmMsg += `<b>将被踢出的用户：</b><br>${userList}`
+        confirmMsg += '</div>'
+      }
+
+      await ElMessageBox.confirm(
+        confirmMsg,
+        '提示',
+        { type: 'warning', customClass: 'auth-confirm-dialog', dangerouslyUseHTMLString: true }
+      )
+    } else {
+      await ElMessageBox.confirm(
+        `确定要启用机构「${org.orgName}」吗？`,
+        '提示',
+        { type: 'warning', customClass: 'auth-confirm-dialog' }
+      )
+    }
     await orgChangeStatus(org.id, newStatus)
     ElMessage.success(`${newStatus === 1 ? '启用' : '停用'}成功`)
     loadData()
@@ -880,9 +1011,19 @@ const handleToggleStatus = async (org: OrgVO) => {
   }
 }
 
-// ========== 校验规则 ==========
+// ========== Validation ==========
+const validateQualificationFile = (_rule: any, value: string, callback: any) => {
+  if (orgForm.value.qualificationType === 1 && !value) {
+    callback(new Error('资质类型为"医疗器械"时，资质文件ID不能为空'))
+  } else {
+    callback()
+  }
+}
+
 const orgRules: FormRules = {
   orgName: [{ required: true, message: '请输入机构名称', trigger: 'blur' }],
+  orgType: [{ required: true, message: '请选择机构类型', trigger: 'change' }],
+  qualificationFile: [{ validator: validateQualificationFile, trigger: 'blur' }],
 }
 </script>
 
@@ -926,7 +1067,7 @@ const orgRules: FormRules = {
   letter-spacing: 0.02em;
 }
 
-// ── 详情弹窗内部样式 ──
+// ── Detail Dialog ──
 .org-detail-dialog-shell {
   padding: 4px 0;
 }
@@ -985,7 +1126,7 @@ const orgRules: FormRules = {
   }
 }
 
-// ── 弹窗 ──
+// ── Dialog Form ──
 .org-dialog-shell {
   padding: 8px 0;
 }

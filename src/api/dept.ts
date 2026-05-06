@@ -6,7 +6,7 @@ import $axios from "@/utils/http";
 export interface DeptQuery {
   pageNum?: number
   pageSize?: number
-  orgId?: number
+  deptType?: number
   deptName?: string
   status?: number
 }
@@ -25,8 +25,9 @@ export interface DeptVO {
   id: number
   deptName: string
   deptCode: string
-  orgId: number
-  orgName: string
+  deptType: number
+  orgIds: number[]
+  orgNames: string[]
   leaderUserId?: number
   leaderUserName?: string
   status: number
@@ -39,7 +40,8 @@ export interface DeptVO {
 /** 创建部门请求 */
 export interface CreateDeptDTO {
   deptName: string
-  orgId: number
+  deptType: number
+  orgIds?: number[]
   leaderUserId?: number
   remark?: string
 }
@@ -47,9 +49,9 @@ export interface CreateDeptDTO {
 /** 更新部门请求 */
 export interface UpdateDeptDTO {
   deptName?: string
-  orgId?: number
+  deptType?: number
+  orgIds?: number[]
   leaderUserId?: number
-  status?: number
   remark?: string
 }
 
@@ -104,10 +106,15 @@ export function deptDelete(id: number) {
 export function deptChangeStatus(id: number, status: number) {
   return $axios(`/system/dept/${id}/status?status=${status}`, { method: 'put' })
 }
+
 /**
- * 部门列表 不带分页
- * GET
+ * 全量查询部门列表（用于下拉选择）
+ * GET /system/dept/all
  */
-export function depAll(orgId: number) {
-  return $axios('/system/dept/all', { method: 'get', params: { orgId } })
+export async function deptAll(orgId?: number): Promise<DeptVO[]> {
+  const res: any = await $axios('/system/dept/all', {
+    method: 'get',
+    params: orgId !== undefined ? { orgId } : undefined,
+  })
+  return (res as DeptVO[]) || []
 }

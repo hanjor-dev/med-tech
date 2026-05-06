@@ -234,12 +234,12 @@
                   <el-option
                     v-for="item in hospitalOptionsList"
                     :key="item.id"
-                    :label="item.hospitalName"
+                    :label="item.orgName"
                     :value="item.id"
                   >
                     <div class="hospital-option">
-                      <span class="hospital-option-name">{{ item.hospitalName }}</span>
-                      <span class="hospital-option-area">{{ item.areaName }}</span>
+                      <span class="hospital-option-name">{{ item.orgName }}</span>
+                      <span class="hospital-option-area">{{ item.orgTypeName }}</span>
                     </div>
                   </el-option>
                 </el-select>
@@ -384,13 +384,13 @@ import {
   hospitalTemplateUpdate,
   hospitalTemplateDelete,
   hospitalTemplateChangeStatus,
-  hospitalOptions as fetchHospitalOptions,
   type HospitalGroupTemplateVO,
   type HospitalGroupTemplateDetailVO,
   type HospitalOptionVO,
   type CreateHospitalTemplateDTO,
   type UpdateHospitalTemplateDTO,
 } from '@/api/hospital'
+import { orgAll } from '@/api/org'
 
 // ========== 数据类型 ==========
 interface TemplateForm {
@@ -511,10 +511,12 @@ const loadData = async () => {
 const loadHospitalOptions = async (query?: string) => {
   hospitalLoading.value = true
   try {
-    const res: any = await fetchHospitalOptions(1)
-    let list: HospitalOptionVO[] = Array.isArray(res) ? res : []
+    const res: any = await orgAll()
+    let list: HospitalOptionVO[] = (Array.isArray(res) ? res : []).filter(
+      (item: HospitalOptionVO) => item.orgType === '1.3'
+    )
     if (query) {
-      list = list.filter((h: HospitalOptionVO) => h.hospitalName.includes(query))
+      list = list.filter((h: HospitalOptionVO) => h.orgName.includes(query))
     }
     hospitalOptionsList.value = list
   } catch {
@@ -597,9 +599,10 @@ const handleEdit = async (tpl: HospitalGroupTemplateVO) => {
     // load hospital options for selected hospitals
     hospitalOptionsList.value = detail.details?.map(d => ({
       id: d.hospitalId,
-      hospitalName: d.hospitalName,
-      hospitalCode: d.hospitalCode,
-      areaName: d.fullAreaName,
+      orgName: d.hospitalName,
+      orgCode: d.hospitalCode,
+      orgType: '1.3',
+      orgTypeName: '医疗机构',
     })) || []
     templateDialogVisible.value = true
   } catch {

@@ -5,7 +5,7 @@
 		router
 	>
 		<template v-for="group in menuGroups" :key="group.label">
-			<div class="menu-group-label">{{ group.label }}</div>
+			<div class="menu-group-label" v-show="!group.isHide">{{ group.label }}</div>
 			<template v-for="item in group.items" :key="item.path">
 				<el-sub-menu
 					v-if="item.children && item.children.length > 0"
@@ -73,6 +73,7 @@ type MenuItem = {
 		badge?: string | number;
 		badgeType?: 'warning' | 'danger' | 'primary';
 		children?: MenuItem[];
+		isHide?: boolean;
 	};
 	children?: MenuItem[];
 };
@@ -80,6 +81,7 @@ type MenuItem = {
 interface MenuGroup {
 	label: string;
 	items: MenuItem[];
+	isHide?: boolean;
 }
 
 // menuRoutes 现在就是分组父路由列表（含 children 子路由）
@@ -87,6 +89,7 @@ interface MenuGroup {
 const menuGroups = computed<MenuGroup[]>(() => {
 	return (menuRoutes.value as MenuItem[]).map((group) => ({
 		label: group.meta?.title ?? '',
+		isHide: group.meta?.isHide ?? false,
 		items: (group.children ?? []) as MenuItem[],
 	}));
 });
