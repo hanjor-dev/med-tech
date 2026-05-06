@@ -111,7 +111,7 @@ export function deptChangeStatus(id: number, status: number) {
  * 全量查询部门列表（用于下拉选择）
  * GET /system/dept/all
  */
-export async function deptAll(orgId?: number): Promise<DeptVO[]> {
+export async function depAll(orgId?: number): Promise<DeptVO[]> {
   const res: any = await $axios('/system/dept/all', {
     method: 'get',
     params: orgId !== undefined ? { orgId } : undefined,
