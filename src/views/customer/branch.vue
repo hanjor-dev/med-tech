@@ -14,6 +14,24 @@
     @filter-create="handleCreate"
     @filter-change="onFilterChange"
   >
+    <!-- 部门类型 Tab 切换 -->
+    <template #filter-bottom>
+      <div class="segment-tabs" role="tablist">
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeDeptType === '' }"
+          @click="switchDeptType('')">
+          全部
+        </button>
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeDeptType === 1 }"
+          @click="switchDeptType(1)">
+          内部部门
+        </button>
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeDeptType === 2 }"
+          @click="switchDeptType(2)">
+          外部部门
+        </button>
+      </div>
+    </template>
+
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
       <el-card class="list-card">
@@ -406,6 +424,7 @@ const loading = ref(false)
 const orgLoading = ref(false)
 const searchText = ref('')
 const filterDeptType = ref<number | undefined>()
+const activeDeptType = ref<number | string>('')
 const filterStatus = ref<number | undefined>()
 const selectedDept = ref<DeptVO | null>(null)
 const tableRef = ref()
@@ -515,6 +534,12 @@ const onFilterChange = (key: string, value: any) => {
   if (key === 'status') filterStatus.value = value
 }
 
+const switchDeptType = (val: number | string) => {
+  activeDeptType.value = val
+  pageInfo.currentPage = 1
+  loadData()
+}
+
 // ========== 部门列表数据 ==========
 const depts = ref<DeptVO[]>([])
 
@@ -568,7 +593,7 @@ const loadData = async () => {
     const query: DeptQuery = {
       pageNum: pageInfo.currentPage,
       pageSize: pageInfo.pageSize,
-      deptType: filterDeptType.value,
+      deptType: (activeDeptType.value === '' ? filterDeptType.value : activeDeptType.value) as number | undefined,
       deptName: searchText.value.trim() || undefined,
       status: filterStatus.value,
     }
@@ -605,6 +630,7 @@ const loadOrgOptions = async () => {
 const handleReset = () => {
   searchText.value = ''
   filterDeptType.value = undefined
+  activeDeptType.value = ''
   filterStatus.value = undefined
   pageInfo.currentPage = 1
 }

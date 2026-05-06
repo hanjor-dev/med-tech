@@ -75,11 +75,7 @@ const triggerSendSms = () => {
     return
   }
   formError.value = ''
-  if (isCaptchaVerified.value) {
-    doSendSms()
-  } else {
-    captchaTrigger('sendSms')
-  }
+  doSendSms()
 }
 
 const doSendSms = async () => {
@@ -673,7 +669,7 @@ onUnmounted(() => {
               <a href="#" class="link-forgot" @click.prevent>忘记密码？</a>
             </div> -->
 
-            <div class="captcha-wrap">
+            <div v-if="loginType === 'PASSWORD'" class="captcha-wrap">
               <button type="button" class="captcha-trigger" :class="{ verified: isCaptchaVerified }"
                 @click="!isCaptchaVerified && captchaTrigger('login')">
                 <span class="ct-icon">

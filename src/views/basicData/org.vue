@@ -14,6 +14,20 @@
     @filter-create="handleCreate"
     @filter-change="onFilterChange"
   >
+    <!-- 机构类型 Tab 切换（filter-bottom slot） -->
+    <template #filter-bottom>
+      <div class="segment-tabs" role="tablist">
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeOrgType === '' }"
+          @click="switchOrgType('')">
+          全部
+        </button>
+        <button v-for="opt in orgTypeOptions" :key="opt.value" class="segment-tabs__btn"
+          :class="{ 'is-active': activeOrgType === opt.value }" @click="switchOrgType(opt.value)">
+          {{ opt.label }}
+        </button>
+      </div>
+    </template>
+
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
       <el-card class="list-card">
@@ -231,10 +245,10 @@
             <el-form-item label="所属地区" prop="areaId">
               <el-select v-model="orgForm.areaId" placeholder="请选择所属地区" clearable style="width: 100%">
                 <el-option
-                  v-for="province in areaOptions"
-                  :key="province.id"
-                  :label="province.name"
-                  :value="province.id"
+                  v-for="item in flatAreaOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
                 />
               </el-select>
             </el-form-item>
@@ -284,7 +298,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="资质文件" :prop="orgForm.qualificationType === 1 ? 'qualificationFile' : ''">
-              <FileUpload v-model="orgForm.qualificationFile" biz-type="10.3" accept=".zip,.rar,.tar,.7z" />
+              <FileUpload v-model="orgForm.qualificationFile" biz-type="10.12" accept=".zip,.rar,.tar,.7z" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -485,7 +499,7 @@ import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import FileUpload from '@/components/FileUpload.vue'
 import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
-import { fetchAreaTree } from '@/api/hospital'
+import { getSelectOptions } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
 
 export type OrgCommand = 'edit' | 'view' | 'toggle' | 'delete'
@@ -613,18 +627,21 @@ const filterSelects = computed(() => [
   },
 ])
 
-// ── Area Options（展平用于 Select） ──
+// ── Area Options ──
 const flatAreaOptions = computed(() => {
-  const result: { label: string; value: number }[] = []
-  const flatten = (nodes: any[], depth = 0) => {
-    for (const node of nodes) {
-      result.push({ label: '　'.repeat(depth) + node.name, value: node.id })
-      if (node.children?.length) flatten(node.children, depth + 1)
-    }
-  }
-  flatten(areaOptions.value)
-  return result
+  return (areaOptions.value as any[]).map((item: any) => ({
+    label: item.name,
+    value: item.id,
+  }))
 })
+
+// ── Org Type Tab ──
+const activeOrgType = ref<string>('')
+const switchOrgType = (val: string) => {
+  activeOrgType.value = val
+  pageInfo.currentPage = 1
+  loadData()
+}
 
 // ── Pagination ──
 const paginatedOrgs = computed(() => orgs.value)
@@ -636,7 +653,7 @@ onMounted(async () => {
       getDictOptions('1'),
       getDictOptions('3'),
       getDictOptions('4'),
-      fetchAreaTree() as unknown as Promise<any[]>,
+      getSelectOptions('area', 0) as unknown as Promise<any[]>,
       orgAll() as unknown as Promise<OrgVO[]>,
     ])
   orgTypeOptions.value = orgType
@@ -666,17 +683,8 @@ const onFilterChange = (key: string, value: any) => {
 const getAreaName = (areaId: number | string | undefined): string => {
   if (!areaId) return '-'
   const aid = typeof areaId === 'string' ? Number(areaId) : areaId
-  const findName = (nodes: any[]): string => {
-    for (const node of nodes) {
-      if (node.id === aid) return node.name
-      if (node.children?.length) {
-        const found = findName(node.children)
-        if (found) return found
-      }
-    }
-    return ''
-  }
-  return findName(areaOptions.value) || '-'
+  const found = (areaOptions.value as any[]).find((item: any) => item.id === aid)
+  return found?.name || '-'
 }
 
 const formatDate = (dateStr: string | undefined) => {
@@ -725,7 +733,7 @@ const loadData = async () => {
       pageNum: pageInfo.currentPage,
       pageSize: pageInfo.pageSize,
       orgName: searchText.value.trim() || undefined,
-      orgType: filterOrgType.value,
+      orgType: activeOrgType.value || undefined,
       areaId: filterAreaId.value,
       status: filterStatus.value,
     })
