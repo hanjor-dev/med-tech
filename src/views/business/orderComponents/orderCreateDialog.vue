@@ -44,7 +44,7 @@
                 <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
                   :disabled="!canEditBasicInfo">
                   <el-option value="">未知</el-option>
-                  <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.orgName" :value="item.id" />
+                  <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.hospitalName || item.orgName" :value="item.id" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -763,24 +763,16 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
 
 // 修改模式：从订单详情初始化
 const initFormFromOrder = (order: any) => {
-  getDefaultForm(),
-    form.orderType = order.orderType
-  form.needsPhysicalDelivery = order.needsPhysicalDelivery
-  form.businessType = order.businessType
-  form.hospitalId = order.hospitalId
-  form.hospitalDeptId = order.deptId ?? undefined
-  form.hospitalDeptName = order.deptName || ''
-  form.patientName = order.patientName
-  form.patientAge = order.patientAge
-  form.patientGender = order.patientGender
-  form.doctorName = order.doctorName || ''
-  form.doctorPhone = order.doctorPhone || ''
-  form.isUrgent = order.isUrgent || 0
-  form.isPostal = order.isPostal || 0
-  form.postalAddress = order.postalAddress || ''
-  form.expectedDeliveryDate = order.expectedDeliveryDate || ''
-
-  // 初始化重建项目
+  Object.assign(form, getDefaultForm(), {
+    ...order,
+    hospitalDeptId: order.deptId ?? undefined,
+    hospitalDeptName: order.deptName || '',
+    hospitalName: order.hospitalName || '',
+    doctorName: order.doctorName || '',
+    doctorPhone: order.doctorPhone || '',
+    postalAddress: order.postalAddress || '',
+    expectedDeliveryDate: order.expectedDeliveryDate || '',
+  })
   form.items = (order.items || []).map((item: any) =>
     newOrderItem(
       item.bodyPartId,
