@@ -319,6 +319,7 @@
       <el-button class="btn btn-ghost" @click="handleSaveDraftNoSubmit" :loading="savingDraft">
         保存为草稿
       </el-button>
+      <el-button class="btn btn-ghost" @click="handlePrev">上一步</el-button>
       <el-button class="btn btn-primary" @click="handleSubmit" :loading="submitting"
         :disabled="totalFileCount === 0">
         提交订单
@@ -373,6 +374,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
   (e: 'success', orderId: number): void
   (e: 'draftSaved', draftId: number): void
+  (e: 'prev', payload: { formData: DraftDTO | null; draftId: number | null }): void
 }>()
 
 // ============================================================
@@ -697,6 +699,14 @@ const handleSubmit = async () => {
 // ============================================================
 const handleClose = () => {
   emit('update:modelValue', false)
+}
+
+const handlePrev = () => {
+  emit('prev', {
+    formData: props.orderFormData,
+    draftId: props.draftId,
+  })
+  visible.value = false
 }
 
 // ============================================================

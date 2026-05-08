@@ -158,7 +158,7 @@
 
   <!-- 文件上传弹窗 -->
   <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
-    :draft="null" @success="onUploadSuccess" />
+    :draft="null" @success="onUploadSuccess" @prev="onUploadPrev" />
 
   <!-- 执行修改弹窗（14.1/14.3 - 基础信息/重建项目） -->
   <order-create-dialog v-model="showExecuteModifyDialog" :order-data="executeModifyOrder"
@@ -599,6 +599,15 @@ const onUploadSuccess = () => {
   uploadingDraftId.value = null
   uploadingFormData.value = null
   fetchList()
+}
+
+const onUploadPrev = (payload: { formData: DraftDTO | null; draftId: number | null }) => {
+  showFileUploadDialog.value = false
+  if (payload.formData || payload.draftId) {
+    uploadingFormData.value = payload.formData
+    uploadingDraftId.value = payload.draftId
+    showCreateDialog.value = true
+  }
 }
 
 // ── 执行修改（审核通过后） ───────────────────────────────────────────

@@ -82,7 +82,8 @@
 
   <!-- 草稿文件上传弹窗 -->
   <file-upload-dialog v-model="showFileUploadDialog" :draft-id="editingDraftDetail?.id"
-    :order-form-data="uploadingFormData" :draft="editingDraftDetail" @success="onUploadSuccess" />
+    :order-form-data="uploadingFormData" :draft="editingDraftDetail" @success="onUploadSuccess"
+    @prev="onUploadPrev" />
 
   <!-- 草稿查看弹窗：复用 OrderDetailDialog -->
   <order-detail-dialog v-model="showViewDialog" :order="viewData" />
@@ -210,6 +211,12 @@ const onUploadSuccess = () => {
   editingDraftDetail.value = null
   uploadingFormData.value = null
   fetchList()
+}
+
+const onUploadPrev = (payload: { formData: DraftDTO | null; draftId: number | null }) => {
+  showFileUploadDialog.value = false
+  uploadingFormData.value = payload.formData
+  showEditDialog.value = true
 }
 
 // ── 辅助 ─────────────────────────────────────────────────────────────

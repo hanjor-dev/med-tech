@@ -50,19 +50,11 @@ export interface HospitalVO {
 /** 医院下拉选项（orgType=1.3 的机构，或当前用户可操作的医院） */
 export interface HospitalOptionVO {
   id: number
-<<<<<<< HEAD
-  orgName: string
-  orgCode: string
-  orgType: string
-  orgTypeName: string
-  assigned?: boolean
-=======
   orgName?: string
   hospitalName?: string
   orgCode?: string
   orgType?: string
   orgTypeName?: string
->>>>>>> 25edee8 (提交订单)
 }
 
 /** 创建医院请求 */
