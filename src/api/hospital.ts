@@ -54,6 +54,7 @@ export interface HospitalOptionVO {
   orgCode: string
   orgType: string
   orgTypeName: string
+  assigned?: boolean
 }
 
 /** 创建医院请求 */

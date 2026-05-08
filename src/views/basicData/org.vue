@@ -497,7 +497,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import FileUpload from '@/components/FileUpload.vue'
+import FileUpload from '@/components/uploadFile.vue'
 import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
 import { getSelectOptions } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
@@ -607,11 +607,6 @@ const stats = computed(() => [
 
 // ── Filter Selects ──
 const filterSelects = computed(() => [
-  {
-    modelKey: 'orgType',
-    placeholder: '机构类型',
-    options: orgTypeOptions.value,
-  },
   {
     modelKey: 'areaId',
     placeholder: '所属地区',

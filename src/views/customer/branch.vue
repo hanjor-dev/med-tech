@@ -78,17 +78,17 @@
 
             <el-table-column label="关联机构" min-width="200">
               <template #default="{ row }">
-                <template v-if="row.orgNames && row.orgNames.length > 0">
+                <template v-if="row.orgs && row.orgs.length > 0">
                   <div class="org-tags-wrap">
                     <el-tag
-                      v-for="(name, idx) in row.orgNames.slice(0, 2)"
+                      v-for="(item, idx) in row.orgs"
                       :key="idx"
                       size="small"
                       type="info"
                       style="margin-right: 4px"
-                    >{{ name }}</el-tag>
-                    <el-tag v-if="row.orgNames.length > 2" size="small" type="info">
-                      +{{ row.orgNames.length - 2 }}
+                    >{{ item.orgName }}</el-tag>
+                    <el-tag v-if="row.orgs.length > 2" size="small" type="info">
+                      +{{ row.orgs.length - 2 }}
                     </el-tag>
                   </div>
                 </template>

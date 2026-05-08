@@ -32,7 +32,20 @@ const phoneForm = reactive({
   smsCode: '',
 })
 const smsCountdown = ref(0)
+const smsCooldown = ref(60)
 let smsTimer: ReturnType<typeof setInterval> | null = null
+
+/* ── SMS cooldown config ───────────────────────────────────── */
+const getCaptchaCooldown = async (): Promise<number> => {
+  try {
+    const res = await fetch('/yi/system/config/5')
+    const json = await res.json()
+    const val = json?.data?.configValue
+    return val ? parseInt(String(val), 10) : 60
+  } catch {
+    return 60
+  }
+}
 
 /* ── Validation ───────────────────────────────────────────── */
 const validatePasswordMode = (): string => {
@@ -80,13 +93,15 @@ const triggerSendSms = () => {
 
 const doSendSms = async () => {
   try {
-    await fetch('/system/auth/captcha', {
+    const cooldown = await getCaptchaCooldown()
+    smsCooldown.value = cooldown
+    await fetch('/yi/system/auth/captcha', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ captchaType: 'PHONE', target: phoneForm.principal.trim() }),
     })
     ElMessage.success('验证码已发送')
-    smsCountdown.value = 60
+    smsCountdown.value = cooldown
     smsTimer = setInterval(() => {
       smsCountdown.value--
       if (smsCountdown.value <= 0) {
@@ -456,14 +471,16 @@ const loop = () => {
   raf = requestAnimationFrame(loop)
 }
 
-onMounted(() => {
-  nextTick(() => {
+onMounted(async () => {
+  nextTick(async () => {
     // 恢复记住的账户名
     const remembered = Local.get('rememberedUsername')
     if (remembered) {
       loginForm.principal = remembered
       loginForm.remember = true
     }
+    // 预获取验证码倒计时配置
+    smsCooldown.value = await getCaptchaCooldown()
     initCanvas()
     loop()
     setTimeout(() => { isVisible.value = true }, 80)
@@ -672,7 +689,7 @@ onUnmounted(() => {
             <div v-if="loginType === 'PASSWORD'" class="captcha-wrap">
               <button type="button" class="captcha-trigger" :class="{ verified: isCaptchaVerified }"
                 @click="!isCaptchaVerified && captchaTrigger('login')">
-                <span class="ct-icon">
+                <!-- <span class="ct-icon">
                   <svg v-if="!isCaptchaVerified" width="15" height="15" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2">
                     <rect x="3" y="11" width="18" height="11" rx="2" />
@@ -682,9 +699,9 @@ onUnmounted(() => {
                     stroke-width="2.5">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                </span>
+                </span> -->
                 <span class="ct-text">{{ isCaptchaVerified ? '已通过安全验证' : '点击进行滑动验证' }}</span>
-                <span v-if="!isCaptchaVerified" class="ct-badge">必填</span>
+                <!-- <span v-if="!isCaptchaVerified" class="ct-badge">必填</span> -->
               </button>
               <div id="captcha-div" class="captcha-active" />
             </div>
@@ -1198,6 +1215,17 @@ onUnmounted(() => {
 .field-input::placeholder {
   color: var(--c-text-mute);
   font-weight: 400;
+}
+
+/* Chrome autofill white background override */
+.field-input:-webkit-autofill,
+.field-input:-webkit-autofill:hover,
+.field-input:-webkit-autofill:focus,
+.field-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px rgba(39, 56, 96, 1) inset !important;
+  -webkit-text-fill-color: #eef4f9 !important;
+  background-color: rgba(39, 56, 96, 1) !important;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 /* Cursor blink */
