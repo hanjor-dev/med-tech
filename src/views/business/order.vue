@@ -150,7 +150,6 @@ import {
   getOrderPhase,
   getOrderStatus,
 } from '@/api/order'
-import { hospitalList } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
 import type { DraftVO } from '@/api/order'
 
@@ -445,22 +444,10 @@ const confirmExecuteModify = async () => {
 
 const loadFilterOptions = async () => {
   try {
-    const [hospitalRes, bizRes, statusRes] = await Promise.all([
-      hospitalList({}),
+    const [bizRes, statusRes] = await Promise.all([
       getDictOptions('11'),
       getOrderStatus(10),
     ])
-    if (hospitalRes && hospitalRes.records) {
-      hospitalOptions.value = hospitalRes.records.map((h: any) => ({
-        label: h.label || h.hospitalName,
-        value: h.id || h.value,
-      }))
-    } else if (hospitalRes && Array.isArray(hospitalRes)) {
-      hospitalOptions.value = hospitalRes.map((h: any) => ({
-        label: h.label || h.hospitalName,
-        value: h.id || h.value,
-      }))
-    }
     if (bizRes) {
       businessTypeOptions.value = bizRes.map((d: any) => ({ label: d.label, value: d.value }))
     }

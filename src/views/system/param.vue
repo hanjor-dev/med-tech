@@ -23,7 +23,7 @@
 						</div>
 					</div>
 				</div>
-			</el-card>x
+			</el-card>
 		</div>
 		<div class="page-body-panel panel-flex-5 ml-10">
 			<el-card class="list-card" shadow="never">

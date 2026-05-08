@@ -2,159 +2,159 @@
   <dialog-modal v-model="visible" :title="isDraft ? '草稿详情' : '订单详情'"
     :subtitle="order?.orderCode || (order?.id ? `草稿 #${order.id}` : '')" width="860px" :show-footer="!isDraft"
     @modal-close="visible = false">
-    <div class="odm-root" v-if="order">
-      <!-- 基本信息 -->
-      <div class="odm-section">
-        <div class="odm-section-header">
-          <span class="odm-section-num">01</span>
-          <span class="odm-section-title">基本信息</span>
-          <el-tag v-if="!isDraft" size="small" :type="orderStatusTagType(order.status ?? 0)" effect="light">
-            {{ order.statusName }}
-          </el-tag>
-          <el-tag v-else size="small" type="info" effect="plain">草稿</el-tag>
-          <el-tag size="small" type="info" effect="plain" round>{{ order.orderTypeName }}</el-tag>
-          <span class="odm-section-line"></span>
-        </div>
-        <div class="odm-fields-grid">
-          <div class="odm-field">
-            <span class="odm-field-label">业务类型</span>
-            <span class="odm-field-value">{{ (order as any).businessTypeName || order.businessType }}</span>
+    <div class="dlr-root">
+      <div class="dlr-main" v-if="order">
+        <!-- 基本信息 -->
+        <section class="form-section">
+          <div class="form-section-header">
+            <span class="form-section-num">01</span>
+            <span class="form-section-title">基础信息</span>
+            <el-tag v-if="!isDraft" size="small" :type="orderStatusTagType(order.status ?? 0)" effect="light">
+              {{ order.statusName }}
+            </el-tag>
+            <el-tag v-else size="small" type="info" effect="plain">草稿</el-tag>
+            <el-tag size="small" type="primary" effect="plain" round>{{ order.orderTypeName }}</el-tag>
+            <span class="form-section-line"></span>
           </div>
-          <div class="odm-field">
-            <span class="odm-field-label">提单机构</span>
-            <span class="odm-field-value">{{ order.orgName }}</span>
+          <div class="odm-fields-grid">
+            <div class="odm-field">
+              <span class="odm-field-label">业务类型</span>
+              <span class="odm-field-value">{{ (order as any).businessTypeName || order.businessType }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">提单机构</span>
+              <span class="odm-field-value">{{ order.orgName }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">操作员</span>
+              <span class="odm-field-value">{{ safeOperatorName }}</span>
+            </div>
+            <div class="odm-field" v-if="!isDraft">
+              <span class="odm-field-label">设计师</span>
+              <span class="odm-field-value">{{ order.designerName || '—' }}</span>
+            </div>
+            <div class="odm-field" v-if="isDraft">
+              <span class="odm-field-label">联系电话</span>
+              <span class="odm-field-value">{{ safeOperatorPhone }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">期望交付</span>
+              <span class="odm-field-value">{{ order.expectedDeliveryDate || '—' }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">创建时间</span>
+              <span class="odm-field-value">{{ dayjs(order.createTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}</span>
+            </div>
           </div>
-          <div class="odm-field">
-            <span class="odm-field-label">操作员</span>
-            <span class="odm-field-value">{{ safeOperatorName }}</span>
+        </section>
+        <!-- 患者信息 -->
+        <section class="form-section"">
+          <div class=" form-section-header">
+            <span class="form-section-num">02</span>
+            <span class="form-section-title">患者信息</span>
+            <span class="form-section-line"></span>
           </div>
-          <div class="odm-field" v-if="!isDraft">
-            <span class="odm-field-label">设计师</span>
-            <span class="odm-field-value">{{ order.designerName || '—' }}</span>
+          <div class="odm-fields-grid">
+            <div class="odm-field">
+              <span class="odm-field-label">患者姓名</span>
+              <span class="odm-field-value">{{ order.patientName }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">性别/年龄</span>
+              <span class="odm-field-value">{{ order.patientGenderName }} · {{ order.patientAge }}岁</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">医生</span>
+              <span class="odm-field-value">{{ order.doctorName }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">科室</span>
+              <span class="odm-field-value">{{ order.hospitalDeptName }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">医院</span>
+              <span class="odm-field-value">{{ order.hospitalName }}</span>
+            </div>
+            <div class="odm-field">
+              <span class="odm-field-label">地区</span>
+              <span class="odm-field-value">{{ order.fullAreaName }}</span>
+            </div>
           </div>
-          <div class="odm-field" v-if="isDraft">
-            <span class="odm-field-label">联系电话</span>
-            <span class="odm-field-value">{{ safeOperatorPhone }}</span>
+          <div class="odm-flag-row" v-if="order.isUrgent === 1 || order.isPostal === 1">
+            <el-tag v-if="order.isUrgent === 1" size="small" type="danger" effect="light" class="odm-flag-tag">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                style="margin-right:4px;vertical-align:middle">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>加急
+            </el-tag>
+            <el-tag v-if="order.isPostal === 1" size="small" type="success" effect="light" class="odm-flag-tag">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                style="margin-right:4px;vertical-align:middle">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+              </svg>邮寄
+            </el-tag>
+            <span v-if="order.isPostal === 1" class="odm-flag-address">{{ order.postalAddress }}</span>
           </div>
-          <div class="odm-field">
-            <span class="odm-field-label">期望交付</span>
-            <span class="odm-field-value">{{ order.expectedDeliveryDate || '—' }}</span>
-          </div>
-          <div class="odm-field">
-            <span class="odm-field-label">创建时间</span>
-            <span class="odm-field-value">{{ dayjs(order.createTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}</span>
-          </div>
-        </div>
-      </div>
+        </section>
 
-      <!-- 患者信息 -->
-      <div class="odm-section">
-        <div class="odm-section-header">
-          <span class="odm-section-num">02</span>
-          <span class="odm-section-title">患者信息</span>
-          <span class="odm-section-line"></span>
-        </div>
-        <div class="odm-fields-grid">
-          <div class="odm-field">
-            <span class="odm-field-label">患者姓名</span>
-            <span class="odm-field-value">{{ order.patientName }}</span>
+        <!-- 重建项目 -->
+        <section class="form-section" v-if="order.items && order.items.length > 0">
+          <div class="form-section-header">
+            <span class="form-section-num">03</span>
+            <span class="form-section-title">重建项目</span>
+            <span class="form-section-badge">{{ order.items.length }}</span>
+            <span class="form-section-line"></span>
           </div>
-          <div class="odm-field">
-            <span class="odm-field-label">性别/年龄</span>
-            <span class="odm-field-value">{{ order.patientGenderName }} · {{ order.patientAge }}岁</span>
-          </div>
-          <div class="odm-field">
-            <span class="odm-field-label">医生</span>
-            <span class="odm-field-value">{{ order.doctorName }}</span>
-          </div>
-          <div class="odm-field">
-            <span class="odm-field-label">科室</span>
-            <span class="odm-field-value">{{ order.hospitalDeptName }}</span>
-          </div>
-          <div class="odm-field">
-            <span class="odm-field-label">医院</span>
-            <span class="odm-field-value">{{ order.hospitalName }}</span>
-          </div>
-          <div class="odm-field">
-            <span class="odm-field-label">地区</span>
-            <span class="odm-field-value">{{ order.fullAreaName }}</span>
-          </div>
-        </div>
-        <div class="odm-flag-row" v-if="order.isUrgent === 1 || order.isPostal === 1">
-          <el-tag v-if="order.isUrgent === 1" size="small" type="danger" effect="light" class="odm-flag-tag">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              style="margin-right:4px;vertical-align:middle">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-            </svg>加急
-          </el-tag>
-          <el-tag v-if="order.isPostal === 1" size="small" type="success" effect="light" class="odm-flag-tag">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              style="margin-right:4px;vertical-align:middle">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-            </svg>邮寄
-          </el-tag>
-          <span v-if="order.isPostal === 1" class="odm-flag-address">{{ order.postalAddress }}</span>
-        </div>
-      </div>
-
-      <!-- 重建项目 -->
-      <div class="odm-section" v-if="order.items && order.items.length > 0">
-        <div class="odm-section-header">
-          <span class="odm-section-num">03</span>
-          <span class="odm-section-title">重建项目</span>
-          <span class="odm-section-badge">{{ order.items.length }}</span>
-          <span class="odm-section-line"></span>
-        </div>
-        <div class="odm-items-grid">
-          <div v-for="(item, idx) in order.items" :key="idx" class="odm-item-card">
-            <div class="odm-item-top">
-              <div class="odm-item-meta">
-                <span class="odm-item-part">{{ item.bodyPartName }}</span>
-                <span class="odm-item-sep">/</span>
-                <span class="odm-item-name">{{ item.projectName }}</span>
+          <div class="odm-items-grid">
+            <div v-for="(item, idx) in order.items" :key="idx" class="odm-item-card">
+              <div class="odm-item-top">
+                <div class="odm-item-meta">
+                  <span class="odm-item-part">{{ item.bodyPartName }}</span>
+                  <span class="odm-item-sep">/</span>
+                  <span class="odm-item-name">{{ item.projectName }}</span>
+                </div>
+                <div class="odm-item-hours" v-if="item.projectEstimatedHours">
+                  <span>{{ item.projectEstimatedHours }}h</span>
+                </div>
               </div>
-              <div class="odm-item-hours" v-if="item.projectEstimatedHours">
-                <span>{{ item.projectEstimatedHours }}h</span>
+              <div class="odm-item-req" v-if="item.projectDesc">
+                <span class="odm-item-req-label">项目说明：</span>{{ item.projectDesc }}
+              </div>
+              <div class="odm-item-req" v-if="item.formingRequirement">
+                <span class="odm-item-req-label">成形需求：</span>{{ item.formingRequirement }}
+              </div>
+              <div class="odm-item-req" v-if="item.otherRequirement">
+                <span class="odm-item-req-label">其他要求：</span>{{ item.otherRequirement }}
               </div>
             </div>
-            <div class="odm-item-req" v-if="item.projectDesc">
-              <span class="odm-item-req-label">项目说明：</span>{{ item.projectDesc }}
-            </div>
-            <div class="odm-item-req" v-if="item.formingRequirement">
-              <span class="odm-item-req-label">成形需求：</span>{{ item.formingRequirement }}
-            </div>
-            <div class="odm-item-req" v-if="item.otherRequirement">
-              <span class="odm-item-req-label">其他要求：</span>{{ item.otherRequirement }}
-            </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <!-- 影像文件 -->
-      <div class="odm-section"
-        v-if="(order.imageDataFiles && order.imageDataFiles.length > 0) || (order.imageReportFiles && order.imageReportFiles.length > 0)">
-        <div class="odm-section-header">
-          <span class="odm-section-num">04</span>
-          <span class="odm-section-title">影像文件</span>
-          <span class="odm-section-line"></span>
-        </div>
-        <div class="odm-files-list">
-          <div v-for="f in [...(order.imageDataFiles || []), ...(order.imageReportFiles || [])]" :key="f.fileId"
-            class="odm-file-item">
-            <div class="odm-file-icon">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-              </svg>
-            </div>
-            <div class="odm-file-info">
-              <span class="odm-file-name">{{ f.fileName }}</span>
-              <span class="odm-file-size">{{ f.fileSizeText }}</span>
+        <!-- 影像文件 -->
+        <section class="form-section"
+          v-if="(order.imageDataFiles && order.imageDataFiles.length > 0) || (order.imageReportFiles && order.imageReportFiles.length > 0)">
+          <div class="form-section-header">
+            <span class="form-section-num">04</span>
+            <span class="form-section-title">影像文件</span>
+            <span class="form-section-line"></span>
+          </div>
+          <div class="odm-files-list">
+            <div v-for="f in [...(order.imageDataFiles || []), ...(order.imageReportFiles || [])]" :key="f.fileId"
+              class="odm-file-item">
+              <div class="odm-file-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                </svg>
+              </div>
+              <div class="odm-file-info">
+                <span class="odm-file-name">{{ f.fileName }}</span>
+                <span class="odm-file-size">{{ f.fileSizeText }}</span>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
-
     <template #footer-btn>
       <div class="maad-actions">
         <div v-if="(props.order as any).status === 1020" class="maad-action-btn maad-action-approve"
@@ -405,4 +405,5 @@ const actionConfirmBtnType = (action: string) => {
 
 <style scoped lang="scss">
 @use '@/assets/style/business.scss' as *;
+@use '@/assets/style/dialogLeftRight.scss' as *;
 </style>

@@ -8,31 +8,124 @@
     @modal-close="handleClose"
   >
     <!-- 上传中全局 Loading 遮罩 -->
-    <div v-if="uploading" class="fud-upload-overlay">
-      <div class="fud-upload-overlay__content">
-        <el-icon class="fud-upload-overlay__icon" :size="40"><Loading /></el-icon>
-        <span class="fud-upload-overlay__text">文件上传中，请勿关闭弹窗...</span>
+    <div v-if="uploading" class="dfud-upload-overlay">
+      <div class="dfud-upload-overlay__content">
+        <div class="dfud-upload-overlay__spinner"></div>
+        <span class="dfud-upload-overlay__text">文件上传中，请勿关闭弹窗...</span>
       </div>
     </div>
-    <div class="fud-root">
-      <!-- 影像数据文件区域 -->
-      <div class="fud-section">
-        <div class="fud-section-header">
-          <span class="fud-section-num">01</span>
-          <span class="fud-section-title">影像数据文件</span>
-          <span class="fud-section-desc">CT/MRI等医学影像文件</span>
-          <span class="fud-section-badge">{{ imageDataFiles.length }}</span>
-          <span class="fud-section-line"></span>
-          <el-button link type="primary" size="small" @click="handleClearFiles('imageData')"
-            v-if="imageDataFiles.length > 0">
-            清空
-          </el-button>
+    <div class="dfud-body">
+      <!-- 左侧信息面板 -->
+      <div class="dfud-info-panel">
+        <div class="dfud-info-panel__section">
+          <div class="dfud-info-panel__eyebrow">Order Detail</div>
+          <div class="dfud-info-panel__title">订单信息</div>
+          <div class="dfud-info-panel__sub">支持影像数据和影像报告两类文件上传</div>
         </div>
-        <div class="fud-upload-area">
+        <div class="dfud-info-panel__bar">
+          <div class="dfud-order-field">
+            <span class="dfud-order-field__label">数据包</span>
+            <div class="dfud-order-tags">
+              <span class="dfud-order-tag dfud-order-tag--amber" v-if="imageDataFiles.length > 0">
+                {{ imageDataFiles.length }} 个文件
+              </span>
+              <span class="dfud-order-tag dfud-order-tag--gray" v-else>暂无数据</span>
+            </div>
+          </div>
+          <div class="dfud-order-field">
+            <span class="dfud-order-field__label">文件状态</span>
+            <div class="dfud-order-tags">
+              <span class="dfud-order-tag dfud-order-tag--teal" v-if="allFilesUploaded && totalFileCount > 0">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                  style="margin-right:2px">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                全部上传成功
+              </span>
+              <span class="dfud-order-tag dfud-order-tag--amber" v-else-if="totalFileCount > 0">
+                上传中
+              </span>
+              <span class="dfud-order-tag dfud-order-tag--gray" v-else>
+                等待上传
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 统计面板 -->
+        <div class="dfud-stats-panel">
+          <div class="dfud-stats-panel__header">
+            <span class="dfud-stats-panel__title">上传进度</span>
+            <span class="dfud-stats-panel__total"
+              :class="{ 'dfud-stats-panel__total--done': allFilesUploaded && totalFileCount > 0 }">
+              {{ totalFileCount }} 个文件
+            </span>
+          </div>
+
+          <div class="dfud-stats-grid">
+            <!-- 影像数据文件 -->
+            <div class="dfud-stat-card"
+              :class="{ 'dfud-stat-card--active': imageDataFiles.length > 0, 'dfud-stat-card--done': imageDataFiles.length > 0 && imageDataFiles.every(f => f.status === 'success' || f.response?.code === 200) }">
+              <div class="dfud-stat-card__top">
+                <div class="dfud-stat-card__icon dfud-stat-card__icon--pkg">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                </div>
+                <span class="dfud-stat-card__count">{{ imageDataFiles.length }}</span>
+              </div>
+              <span class="dfud-stat-card__name">影像数据文件</span>
+              <div class="dfud-stat-card__bar">
+                <div class="dfud-stat-card__bar-fill dfud-stat-card__bar-fill--pkg"
+                  :style="{ width: imageDataFiles.length > 0 ? '100%' : '0%' }"></div>
+              </div>
+            </div>
+
+            <!-- 影像报告文件 -->
+            <div class="dfud-stat-card"
+              :class="{ 'dfud-stat-card--active': imageReportFiles.length > 0, 'dfud-stat-card--done': imageReportFiles.length > 0 && imageReportFiles.every(f => f.status === 'success' || f.response?.code === 200) }">
+              <div class="dfud-stat-card__top">
+                <div class="dfud-stat-card__icon dfud-stat-card__icon--report">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                  </svg>
+                </div>
+                <span class="dfud-stat-card__count">{{ imageReportFiles.length }}</span>
+              </div>
+              <span class="dfud-stat-card__name">影像报告文件</span>
+              <div class="dfud-stat-card__bar">
+                <div class="dfud-stat-card__bar-fill dfud-stat-card__bar-fill--report"
+                  :style="{ width: imageReportFiles.length > 0 ? '100%' : '0%' }"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧上传面板 -->
+      <div class="dfud-upload-panel">
+        <!-- 影像数据文件区域 -->
+        <div class="dfud-upload-section">
+        <div class="dfud-upload-section__header">
+          <div class="dfud-upload-section__title">
+            <span class="dfud-upload-section__num">01</span>
+            <span class="dfud-upload-section__name">影像数据文件</span>
+          </div>
+          <div class="dfud-upload-section__meta">
+            <span class="dfud-upload-section__badge dfud-upload-section__badge--required">必填</span>
+            <span class="dfud-upload-section__badge dfud-upload-section__badge--count">{{ imageDataFiles.length }}</span>
+            <el-button link type="primary" size="small" @click="handleClearFiles('imageData')"
+              v-if="imageDataFiles.length > 0" class="dfud-clear-btn">清空</el-button>
+          </div>
+        </div>
+        <div class="dfud-upload-section__content">
           <el-upload
             ref="imageDataUploadRef"
-            class="fud-upload-list"
-            :action="'/yi/basic/file/upload-multiple'"
             :headers="uploadHeaders"
             :file-list="imageDataFiles"
             :multiple="true"
@@ -45,63 +138,90 @@
             :on-exceed="handleExceed"
             :show-file-list="false"
             drag
+            class="dfud-upload-dragger-wrap"
           >
-            <div class="fud-upload-dragger">
-              <el-icon class="fud-upload-icon"><UploadFilled /></el-icon>
-              <div class="fud-upload-text">
-                <span class="fud-upload-main">点击或拖拽上传影像数据</span>
-                <span class="fud-upload-sub">支持tar、zip、rar、7z格式</span>
+            <div class="dfud-drop-zone">
+              <div class="dfud-drop-zone__icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div class="dfud-drop-zone__text">
+                <span class="dfud-drop-zone__main">点击或拖拽上传影像数据</span>
+                <span class="dfud-drop-zone__sub">CT/MRI等医学影像文件</span>
+              </div>
+              <div class="dfud-drop-zone__formats">
+                <span class="dfud-drop-zone__format">TAR</span>
+                <span class="dfud-drop-zone__format">ZIP</span>
+                <span class="dfud-drop-zone__format">RAR</span>
+                <span class="dfud-drop-zone__format">7Z</span>
               </div>
             </div>
           </el-upload>
-          <div class="fud-file-list" v-if="imageDataFiles.length > 0">
-            <div v-for="file in imageDataFiles" :key="file.uid || file.fileId" class="fud-file-item">
-              <div class="fud-file-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <div class="dfud-file-list" v-if="imageDataFiles.length > 0">
+            <div v-for="file in imageDataFiles" :key="file.uid || file.fileId"
+              class="dfud-file-card dfud-file-card--pkg">
+              <div class="dfud-file-card__icon-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
                   <polyline points="14 2 14 8 20 8"/>
                 </svg>
               </div>
-              <div class="fud-file-info">
-                <span class="fud-file-name">{{ file.name || file.fileName }}</span>
-                <span class="fud-file-size" v-if="file.size !== undefined">{{ formatFileSize(file.size) }}</span>
-                <span class="fud-file-size" v-else-if="file.fileSizeText">{{ file.fileSizeText }}</span>
+              <div class="dfud-file-card__info">
+                <span class="dfud-file-card__name">{{ file.name || file.fileName }}</span>
+                <div class="dfud-file-card__meta">
+                  <span class="dfud-file-card__size" v-if="file.size !== undefined">{{ formatFileSize(file.size) }}</span>
+                  <span class="dfud-file-card__size" v-else-if="file.fileSizeText">{{ file.fileSizeText }}</span>
+                </div>
               </div>
-              <div class="fud-file-status" v-if="file.status === 'uploading'">
-                <el-icon class="fud-spin"><Loading /></el-icon>
+              <div class="dfud-file-card__status" v-if="file.status === 'uploading'">
+                <div class="dfud-spinner"></div>
               </div>
-              <div class="fud-file-status" v-else-if="file.status === 'success' || file.response?.code === 200">
-                <el-icon color="#67c23a"><CircleCheckFilled /></el-icon>
+              <div class="dfud-file-card__status dfud-file-card__status--done"
+                v-else-if="file.status === 'success' || file.response?.code === 200">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
               </div>
-              <div class="fud-file-status" v-else-if="file.status === 'fail' || file.response?.code !== 200">
-                <el-icon color="#f56c6c"><CircleCloseFilled /></el-icon>
+              <div class="dfud-file-card__status dfud-file-card__status--fail"
+                v-else-if="file.status === 'fail' || file.response?.code !== 200">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
               </div>
-              <div class="fud-file-status" @click="handleRemoveFile('imageData', file)">
-                <el-icon color="#f56c6c"><CircleCloseFilled /></el-icon>
-              </div>
+              <button class="dfud-file-card__action" @click="handleRemoveFile('imageData', file)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
       <!-- 影像报告文件区域 -->
-      <div class="fud-section">
-        <div class="fud-section-header">
-          <span class="fud-section-num">02</span>
-          <span class="fud-section-title">影像报告文件</span>
-          <span class="fud-section-desc">诊断报告、检查单等</span>
-          <span class="fud-section-badge">{{ imageReportFiles.length }}</span>
-          <span class="fud-section-line"></span>
-          <el-button link type="primary" size="small" @click="handleClearFiles('imageReport')"
-            v-if="imageReportFiles.length > 0">
-            清空
-          </el-button>
+      <div class="dfud-upload-section">
+        <div class="dfud-upload-section__header">
+          <div class="dfud-upload-section__title">
+            <span class="dfud-upload-section__num">02</span>
+            <span class="dfud-upload-section__name">影像报告文件</span>
+          </div>
+          <div class="dfud-upload-section__meta">
+            <span class="dfud-upload-section__badge dfud-upload-section__badge--optional">选填</span>
+            <span class="dfud-upload-section__badge dfud-upload-section__badge--count">{{ imageReportFiles.length }}</span>
+            <el-button link type="primary" size="small" @click="handleClearFiles('imageReport')"
+              v-if="imageReportFiles.length > 0" class="dfud-clear-btn">清空</el-button>
+          </div>
         </div>
-        <div class="fud-upload-area">
+        <div class="dfud-upload-section__content">
           <el-upload
             ref="imageReportUploadRef"
-            class="fud-upload-list"
-            :action="'/yi/basic/file/upload-multiple'"
             :headers="uploadHeaders"
             :file-list="imageReportFiles"
             :multiple="true"
@@ -114,68 +234,92 @@
             :on-exceed="handleExceed"
             :show-file-list="false"
             drag
+            class="dfud-upload-dragger-wrap"
           >
-            <div class="fud-upload-dragger">
-              <el-icon class="fud-upload-icon"><UploadFilled /></el-icon>
-              <div class="fud-upload-text">
-                <span class="fud-upload-main">点击或拖拽上传报告文件</span>
-                <span class="fud-upload-sub">支持 PDF、图片、Word、Excel、PPT 等格式</span>
+            <div class="dfud-drop-zone">
+              <div class="dfud-drop-zone__icon dfud-drop-zone__icon--amber">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div class="dfud-drop-zone__text">
+                <span class="dfud-drop-zone__main">点击或拖拽上传报告文件</span>
+                <span class="dfud-drop-zone__sub">诊断报告、检查单等</span>
+              </div>
+              <div class="dfud-drop-zone__formats">
+                <span class="dfud-drop-zone__format dfud-drop-zone__format--amber">PDF</span>
+                <span class="dfud-drop-zone__format dfud-drop-zone__format--amber">JPG</span>
+                <span class="dfud-drop-zone__format dfud-drop-zone__format--amber">PNG</span>
+                <span class="dfud-drop-zone__format dfud-drop-zone__format--amber">DOC</span>
+                <span class="dfud-drop-zone__format dfud-drop-zone__format--amber">XLS</span>
               </div>
             </div>
           </el-upload>
-          <div class="fud-file-list" v-if="imageReportFiles.length > 0">
-            <div v-for="file in imageReportFiles" :key="file.uid || file.fileId" class="fud-file-item">
-              <div class="fud-file-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <div class="dfud-file-list" v-if="imageReportFiles.length > 0">
+            <div v-for="file in imageReportFiles" :key="file.uid || file.fileId"
+              class="dfud-file-card dfud-file-card--report">
+              <div class="dfud-file-card__icon-wrap dfud-file-card__icon-wrap--amber">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
                   <polyline points="14 2 14 8 20 8"/>
                 </svg>
               </div>
-              <div class="fud-file-info">
-                <span class="fud-file-name">{{ file.name || file.fileName }}</span>
-                <span class="fud-file-size" v-if="file.size !== undefined">{{ formatFileSize(file.size) }}</span>
-                <span class="fud-file-size" v-else-if="file.fileSizeText">{{ file.fileSizeText }}</span>
+              <div class="dfud-file-card__info">
+                <span class="dfud-file-card__name">{{ file.name || file.fileName }}</span>
+                <div class="dfud-file-card__meta">
+                  <span class="dfud-file-card__size" v-if="file.size !== undefined">{{ formatFileSize(file.size) }}</span>
+                  <span class="dfud-file-card__size" v-else-if="file.fileSizeText">{{ file.fileSizeText }}</span>
+                </div>
               </div>
-              <div class="fud-file-status" v-if="file.status === 'uploading'">
-                <el-icon class="fud-spin"><Loading /></el-icon>
+              <div class="dfud-file-card__status" v-if="file.status === 'uploading'">
+                <div class="dfud-spinner"></div>
               </div>
-              <div class="fud-file-status" v-else-if="file.status === 'success' || file.response?.code === 200">
-                <el-icon color="#67c23a"><CircleCheckFilled /></el-icon>
+              <div class="dfud-file-card__status dfud-file-card__status--done"
+                v-else-if="file.status === 'success' || file.response?.code === 200">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
               </div>
-              <div class="fud-file-status" v-else-if="file.status === 'fail' || file.response?.code !== 200">
-                <el-icon color="#f56c6c"><CircleCloseFilled /></el-icon>
+              <div class="dfud-file-card__status dfud-file-card__status--fail"
+                v-else-if="file.status === 'fail' || file.response?.code !== 200">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
               </div>
-              <div class="fud-file-status" @click="handleRemoveFile('imageReport', file)">
-                <el-icon color="f56c6c"><Close /></el-icon>
-              </div>
+              <button class="dfud-file-card__action" @click="handleRemoveFile('imageReport', file)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 统计信息 -->
-      <div class="fud-summary">
-        <div class="fud-summary-item">
-          <span class="fud-summary-label">影像数据文件</span>
-          <span class="fud-summary-value">{{ imageDataFiles.length }} 个</span>
-        </div>
-        <div class="fud-summary-item">
-          <span class="fud-summary-label">影像报告文件</span>
-          <span class="fud-summary-value">{{ imageReportFiles.length }} 个</span>
-        </div>
-        <div class="fud-summary-item">
-          <span class="fud-summary-label">文件总数</span>
-          <span class="fud-summary-value fud-summary-value--total">{{ imageDataFiles.length + imageReportFiles.length }} 个</span>
-        </div>
+      <!-- 说明提示 -->
+      <div class="dfud-tips-bar">
+        <svg class="dfud-tips-bar__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>影像数据文件为必填项，报告文件为选填项，请耐心等待所有文件上传完成后再提交</span>
+      </div>
       </div>
     </div>
 
     <template #footer-btn>
-      <el-button @click="handleClose">取消</el-button>
-      <el-button @click="handleSaveDraftNoSubmit" :loading="savingDraft">
+      <el-button class="btn btn-ghost" @click="handleClose">取消</el-button>
+      <el-button class="btn btn-ghost" @click="handleSaveDraftNoSubmit" :loading="savingDraft">
         保存为草稿
       </el-button>
-      <el-button type="primary" size="large" @click="handleSubmit" :loading="submitting"
+      <el-button class="btn btn-primary" @click="handleSubmit" :loading="submitting"
         :disabled="totalFileCount === 0">
         提交订单
       </el-button>
@@ -187,7 +331,6 @@
 import { ref, reactive, computed, watch } from 'vue'
 import type { Ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { UploadFilled, CircleCheckFilled, CircleCloseFilled, Loading, Close } from '@element-plus/icons-vue'
 import type { UploadFile, UploadRawFile } from 'element-plus'
 import type { UploadInstance } from 'element-plus'
 
@@ -242,7 +385,7 @@ const visible = computed({
 
 const dialogTitle = computed(() => props.title || '上传影像文件')
 const dialogSubtitle = computed(() => props.draftId ? `草稿 #${props.draftId}` : '')
-const width = '800px'
+const width = '960px'
 
 // ============================================================
 // 上传相关
@@ -339,6 +482,12 @@ const isAnyUploading = computed(() =>
 
 watch(isAnyUploading, (val) => {
   uploading.value = val
+})
+
+const allFilesUploaded = computed(() => {
+  if (totalFileCount.value === 0) return false
+  return imageDataFiles.value.every(f => f.status === 'success' || f.response?.code === 200) &&
+    imageReportFiles.value.every(f => f.status === 'success' || f.response?.code === 200)
 })
 
 // ============================================================
@@ -601,17 +750,12 @@ defineExpose({
 <style scoped lang="scss">
 @use 'sass:math';
 
-.fud-root {
-  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  color: #1e293b;
-  padding: 8px 4px;
-  position: relative;
-}
-.fud-upload-overlay {
+// ─── Loading Overlay ──────────────────────────────────────
+.dfud-upload-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(2px);
+  background: rgba(238, 243, 249, 0.88);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -619,260 +763,345 @@ defineExpose({
   border-radius: 12px;
 }
 
-.fud-upload-overlay__content {
+.dfud-upload-overlay__content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding: 32px 40px;
   background: #ffffff;
   border-radius: 14px;
-  box-shadow: 0 8px 32px rgba(129, 140, 248, 0.2);
-  border: 1px solid #e0e7ff;
+  box-shadow: 0 8px 32px rgba(30, 111, 217, 0.15);
+  border: 1px solid #d0dfe9;
 }
 
-.fud-upload-overlay__icon {
-  color: #818cf8;
-  animation: spin 1s linear infinite;
+.dfud-upload-overlay__spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #dbeeff;
+  border-top-color: #1e6fd9;
+  border-radius: 50%;
+  animation: dfud-spin 0.9s linear infinite;
 }
 
-.fud-upload-overlay__text {
-  font-size: 14px;
-  font-weight: 500;
-  color: #475569;
-}
-
-.fud-section {
-  padding: 16px 4px;
-  border-bottom: 1px dashed #e2e8f0;
-  animation: fudSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  &:last-of-type {
-    border-bottom: none;
-  }
-
-  &:nth-child(1) { animation-delay: 0.05s; }
-  &:nth-child(2) { animation-delay: 0.15s; }
-}
-
-.fud-section-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.fud-section-num {
-  font-family: 'DM Mono', 'Fira Code', monospace;
-  font-size: 11px;
-  font-weight: 700;
-  color: #818cf8;
-  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
-  padding: 2px 7px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
-}
-
-.fud-section-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-
-.fud-section-desc {
-  font-size: 11px;
-  color: #94a3b8;
-  flex-shrink: 0;
-}
-
-.fud-section-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  background: #818cf8;
-  color: #fff;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.fud-section-line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, #e2e8f0, transparent);
-}
-
-.fud-upload-area {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.fud-upload-dragger {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-}
-
-.fud-upload-icon {
-  font-size: 28px;
-  color: #818cf8;
-  flex-shrink: 0;
-}
-
-.fud-upload-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fud-upload-main {
+.dfud-upload-overlay__text {
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: #4a6a8a;
 }
 
-.fud-upload-sub {
+// ─── Body ─────────────────────────────────────────────────
+.dfud-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  max-height: 600px;
+}
+
+// ─── Info Panel (Left) ────────────────────────────────────
+.dfud-info-panel {
+  width: 260px;
+  flex-shrink: 0;
+  background: #f4f8fd;
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+}
+
+.dfud-info-panel__section {
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid #d0dfe9;
+}
+
+.dfud-info-panel__eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  color: #1e6fd9;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dfud-info-panel__eyebrow::before {
+  content: '';
+  width: 10px;
+  height: 2px;
+  background: #1e6fd9;
+  border-radius: 1px;
+}
+
+.dfud-info-panel__title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 4px;
+  letter-spacing: -0.3px;
+  line-height: 1.3;
+}
+
+.dfud-info-panel__sub {
+  font-size: 12px;
+  color: #4a6a8a;
+  line-height: 1.5;
+}
+
+.dfud-info-panel__bar {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dfud-order-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dfud-order-field__label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #7a9ab8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dfud-order-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.dfud-order-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dfud-order-tag--teal {
+  background: #e0f5f3;
+  color: #0f766e;
+}
+
+.dfud-order-tag--amber {
+  background: #dbeeff;
+  color: #1557b0;
+}
+
+.dfud-order-tag--gray {
+  background: #d0dfe9;
+  color: #4a6a8a;
+  border: 1px solid #d0dfe9;
+}
+
+// ─── Stats Panel ────────────────────────────────────────────
+.dfud-stats-panel {
+  padding: 14px 18px;
+  border-top: 1px solid #d0dfe9;
+  flex: 1;
+}
+
+.dfud-stats-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.dfud-stats-panel__title {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7a9ab8;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.dfud-stats-panel__total {
+  font-family: 'DM Mono', monospace;
   font-size: 11px;
-  color: #94a3b8;
+  font-weight: 600;
+  color: #7a9ab8;
+  background: #d0dfe9;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  transition: all 0.3s ease;
+
+  &--done {
+    background: #d1fae5;
+    color: #059669;
+  }
 }
 
-.fud-file-list {
+.dfud-stats-grid {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.fud-file-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+.dfud-stat-card {
   background: #ffffff;
-  border: 1px solid #e8ecf2;
-  border-radius: 8px;
-  transition: all 0.2s ease;
+  border: 1.5px solid #d0dfe9;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
 
-  &:hover {
-    border-color: #818cf8;
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.1);
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #d0dfe9;
+    border-radius: 0 2px 2px 0;
+    transition: background 0.25s ease;
+  }
+
+  &--active {
+    border-color: #aec5db;
+    background: #f8faff;
+
+    &::before {
+      background: #1e6fd9;
+    }
+  }
+
+  &--done {
+    border-color: #a3d9a5;
+    background: #f0faf2;
+
+    &::before {
+      background: #059669;
+    }
   }
 }
 
-.fud-file-icon {
+.dfud-stat-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dfud-stat-card__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
-  border-radius: 6px;
-  color: #818cf8;
-  flex-shrink: 0;
+  background: #d0dfe9;
+  color: #4a6a8a;
+  transition: all 0.2s ease;
 }
 
-.fud-file-info {
+.dfud-stat-card__icon--pkg {
+  .dfud-stat-card--active & {
+    background: #dbeeff;
+    color: #1557b0;
+  }
+  .dfud-stat-card--done & {
+    background: #d1fae5;
+    color: #059669;
+  }
+}
+
+.dfud-stat-card__icon--report {
+  .dfud-stat-card--active & {
+    background: #fef3c7;
+    color: #b45309;
+  }
+  .dfud-stat-card--done & {
+    background: #d1fae5;
+    color: #059669;
+  }
+}
+
+.dfud-stat-card__count {
+  font-family: 'DM Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #d0dfe9;
+  line-height: 1;
+  transition: color 0.25s ease;
+
+  .dfud-stat-card--active & {
+    color: #1e6fd9;
+  }
+  .dfud-stat-card--done & {
+    color: #059669;
+  }
+}
+
+.dfud-stat-card__name {
+  font-size: 11px;
+  color: #4a6a8a;
+  font-weight: 500;
+  margin-top: -2px;
+}
+
+.dfud-stat-card__bar {
+  height: 3px;
+  background: #e8eef5;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.dfud-stat-card__bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 0;
+
+  &--pkg {
+    background: linear-gradient(90deg, #1e6fd9, #3b8af5);
+    .dfud-stat-card--done & {
+      background: linear-gradient(90deg, #059669, #10b981);
+    }
+  }
+
+  &--report {
+    background: linear-gradient(90deg, #d97706, #f59e0b);
+    .dfud-stat-card--done & {
+      background: linear-gradient(90deg, #059669, #10b981);
+    }
+  }
+}
+
+// ─── Upload Panel (Right) ────────────────────────────────
+.dfud-upload-panel {
   flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: 16px;
+  max-height: 600px;
 }
 
-.fud-file-name {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #1e293b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+// ─── Upload Section ────────────────────────────────────────
+.dfud-upload-section {
+  animation: dfud-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  &:nth-child(1) { animation-delay: 0.05s; }
+  &:nth-child(2) { animation-delay: 0.12s; }
 }
 
-.fud-file-size {
-  font-size: 11px;
-  color: #94a3b8;
-}
-
-.fud-file-status {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-// .fud-file-delete {
-//   display: flex;
-//   align-items: center;
-//   justify-content: center;
-//   width: 22px;
-//   height: 22px;
-//   border-radius: 50%;
-//   color: #c0c7d4;
-//   cursor: pointer;
-//   flex-shrink: 0;
-//   transition: all 0.15s ease;
-//   font-size: 14px;
-
-//   &:hover {
-//     color: #fff;
-//     background: #f56c6c;
-//   }
-// }
-
-.fud-spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.fud-summary {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 20px;
-  padding: 16px 4px 4px;
-  border-top: 1px solid #e2e8f0;
-  margin-top: 8px;
-}
-
-.fud-summary-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.fud-summary-label {
-  font-size: 11px;
-  color: #94a3b8;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-
-.fud-summary-value {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.fud-summary-value--total {
-  color: #818cf8;
-}
-
-@keyframes fudSlideUp {
+@keyframes dfud-slide-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -880,10 +1109,381 @@ defineExpose({
   }
 }
 
-:deep(.el-upload-list) {
-  display: none;
+.dfud-upload-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
 
+.dfud-upload-section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dfud-upload-section__num {
+  font-family: 'DM Mono', 'Fira Code', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1557b0;
+  background: #dbeeff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.dfud-upload-section__name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.dfud-upload-section__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dfud-upload-section__badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.dfud-upload-section__badge--required {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.dfud-upload-section__badge--optional {
+  background: #d0dfe9;
+  color: #4a6a8a;
+  border: 1px solid #d0dfe9;
+}
+
+.dfud-upload-section__badge--count {
+  background: #dbeeff;
+  color: #1557b0;
+  font-family: 'DM Mono', monospace;
+}
+
+.dfud-clear-btn {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 2px 6px !important;
+  color: #78716c !important;
+  transition: color 0.15s;
+
+  &:hover {
+    color: #dc2626 !important;
+  }
+}
+
+.dfud-upload-section__content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+// ─── Drop Zone ────────────────────────────────────────────
+.dfud-upload-dragger-wrap {
+  width: 100%;
+}
+
+.dfud-drop-zone {
+  border: 2px dashed #aec5db;
+  border-radius: 12px;
+  background: #f4f8fd;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.dfud-drop-zone:hover {
+  border-color: #1e6fd9;
+  background: #f4f8fd;
+  box-shadow: 0 0 0 4px rgba(30, 111, 217, 0.06), 0 2px 8px rgba(28, 25, 23, 0.06);
+  transform: translateY(-1px);
+}
+
+.dfud-drop-zone__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #dbeeff, #f0f8ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e6fd9;
+  flex-shrink: 0;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dfud-drop-zone:hover .dfud-drop-zone__icon {
+  background: linear-gradient(135deg, #1e6fd9, #1557b0);
+  color: white;
+  transform: scale(1.08) translateY(-2px);
+  box-shadow: 0 4px 16px rgba(30, 111, 217, 0.3);
+}
+
+.dfud-drop-zone__icon--amber {
+  background: linear-gradient(135deg, #fef3c7, #fffbeb);
+  color: #d97706;
+}
+
+.dfud-drop-zone:hover .dfud-drop-zone__icon--amber {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  color: white;
+  box-shadow: 0 4px 16px rgba(217, 119, 6, 0.3);
+}
+
+.dfud-drop-zone__text {
+  text-align: center;
+}
+
+.dfud-drop-zone__main {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e3a5f;
+  margin-bottom: 3px;
+  display: block;
+}
+
+.dfud-drop-zone__sub {
+  font-size: 11.5px;
+  color: #7a9ab8;
+  display: block;
+}
+
+.dfud-drop-zone__formats {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dfud-drop-zone__format {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1557b0;
+  background: #f0f8ff;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(30, 111, 217, 0.2);
+}
+
+.dfud-drop-zone__format--amber {
+  color: #d97706;
+  background: #fef3c7;
+}
+
+// ─── File List ────────────────────────────────────────────
+.dfud-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dfud-file-card {
+  background: #ffffff;
+  border: 1.5px solid #d0dfe9;
+  border-radius: 10px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+  animation: file-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  position: relative;
+  overflow: hidden;
+
+  &:hover {
+    border-color: #1e6fd9;
+    box-shadow: 0 2px 8px rgba(30, 111, 217, 0.08);
+    transform: translateX(2px);
+  }
+}
+
+.dfud-file-card--pkg {
+  border-left: 3px solid #1e6fd9;
+
+  .dfud-file-card__icon-wrap {
+    background: linear-gradient(135deg, #dbeeff, #f0f8ff);
+    color: #1e6fd9;
+  }
+}
+
+.dfud-file-card--report {
+  border-left: 3px solid #d97706;
+
+  &:hover {
+    border-color: #d97706;
+    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.1);
+  }
+
+  .dfud-file-card__icon-wrap {
+    background: linear-gradient(135deg, #fef3c7, #fffbeb);
+    color: #d97706;
+  }
+}
+
+@keyframes file-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.dfud-file-card__icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dfud-file-card__icon-wrap--amber {
+  background: linear-gradient(135deg, #fef3c7, #fffbeb);
+  color: #d97706;
+}
+
+.dfud-file-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dfud-file-card__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e3a5f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 3px;
+  display: block;
+}
+
+.dfud-file-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dfud-file-card__size {
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  color: #7a9ab8;
+}
+
+.dfud-file-card__progress {
+  margin-top: 5px;
+}
+
+.dfud-file-card__progress-bar {
+  height: 3px;
+  background: #d0dfe9;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.dfud-file-card__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b8af5, #1e6fd9);
+  border-radius: 9999px;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dfud-file-card__status {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dfud-file-card__status--done {
+  color: #0d9488;
+}
+
+.dfud-file-card__status--fail {
+  color: #dc2626;
+}
+
+.dfud-file-card__action {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #7a9ab8;
+  transition: all 0.15s;
+  flex-shrink: 0;
+
+  &:hover {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+}
+
+.dfud-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #dbeeff;
+  border-top-color: #1e6fd9;
+  border-radius: 50%;
+  animation: dfud-spin 0.8s linear infinite;
+}
+
+@keyframes dfud-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+// ─── Tips Bar ─────────────────────────────────────────────
+.dfud-tips-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #f0f8ff;
+  border: 1px solid rgba(30, 111, 217, 0.25);
+  border-radius: 8px;
+}
+
+.dfud-tips-bar__icon {
+  color: #0d9488;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.dfud-tips-bar span {
+  font-size: 12px;
+  color: #1557b0;
+  line-height: 1.5;
+}
+
+// Element Plus overrides
 :deep(.el-upload) {
   width: 100%;
 }
@@ -894,5 +1494,15 @@ defineExpose({
   height: 0 !important;
   opacity: 0;
   pointer-events: none;
+}
+
+:deep(.el-upload-list) {
+  display: none;
+}
+</style>
+<style lang="scss">
+.el-upload-dragger {
+  border: 0 !important;
+  padding: 0 !important;
 }
 </style>

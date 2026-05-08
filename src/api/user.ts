@@ -121,3 +121,8 @@ export function userAssignHospitals(userId: number, hospitalIds: number[]) {
 export function userTemplateHospitals(){
   return $axios(`/system/user/{userId}/hospitals/template/{templateId}`, { method: 'get'})
 }
+
+/** 预览自动生成的账号 */
+export function usernamePreview(orgId: number) {
+  return $axios<string>(`/system/user/username/preview?orgId=${orgId}`, { method: 'get' })
+}

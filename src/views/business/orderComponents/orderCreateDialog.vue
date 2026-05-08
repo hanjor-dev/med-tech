@@ -1,196 +1,205 @@
 <template>
   <dialog-modal ref="dialogRef" v-model="visible" :title="dialogTitle" :subtitle="dialogSubtitle" width="960px"
     :show-footer="true" @modal-close="visible = false">
-    <div class="ocd-root">
-      <!-- 01 基础信息 -->
-      <div class="ocd-section" :class="{ 'ocd-section--disabled': !canEditBasicInfo }">
-        <div class="ocd-section-header">
-          <span class="ocd-section-num">01</span>
-          <span class="ocd-section-title">基础信息</span>
-          <span v-if="!canEditBasicInfo" class="ocd-section-tip">（仅查看）</span>
-          <span class="ocd-section-line"></span>
-        </div>
-        <div class="ocd-fields-grid">
-          <div class="ocd-field ocd-field--required">
-            <label class="ocd-field-label">订单类型</label>
-            <el-select v-model="form.orderType" placeholder="请选择订单类型" style="width: 100%" :disabled="!canEditBasicInfo">
-              <el-option label="医疗器械" :value="1" />
-              <el-option label="非医疗器械" :value="2" />
-            </el-select>
+    <el-form ref="orderFormRef" :model="form" class="dlr-root" label-position="top" :rules="orderRules">
+      <main class="dlr-main">
+        <!-- 01 基础信息 -->
+        <section class="form-section" :class="{ 'form-section--disabled': !canEditBasicInfo }">
+          <div class="form-section-header">
+            <span class="form-section-num">01</span>
+            <span class="form-section-title">基础信息</span>
+            <span v-if="!canEditBasicInfo" class="form-section-tip">（仅查看）</span>
+            <span class="form-section-line"></span>
           </div>
-          <div class="ocd-field ocd-field--required">
-            <label class="ocd-field-label">是否需要实体交付</label>
-            <el-select v-model="form.needsPhysicalDelivery" placeholder="请选择" style="width: 100%"
-              :disabled="!canEditBasicInfo">
-              <el-option label="是（需要实体交付）" :value="1" />
-              <el-option label="否（仅设计服务）" :value="0" />
-            </el-select>
+          <el-row :gutter="24">
+            <el-col :span="8">
+              <el-form-item label="订单类型" prop="orderType">
+                <el-select v-model="form.orderType" placeholder="请选择订单类型" style="width: 100%"
+                  :disabled="!canEditOrderType">
+                  <el-option v-if="!qualificationType || qualificationType === 1" label="医疗器械" :value="1" />
+                  <el-option label="非医疗器械" :value="2" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="是否需要实体交付" prop="needsPhysicalDelivery">
+                <el-select v-model="form.needsPhysicalDelivery" placeholder="请选择" style="width: 100%"
+                  :disabled="!canEditBasicInfo">
+                  <el-option label="是（需要实体交付）" :value="1" />
+                  <el-option label="否（仅设计服务）" :value="0" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="业务类型" prop="businessType">
+                <el-select v-model="form.businessType" placeholder="请选择业务类型" style="width: 100%"
+                  :disabled="!canEditBasicInfo">
+                  <el-option v-for="item in businessTypeOptions" :key="item.value" :label="item.label"
+                    :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="医院" prop="hospitalId">
+                <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
+                  :disabled="!canEditBasicInfo">
+                  <el-option value="">未知</el-option>
+                  <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.orgName" :value="item.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="科室">
+                <el-select v-model="form.hospitalDeptId" placeholder="请选择科室" filterable clearable style="width: 100%"
+                  :disabled="!canEditBasicInfo">
+                  <el-option value="">未知</el-option>
+                  <el-option v-for="item in deptOptions" :key="item.id" :label="item.hospitalDeptName"
+                    :value="item.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="是否邮寄">
+                <el-select v-model="form.isPostal" placeholder="是否邮寄" style="width: 100%" @change="onPostalChange"
+                  :disabled="!canEditBasicInfo">
+                  <el-option label="否" :value="0" />
+                  <el-option label="是" :value="1" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8" v-if="form.isPostal === 1">
+              <el-form-item label="邮寄地址">
+                <el-input v-model="form.postalAddress" placeholder="请输入邮寄地址" clearable :disabled="!canEditBasicInfo" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="医生姓名">
+                <el-autocomplete v-model="form.doctorName" :fetch-suggestions="queryDoctorSuggestions"
+                  placeholder="支持智能联想" clearable :disabled="!canEditPatientInfo" :debounce="300" value-key="doctorName"
+                  @select="onDoctorSelect"
+                  @change="(val: string) => { if (!val) { form.doctorId = undefined; form.doctorPhone = ''; form.hospitalDeptId = undefined; form.hospitalDeptName = '' } }">
+                  <template #default="{ item }">
+                    <div class="doctor-suggestion-item">
+                      <span class="doctor-suggestion-name">{{ item.doctorName }}</span>
+                      <span class="doctor-suggestion-dept">{{ item.hospitalDeptName || '未分配科室' }}</span>
+                      <span class="doctor-suggestion-phone" v-if="item.doctorPhone">{{ item.doctorPhone }}</span>
+                    </div>
+                  </template>
+                </el-autocomplete>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="医生电话">
+                <el-input v-model="form.doctorPhone" placeholder="请输入医生电话" clearable :disabled="!canEditPatientInfo" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="期望交付时间">
+                <el-date-picker v-model="form.expectedDeliveryDate" type="datetime" placeholder="选择期望交付时间"
+                  format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%"
+                  :disabled="!canEditBasicInfo" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="是否加急">
+                <el-select v-model="form.isUrgent" placeholder="是否加急" style="width: 100%" :disabled="!canEditBasicInfo">
+                  <el-option label="否" :value="0" />
+                  <el-option label="是（加急处理）" :value="1" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </section>
+
+        <!-- 02 患者信息 -->
+        <section class="form-section" :class="{ 'form-section--disabled': !canEditPatientInfo }">
+          <div class="form-section-header">
+            <span class="form-section-num">02</span>
+            <span class="form-section-title">患者信息</span>
+            <span v-if="!canEditPatientInfo" class="form-section-tip">（仅查看）</span>
+            <span class="form-section-line"></span>
           </div>
-          <div class="ocd-field ocd-field--required">
-            <label class="ocd-field-label">业务类型</label>
-            <el-select v-model="form.businessType" placeholder="请选择业务类型" style="width: 100%"
-              :disabled="!canEditBasicInfo">
-              <el-option v-for="item in businessTypeOptions" :key="item.value" :label="item.label"
-                :value="item.value" />
-            </el-select>
-          </div>
-          <div class="ocd-field ocd-field--required">
-            <label class="ocd-field-label">医院</label>
-            <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
-              @change="onHospitalChange" :disabled="!canEditBasicInfo">
-              <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.hospitalName" :value="item.id" />
-            </el-select>
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">医生姓名</label>
-            <el-autocomplete v-model="form.doctorName" :fetch-suggestions="queryDoctorSuggestions" placeholder="支持智能联想"
-              clearable :disabled="!canEditPatientInfo" :debounce="300" value-key="doctorName" @select="onDoctorSelect"
-              @change="(val: string) => { if (!val) { form.doctorId = undefined; form.doctorPhone = ''; form.hospitalDeptId = undefined; form.hospitalDeptName = '' } }">
-              <template #default="{ item }">
-                <div class="doctor-suggestion-item">
-                  <span class="doctor-suggestion-name">{{ item.doctorName }}</span>
-                  <span class="doctor-suggestion-dept">{{ item.hospitalDeptName || '未分配科室' }}</span>
-                  <span class="doctor-suggestion-phone" v-if="item.doctorPhone">{{ item.doctorPhone }}</span>
+          <el-row :gutter="24">
+            <el-col :span="8">
+              <el-form-item label="患者姓名" prop="patientName">
+                <el-input v-model="form.patientName" placeholder="请输入患者姓名" clearable :disabled="!canEditPatientInfo" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="患者性别">
+                <el-select v-model="form.patientGender" placeholder="请选择性别" clearable style="width: 100%"
+                  :disabled="!canEditPatientInfo">
+                  <el-option v-for="item in genderOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="患者年龄">
+                <el-input-number v-model="form.patientAge" :min="0" :max="150" placeholder="年龄" style="width: 100%"
+                  controls-position="right" :disabled="!canEditPatientInfo" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </section>
+
+        <!-- 03 重建项目 -->
+        <section class="form-section" :class="{ 'form-section--disabled': !canEditRebuildItems }">
+         
+            <div class="form-section-header">
+              <span class="form-section-num">03</span>
+              <span class="form-section-title">重建项目</span>
+              <span v-if="!canEditRebuildItems" class="form-section-tip">（仅查看）</span>
+              <span class="form-section-badge">{{ form.items.length }}</span>
+              <span class="form-section-line"></span>
+            </div>
+            <!-- 已添加的项目卡片（可编辑详情） -->
+            <div class="rebuild-items-list" v-if="form.items.length > 0">
+              <div v-for="(item, idx) in form.items" :key="idx" class="rebuild-item-card">
+                <div class="rebuild-item-card__header">
+                  <span class="rebuild-item-badge">{{ String(idx + 1).padStart(2, '0') }}</span>
+                  <span class="rebuild-item-name">{{ item.bodyPartName }} / {{ item.projectName }}</span>
+                  <span class="rebuild-item-hours" v-if="item.projectEstimatedHours">{{ item.projectEstimatedHours }}h</span>
+                  <el-button v-if="canEditRebuildItems" link type="danger" size="small" @click="removeRebuildItem(idx)">删除</el-button>
                 </div>
-              </template>
-            </el-autocomplete>
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">医生电话</label>
-            <el-input v-model="form.doctorPhone" placeholder="请输入医生电话" clearable :disabled="!canEditPatientInfo" />
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">科室</label>
-            <el-select v-model="form.hospitalDeptId" placeholder="请选择科室" filterable clearable style="width: 100%"
-              :disabled="!canEditBasicInfo">
-              <el-option v-for="item in deptOptions" :key="item.id" :label="item.hospitalDeptName" :value="item.id" />
-            </el-select>
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">是否加急</label>
-            <el-select v-model="form.isUrgent" placeholder="是否加急" style="width: 100%" :disabled="!canEditBasicInfo">
-              <el-option label="否" :value="0" />
-              <el-option label="是（加急处理）" :value="1" />
-            </el-select>
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">是否邮寄</label>
-            <el-select v-model="form.isPostal" placeholder="是否邮寄" style="width: 100%" @change="onPostalChange"
-              :disabled="!canEditBasicInfo">
-              <el-option label="否" :value="0" />
-              <el-option label="是" :value="1" />
-            </el-select>
-          </div>
-          <div class="ocd-field" v-if="form.isPostal === 1">
-            <label class="ocd-field-label">邮寄地址</label>
-            <el-input v-model="form.postalAddress" placeholder="请输入邮寄地址" clearable :disabled="!canEditBasicInfo" />
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">期望交付时间</label>
-            <el-date-picker v-model="form.expectedDeliveryDate" type="datetime" placeholder="选择期望交付时间"
-              format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%"
-              :disabled="!canEditBasicInfo" />
-          </div>
-        </div>
-      </div>
-
-      <!-- 02 患者信息 -->
-      <div class="ocd-section" :class="{ 'ocd-section--disabled': !canEditPatientInfo }">
-        <div class="ocd-section-header">
-          <span class="ocd-section-num">02</span>
-          <span class="ocd-section-title">患者信息</span>
-          <span v-if="!canEditPatientInfo" class="ocd-section-tip">（仅查看）</span>
-          <span class="ocd-section-line"></span>
-        </div>
-        <div class="ocd-fields-grid">
-          <div class="ocd-field ocd-field--required">
-            <label class="ocd-field-label">患者姓名</label>
-            <el-input v-model="form.patientName" placeholder="请输入患者姓名" clearable :disabled="!canEditPatientInfo" />
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">患者性别</label>
-            <el-select v-model="form.patientGender" placeholder="请选择性别" clearable style="width: 100%"
-              :disabled="!canEditPatientInfo">
-              <el-option v-for="item in genderOptions" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
-          </div>
-          <div class="ocd-field">
-            <label class="ocd-field-label">患者年龄</label>
-            <el-input-number v-model="form.patientAge" :min="0" :max="150" placeholder="年龄" style="width: 100%"
-              controls-position="right" :disabled="!canEditPatientInfo" />
-          </div>
-        </div>
-      </div>
-
-      <!-- 04 重建项目 -->
-      <div class="ocd-section" :class="{ 'ocd-section--disabled': !canEditRebuildItems }">
-        <div class="ocd-section-header">
-          <span class="ocd-section-num">03</span>
-          <span class="ocd-section-title">重建项目</span>
-          <span v-if="!canEditRebuildItems" class="ocd-section-tip">（仅查看）</span>
-          <span class="ocd-section-badge">{{ form.items.length }}</span>
-          <span class="ocd-section-line"></span>
-        </div>
-
-        <!-- 已添加的项目卡片 -->
-        <div class="rebuild-items-list" v-if="form.items.length > 0">
-          <div v-for="(item, idx) in form.items" :key="idx" class="rebuild-item-card">
-            <div class="rebuild-item-card__header">
-              <span class="rebuild-item-badge">{{ String(idx + 1).padStart(2, '0') }}</span>
-              <span class="rebuild-item-name">{{ item.bodyPartName }} / {{ item.projectName }}</span>
-              <span class="rebuild-item-hours" v-if="item.projectEstimatedHours">{{ item.projectEstimatedHours
-              }}h</span>
-              <el-button v-if="canEditRebuildItems" link type="danger" size="small"
-                @click="removeRebuildItem(idx)">删除</el-button>
+                <div class="rebuild-item-detail-fields">
+                  <el-input v-model="item.projectDesc" placeholder="填写项目说明（可选）" clearable />
+                  <el-input v-model="item.formingRequirement" placeholder="填写成形需求（可选）" clearable />
+                  <el-input v-model="item.otherRequirement" placeholder="填写其他要求（可选）" clearable />
+                </div>
+              </div>
             </div>
-            <div class="rebuild-item-form-row" v-if="item.projectDesc">
-              <span class="rebuild-item-label">项目说明：</span>{{ item.projectDesc }}
+            <!-- 添加项目：选完自动加入列表 -->
+            <div class="rebuild-add-form" v-if="canEditRebuildItems">
+              <div class="rebuild-add-row">
+                <el-select v-model="addForm.bodyPartId" placeholder="选择部位" size="default" style="width:130px" clearable
+                  @change="onAddBodyPartChange">
+                  <el-option v-for="bp in bodyPartOptionsFlat" :key="bp.value" :label="bp.label"
+                    :value="Number(bp.value)" />
+                </el-select>
+                <el-select v-model="addForm.categoryCode" placeholder="选择分类" size="default" style="width:130px" clearable
+                  @change="onAddCategoryChange">
+                  <el-option v-for="c in categoryOptions" :key="c.value" :label="c.label" :value="c.value" />
+                </el-select>
+                <el-select v-model="addForm.projectId" placeholder="选择项目" size="default" style="flex:1" clearable
+                  filterable :disabled="!addForm.categoryCode || !addForm.bodyPartId" @change="onAddProjectChange">
+                  <el-option v-for="p in getProjectOptionsForAdd()" :key="p.id" :label="p.name" :value="p.id" />
+                </el-select>
+              </div>
+              <div class="rebuild-add-info-row" v-if="addForm.projectId && addForm.estimatedHours">
+                <span class="rebuild-item-label">预计耗时：</span>
+                <span>{{ addForm.estimatedHours }}h</span>
+              </div>
             </div>
-            <div class="rebuild-item-form-row" v-if="item.formingRequirement">
-              <span class="rebuild-item-label">成形需求：</span>{{ item.formingRequirement }}
-            </div>
-            <div class="rebuild-item-form-row" v-if="item.otherRequirement">
-              <span class="rebuild-item-label">其他要求：</span>{{ item.otherRequirement }}
-            </div>
-          </div>
-        </div>
-        <!-- 添加项目表单 -->
-        <div class="rebuild-add-form" v-if="canEditRebuildItems">
-          <div class="rebuild-add-row">
-            <el-select v-model="addForm.bodyPartId" placeholder="选择部位" size="default" style="width:130px" clearable
-              @change="onAddBodyPartChange">
-              <el-option v-for="bp in bodyPartOptionsFlat" :key="bp.value" :label="bp.label"
-                :value="Number(bp.value)" />
-            </el-select>
-            <el-select v-model="addForm.categoryCode" placeholder="选择分类" size="default" style="width:130px" clearable
-              @change="onAddCategoryChange">
-              <el-option v-for="c in categoryOptions" :key="c.value" :label="c.label" :value="c.value" />
-            </el-select>
-            <el-select v-model="addForm.projectId" placeholder="选择项目" size="default" style="flex:1" clearable filterable
-              :disabled="!addForm.categoryCode || !addForm.bodyPartId" @change="onAddProjectChange">
-              <el-option v-for="p in getProjectOptionsForAdd()" :key="p.id" :label="p.name" :value="p.id" />
-            </el-select>
-            <el-button type="primary" :disabled="!addForm.projectId" @click="addRebuildItem">添加</el-button>
-          </div>
-          <div class="rebuild-add-detail" v-if="addForm.projectId">
-            <div class="rebuild-add-info-row" v-if="addForm.estimatedHours">
-              <span class="rebuild-item-label">预计耗时：</span>
-              <span>{{ addForm.estimatedHours }}h</span>
-            </div>
-            <el-space fill="true" wrap>
-              <el-input type="textarea" v-model="addForm.projectDesc" placeholder="填写项目说明（可选）" clearable />
-              <el-input type="textarea" v-model="addForm.formingRequirement" placeholder="填写成形需求（可选）" clearable />
-              <el-input type="textarea" v-model="addForm.otherRequirement" placeholder="填写其他要求（可选）" clearable />
-            </el-space>
-          </div>
-        </div>
-      </div>
-    </div>
+        </section>
+      </main>
+    </el-form>
 
     <template #footer-btn>
       <el-button class="btn btn-ghost" @click="visible = false">取消</el-button>
-      <el-button class="btn btn-ghost" v-if="!isModifyMode" @click="handleSaveDraft" :loading="savingDraft">保存为草稿</el-button>
-      <el-button class="btn btn-primary" v-if="!isModifyMode" type="primary" @click="handleSaveAndUpload" :loading="saving">
+      <el-button class="btn btn-ghost" v-if="!isModifyMode" @click="handleSaveDraft"
+        :loading="savingDraft">保存为草稿</el-button>
+      <el-button class="btn btn-primary" v-if="!isModifyMode" type="primary" @click="handleSaveAndUpload"
+        :loading="saving">
         下一步，上传附件
       </el-button>
       <el-button class="btn btn-primary" v-else type="primary" @click="handleSaveModified" :loading="saving">
@@ -201,17 +210,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, computed, nextTick } from 'vue'
-import type { DialogInstance } from 'element-plus'
+import { ref, reactive, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { UploadFilled } from '@element-plus/icons-vue'
+import type { FormInstance, FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
-import { draftSave, draftSubmit, orderCreate, modifyExecute, type DraftDTO, type DraftDetailVO, type ModifyApplyDetailVO, type OrderVO } from '@/api/order'
+import { draftSave,modifyExecute, type DraftDTO, type DraftDetailVO, type OrderVO } from '@/api/order'
+import { orgDetail } from '@/api/org'
 import { doctorList, type DoctorVO } from '@/api/doctor'
-import { hospitalOptions as fetchHospitalOptions, type HospitalOptionVO } from '@/api/hospital'
+import { myHospitals, type HospitalOptionVO } from '@/api/hospital'
 import { hospitalDeptList } from '@/api/hospitalDept'
-import { bodyPartOptions, type BodyPartOptionVO } from '@/api/bodyPart'
+import { bodyPartOptions } from '@/api/bodyPart'
 import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildProject'
 import { getDictOptions, type DictOption } from '@/utils/dict'
 
@@ -234,8 +243,6 @@ const emit = defineEmits<{
 // ============================================================
 // 弹框控制
 // ============================================================
-const dialogRef = ref<DialogInstance>()
-
 const visible = computed({
   get: () => props.modelValue,
   set: (val) => emit('update:modelValue', val),
@@ -274,6 +281,14 @@ const canEditRebuildItems = computed(() => {
   const codes = props.applyTypeCodes || ''
   return codes.includes('14.3')
 })
+
+// 新建订单时订单类型由机构资质决定，不可编辑；修改模式按 canEditBasicInfo 逻辑
+const canEditOrderType = computed(() => {
+  return isModifyMode.value && canEditBasicInfo.value
+})
+
+// 当前机构资质类型：1=医疗器械，2=非医疗器械
+const qualificationType = ref<number | null>(null)
 
 // ============================================================
 // 表单数据
@@ -345,6 +360,27 @@ const getDefaultForm = (): OrderFormData => ({
 })
 
 const form = reactive<OrderFormData>(getDefaultForm())
+
+// ============================================================
+// 表单校验规则
+// ============================================================
+const orderRules: FormRules = {
+  orderType: [{ required: true, message: '请选择订单类型', trigger: 'change' }],
+  needsPhysicalDelivery: [{ required: true, message: '请选择是否需要实体交付', trigger: 'change' }],
+  businessType: [{ required: true, message: '请选择订单业务类型', trigger: 'change' }],
+  hospitalId: [{ required: true, message: '请选择医院', trigger: 'change' }],
+  patientName: [{ required: true, message: '请输入患者姓名', trigger: 'blur' }],
+  items: [{
+    validator: (_rule: any, value: any, callback: any) => {
+      if (!value || value.length === 0) {
+        callback(new Error('请至少添加一个重建项目'))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'change',
+  }],
+}
 
 // ============================================================
 // 添加项目表单
@@ -429,24 +465,7 @@ const newOrderItem = (
   otherRequirement,
 })
 
-const addRebuildItem = () => {
-  if (!addForm.bodyPartId || !addForm.projectId) return
-
-  form.items.push(newOrderItem(
-    addForm.bodyPartId,
-    addForm.bodyPartName,
-    addForm.projectId,
-    addForm.projectName,
-    addForm.estimatedHours,
-    addForm.formingRequirement,
-    addForm.categoryCode,
-    addForm.categoryName,
-    addForm.projectDesc,
-    addForm.otherRequirement,
-  ))
-  resetAddForm()
-}
-
+// resetAddForm 清空添加表单（切换项目时用）
 const removeRebuildItem = (idx: number) => {
   form.items.splice(idx, 1)
 }
@@ -491,11 +510,24 @@ const onAddProjectChange = (projectId: number) => {
   const key = `${addForm.categoryCode}-${addForm.bodyPartId}`
   const pj = projectOptionsMap.value[key]?.find(p => p.id === projectId)
   if (pj) {
-    addForm.projectId = pj.id
-    addForm.projectName = pj.name
-    addForm.estimatedHours = pj.estimatedHours || 0
-    addForm.formingRequirement = pj.formingRequirements || ''
-    addForm.projectDesc = pj.description || ''
+    form.items.push(newOrderItem(
+      addForm.bodyPartId as number,
+      addForm.bodyPartName,
+      pj.id,
+      pj.name,
+      pj.estimatedHours || 0,
+      pj.formingRequirements || '',
+      addForm.categoryCode,
+      addForm.categoryName,
+      pj.description || '',
+      '',
+    ))
+    // 清空添加表单，准备下一个
+    addForm.projectId = undefined
+    addForm.projectName = ''
+    addForm.estimatedHours = 0
+    addForm.formingRequirement = ''
+    addForm.projectDesc = ''
     addForm.otherRequirement = ''
   }
 }
@@ -509,7 +541,7 @@ const getProjectOptionsForAdd = (): RebuildProjectVO[] => {
 // 字典 & 下拉数据
 // ============================================================
 const businessTypeOptions = ref<DictOption[]>([])
-const genderOptions = ref<DictOption[]>([
+const genderOptions = ref<{ label: string; value: string }[]>([
   { label: '男', value: '12.1' },
   { label: '女', value: '12.2' },
 ])
@@ -533,29 +565,30 @@ const loadDictData = async () => {
   bodyPartOptionsFlat.value = (bodyParts || []).map(bp => ({
     label: bp.name,
     value: String(bp.id),
+    id: bp.id,
   }))
 }
 
 const loadHospitals = async () => {
   try {
-    const res: any = await fetchHospitalOptions(1)
+    const res: any = await myHospitals()
     hospitalOptions.value = (res?.data || res || []) as HospitalOptionVO[]
   } catch {
     hospitalOptions.value = []
   }
 }
 
-const onHospitalChange = async (hospitalId: number) => {
-  if (!hospitalId) {
-    deptOptions.value = []
-    return
-  }
+const loadDeptOptions = async () => {
   try {
     const res: any = await hospitalDeptList({ status: 1 })
-    deptOptions.value = (res?.data || res || []).filter(
-      (d: any) => d.status === 1
-    )
+    deptOptions.value = (res?.data || res || []).filter((d: any) => d.status === 1)
   } catch {
+    deptOptions.value = []
+  }
+}
+
+const onHospitalChange = (hospitalId: number) => {
+  if (!hospitalId) {
     deptOptions.value = []
   }
 }
@@ -586,7 +619,7 @@ const saving = ref(false)
 const buildSubmitData = (): DraftDTO => {
   const hospital = hospitalOptions.value.find(h => h.id === form.hospitalId)
   if (hospital) {
-    form.hospitalName = hospital.hospitalName
+    form.hospitalName = hospital.orgName || ''
   }
   const dept = deptOptions.value.find(d => d.id === form.hospitalDeptId)
   if (dept) {
@@ -598,7 +631,7 @@ const buildSubmitData = (): DraftDTO => {
 }
 
 const handleSaveDraft = async () => {
-  if (!validateForm()) return
+  if (!(await validateForm())) return
   try {
     savingDraft.value = true
     const data = buildSubmitData()
@@ -613,28 +646,9 @@ const handleSaveDraft = async () => {
   }
 }
 
-const handleSubmit = async () => {
-  if (!validateForm()) return
-  try {
-    saving.value = true
-    const data = buildSubmitData()
-    const id = await draftSave(data)
-    if (id) {
-      await draftSubmit(id)
-    }
-    emit('success')
-    ElMessage.success('订单创建成功')
-    emit('update:modelValue', false)
-  } catch {
-    ElMessage.error('提交失败，请重试')
-  } finally {
-    saving.value = false
-  }
-}
-
 // ── 保存并上传附件 ─────────────────────────────────────────────
-const handleSaveAndUpload = () => {
-  if (!validateForm()) return
+const handleSaveAndUpload = async () => {
+  if (!(await validateForm())) return
   saving.value = true
   const data = buildSubmitData()
   // 暂存数据不调用接口，等附件上传完后再一起提交
@@ -646,7 +660,7 @@ const handleSaveAndUpload = () => {
 
 // 修改模式：保存修改
 const handleSaveModified = async () => {
-  if (!validateForm()) return
+  if (!(await validateForm())) return
   if (!props.orderData) return
   saving.value = true
   try {
@@ -710,57 +724,27 @@ const handleSaveModified = async () => {
 // ============================================================
 // 校验
 // ============================================================
-const validateForm = (): boolean => {
-  if (!form.orderType) {
-    ElMessage.warning('请选择订单类型')
-    return false
-  }
-  if (form.needsPhysicalDelivery === undefined) {
-    ElMessage.warning('请选择是否需要实体交付')
-    return false
-  }
-  if (!form.businessType) {
-    ElMessage.warning('请选择订单业务类型')
-    return false
-  }
-  if (!form.hospitalId) {
-    ElMessage.warning('请选择医院')
-    return false
-  }
-  if (!form.patientName?.trim()) {
-    ElMessage.warning('请输入患者姓名')
-    return false
-  }
-  return true
-}
+const orderFormRef = ref<FormInstance>()
 
-// ============================================================
-// 关闭
-// ============================================================
-const handleClose = () => {
-  emit('update:modelValue', false)
+const validateForm = async (): Promise<boolean> => {
+  if (!orderFormRef.value) return false
+  return await orderFormRef.value.validate().catch(() => false)
 }
 
 // ============================================================
 // 表单初始化
 // ============================================================
 const initFormFromDraft = (draft: DraftDetailVO) => {
-  getDefaultForm(),
-    form.orderType = draft.orderType
-  form.needsPhysicalDelivery = draft.needsPhysicalDelivery
-  form.businessType = draft.businessType
-  form.hospitalId = draft.hospitalId
-  form.hospitalDeptId = draft.hospitalDeptId ?? undefined
-  form.hospitalDeptName = draft.hospitalDeptName || ''
-  form.patientName = draft.patientName
-  form.patientAge = draft.patientAge
-  form.patientGender = draft.patientGender
-  form.doctorName = draft.doctorName || ''
-  form.doctorPhone = draft.doctorPhone || ''
-  form.isUrgent = draft.isUrgent || 0
-  form.isPostal = draft.isPostal || 0
-  form.postalAddress = draft.postalAddress || ''
-  form.expectedDeliveryDate = draft.expectedDeliveryDate || ''
+  Object.assign(form, getDefaultForm(), {
+    ...draft,
+    hospitalDeptId: draft.hospitalDeptId ?? undefined,
+    hospitalName: draft.hospitalName || '',
+    hospitalDeptName: draft.hospitalDeptName || '',
+    doctorName: draft.doctorName || '',
+    doctorPhone: draft.doctorPhone || '',
+    postalAddress: draft.postalAddress || '',
+    expectedDeliveryDate: draft.expectedDeliveryDate || '',
+  })
   form.items = (draft.items || []).map(item =>
     newOrderItem(
       item.bodyPartId,
@@ -775,11 +759,6 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
       item.otherRequirement,
     )
   )
-
-  // 加载医院后设置科室
-  if (draft.hospitalId) {
-    onHospitalChange(draft.hospitalId)
-  }
 }
 
 // 修改模式：从订单详情初始化
@@ -817,10 +796,7 @@ const initFormFromOrder = (order: any) => {
     )
   )
 
-  // 加载医院后设置科室
-  if (order.hospitalId) {
-    onHospitalChange(order.hospitalId)
-  }
+  // 科室已通过 loadDeptOptions() 在弹框打开时统一加载，无需单独请求
 }
 
 const resetForm = () => {
@@ -836,7 +812,7 @@ watch(visible, async (val) => {
   if (val) {
     if (isModifyMode.value && props.orderData) {
       // 修改模式：先加载字典和医院，再初始化表单
-      await Promise.all([loadDictData(), loadHospitals()])
+      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
       // props.orderData 在修改模式下包含申请详情，需要获取完整订单数据
       // 这里我们假设 orderData 已经在父组件中处理好了完整的订单信息
       // 如果需要从申请详情中获取订单ID再调用 orderDetail，需要额外处理
@@ -844,10 +820,23 @@ watch(visible, async (val) => {
     } else if (props.draft) {
       console.log(props.draft, 'props.draft')
       initFormFromDraft(props.draft)
-      await Promise.all([loadDictData(), loadHospitals()])
+      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
     } else {
       resetForm()
-      await Promise.all([loadDictData(), loadHospitals()])
+      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      // 根据机构资质类型自动设置订单类型
+      const orgId = userInfo.userInfos.orgId as number
+      if (orgId) {
+        try {
+          const orgRes = await orgDetail(orgId) as any
+          qualificationType.value = orgRes?.qualificationType ?? null
+          if (qualificationType.value === 1 || qualificationType.value === 2) {
+            form.orderType = qualificationType.value
+          }
+        } catch {
+          // ignore
+        }
+      }
     }
   }
 })
@@ -860,6 +849,8 @@ watch(() => props.draft, (newDraft) => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/style/dialogLeftRight.scss' as *;
+
 @keyframes sectionSlideUp {
   from {
     opacity: 0;
@@ -872,79 +863,13 @@ watch(() => props.draft, (newDraft) => {
   }
 }
 
-.ocd-root {
-  padding: 10px 15px;
-}
-
-.ocd-section {
-  padding: 15px 5px;
-  animation: sectionSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  &.ocd-section--disabled {
-    opacity: 0.7;
-  }
-
-  &:nth-child(1) {
-    animation-delay: 0.04s;
-  }
-
-  &:nth-child(2) {
-    animation-delay: 0.10s;
-  }
-
-  &:nth-child(3) {
-    animation-delay: 0.16s;
-  }
-
-  &:nth-child(4) {
-    animation-delay: 0.22s;
-  }
-
-  &:nth-child(5) {
-    animation-delay: 0.28s;
-  }
-
-  &:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-}
-
-.ocd-section-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.ocd-section-num {
-  font-family: 'DM Mono', 'Fira Code', monospace;
-  font-size: 11px;
-  font-weight: 700;
-  color: #818cf8;
-  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
-  padding: 2px 7px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
-}
-
-.ocd-section-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-
-.ocd-section-tip {
+.form-section-tip {
   font-size: 11px;
   color: #9ca3af;
   font-weight: 400;
 }
 
-.ocd-section-badge {
+.form-section-badge {
   font-family: 'DM Mono', monospace;
   font-size: 10px;
   font-weight: 700;
@@ -956,41 +881,7 @@ watch(() => props.draft, (newDraft) => {
   flex-shrink: 0;
 }
 
-.ocd-section-line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, #e2e8f0, transparent);
-}
-
-.ocd-fields-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-}
-
-.ocd-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-
-  &--required .ocd-field-label::after {
-    content: '*';
-    color: #ef4444;
-    margin-left: 2px;
-    font-size: 12px;
-  }
-}
-
-.ocd-field-label {
-  font-size: 11px;
-  color: #94a3b8;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-// ============================================================
-// 重建项目卡片
+// rebuild section
 // ============================================================
 .rebuild-items-list {
   display: flex;
@@ -1059,6 +950,13 @@ watch(() => props.draft, (newDraft) => {
   font-size: 12px;
   color: #64748b;
   background: #fafbfd;
+}
+
+.rebuild-item-detail-fields {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .rebuild-item-label {
@@ -1134,5 +1032,10 @@ watch(() => props.draft, (newDraft) => {
   font-size: 12px;
   color: #64748b;
   margin-left: auto;
+}
+
+// Override el-form-item inside form-section so it doesn't break layout
+:deep(.form-section > .el-form-item) {
+  margin-bottom: 0;
 }
 </style>

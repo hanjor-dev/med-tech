@@ -47,14 +47,22 @@ export interface HospitalVO {
   updateTime: string
 }
 
-/** 医院下拉选项（orgType=1.3 的机构） */
+/** 医院下拉选项（orgType=1.3 的机构，或当前用户可操作的医院） */
 export interface HospitalOptionVO {
   id: number
+<<<<<<< HEAD
   orgName: string
   orgCode: string
   orgType: string
   orgTypeName: string
   assigned?: boolean
+=======
+  orgName?: string
+  hospitalName?: string
+  orgCode?: string
+  orgType?: string
+  orgTypeName?: string
+>>>>>>> 25edee8 (提交订单)
 }
 
 /** 创建医院请求 */
@@ -266,4 +274,9 @@ export function hospitalTemplateChangeStatus(id: number, status: number) {
 // ========== 获取地区树 ==========
 export function fetchAreaTree() {
   return $axios(`/system/select/tree`, { method: 'post', data: { type: 'area', parentId: 0 }})
+}
+
+// ========== 获取当前用户可操作的医院列表 ==========
+export function myHospitals() {
+  return $axios(`/system/hospital-scope/my-hospitals`, { method: 'get' })
 }

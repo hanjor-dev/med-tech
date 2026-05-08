@@ -21,7 +21,7 @@
       <span class="dialog-footer">
         <slot name="footer-btn">
           <el-button class="btn btn-ghost" @click="close" v-if="isShowCancelBtn">取消</el-button>
-          <el-button class="btn btn-primary" type="primary" @click="confirm" v-if="isShowConfirmBtn">确认</el-button>
+          <el-button class="btn btn-primary" type="primary" :loading="props.loading" @click="confirm" v-if="isShowConfirmBtn">确认</el-button>
         </slot>
       </span>
     </template>
@@ -55,6 +55,10 @@ const props = defineProps({
   showFooter: {
     type: Boolean,
     default: true
+  },
+  loading: {
+    type: Boolean,
+    default: false
   }
 })
 

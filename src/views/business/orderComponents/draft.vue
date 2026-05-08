@@ -61,9 +61,12 @@
           </el-table-column>
           <el-table-column label="操作" width="160" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" size="small" @click.stop="handleEdit(row)">编辑</el-button>
-              <el-button link type="primary" size="small" @click.stop="handleView(row)">查看</el-button>
-              <el-button link type="danger" size="small" @click.stop="handleDelete(row)">删除</el-button>
+              <el-button text class="action-btn" @click="handleEdit(row)"><span
+                  class="iconfont icon-bianji"></span></el-button>
+              <el-button text class="action-btn" @click="handleView(row)"><span
+                    class="iconfont icon-chakan2"></span></el-button>  
+              <el-button text class="action-btn action-btn--danger" @click="handleDelete(row)"><span
+                  class="iconfont icon-shanchu"></span></el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -87,7 +90,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
 import fileUploadDialog from './fileUploadDialog.vue'
@@ -143,11 +146,12 @@ const handlePageChange = (page: number) => {
 
 const handleDelete = async (row: DraftVO) => {
   try {
+    await ElMessageBox.confirm('确定要删除该草稿吗？', '提示', { type: 'warning' })
     await draftDelete(row.id)
     ElMessage.success('删除成功')
     fetchList()
   } catch {
-    ElMessage.error('删除失败')
+    // user cancel or request error
   }
 }
 
@@ -232,15 +236,13 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-
-
 .list-card {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 
-  
+
 
   :deep(.el-table) {
     flex: 1;

@@ -20,6 +20,7 @@ export interface DictItem {
 export interface DictOption {
   label: string
   value: string
+  id: number
 }
 
 /**
@@ -37,6 +38,7 @@ export async function getDictOptions(typeCode: string): Promise<DictOption[]> {
       .map((item: DictItem) => ({
         label: item.dictName,
         value: item.dictCode,
+        id: item.id
       }))
   } catch {
     return []

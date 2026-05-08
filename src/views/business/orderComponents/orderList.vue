@@ -411,7 +411,7 @@ const fetchList = async () => {
     orderList.value = res.records
     pager.totalCount = res.total
   } catch {
-    ElMessage.error('加载订单列表失败')
+    // ElMessage.error('加载订单列表失败')
   } finally {
     loading.value = false
   }

@@ -99,7 +99,7 @@ export async function doctorPage(params: DoctorPageQuery): Promise<DoctorPageVO>
  * POST /basic/doctor/list
  */
 export function doctorList(params?: DoctorListQuery) {
-  return $axios('/basic/doctor/list', { method: 'post', data: params || {} })
+  return $axios('/system/doctor/list', { method: 'post', data: params || {} })
 }
 
 /**

@@ -133,6 +133,11 @@ const uploadProgress = ref(0)
 const progressStatus = ref<'success' | 'exception' | 'warning' | ''>('')
 const isUploading = ref(false)
 
+// 监听 initialFiles 变化，同步更新 fileList
+watch(() => props.initialFiles, (newFiles) => {
+  fileList.value = [...newFiles]
+}, { deep: true })
+
 // 计算属性
 const tipsText = computed(() => {
   if (props.tipsText) return props.tipsText
@@ -162,7 +167,7 @@ const beforeUpload: UploadProps['beforeUpload'] = (rawFile) => {
   //   return false
   // }
   
-  // return true
+  return true
 }
 
 // 上传成功处理
@@ -238,27 +243,30 @@ const customUpload: UploadProps['httpRequest'] = (options) => {
   
   const xhr = new XMLHttpRequest()
   
-  // 上传进度
-  // xhr.upload.onprogress = (e) => {
-  //   if (e.lengthComputable) {
-  //     onProgress({ percent: (e.loaded / e.total) * 100 })
-  //   }
-  // }
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) {
+      onProgress({
+        percent: (e.loaded / e.total) * 100,
+        lengthComputable: e.lengthComputable,
+        loaded: e.loaded,
+        total: e.total,
+        target: xhr
+      } as any)
+    }
+  }
   
-  // 上传成功
-  // xhr.onload = () => {
-  //   if (xhr.status === 200) {
-  //     const response = JSON.parse(xhr.responseText)
-  //     onSuccess(response)
-  //   } else {
-  //     onError(new Error('上传失败'))
-  //   }
-  // }
+  xhr.onload = () => {
+    if (xhr.status >= 200 && xhr.status < 300) {
+      const response = JSON.parse(xhr.responseText)
+      onSuccess(response)
+    } else {
+      onError(new Error(`上传失败: ${xhr.status}`) as any)
+    }
+  }
   
-  // // 上传失败
-  // xhr.onerror = () => {
-  //   onError(new Error('网络错误'))
-  // }
+  xhr.onerror = () => {
+    onError(new Error('网络错误') as any)
+  }
   
   xhr.open('POST', action, true)
   
