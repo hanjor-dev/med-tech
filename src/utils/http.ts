@@ -2,6 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Session } from '@/utils/storage';
 import qs from 'qs';
+import { buildSignHeaders, needsSign } from './signature';
 
 // 配置新建一个 axios 实例
 const service: AxiosInstance = axios.create({
@@ -17,10 +18,12 @@ const service: AxiosInstance = axios.create({
 // 添加请求拦截器
 service.interceptors.request.use(
 	(config) => {
-		// // 在发送请求之前做些什么 token
-		// if (Session.get('token')) {
-		//  config.headers!['Authorization'] = `${Session.get('token')}`;
-		// }
+		// 添加签名请求头（防重放攻击）
+		if (needsSign(config.url)) {
+			const signHeaders = buildSignHeaders();
+			console.log(signHeaders);
+			Object.assign(config.headers, signHeaders);
+		}
 		return config;
 	},
 	(error) => {
@@ -57,8 +60,27 @@ service.interceptors.response.use(
 		} else if (error.message == 'Network Error') {
 			ElMessage.error('网络连接错误');
 		} else {
-			if (error.response.data) ElMessage.error(error.response.statusText);
-			else ElMessage.error('接口路径找不到');
+			// 签名相关错误码处理
+			if (error.response?.data?.code) {
+				const code = error.response.data.code;
+				if (code === 781) {
+					ElMessage.error('缺少签名参数');
+				} else if (code === 782) {
+					ElMessage.error('请求已过期，请检查系统时间');
+				} else if (code === 783) {
+					ElMessage.error('检测到重复请求，请稍后重试');
+				} else if (code === 784) {
+					ElMessage.error('签名验证失败');
+				} else if (code === 429) {
+					ElMessage.error('操作过于频繁，请稍后再试');
+				} else {
+					ElMessage.error(error.response.data.message || error.response.statusText);
+				}
+			} else if (error.response.data) {
+				ElMessage.error(error.response.statusText);
+			} else {
+				ElMessage.error('接口路径找不到');
+			}
 		}
 		return Promise.reject(error);
 	}
