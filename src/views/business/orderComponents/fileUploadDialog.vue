@@ -703,8 +703,8 @@ const handleClose = () => {
 
 const handlePrev = () => {
   emit('prev', {
-    formData: props.orderFormData,
-    draftId: props.draftId,
+    formData: props.orderFormData ?? null,
+    draftId: props.draftId ?? null,
   })
   visible.value = false
 }
