@@ -204,7 +204,6 @@
           </div>
         </div>
       </div>
-
       <!-- 影像报告文件区域 -->
       <div class="dfud-upload-section">
         <div class="dfud-upload-section__header">
@@ -301,7 +300,6 @@
           </div>
         </div>
       </div>
-
       <!-- 说明提示 -->
       <div class="dfud-tips-bar">
         <svg class="dfud-tips-bar__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -313,7 +311,6 @@
       </div>
       </div>
     </div>
-
     <template #footer-btn>
       <el-button class="btn btn-ghost" @click="handleClose">取消</el-button>
       <el-button class="btn btn-ghost" @click="handleSaveDraftNoSubmit" :loading="savingDraft">

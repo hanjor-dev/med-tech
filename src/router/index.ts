@@ -259,24 +259,23 @@ const routesStore = useRoutes(pinia);
 routesStore.setMenuRoutes(childrenRoutes);
 routesStore.setWholeRoutes([rootRoute, LoginRoute]);
 const userInfoStore = useUserInfo(pinia);
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const { userInfos, token } = userInfoStore;
   const { redirectAlreadyLogin, requiredLogin } = to.meta;
   if (!userInfos.isLogin) {
     if (token) {
       axios.defaults.headers.common.Authorization = `Bearer ${token}`;
-      userInfoStore
-        .getUserInfo()
-        .then(() => {
-          if (redirectAlreadyLogin) {
-            next("/");
-          } else {
-            next();
-          }
-        })
-        .catch(() => {
-          next("/login");
-        });
+      try {
+        await userInfoStore.getUserInfo();
+        if (redirectAlreadyLogin) {
+          next("/");
+        } else {
+          next();
+        }
+      } catch {
+        userInfoStore.clearUserInfo();
+        next("/login");
+      }
     } else {
       if (requiredLogin) {
         next("/login");

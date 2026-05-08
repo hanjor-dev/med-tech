@@ -44,7 +44,7 @@
                 <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
                   :disabled="!canEditBasicInfo">
                   <el-option value="">未知</el-option>
-                  <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.hospitalName || item.orgName" :value="item.id" />
+                  <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.orgName" :value="item.id" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -583,12 +583,6 @@ const loadDeptOptions = async () => {
     const res: any = await hospitalDeptList({ status: 1 })
     deptOptions.value = (res?.data || res || []).filter((d: any) => d.status === 1)
   } catch {
-    deptOptions.value = []
-  }
-}
-
-const onHospitalChange = (hospitalId: number) => {
-  if (!hospitalId) {
     deptOptions.value = []
   }
 }
