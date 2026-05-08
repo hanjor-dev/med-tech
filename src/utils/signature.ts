@@ -6,12 +6,12 @@
  */
 
 // 应用标识 - 与后端 app.sign.secret 对应
-const APP_KEY = 'web';
+const APP_KEY = 'yigongbaowuhan';
 
 // 签名密钥 - 生产环境应通过环境变量注入
 // 文档定位：密钥存在于前端代码中，接受被逆向风险
 // 目标：增加攻击成本，防止低级爬虫和脚本
-const APP_SECRET = import.meta.env.VITE_APP_SIGN_SECRET || 'dev-secret-change-in-prod';
+const APP_SECRET = 'dev-secret-change-in-prod'//import.meta.env.VITE_APP_SIGN_SECRET || 'dev-secret-change-in-prod';
 
 /**
  * 检查请求是否需要签名

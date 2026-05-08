@@ -298,7 +298,16 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="资质文件" :prop="orgForm.qualificationType === 1 ? 'qualificationFile' : ''">
-              <FileUpload v-model="orgForm.qualificationFile" biz-type="10.12" accept=".zip,.rar,.tar,.7z" />
+              <FileUpload
+                v-model="orgForm.qualificationFile"
+                :limit="1"
+                :show-file-list="true"
+                :show-tips="true"
+                tips-text="支持zip,rar,tar,7z格式"
+                accept=".zip,.rar,.tar,.7z"
+                button-text="上传资质文件"
+                :upload-data="{ bizType: '10.12' }"
+              />
             </el-form-item>
           </el-col>
         </el-row>

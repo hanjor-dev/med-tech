@@ -21,7 +21,6 @@ service.interceptors.request.use(
 		// 添加签名请求头（防重放攻击）
 		if (needsSign(config.url)) {
 			const signHeaders = buildSignHeaders();
-			console.log(signHeaders);
 			Object.assign(config.headers, signHeaders);
 		}
 		return config;
