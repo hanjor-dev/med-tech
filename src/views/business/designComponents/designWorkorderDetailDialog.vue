@@ -619,7 +619,7 @@ const handleApprove = async () => {
     visible.value = false
   } catch (err: any) {
     if (err !== 'cancel' && err !== 'close') {
-      ElMessage.error(err.message || '操作失败')
+      // ElMessage.error(err.message || '操作失败')
     }
   } finally {
     approveLoading.value = false
@@ -650,7 +650,7 @@ const handleReject = async () => {
     visible.value = false
   } catch (err: any) {
     if (err !== 'cancel' && err !== 'close') {
-      ElMessage.error(err.message || '操作失败')
+      // ElMessage.error(err.message || '操作失败')
     }
   } finally {
     approveLoading.value = false

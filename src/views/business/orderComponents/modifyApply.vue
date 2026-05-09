@@ -125,7 +125,7 @@ const handleView = async (row: ModifyApplyVO) => {
     currentApplyDetail.value = detail
     showAuditDialog.value = true
   } catch {
-    ElMessage.error('加载申请详情失败')
+    // ElMessage.error('加载申请详情失败')
   }
 }
 

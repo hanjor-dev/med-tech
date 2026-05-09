@@ -83,7 +83,7 @@ const openDetail = async (row: ModifyApplyVO) => {
     detailApply.value = res
     showAuditDialog.value = true
   } catch {
-    ElMessage.error('加载申请详情失败')
+    // ElMessage.error('加载申请详情失败')
   }
 }
 

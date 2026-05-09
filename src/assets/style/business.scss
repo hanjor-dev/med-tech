@@ -450,32 +450,32 @@
   line-height: 1.3;
 }
 
-.maad-btn-close {
-  border: 1.5px solid #e2e8f0 !important;
-  background: #fff !important;
-  color: #64748b !important;
-  border-radius: 8px !important;
-  padding: 6px 14px !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.2px;
-  transition: all 0.2s ease !important;
-  min-height: unset;
+// .maad-btn-close {
+//   border: 1.5px solid #e2e8f0 !important;
+//   background: #fff !important;
+//   color: #64748b !important;
+//   border-radius: 8px !important;
+//   padding: 6px 14px !important;
+//   font-size: 13px !important;
+//   font-weight: 600 !important;
+//   letter-spacing: 0.2px;
+//   transition: all 0.2s ease !important;
+//   min-height: unset;
 
-  &:hover {
-    border-color: #94a3b8 !important;
-    color: #334155 !important;
-    background: #f8fafc !important;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
+//   &:hover {
+//     border-color: #94a3b8 !important;
+//     color: #334155 !important;
+//     background: #f8fafc !important;
+//     transform: translateY(-1px);
+//     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+//   }
 
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    transform: none;
-  }
-}
+//   &:disabled {
+//     opacity: 0.45;
+//     cursor: not-allowed;
+//     transform: none;
+//   }
+// }
 
 // ── Animation ─────────────────────────────────────────────────────────────────
 @keyframes sectionSlideUp {

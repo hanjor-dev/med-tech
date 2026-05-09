@@ -313,10 +313,10 @@
     </div>
     <template #footer-btn>
       <el-button class="btn btn-ghost" @click="handleClose">取消</el-button>
+      <el-button class="btn btn-ghost" @click="handlePrev">上一步</el-button>
       <el-button class="btn btn-ghost" @click="handleSaveDraftNoSubmit" :loading="savingDraft">
         保存为草稿
       </el-button>
-      <el-button class="btn btn-ghost" @click="handlePrev">上一步</el-button>
       <el-button class="btn btn-primary" @click="handleSubmit" :loading="submitting"
         :disabled="totalFileCount === 0">
         提交订单

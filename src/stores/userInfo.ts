@@ -43,6 +43,9 @@ export const useUserInfo = defineStore("userInfo", {
       this.userInfos = { isLogin: true, ...data};
       this.menus = menus;
       this.permissions = permissions;
+      Session.set("userInfo", this.userInfos);
+      Session.set("userMenus", menus);
+      Session.set("userPermissions", permissions);
     },
     /** 登录 */
     async login(data: { principal: string; credential: string; loginType: string; captchaToken?: string }) {
@@ -53,8 +56,8 @@ export const useUserInfo = defineStore("userInfo", {
     },
     async getUserInfo() {
       const res = await $axios.get("/system/auth/info") as any;
-      const { user, menus, permissions } = res.data || res;
-      this.setInfos(user, menus, permissions);
+      const { user, menus, permissions } = res;
+      this.setInfos(user, menus, permissions)
     },
     async logout() {
       await $axios.post("/system/auth/logout");
@@ -67,7 +70,7 @@ export const useUserInfo = defineStore("userInfo", {
       const menus = Session.get("userMenus");
       const permissions = Session.get("userPermissions");
       if (userInfo) {
-        this.userInfos = userInfo;
+        this.userInfos = { ...userInfo, isLogin: true };
       }
       if (menus) {
         this.menus = menus;

@@ -38,9 +38,22 @@ export interface UserVO {
 }
 export interface MenuVO {
   id: number | string;
+  parentId: number | string;
   resourceName: string;
+  resourceCode: string;
+  resourceType: number;          // 1=一级菜单, 2=二级菜单
+  resourceTypeName: string;
   path: string;
+  component?: string;            // 二级菜单有，如 "business/order/index.vue"
+  redirect?: string;
   icon?: string;
+  sort: number;
+  visible: number;                // 1=显示, 0=隐藏
+  status: number;
+  visibleName?: string;
+  statusName?: string;
+  createTime?: string;
+  updateTime?: string;
   children?: MenuVO[];
   [key: string]: any;
 }

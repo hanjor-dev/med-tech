@@ -15,7 +15,7 @@
 				<polyline points="16 17 21 12 16 7"/>
 				<line x1="21" y1="12" x2="9" y2="12"/>
 			</svg>
-			<span @click="onLogoutClick">退出登录</span>
+			<span>退出登录</span>
 		</div>
 	</div>
 </template>
@@ -28,8 +28,10 @@ import { useRouter } from 'vue-router';
 const onHelpClick = () => {
 	// TODO: 跳转帮助文档
 };
+
 const userInfoStore = useUserInfo();
 const router = useRouter();
+
 const onLogoutClick = () => {
 	ElMessageBox.confirm('此操作将退出登录, 是否继续?', '提示', {
 		confirmButtonText: '确定',
@@ -39,9 +41,10 @@ const onLogoutClick = () => {
 		.then(() => {
 			userInfoStore.logout().then(() => {
 				ElMessage.success('退出登录成功');
-				window.location.reload();
+				// 关闭确认框，再导航
+				// ElMessageBox.close();
 				router.push('/login');
-			})
+			});
 		})
 		.catch(() => {});
 };

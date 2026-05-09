@@ -529,6 +529,19 @@ const extractPermTags = (nodes: ResourceNode[]) => {
   return { menus, subMenus, btns }
 }
 
+// 递归扁平化资源树（节点 id → 节点原始引用）
+const flattenResourceTreeToMap = (nodes: ResourceNode[]): Map<number, ResourceNode> => {
+  const map = new Map<number, ResourceNode>()
+  const walk = (list: ResourceNode[]) => {
+    for (const node of list) {
+      map.set(node.id, node)
+      if (node.children?.length) walk(node.children)
+    }
+  }
+  walk(nodes)
+  return map
+}
+
 // 递归扁平化资源树（用于详情区 id→name 映射）
 const flattenResourceTree = (nodes: ResourceNode[]): ResourceNode[] => {
   const result: ResourceNode[] = []
@@ -818,7 +831,7 @@ const handleSaveRole = async () => {
       roleDialogVisible.value = false
       fetchRoleList()
     } catch {
-      ElMessage.error('操作失败')
+      // ElMessage.error('操作失败')
     }
   })
 }
@@ -854,9 +867,27 @@ const handleConfigPermissions = async (row: Role) => {
 // 保存权限配置
 const handleSavePermissions = async () => {
   if (!selectedRole.value) return
+
+  // 直接勾选的节点 ID（不含半选父节点）
   const checkedIds = permissionTreeRef.value?.getCheckedKeys(false) as number[]
+  // 半选父节点 ID（子节点被勾选但父节点本身未被勾选）
+  const halfCheckedIds = permissionTreeRef.value?.getHalfCheckedKeys() as number[]
+
+  // 补充父级菜单 ID：如果半选节点是一级菜单（type===1），说明有子菜单/按钮被选，需要把该菜单也提交
+  const menuMap = flattenResourceTreeToMap(allResourceTree.value)
+  const menuIdsToAdd: number[] = []
+  for (const id of halfCheckedIds) {
+    const node = menuMap.get(id)
+    if (node && node.resourceType === 1) {
+      menuIdsToAdd.push(id)
+    }
+  }
+
+  // 最终提交的 ID = 直接勾选 + 需要补上的父级菜单
+  const finalIds = [...checkedIds, ...menuIdsToAdd]
+
   try {
-    await assignRoleResources(selectedRole.value.id, checkedIds)
+    await assignRoleResources(selectedRole.value.id, finalIds)
     ElMessage.success('权限保存成功')
     permissionDialogVisible.value = false
     fetchRoleList()

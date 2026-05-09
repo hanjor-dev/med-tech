@@ -41,10 +41,9 @@
             :header-cell-style="{ background: '#f9fafb' }"  stripe>
             <el-table-column type="selection" width="42" align="center" />
             <el-table-column type="index" label="序号" width="55" align="center" />
-
             <!-- 动态列 -->
             <template v-for="col in visibleColumns" :key="col.field">
-              <!-- 订单编号（可展开） -->
+              <!-- 订单编号 -->
               <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" :width="col.width"
                 :min-width="!col.width ? 170 : undefined">
                 <template #header>
@@ -336,6 +335,7 @@ import {
   type DesignWorkorderVO,
   type DesignWorkorderQuery,
 } from '@/api/design'
+import $axios from '@/utils/http'
 import pageBox from '@/components/pageBox.vue'
 
 defineOptions({ name: 'DesignView' })
@@ -657,7 +657,10 @@ const handleDocumentPreview = (row: DesignWorkorderVO) => {
 }
 const handleStlView = async (row: DesignWorkorderVO) => {
   try {
-   //这里做跳转
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
+    const encoded = btoa(JSON.stringify(res))
+    const url = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    window.open(url, '_blank')
   } catch {
     ElMessage.error('加载影像失败')
   }

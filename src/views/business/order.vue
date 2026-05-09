@@ -41,24 +41,22 @@
         </el-button>
       </div>
     </template>
-    <!-- 主内容区 -->
-    <div class="order-body">
-      <!-- 草稿列表 -->
-      <order-draft-list v-if="activeTab === 'draft'" ref="draftListRef" @edit="handleEditDraft"
-        @delete="handleDeleteDraft" />
 
-      <!-- 订单列表 -->
-      <order-list v-else-if="activeTab === 'order'" ref="orderListRef" :query-params="orderQuery"
-        @execute-modify="handleExecuteModify" @sort-change="onSortChange" />
+    <!-- 草稿列表 -->
+    <order-draft-list v-if="activeTab === 'draft'" ref="draftListRef" @edit="handleEditDraft"
+      @delete="handleDeleteDraft" />
+      
+    <!-- 订单列表 -->
+    <order-list v-else-if="activeTab === 'order'" ref="orderListRef" :query-params="orderQuery"
+      @execute-modify="handleExecuteModify" @sort-change="onSortChange" />
 
-      <!-- 数据审核 -->
-      <order-data-audit v-else-if="activeTab === 'dataAudit'" ref="dataAuditListRef" @view="handleViewOrder" />
+    <!-- 数据审核 -->
+    <order-data-audit v-else-if="activeTab === 'dataAudit'" ref="dataAuditListRef" @view="handleViewOrder" />
 
-      <!-- 修改申请 -->
-      <order-modify-apply v-else-if="activeTab === 'modifyApply'" ref="modifyApplyListRef" />
-    </div>
+    <!-- 修改申请 -->
+    <order-modify-apply v-else-if="activeTab === 'modifyApply'" ref="modifyApplyListRef" />
+
   </list-template>
-
 
   <!-- 执行修改弹窗 -->
   <el-dialog v-model="showExecuteModifyDialog" :title="`执行修改 - 订单 #${executeModifyOrderCode}`" width="640px"
@@ -292,8 +290,8 @@ const handleFilterReset = () => {
 }
 
 const onSortChange = ({ sortField, sortOrder }: { sortField?: string; sortOrder?: string }) => {
-  ;(orderQuery as any).sortField = sortField
-  ;(orderQuery as any).sortOrder = sortOrder
+  ; (orderQuery as any).sortField = sortField
+    ; (orderQuery as any).sortOrder = sortOrder
   orderListRef.value?.fetchList()
 }
 
@@ -381,7 +379,7 @@ const handleExecuteModify = async (row: OrderVO) => {
       currentModifyApply.value = detail
       initExecuteFormData(detail)
     } catch {
-      ElMessage.error('加载修改申请详情失败')
+      // ElMessage.error('加载修改申请详情失败')
     }
   }
 }
@@ -462,7 +460,7 @@ const loadFilterOptions = async () => {
 
 onMounted(() => {
   loadFilterOptions()
- 
+
   // orderListRef.value?.loadColumnConfig()
   // orderListRef.value?.fetchList()
   // dataAuditListRef.value?.fetchList()
@@ -484,13 +482,7 @@ onMounted(() => {
 }
 
 // ── 主内容区 ─────────────────────────────────────────────────────
-.order-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  gap: 16px;
-  overflow: hidden;
-}
+
 
 .execute-modify-root {
   padding: 8px 0;

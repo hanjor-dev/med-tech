@@ -19,7 +19,7 @@ const authRoutes = [
       {
         path: "/basicData/org",
         name: "basicDataOrg",
-        component: () => import("@/views/basicData/org.vue"),
+        component: () => import("@/views/module/org.vue"),
         meta: {
           title: "机构管理",
           isLink: "",
@@ -47,7 +47,7 @@ const authRoutes = [
       {
         path: "/basicData/project",
         name: "basicDataProject",
-        component: () => import("@/views/basicData/project.vue"),
+        component: () => import("@/views/module/project.vue"),
         meta: {
           title: "项目管理",
           isLink: "",
@@ -61,7 +61,7 @@ const authRoutes = [
       {
         path: "/basicData/product",
         name: "basicDataProduct",
-        component: () => import("@/views/basicData/product.vue"),
+        component: () => import("@/views/module/product.vue"),
         meta: {
           title: "产品管理",
           isLink: "",

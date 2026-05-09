@@ -335,6 +335,9 @@ interface OrderFormData {
 
 const userInfo = useUserInfo()
 
+// 修改模式原始数据快照，用于差量比较
+const originalOrderData = ref<any>(null)
+
 const getDefaultForm = (): OrderFormData => ({
   orderType: 1,
   needsPhysicalDelivery: 1,
@@ -452,6 +455,7 @@ const newOrderItem = (
   categoryName = '',
   projectDesc = '',
   otherRequirement = '',
+  id?: number,
 ): OrderItemForm => ({
   bodyPartId,
   bodyPartName,
@@ -463,6 +467,7 @@ const newOrderItem = (
   categoryName,
   projectDesc,
   otherRequirement,
+  id,
 })
 
 // resetAddForm 清空添加表单（切换项目时用）
@@ -658,50 +663,103 @@ const handleSaveModified = async () => {
   if (!props.orderData) return
   saving.value = true
   try {
-    const data = buildSubmitData()
-    const applyId = (props.orderData as any).id || (props.orderData as any).pendingModifyApplyId
-
-    // 根据 applyTypeCodes 构建需要提交的数据
+    const applyId = (props.orderData as any).pendingModifyApplyId
     const codes = props.applyTypeCodes || ''
     const executeData: Record<string, any> = {}
 
-    // 14.1 基础信息修改（差量，只传修改的字段）
+    // 14.1 基础信息修改（差量比较）
     if (codes.includes('14.1')) {
       const infoFields: { field: string; value: any }[] = []
-      // 医院
-      if (data.hospitalId) infoFields.push({ field: 'hospitalId', value: data.hospitalId })
-      // 科室
-      if (data.hospitalDeptId) infoFields.push({ field: 'hospitalDeptId', value: data.hospitalDeptId })
-      // 医生
-      if (data.doctorName) infoFields.push({ field: 'doctorName', value: data.doctorName })
-      if (data.doctorPhone) infoFields.push({ field: 'doctorPhone', value: data.doctorPhone })
-      // 患者信息
-      if (data.patientName !== undefined) infoFields.push({ field: 'patientName', value: data.patientName })
-      if (data.patientAge !== undefined) infoFields.push({ field: 'patientAge', value: data.patientAge })
-      if (data.patientGender) infoFields.push({ field: 'patientGender', value: data.patientGender })
-      // 订单属性
-      if (data.isUrgent !== undefined) infoFields.push({ field: 'isUrgent', value: data.isUrgent })
-      if (data.isPostal !== undefined) infoFields.push({ field: 'isPostal', value: data.isPostal })
-      if (data.postalAddress) infoFields.push({ field: 'postalAddress', value: data.postalAddress })
-      if (data.expectedDeliveryDate) infoFields.push({ field: 'expectedDeliveryDate', value: data.expectedDeliveryDate })
+      const orig = originalOrderData.value || {}
+
+      const compare = (field: string, current: any, original: any) => {
+        if (current !== original) {
+          infoFields.push({ field, value: current })
+        }
+      }
+
+      compare('hospitalId', form.hospitalId, orig.hospitalId)
+      compare('hospitalDeptId', form.hospitalDeptId, orig.deptId)
+      compare('doctorName', form.doctorName, orig.doctorName)
+      compare('doctorPhone', form.doctorPhone, orig.doctorPhone)
+      compare('patientName', form.patientName, orig.patientName)
+      compare('patientAge', form.patientAge, orig.patientAge)
+      compare('patientGender', form.patientGender, orig.patientGender)
+      compare('isUrgent', form.isUrgent, orig.isUrgent)
+      compare('isPostal', form.isPostal, orig.isPostal)
+      compare('postalAddress', form.postalAddress, orig.postalAddress)
+      compare('expectedDeliveryDate', form.expectedDeliveryDate, orig.expectedDeliveryDate)
 
       if (infoFields.length > 0) {
         executeData.infoFields = infoFields
       }
     }
 
-    // 14.3 重建项目修改（全量替换）
-    if (codes.includes('14.3') && data.items && data.items.length > 0) {
-      executeData.items = data.items.map((item: any) => ({
-        orderItemId: item.id || null, // 有 ID 为更新，null 为新增
-        fields: [
-          { field: 'bodyPartId', value: item.bodyPartId },
-          { field: 'projectId', value: item.projectId },
-          ...(item.projectDesc ? [{ field: 'projectDesc', value: item.projectDesc }] : []),
-          ...(item.formingRequirement ? [{ field: 'formingRequirement', value: item.formingRequirement }] : []),
-          ...(item.otherRequirement ? [{ field: 'otherRequirement', value: item.otherRequirement }] : []),
-        ].filter(f => f.value !== undefined && f.value !== null),
-      }))
+    // 14.3 重建项目修改（差量比较）
+    if (codes.includes('14.3')) {
+      const origItems: any[] = originalOrderData.value?.items || []
+
+      // 快速查找原始项
+      const origItemMap = new Map(origItems.map(i => [i.id, i]))
+
+      // 收集需要提交的 items
+      const changedItems: any[] = []
+
+      for (const item of form.items) {
+        const origItem = item.id != null ? origItemMap.get(item.id) : null
+
+        if (origItem) {
+          // 已有关联订单项 → 只提交实际变化的字段
+          const itemFields: { field: string; value: any }[] = []
+
+          const cmp = (field: string, cur: any, ori: any) => {
+            if (cur !== ori) {
+              itemFields.push({ field, value: cur })
+            }
+          }
+
+          cmp('bodyPartId', item.bodyPartId, origItem.bodyPartId)
+          cmp('projectId', item.projectId, origItem.projectId)
+          cmp('projectDesc', item.projectDesc, origItem.projectDesc)
+          cmp('formingRequirement', item.formingRequirement, origItem.formingRequirement)
+          cmp('otherRequirement', item.otherRequirement, origItem.otherRequirement)
+
+          // 有变化才提交
+          if (itemFields.length > 0) {
+            changedItems.push({ orderItemId: item.id, fields: itemFields })
+          }
+        } else {
+          // 新增项（无 id）→ orderItemId 传 null
+          changedItems.push({
+            orderItemId: null,
+            fields: [
+              { field: 'bodyPartId', value: item.bodyPartId },
+              { field: 'projectId', value: item.projectId },
+              ...(item.projectDesc ? [{ field: 'projectDesc', value: item.projectDesc }] : []),
+              ...(item.formingRequirement ? [{ field: 'formingRequirement', value: item.formingRequirement }] : []),
+              ...(item.otherRequirement ? [{ field: 'otherRequirement', value: item.otherRequirement }] : []),
+            ].filter(f => f.value !== undefined && f.value !== null),
+          })
+        }
+      }
+
+      // 被删除的项（原始有但表单中已移除）
+      const formItemIds = new Set(form.items.filter(i => i.id != null).map(i => i.id))
+      for (const origItem of origItems) {
+        if (!formItemIds.has(origItem.id)) {
+          changedItems.push({ orderItemId: origItem.id, fields: [{ field: '__deleted', value: true }] })
+        }
+      }
+
+      if (changedItems.length > 0) {
+        executeData.items = changedItems
+      }
+    }
+
+    // 没有变化则不请求
+    if (Object.keys(executeData).length === 0) {
+      ElMessage.warning('没有检测到任何修改，无需提交')
+      return
     }
 
     await modifyExecute(applyId, executeData)
@@ -709,7 +767,7 @@ const handleSaveModified = async () => {
     emit('success')
     emit('update:modelValue', false)
   } catch {
-    ElMessage.error('修改失败')
+    // ElMessage.error('修改失败')
   } finally {
     saving.value = false
   }
@@ -751,12 +809,15 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
       item.categoryName,
       item.projectDesc,
       item.otherRequirement,
+      item.id,
     )
   )
 }
 
 // 修改模式：从订单详情初始化
 const initFormFromOrder = (order: any) => {
+  // 保存原始数据快照用于差量比较
+  originalOrderData.value = JSON.parse(JSON.stringify(order))
   Object.assign(form, getDefaultForm(), {
     ...order,
     hospitalDeptId: order.deptId ?? undefined,
@@ -779,6 +840,7 @@ const initFormFromOrder = (order: any) => {
       item.categoryName,
       item.projectDesc,
       item.otherRequirement,
+      item.id,
     )
   )
 
@@ -787,6 +849,7 @@ const initFormFromOrder = (order: any) => {
 
 const resetForm = () => {
   Object.assign(form, getDefaultForm())
+  originalOrderData.value = null
   deptOptions.value = []
   resetAddForm()
 }

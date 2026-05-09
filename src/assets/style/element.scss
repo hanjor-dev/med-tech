@@ -32,6 +32,7 @@
 
   --amber: #d97706;
   --amber-light: #fef3c7;
+  --amber-dark: #b45309;
   --danger: #dc2626;
   --danger-light: #fee2e2;
   --success: #059669;
@@ -520,6 +521,12 @@
           color: white;
           border-color: transparent;
           box-shadow: var(--shadow-blue);
+        }
+        .btn-warning {
+          background: linear-gradient(135deg, var(--amber), var(--amber-dark));
+          color: white;
+          border-color: transparent;
+          box-shadow: var(--shadow-amber);
         }
         // padding-right: 16px;
       }

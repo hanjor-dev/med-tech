@@ -118,7 +118,7 @@
           </el-table>
             <!-- Pagination -->
             <page-box :current-page="funcPage.currentPage" :page-size="funcPage.pageSize" :total-count="funcPage.totalCount"
-            @current-change="funcPage.currentPage = $event" @size-change="funcPage.pageSize = $event" />
+            @current-change="handlePageChange"/>
         </div>
       </el-card>
     </div>
@@ -325,7 +325,10 @@ export interface FunctionForm {
 // ========== 分页状态 ==========
 // 功能权限分页
 const funcPage = reactive<PageProps>({ totalCount: 0, currentPage: 1, pageSize: 10 })
-
+const handlePageChange = (page: number) => {
+  funcPage.currentPage = page
+  loadFunctionList()
+}
 // ========== Data ==========
 // 完整资源树缓存（进入页面时请求一次，所有视图共享）
 const allResources = ref<ResourceItem[]>([])

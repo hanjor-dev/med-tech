@@ -13,6 +13,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  max-width: 100%;
 }
 // panel-flex-N: flex-grow 值可枚举，便于组件按需引用
 @for $n from 1 through 5 {
