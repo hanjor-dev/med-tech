@@ -847,8 +847,14 @@ const handleEditPart = (part: BodyPartVO) => {
 }
 
 // ========== 部位区域选取 ==========
-const onScopeConfirm = (rect: { x: number; y: number; w: number; h: number }) => {
-  partForm.value.scope = stringifyPartImageLocation(rect)
+const onScopeConfirm = (part: { id: number; code: string; name: string }) => {
+  // 将选中部位存储为 JSON 格式，包含 id, code, name
+  const scopeData = {
+    id: part.id,
+    code: part.code,
+    name: part.name,
+  };
+  partForm.value.scope = JSON.stringify(scopeData);
 }
 
 // ========== 重建项目操作 ==========
@@ -1252,9 +1258,7 @@ const projectRules: FormRules = {
 }
 
 // ── 弹窗 ──
-.dialog-shell {
-  padding: 8px 0;
-}
+
 
 // ── 部位区域选取 ──
 .scope-picker-row {

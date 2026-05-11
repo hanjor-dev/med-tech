@@ -1,36 +1,84 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="在图像上选取部位区域"
-    width="400px"
+    :title="dialogTitle"
+    width="720px"
     :close-on-click-modal="false"
     destroy-on-close
     @closed="onClosed"
   >
-    <div class="picker-tip">在图像上按住鼠标拖动框选区域，松开后确认</div>
-    <div
-      class="image-wrap"
-      ref="wrapRef"
-      @mousedown="onMouseDown"
-    >
-      <img
-        ref="imgRef"
-        :src="imageSrc"
-        alt="人体图"
-        draggable="false"
-        @load="onImageLoad"
-      />
-      <!-- 已选区域或正在拖动的区域 -->
-      <div
-        v-if="displayRect"
-        class="selection-rect"
-        :style="rectStyle"
-      />
+    <div class="part-picker">
+      <!-- 左侧：部位列表 -->
+      <div class="list-section">
+        <div class="section-title">部位列表</div>
+        <div class="part-list" v-if="bodyPartConfigs.length">
+          <div
+            v-for="part in bodyPartConfigs"
+            :key="part.code"
+            class="part-item"
+            :class="{ 'part-item--selected': selectedCode === part.code }"
+            @click="selectPart(part)"
+          >
+            <div class="part-info">
+              <span class="part-name">{{ part.bodyName }}</span>
+              <span class="part-code">{{ part.code }}</span>
+            </div>
+            <div class="part-preview">
+              <img :src="part.svg" :alt="part.bodyName" class="preview-icon" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：人体图区域 -->
+      <div class="body-section">
+        <div class="body-wrap" ref="wrapRef">
+          <!-- SVG 高亮覆盖层（放在图片前面，使用 body-wrap 作为相对定位容器） -->
+          <div
+            class="heatmap-layer"
+            :style="{
+              width: imageDisplaySize.width + 'px',
+              height: imageDisplaySize.height + 'px'
+            }"
+          >
+            <img
+              v-for="part in bodyPartConfigs"
+              :key="part.code"
+              :src="part.svg"
+              :alt="part.bodyName"
+              class="part-svg"
+              :class="{ 'is-selected': selectedCode === part.code }"
+              :style="getSvgStyle(part)"
+              @click="onPartClick(part)"
+            />
+          </div>
+
+          <!-- 基础人体图 -->
+          <img
+            ref="imgRef"
+            :src="bodyImageSrc"
+            alt="人体图"
+            draggable="false"
+            class="body-image"
+            @load="onImageLoad"
+          />
+
+          <!-- 已选部位标签 -->
+          <div
+            v-if="selectedPart"
+            class="selected-part-label"
+            :style="getHoverLabelStyle(selectedPart.code)"
+          >
+            {{ selectedPart.bodyName }}
+          </div>
+        </div>
+      </div>
     </div>
+
     <template #footer>
       <span class="dialog-footer">
-        <el-button @click="clearSelection">清除选区</el-button>
-        <el-button type="primary" @click="confirmSelection">确认选区</el-button>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmSelection" :disabled="!selectedPart">保存</el-button>
       </span>
     </template>
   </el-dialog>
@@ -39,26 +87,156 @@
 <script lang="ts" setup>
 import { ref, computed, watch } from 'vue';
 
-export interface NormalizedRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
+// 人体图原始尺寸
+const BODY_IMAGE_WIDTH = 1122;
+const BODY_IMAGE_HEIGHT = 1402;
+
+// 人体图显示高度（固定值，宽度等比缩放）
+const BODY_DISPLAY_HEIGHT = 550;
+
+// 部位配置类型
+export interface BodyPartConfig {
+  bodyName: string;
+  code: string;
+  svg: string;
+  position: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  };
+  status?: number;
+}
+
+// 部位图片映射
+const PART_SVG_MAP: Record<string, string> = {
+  HEAD: '/static/image/buwei/head.svg',
+  NECK: '/static/image/buwei/neck.svg',
+  LEFT_ARM: '/static/image/buwei/leftArm.svg',
+  RIGHT_ARM: '/static/image/buwei/rightArm.svg',
+  ABDOMEN: '/static/image/buwei/abdomen.svg',
+  LEFT_PALM: '/static/image/buwei/leftPalm.svg',
+  RIGHT_PALM: '/static/image/buwei/rightPalm.svg',
+  LEFT_LEG: '/static/image/buwei/leftLeg.svg',
+  RIGHT_LEG: '/static/image/buwei/rightLeg.svg',
+  LEFT_FOOT: '/static/image/buwei/leftFoot.svg',
+  RIGHT_FOOT: '/static/image/buwei/rightFoot.svg',
+  PELVIS: '/static/image/buwei/pelvis.svg',
+  SPINE: '/static/image/buwei/spine.svg',
+};
+
+// 部位配置列表（坐标基于左上角原点，原始像素值）
+const bodyPartConfigs: BodyPartConfig[] = [
+  {
+    bodyName: '头部',
+    code: 'HEAD',
+    svg: '/static/image/buwei/head.svg',
+    position: { x: 463.5, y: 18, w: 114.5, h: 160.5 }
+  },
+  {
+    bodyName: '头颈',
+    code: 'NECK',
+    svg: '/static/image/buwei/neck.svg',
+    position: { x: 453.5, y: 150.5, w: 129.5, h: 81.5 }
+  },
+  {
+    bodyName: '左上肢',
+    code: 'LEFT_ARM',
+    svg: '/static/image/buwei/leftArm.svg',
+    position: { x: 240, y: 257.5, w: 160.6, h: 375.5 }
+  },
+  {
+    bodyName: '右上肢',
+    code: 'RIGHT_ARM',
+    svg: '/static/image/buwei/rightArm.svg',
+    position: { x: 640.5, y: 253, w: 160, h: 383.5 }
+  },
+  {
+    bodyName: '腹部',
+    code: 'ABDOMEN',
+    svg: '/static/image/buwei/abdomen.svg',
+    position: { x: 415.5, y: 429, w: 211.5, h: 122.5 }
+  },
+  {
+    bodyName: '左手掌',
+    code: 'LEFT_PALM',
+    svg: '/static/image/buwei/leftPalm.svg',
+    position: { x: 180, y: 603, w: 102, h: 137 }
+  },
+  {
+    bodyName: '右手掌',
+    code: 'RIGHT_PALM',
+    svg: '/static/image/buwei/rightPalm.svg',
+    position: { x: 760, y: 610, w: 100.5, h: 131 }
+  },
+  {
+    bodyName: '盆骨',
+    code: 'PELVIS',
+    svg: '/static/image/buwei/pelvis.svg',
+    position: { x: 415.5, y: 515, w: 200.5, h: 154 }
+  },
+  {
+    bodyName: '脊柱',
+    code: 'SPINE',
+    svg: '/static/image/buwei/spine.svg',
+    position: { x: 490, y: 240, w: 65, h: 324 }
+  },
+  {
+    bodyName: '左腿',
+    code: 'LEFT_LEG',
+    svg: '/static/image/buwei/leftLeg.svg',
+    position: { x: 380, y: 550, w: 126.5, h: 616 }
+  },
+  {
+    bodyName: '右腿',
+    code: 'RIGHT_LEG',
+    svg: '/static/image/buwei/rightLeg.svg',
+    position: { x: 520, y: 540, w: 132, h: 626 }
+  },
+  {
+    bodyName: '左脚',
+    code: 'LEFT_FOOT',
+    svg: '/static/image/buwei/leftFoot.svg',
+    position: { x: 360, y: 1160, w: 88, h: 98 }
+  },
+  {
+    bodyName: '右脚',
+    code: 'RIGHT_FOOT',
+    svg: '/static/image/buwei/rightFoot.svg',
+    position: { x: 580, y: 1160, w: 89.5, h: 105 }
+  }
+];
+
+export interface SelectedPart {
+  code: string;
+  bodyName: string;
+  svg: string;
+  position: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  };
 }
 
 const props = withDefaults(
   defineProps<{
     modelValue: boolean;
-    imageSrc: string;
-    /** 初始选区，JSON 或 NormalizedRect */
-    initialRect?: string | NormalizedRect | null;
+    bodyImageSrc?: string;
+    initialRect?: string | null; // JSON 字符串，包含 x, y, w, h
+    title?: string;
   }>(),
-  { initialRect: null }
+  {
+    modelValue: false,
+    bodyImageSrc: '/static/image/buwei/humanbody.png',
+    initialRect: null,
+    title: '选择扫描部位',
+  }
 );
 
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void;
-  (e: 'confirm', rect: NormalizedRect): void;
+  (e: 'confirm', part: SelectedPart): void;
 }>();
 
 const dialogVisible = computed({
@@ -66,165 +244,297 @@ const dialogVisible = computed({
   set: (v) => emit('update:modelValue', v),
 });
 
-const wrapRef = ref<HTMLElement | null>(null);
+const dialogTitle = computed(() => props.title);
+
 const imgRef = ref<HTMLImageElement | null>(null);
+const imageLoaded = ref(false);
+const selectedCode = ref<string | null>(null);
 
-/** 图像在容器内的显示宽高（与 getBoundingClientRect 一致） */
-const displaySize = ref({ width: 0, height: 0 });
-/** 当前选区（归一化 0-1），用于显示和确认 */
-const currentRect = ref<NormalizedRect | null>(null);
-/** 拖动起点（归一化） */
-const dragStart = ref<{ x: number; y: number } | null>(null);
-/** 拖动终点（归一化） */
-const dragEnd = ref<{ x: number; y: number } | null>(null);
+// 监听弹窗打开，自动设置初始选中部位
+watch(dialogVisible, (visible) => {
+  if (visible) {
+    // 重置选中状态
+    selectedCode.value = null;
+    imageLoaded.value = false;
+    imageDisplaySize.value = { width: 0, height: 0 };
 
-const displayRect = computed(() => {
-  if (dragStart.value && dragEnd.value) {
-    const x = Math.min(dragStart.value.x, dragEnd.value.x);
-    const y = Math.min(dragStart.value.y, dragEnd.value.y);
-    const w = Math.abs(dragEnd.value.x - dragStart.value.x);
-    const h = Math.abs(dragEnd.value.y - dragStart.value.y);
-    if (w < 0.01 || h < 0.01) return null;
-    return { x, y, w, h };
-  }
-  return currentRect.value;
-});
-
-const rectStyle = computed(() => {
-  const r = displayRect.value;
-  if (!r) return {};
-  return {
-    left: r.x * 100 + '%',
-    top: r.y * 100 + '%',
-    width: r.w * 100 + '%',
-    height: r.h * 100 + '%',
-  };
-});
-
-function parseInitialRect(): NormalizedRect | null {
-  const v = props.initialRect;
-  if (!v) return null;
-  if (typeof v === 'string') {
-    try {
-      const o = JSON.parse(v) as NormalizedRect;
-      if (typeof o.x === 'number' && typeof o.y === 'number' && typeof o.w === 'number' && typeof o.h === 'number') {
-        return o;
+    // 如果有初始部位数据，解析并选中
+    if (props.initialRect) {
+      try {
+        const data = JSON.parse(props.initialRect);
+        if (data && data.code) {
+          selectedCode.value = data.code.toUpperCase();
+        }
+      } catch {
+        // ignore parse error
       }
-    } catch {
-      return null;
     }
-  } else if (typeof v === 'object' && v !== null && 'x' in v && 'y' in v && 'w' in v && 'h' in v) {
-    return v as NormalizedRect;
   }
-  return null;
+});
+
+// 图片实际显示尺寸（用于热力图定位）
+const imageDisplaySize = ref({ width: 0, height: 0 });
+
+const selectedPart = computed(() => bodyPartConfigs.find(p => p.code === selectedCode.value) ?? null);
+
+function getSvgSrc(code: string): string {
+  return PART_SVG_MAP[code?.toUpperCase() || ''] || '/static/image/buwei/head.svg';
+}
+
+function getPartName(code: string): string {
+  return bodyPartConfigs.find(p => p.code === code)?.bodyName || '';
+}
+
+function getSvgStyle(part: BodyPartConfig): Record<string, string> {
+  const isSelected = selectedCode.value !== null && part.code === selectedCode.value;
+  const opacity = isSelected ? 0.75 : 0.45;
+
+  // 根据实际显示尺寸计算缩放比例
+  const scaleX = imageDisplaySize.value.width / BODY_IMAGE_WIDTH;
+  const scaleY = imageDisplaySize.value.height / BODY_IMAGE_HEIGHT;
+
+  // 使用缩放后的像素值定位，额外加上 16px padding
+  const left = (part.position.x * scaleX + 16) + 'px';
+  const top = (part.position.y * scaleY + 16) + 'px';
+  const width = (part.position.w * scaleX) + 'px';
+  const height = (part.position.h * scaleY) + 'px';
+
+  return {
+    position: 'absolute',
+    left,
+    top,
+    width,
+    height,
+    opacity: String(opacity),
+    transition: 'opacity 0.2s, filter 0.2s',
+    cursor: 'pointer',
+  };
+}
+
+function getHoverLabelStyle(code: string): Record<string, string> {
+  const part = bodyPartConfigs.find(p => p.code === code);
+  if (!part) return { display: 'none' };
+
+  const scaleX = imageDisplaySize.value.width / BODY_IMAGE_WIDTH;
+  const scaleY = imageDisplaySize.value.height / BODY_IMAGE_HEIGHT;
+
+  // 显示在 SVG 内部居中位置
+  const left = ((part.position.x + part.position.w / 2) * scaleX + 16) + 'px';
+  const top = ((part.position.y + part.position.h / 2) * scaleY + 16) + 'px';
+
+  return {
+    left,
+    top,
+    transform: 'translate(-50%, -50%)',
+  };
+}
+
+function getLabelStyle(part: BodyPartConfig): Record<string, string> {
+  const scaleX = imageDisplaySize.value.width / BODY_IMAGE_WIDTH;
+  const scaleY = imageDisplaySize.value.height / BODY_IMAGE_HEIGHT;
+
+  const left = ((part.position.x + part.position.w / 2) * scaleX + 16) + 'px';
+  const top = ((part.position.y + part.position.h / 2) * scaleY + 16) + 'px';
+
+  return {
+    left,
+    top,
+    transform: 'translate(-50%, -50%)',
+  };
+}
+
+function onPartClick(part: BodyPartConfig) {
+  selectedCode.value = part.code;
+}
+
+function selectPart(part: BodyPartConfig) {
+  selectedCode.value = part.code;
 }
 
 function onImageLoad() {
-  if (!imgRef.value) return;
-  const rect = imgRef.value.getBoundingClientRect();
-  displaySize.value = { width: rect.width, height: rect.height };
-  // 若 watch 触发时图片尚未加载，此刻补上 currentRect 初始化
-  if (!currentRect.value) {
-    currentRect.value = parseInitialRect();
-  }
-}
-
-watch(
-  () => props.modelValue,
-  (visible) => {
-    if (visible) {
-      currentRect.value = parseInitialRect();
-      dragStart.value = null;
-      dragEnd.value = null;
-      if (imgRef.value) {
-        const rect = imgRef.value.getBoundingClientRect();
-        displaySize.value = { width: rect.width, height: rect.height };
-      }
-    }
-  }
-);
-
-function getNormalized(e: MouseEvent): { x: number; y: number } | null {
-  if (!imgRef.value || !wrapRef.value) return null;
-  const imgRect = imgRef.value.getBoundingClientRect();
-  const x = (e.clientX - imgRect.left) / imgRect.width;
-  const y = (e.clientY - imgRect.top) / imgRect.height;
-  if (x < 0 || x > 1 || y < 0 || y > 1) return null;
-  return { x, y };
-}
-
-function onMouseDown(e: MouseEvent) {
-  const n = getNormalized(e);
-  if (!n) return;
-  e.preventDefault();
-  dragStart.value = n;
-  dragEnd.value = null;
-  const onMouseMove = (e2: MouseEvent) => {
-    dragEnd.value = getNormalized(e2) || dragEnd.value;
+  // 根据固定高度 550px 等比计算显示宽度
+  const scale = BODY_DISPLAY_HEIGHT / BODY_IMAGE_HEIGHT;
+  imageDisplaySize.value = {
+    width: BODY_IMAGE_WIDTH * scale,
+    height: BODY_DISPLAY_HEIGHT
   };
-  const onMouseUp = () => {
-    document.removeEventListener('mousemove', onMouseMove as any);
-    document.removeEventListener('mouseup', onMouseUp);
-    if (dragStart.value && dragEnd.value) {
-      const x = Math.min(dragStart.value.x, dragEnd.value.x);
-      const y = Math.min(dragStart.value.y, dragEnd.value.y);
-      const w = Math.abs(dragEnd.value.x - dragStart.value.x);
-      const h = Math.abs(dragEnd.value.y - dragStart.value.y);
-      if (w >= 0.01 && h >= 0.01) {
-        currentRect.value = { x, y, w, h };
-      }
-    }
-    dragStart.value = null;
-    dragEnd.value = null;
-  };
-  document.addEventListener('mousemove', onMouseMove as any);
-  document.addEventListener('mouseup', onMouseUp);
-}
-
-function clearSelection() {
-  currentRect.value = null;
-  dragStart.value = null;
-  dragEnd.value = null;
-}
-
-function confirmSelection() {
-  if (currentRect.value) {
-    emit('confirm', currentRect.value);
-    dialogVisible.value = false;
-  }
+  imageLoaded.value = true;
 }
 
 function onClosed() {
-  currentRect.value = null;
-  dragStart.value = null;
-  dragEnd.value = null;
+  selectedCode.value = null;
+}
+
+function confirmSelection() {
+  if (selectedPart.value) {
+    emit('confirm', {
+      code: selectedPart.value.code,
+      bodyName: selectedPart.value.bodyName,
+      svg: selectedPart.value.svg,
+      position: { ...selectedPart.value.position },
+    });
+    dialogVisible.value = false;
+  }
 }
 </script>
 
 <style lang="scss" scoped>
-.picker-tip {
-  margin-bottom: 12px;
-  color: var(--el-text-color-secondary);
-  font-size: 14px;
+.part-picker {
+  display: flex;
+  gap: 24px;
+  min-height: 500px;
 }
-.image-wrap {
+
+.list-section {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+}
+
+.body-section {
+  flex: 1;
+  background: linear-gradient(180deg, #f0f9ff 0%, #e8f4fd 100%);
+  border-radius: 12px;
+  padding: 16px;
+  //display: flex;
+  //align-items: center;
+  //justify-content: center;
+}
+
+.body-wrap {
   position: relative;
   display: inline-block;
-  width: 300px;
   line-height: 0;
   user-select: none;
-  img {
-    display: block;
-    max-width: 300px;
-    height: auto;
-    margin: 0 auto;
+}
+
+.body-image {
+  display: block;
+  height: 550px;
+  width: auto;
+  border-radius: 8px;
+}
+
+.heatmap-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+
+  .part-svg {
+    position: absolute;
+    pointer-events: auto;
+    border-radius: 6px;
+    box-sizing: border-box;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    object-fit: contain;
+
+    &.is-selected {
+      filter: drop-shadow(0 0 12px rgba(82, 196, 26, 0.8)) brightness(1.1);
+      transform: scale(1.02);
+    }
   }
 }
-.selection-rect {
+
+.selected-part-label {
   position: absolute;
-  border: 2px solid var(--el-color-primary);
-  background: rgba(64, 158, 255, 0.2);
+  //background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
   pointer-events: none;
-  box-sizing: border-box;
+  //box-shadow: 0 3px 12px rgba(82, 196, 26, 0.4);
+  z-index: 10;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #262626;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 16px;
+    background: linear-gradient(180deg, #52c41a, #73d13d);
+    border-radius: 2px;
+  }
+}
+
+.part-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.part-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #fafafa;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background: #f0f9ff;
+    border-color: #52c41a50;
+  }
+
+  &--selected {
+ 
+    background: linear-gradient(135deg, #f6ffed 0%, #f0f9ff 100%);
+    box-shadow: 0 2px 8px rgba(82, 196, 26, 0.15);
+  }
+
+  .part-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .part-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #262626;
+  }
+
+  .part-code {
+    font-size: 11px;
+    color: #8c8c8c;
+  }
+
+  .part-preview {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+
+    .preview-icon {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+  }
 }
 </style>
