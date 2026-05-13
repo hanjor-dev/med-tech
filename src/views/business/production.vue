@@ -1,16 +1,17 @@
 <template>
-  <list-template ref="listTemplateRef" page-class="production" hero-eyebrow="Production" hero-title="生产设备管理"
-    hero-desc="管理生产设备、配置工序模式、设置设备功能参数，支持固化3D打印机、酒精容器、UV固化机等设备的管理。"
+  <list-template ref="listTemplateRef" page-class="production-order" hero-eyebrow="Production" hero-title="生产工单管理"
+    hero-desc="管理生产工单全流程，分配设备、配置工序、跟踪进度，直至质检完成。"
     :stats="stats" :filter-inputs="filterInputs" :filter-selects="filterSelects"
-    :filter-date-ranges="filterDateRanges" :show-filter-reset="false" :show-filter-create="true"
-    create-btn-text="新增设备" @filter-input-change="onFilterInputChange" @filter-change="onFilterChange"
-    @filter-reset="handleFilterReset" @handle-create="handleCreate">
+    :filter-date-ranges="filterDateRanges" :show-filter-reset="true" :show-filter-create="false"
+    @filter-input-change="onFilterInputChange" @filter-change="onFilterChange"
+    @filter-reset="handleFilterReset">
 
-    <!-- 状态流水线（filter-bottom slot） -->
+    <!-- Tab 栏（filter-bottom slot） -->
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
-        <button v-for="step in deviceTypeSteps" :key="step.value" class="segment-tabs__btn"
-          :class="{ 'is-active': activeDeviceType === step.value }" @click="switchDeviceType(step.value)">
+        <button v-for="step in productionStatusSteps" :key="step.value" class="segment-tabs__btn"
+          :class="{ 'is-active': activeProductionStatus === step.value }"
+          @click="switchProductionStatus(step.value)">
           {{ step.label }}
           <span class="tab-count">{{ step.count }}</span>
         </button>
@@ -21,12 +22,6 @@
     <template #filter-extra-actions>
       <div class="filter-actions">
         <el-button class="filter-btn" @click="handleFilterReset">重置</el-button>
-        <el-button class="filter-btn" @click="handleExport">
-          <el-icon>
-            <Download />
-          </el-icon>
-          导出记录
-        </el-button>
       </div>
     </template>
 
@@ -35,97 +30,129 @@
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
-            <div class="card-title">设备列表</div>
+            <div class="card-title">工单列表</div>
+            <div class="header-actions">
+              <span class="list-subtitle">共 {{ pagination.total }} 条记录</span>
+            </div>
           </div>
         </template>
         <div class="roles-list-wrap">
-          <el-table :data="tableData" v-loading="loading" @selection-change="handleSelectionChange" ref="tableRef"
-            :header-cell-style="{ background: '#f9fafb' }" stripe>
-            <el-table-column type="selection" width="42" align="center" />
-            <el-table-column type="index" label="序号" width="55" align="center" />
+          <el-table :data="pagedTableData" v-loading="loading" ref="tableRef"
+            :header-cell-style="{ background: '#f9fafb' }" stripe :row-class-name="tableRowClassName">
+            <el-table-column type="index" label="#" width="50" align="center" />
 
-            <!-- 设备编号 -->
-            <el-table-column prop="deviceCode" label="设备编号" :width="140" show-overflow-tooltip />
-
-            <!-- 设备名称 -->
-            <el-table-column prop="deviceName" label="设备名称" :min-width="150" show-overflow-tooltip>
+            <!-- 加急标记 -->
+            <el-table-column label="加急" width="60" align="center">
               <template #default="{ row }">
-                <span class="device-name-link" @click="handleView(row)">{{ row.deviceName }}</span>
+                <el-tag v-if="row.isUrgent" size="small" type="danger" effect="dark" class="urgent-tag">急</el-tag>
+                <span v-else class="text-gray">—</span>
               </template>
             </el-table-column>
 
-            <!-- 设备类型 -->
-            <el-table-column prop="deviceTypeName" label="设备类型" :width="120" align="center">
+            <!-- 生产编号 -->
+            <el-table-column prop="productionCode" label="生产编号" min-width="160" align="center">
               <template #default="{ row }">
-                <el-tag size="small" effect="plain" :type="getDeviceTypeTagType(row.deviceType)">
-                  {{ row.deviceTypeName }}
-                </el-tag>
+                <span v-if="row.productionCode" class="code-text production-code">{{ row.productionCode }}</span>
+                <span v-else class="text-gray">—</span>
               </template>
             </el-table-column>
 
-            <!-- 关联工序 -->
-            <el-table-column prop="processStepName" label="关联工序" :width="140" align="center">
+            <!-- 订单编号 -->
+            <el-table-column prop="orderCode" label="订单编号" min-width="160" show-overflow-tooltip>
               <template #default="{ row }">
-                <span v-if="row.processStepName">{{ row.processStepName }}</span>
-                <span v-else class="text-gray">-</span>
+                <span class="code-text order-code">{{ row.orderCode }}</span>
               </template>
             </el-table-column>
 
-            <!-- 设备型号 -->
-            <el-table-column prop="deviceModel" label="设备型号" :width="120" show-overflow-tooltip>
+            <!-- 数据包编号 -->
+            <el-table-column prop="packageCode" label="数据包编号" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
-                <span v-if="row.deviceModel">{{ row.deviceModel }}</span>
-                <span v-else class="text-gray">-</span>
+                <span class="code-text package-code">{{ row.packageCode }}</span>
               </template>
             </el-table-column>
 
-            <!-- 制造商 -->
-            <el-table-column prop="manufacturer" label="制造商" :width="120" show-overflow-tooltip>
+            <!-- 产品信息 -->
+            <el-table-column label="产品" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
-                <span v-if="row.manufacturer">{{ row.manufacturer }}</span>
-                <span v-else class="text-gray">-</span>
+                <div class="product-cell">
+                  <span class="product-name">{{ row.productName }}</span>
+                  <span class="product-qty">×{{ row.totalQuantity }}</span>
+                </div>
               </template>
             </el-table-column>
 
-            <!-- 设备状态 -->
-            <el-table-column prop="statusName" label="状态" :width="100" align="center">
+            <!-- 材质 -->
+            <el-table-column prop="materialName" label="材质" width="90" align="center" />
+
+            <!-- 患者姓名 -->
+            <el-table-column prop="patientName" label="患者" width="80" align="center" />
+
+            <!-- 医院 -->
+            <el-table-column prop="hospitalName" label="医院" min-width="130" show-overflow-tooltip />
+
+            <!-- 生产状态 + 当前工序 -->
+            <el-table-column label="生产状态" width="170" align="center">
               <template #default="{ row }">
-                <el-tag size="small" :type="getDeviceStatusTagType(row.status)" effect="light">
-                  <span class="status-dot" :class="`status-dot--device-${row.status}`"></span>
-                  {{ row.statusName }}
-                </el-tag>
+                <div class="status-cell">
+                  <el-tag size="small" :type="getProductionStatusTagType(row.status)" effect="light" round>
+                    {{ getProductionStatusName(row.status) }}
+                  </el-tag>
+                  <span v-if="row.currentProcessName" class="current-process">{{ row.currentProcessName }}</span>
+                </div>
               </template>
             </el-table-column>
 
-            <!-- 位置 -->
-            <el-table-column prop="location" label="位置" :min-width="120" show-overflow-tooltip>
+            <!-- 分配的打印机 -->
+            <el-table-column label="打印机" width="120" align="center">
               <template #default="{ row }">
-                <span v-if="row.location">{{ row.location }}</span>
-                <span v-else class="text-gray">-</span>
+                <span v-if="row.assignedPrinterName" class="printer-name">{{ row.assignedPrinterName }}</span>
+                <span v-else class="text-gray">—</span>
               </template>
             </el-table-column>
 
-            <!-- 最后心跳 -->
-            <el-table-column prop="lastHeartbeat" label="最后心跳" :width="160" align="center">
+            <!-- 实际开始时间 -->
+            <el-table-column prop="actualStartTime" label="开始时间" width="160" align="center">
               <template #default="{ row }">
-                <span v-if="row.lastHeartbeat">{{ formatDateTime(row.lastHeartbeat) }}</span>
-                <span v-else class="text-gray">-</span>
+                <span>{{ row.actualStartTime || '—' }}</span>
               </template>
             </el-table-column>
+
+            <!-- 实际完成时间 -->
+            <el-table-column prop="actualFinishTime" label="完成时间" width="160" align="center">
+              <template #default="{ row }">
+                <span>{{ row.actualFinishTime || '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 创建时间 -->
+            <el-table-column prop="createTime" label="创建时间" width="160" align="center" />
 
             <!-- 操作 -->
-            <el-table-column label="操作" :width="180" align="center" fixed="right">
+            <el-table-column label="操作" width="300" align="center" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
-                  <el-button link type="primary" size="small" @click="handleView(row)">
-                    查看
+                  <!-- 预览: 所有状态均可点击 -->
+                  <el-button link type="info" size="small" @click="handlePreview(row)">
+                    <el-icon><View /></el-icon>预览
                   </el-button>
-                  <el-button link type="primary" size="small" @click="handleEdit(row)">
-                    编辑
-                  </el-button>
-                  <el-button link type="danger" size="small" @click="handleDelete(row)">
-                    删除
-                  </el-button>
+                  <!-- 设备配置: 待生产时显示 "设备配置", 已分配后显示 "重新配置" -->
+                  <template v-if="row.status === 0">
+                    <el-button link type="primary" size="small" @click="handleDeviceConfig(row)">
+                      <el-icon><Setting /></el-icon>{{ row.assignedPrinterName ? '重新配置' : '设备配置' }}
+                    </el-button>
+                  </template>
+                  <!-- 开始生产: 待生产且已分配设备时显示 -->
+                  <template v-if="row.status === 0 && row.assignedPrinterName">
+                    <el-button link type="success" size="small" @click="handleStartProduction(row)">
+                      <el-icon><VideoPlay /></el-icon>开始生产
+                    </el-button>
+                  </template>
+                  <!-- 流转卡: 生产中/已完成/已暂停时显示 -->
+                  <template v-if="[1, 2, 4].includes(row.status)">
+                    <el-button link type="warning" size="small" @click="handleFlowCard(row)">
+                      <el-icon><Guide /></el-icon>流转卡
+                    </el-button>
+                  </template>
                 </div>
               </template>
             </el-table-column>
@@ -140,666 +167,2106 @@
         </div>
       </el-card>
     </div>
+  </list-template>
 
-    <!-- 新增/编辑弹窗 -->
-    <DialogModal v-model="dialogVisible" :title="dialogTitle" width="700px"
-      @modal-confirm="handleSubmit" @modal-close="dialogVisible = false" :loading="submitLoading">
-      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="设备编号" prop="deviceCode">
-              <el-input v-model="formData.deviceCode" placeholder="请输入设备编号" :disabled="isEdit" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="设备名称" prop="deviceName">
-              <el-input v-model="formData.deviceName" placeholder="请输入设备名称" />
-            </el-form-item>
-          </el-col>
-        </el-row>
+  <!-- ── 预览抽屉 ── -->
+  <el-drawer v-model="previewDrawerVisible" :title="''" size="520px" class="preview-drawer"
+    @close="handlePreviewDrawerClose">
+    <template #header>
+      <div class="drawer-hero">
+        <div class="drawer-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="2" width="16" height="16" rx="4" stroke="white" stroke-width="1.8"/>
+            <path d="M6 10h8M10 6v8" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="drawer-title">工单预览</div>
+          <div class="drawer-sub">{{ currentPreviewRow?.productionCode || currentPreviewRow?.packageCode }}</div>
+        </div>
+      </div>
+    </template>
 
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="设备类型" prop="deviceType">
-              <el-select v-model="formData.deviceType" placeholder="请选择设备类型" @change="handleDeviceTypeChange">
-                <el-option v-for="item in deviceTypeOptions" :key="item.value" :label="item.label"
-                  :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="关联工序" prop="processStep">
-              <el-select v-model="formData.processStep" placeholder="请选择关联工序">
-                <el-option v-for="item in processStepOptions" :key="item.value" :label="item.label"
-                  :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
+    <!-- 基本信息摘要 -->
+    <div class="preview-meta" v-if="currentPreviewRow">
+      <div class="meta-item">
+        <span class="meta-label">数据包编号</span>
+        <span class="meta-value">{{ currentPreviewRow.packageCode }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">订单编号</span>
+        <span class="meta-value">{{ currentPreviewRow.orderCode }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">患者姓名</span>
+        <span class="meta-value">{{ currentPreviewRow.patientName }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">医院</span>
+        <span class="meta-value">{{ currentPreviewRow.hospitalName }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">生产状态</span>
+        <el-tag size="small" :type="getProductionStatusTagType(currentPreviewRow.status)" effect="light">
+          {{ getProductionStatusName(currentPreviewRow.status) }}
+        </el-tag>
+      </div>
+    </div>
 
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="设备型号">
-              <el-input v-model="formData.deviceModel" placeholder="请输入设备型号" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="制造商">
-              <el-input v-model="formData.manufacturer" placeholder="请输入制造商" />
-            </el-form-item>
-          </el-col>
-        </el-row>
+    <!-- 三个功能入口 -->
+    <div class="preview-nav-cards">
+      <div class="nav-card" :class="{ 'is-active': previewTab === 'instruction' }"
+        @click="previewTab = 'instruction'">
+        <div class="nc-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M6 3h10l5 5v13H6V3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M14 3v5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="nc-body">
+          <div class="nc-title">查看指令单</div>
+          <div class="nc-desc">查看该数据包对应的设计指令单内容</div>
+        </div>
+        <el-icon class="nc-arrow"><ArrowRight /></el-icon>
+      </div>
 
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="设备状态" prop="status">
-              <el-select v-model="formData.status" placeholder="请选择设备状态">
-                <el-option v-for="item in deviceStatusOptions" :key="item.value" :label="item.label"
-                  :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="设备位置">
-              <el-input v-model="formData.location" placeholder="请输入设备位置" />
-            </el-form-item>
-          </el-col>
-        </el-row>
+      <div class="nav-card" :class="{ 'is-active': previewTab === 'drawing' }"
+        @click="previewTab = 'drawing'">
+        <div class="nc-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="nc-body">
+          <div class="nc-title">查看图纸</div>
+          <div class="nc-desc">展示设计图纸文件，支持在线预览</div>
+        </div>
+        <el-icon class="nc-arrow"><ArrowRight /></el-icon>
+      </div>
 
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="IP地址">
-              <el-input v-model="formData.ipAddress" placeholder="请输入IP地址" />
-            </el-form-item>
-          </el-col>
-        </el-row>
+      <div class="nav-card" :class="{ 'is-active': previewTab === 'download' }"
+        @click="previewTab = 'download'">
+        <div class="nc-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3v10M8 9l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="nc-body">
+          <div class="nc-title">数据包下载</div>
+          <div class="nc-desc">下载数据包的打印文件（STL/3MF/OBJ）</div>
+        </div>
+        <el-icon class="nc-arrow"><ArrowRight /></el-icon>
+      </div>
+    </div>
 
-        <!-- 功能配置（根据设备类型显示不同配置） -->
-        <el-divider content-position="left">功能配置</el-divider>
+    <!-- 预览内容区 -->
+    <div class="preview-content-area">
+      <!-- 指令单列表 -->
+      <div v-show="previewTab === 'instruction'" class="file-section">
+        <div v-if="instructionList.length === 0" class="empty-hint">
+          <el-icon size="32"><Document /></el-icon>
+          <span>暂无指令单</span>
+        </div>
+        <div v-for="item in instructionList" :key="item.id" class="file-card">
+          <div class="fc-icon-wrap instruction">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M4 2h7l3 3v11H4V2Z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M11 2v3h3" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M7 8h4M7 11h2" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="fc-info">
+            <span class="fc-name">{{ item.fileName }}</span>
+            <span class="fc-meta">{{ item.fileSize }} · {{ item.version }}</span>
+          </div>
+          <div class="fc-actions">
+            <el-button size="small" type="primary" plain @click="handlePreviewFile(item, 'instruction')">
+              <el-icon><View /></el-icon>预览
+            </el-button>
+            <el-button size="small" plain @click="handleDownloadItem(item)">
+              <el-icon><Download /></el-icon>
+            </el-button>
+          </div>
+        </div>
+      </div>
 
-        <!-- 固化3D打印机配置 -->
-        <template v-if="formData.deviceType === 'PRINTER'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item label="层厚">
-                <el-select v-model="formData.capability.layerThickness" placeholder="请选择层厚">
-                  <el-option label="50μm" value="50" />
-                  <el-option label="100μm" value="100" />
-                  <el-option label="200μm" value="200" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="激光器功率">
-                <el-input v-model="formData.capability.laserPower" placeholder="请输入激光器功率(W)" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
+      <!-- 图纸列表 -->
+      <div v-show="previewTab === 'drawing'" class="file-section">
+        <div v-if="drawingList.length === 0" class="empty-hint">
+          <el-icon size="32"><Picture /></el-icon>
+          <span>暂无图纸</span>
+        </div>
+        <div v-for="item in drawingList" :key="item.id" class="file-card">
+          <div class="fc-icon-wrap drawing">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <rect x="2" y="2" width="14" height="14" rx="2" stroke="white" stroke-width="1.5"/>
+              <path d="M6 9h6M9 6v6" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="fc-info">
+            <span class="fc-name">{{ item.fileName }}</span>
+            <span class="fc-meta">{{ item.fileSize }} · {{ item.version }}</span>
+          </div>
+          <div class="fc-actions">
+            <el-button size="small" type="primary" plain @click="handlePreviewFile(item, 'drawing')">
+              <el-icon><View /></el-icon>预览
+            </el-button>
+            <el-button size="small" plain @click="handleDownloadItem(item)">
+              <el-icon><Download /></el-icon>
+            </el-button>
+          </div>
+        </div>
+      </div>
 
-        <!-- 酒精容器配置 -->
-        <template v-else-if="formData.deviceType === 'WASHER'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item label="浸泡模式">
-                <el-select v-model="formData.capability.soakMode" placeholder="请选择浸泡模式">
-                  <el-option v-for="item in soakModeOptions" :key="item.value" :label="item.label"
-                    :value="item.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="清洗时间">
-                <el-input v-model="formData.capability.washTime" placeholder="请输入清洗时间(分钟)" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
+      <!-- 数据包下载 -->
+      <div v-show="previewTab === 'download'" class="file-section">
+        <div v-if="packageFileList.length === 0" class="empty-hint">
+          <el-icon size="32"><Files /></el-icon>
+          <span>暂无打印文件</span>
+        </div>
+        <div v-for="item in packageFileList" :key="item.id" class="file-card">
+          <div class="fc-icon-wrap download">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M9 3v8M5.5 7.5 9 11l3.5-3.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 13v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="fc-info">
+            <span class="fc-name">{{ item.fileName }}</span>
+            <span class="fc-meta">{{ item.fileSize }}</span>
+          </div>
+          <div class="fc-actions">
+            <el-button size="small" type="primary" @click="handleDownloadItem(item)">
+              <el-icon><Download /></el-icon>下载
+            </el-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </el-drawer>
 
-        <!-- UV固化机配置 -->
-        <template v-else-if="formData.deviceType === 'CURING'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item label="固化模式">
-                <el-select v-model="formData.capability.curingMode" placeholder="请选择固化模式">
-                  <el-option v-for="item in curingModeOptions" :key="item.value" :label="item.label"
-                    :value="item.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="固化时间">
-                <el-input v-model="formData.capability.curingTime" placeholder="请输入固化时间(秒)" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
+  <!-- ── 设备配置弹窗 ── -->
+  <el-dialog v-model="deviceDialogVisible" title="" width="560px" destroy-on-close class="device-dialog">
+    <template #header>
+      <div class="dialog-hero">
+        <div class="dialog-icon" style="background: linear-gradient(135deg, #0d9488, #0f766e)">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="5" width="16" height="11" rx="3" stroke="white" stroke-width="1.8"/>
+            <path d="M6 5V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" stroke="white" stroke-width="1.8"/>
+            <circle cx="7" cy="10.5" r="1.2" fill="white"/>
+            <circle cx="13" cy="10.5" r="1.2" fill="white"/>
+          </svg>
+        </div>
+        <div>
+          <div class="dialog-title">{{ currentDeviceRow?.assignedPrinterName ? '重新配置设备' : '设备配置' }}</div>
+          <div class="dialog-sub">为工单分配各工序所需的生产设备</div>
+        </div>
+      </div>
+    </template>
 
-        <!-- 超声波清洗机配置 -->
-        <template v-else-if="formData.deviceType === 'ULTRASONIC'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item label="清洗模式">
-                <el-select v-model="formData.capability.cleanMode" placeholder="请选择清洗模式">
-                  <el-option v-for="item in cleanModeOptions" :key="item.value" :label="item.label"
-                    :value="item.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="清洗时间">
-                <el-input v-model="formData.capability.washTime" placeholder="请输入清洗时间(分钟)" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
+    <!-- 工单基本信息 -->
+    <div class="device-meta">
+      <div class="dm-row">
+        <span class="dm-label">数据包编号</span>
+        <span class="dm-value mono">{{ currentDeviceRow?.packageCode }}</span>
+      </div>
+      <div class="dm-row">
+        <span class="dm-label">产品</span>
+        <span class="dm-value">{{ currentDeviceRow?.productName }}</span>
+      </div>
+      <div class="dm-row">
+        <span class="dm-label">材质</span>
+        <span class="dm-value">{{ currentDeviceRow?.materialName }}</span>
+      </div>
+      <div class="dm-row">
+        <span class="dm-label">数量</span>
+        <span class="dm-value">{{ currentDeviceRow?.totalQuantity }} 件</span>
+      </div>
+    </div>
 
-        <!-- 封口机配置 -->
-        <template v-else-if="formData.deviceType === 'PACK'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item label="热材温度">
-                <el-input v-model="formData.capability.sealTemp" placeholder="请输入热材温度(℃)" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="封口时间">
-                <el-input v-model="formData.capability.sealTime" placeholder="请输入封口时间(秒)" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
+    <!-- 工序设备列表 -->
+    <div class="process-device-list">
+      <div class="pdl-header">
+        <span class="col-a">工序</span>
+        <span class="col-b">分配设备</span>
+        <span class="col-c">状态</span>
+      </div>
+      <div v-for="(proc, idx) in deviceProcessList" :key="proc.value"
+        class="pdl-row" :style="{ animationDelay: `${idx * 50}ms` }">
+        <div class="col-a">
+          <div class="proc-step">{{ idx + 1 }}</div>
+          <div class="proc-info">
+            <span class="proc-name">{{ proc.label }}</span>
+            <span class="proc-type">{{ proc.deviceTypeName }}</span>
+          </div>
+        </div>
+        <div class="col-b">
+          <el-select v-model="proc.deviceCode" placeholder="选择设备" filterable clearable size="default"
+            class="device-select" :disabled="proc.disabled">
+            <template #prefix>
+              <el-icon><Setting /></el-icon>
+            </template>
+            <el-option v-for="d in getDevicesByType(proc.deviceType)" :key="d.deviceCode"
+              :label="d.deviceName" :value="d.deviceCode" :disabled="d.status !== '1'">
+              <div class="device-opt">
+                <span class="opt-name">{{ d.deviceName }}</span>
+                <span class="opt-status" :class="`s-${d.status}`">{{ getDeviceStatusName(d.status) }}</span>
+              </div>
+            </el-option>
+          </el-select>
+        </div>
+        <div class="col-c">
+          <span class="proc-status" :class="getProcStatusClass(proc)">
+            {{ getProcStatusText(proc) }}
+          </span>
+        </div>
+      </div>
+    </div>
 
-        <!-- 干燥工序配置 -->
-        <template v-else-if="formData.deviceType === 'DRY'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item label="干燥温度">
-                <el-input v-model="formData.capability.dryTemp" placeholder="请输入干燥温度(℃)" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="干燥时间">
-                <el-input v-model="formData.capability.dryTime" placeholder="请输入干燥时间(分钟)" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="deviceDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmDeviceConfig">
+          <el-icon><Check /></el-icon>确认分配
+        </el-button>
+      </div>
+    </template>
+  </el-dialog>
 
-        <el-form-item label="备注">
-          <el-input v-model="formData.remark" type="textarea" :rows="3" placeholder="请输入备注" />
+  <!-- ── 开始生产弹窗 ── -->
+  <el-dialog v-model="startDialogVisible" title="" width="640px" destroy-on-close class="start-dialog">
+    <template #header>
+      <div class="dialog-hero">
+        <div class="dialog-icon" style="background: linear-gradient(135deg, #d97706, #b45309)">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <polygon points="4,1 17,10 4,19" stroke="white" stroke-width="1.8" stroke-linejoin="round" fill="white" fill-opacity="0.15"/>
+          </svg>
+        </div>
+        <div>
+          <div class="dialog-title">开始生产</div>
+          <div class="dialog-sub">填写生产批号，系统将自动生成产品编号</div>
+        </div>
+      </div>
+    </template>
+
+    <div class="start-dialog-body">
+      <!-- 生产信息 -->
+      <div class="start-meta">
+      <div class="sm-item">
+        <span class="sm-label">数据包编号</span>
+        <span class="sm-value mono">{{ startForm.packageCode }}</span>
+      </div>
+      <div class="sm-item">
+        <span class="sm-label">产品名称</span>
+        <span class="sm-value">{{ startForm.productName }}</span>
+      </div>
+      <div class="sm-item">
+        <span class="sm-label">材质</span>
+        <span class="sm-value">{{ startForm.materialName }}</span>
+      </div>
+    </div>
+
+    <!-- 步骤指示器 -->
+    <div class="start-steps">
+      <div class="ss-item" :class="{ 'is-done': startStep > 1, 'is-active': startStep === 1 }">
+        <div class="ss-dot">1</div>
+        <span>填写批号</span>
+      </div>
+      <div class="ss-line"></div>
+      <div class="ss-item" :class="{ 'is-done': startStep > 2, 'is-active': startStep === 2 }">
+        <div class="ss-dot">2</div>
+        <span>生成编号</span>
+      </div>
+      <div class="ss-line"></div>
+      <div class="ss-item" :class="{ 'is-active': startStep === 3 }">
+        <div class="ss-dot">3</div>
+        <span>确认启动</span>
+      </div>
+    </div>
+
+    <!-- 步骤1：填写生产批号 -->
+    <div v-show="startStep === 1" class="start-step-content">
+      <el-form label-position="top">
+        <el-form-item label="生产批号">
+          <div class="batch-input-row">
+            <el-input v-model="startForm.batchNo" placeholder="请输入生产批号，如 PC-20260513-001" clearable size="large"
+              class="batch-input" />
+            <el-button size="large" @click="autoGenBatchNo">自动生成</el-button>
+          </div>
+        </el-form-item>
+        <!-- <el-form-item label="3D打印开始时间">
+          <el-date-picker v-model="startForm.printStartTime" type="datetime" placeholder="选择时间"
+            value-format="YYYY-MM-DD HH:mm:ss" size="large" style="width: 100%" />
+        </el-form-item> -->
+        <el-form-item label="原材料批号（选填）">
+          <el-input v-model="startForm.materialBatchNo" placeholder="请输入原材料批号" clearable />
         </el-form-item>
       </el-form>
-    </DialogModal>
-
-    <!-- 详情弹窗 -->
-    <DialogModal v-model="detailVisible" title="设备详情" width="700px" :is-show-confirm-btn="false" :is-show-cancel-btn="false">
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="设备编号">{{ detailData.deviceCode }}</el-descriptions-item>
-        <el-descriptions-item label="设备名称">{{ detailData.deviceName }}</el-descriptions-item>
-        <el-descriptions-item label="设备类型">
-          <el-tag size="small" :type="getDeviceTypeTagType(detailData.deviceType)">
-            {{ detailData.deviceTypeName }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="关联工序">{{ detailData.processStepName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="设备型号">{{ detailData.deviceModel || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="制造商">{{ detailData.manufacturer || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="设备状态">
-          <el-tag size="small" :type="getDeviceStatusTagType(detailData.status)">
-            {{ detailData.statusName }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="设备位置">{{ detailData.location || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="IP地址">{{ detailData.ipAddress || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="最后心跳">
-          {{ detailData.lastHeartbeat ? formatDateTime(detailData.lastHeartbeat) : '-' }}
-        </el-descriptions-item>
-      </el-descriptions>
-
-      <!-- 功能配置 -->
-      <el-divider content-position="left">功能配置</el-divider>
-      <div v-if="Object.keys(detailData.capability || {}).length > 0">
-        <el-descriptions :column="2" border>
-          <template v-for="(value, key) in detailData.capability" :key="key">
-            <el-descriptions-item :label="getCapabilityLabel(String(key))">
-              {{ value }}{{ getCapabilityUnit(String(key)) }}
-            </el-descriptions-item>
-          </template>
-        </el-descriptions>
+      <div class="step-footer">
+        <el-button type="primary" size="large" @click="handleStep1Next" :disabled="!startForm.batchNo">
+          下一步：生成编号 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+        </el-button>
       </div>
-      <div v-else class="text-gray text-center">暂无功能配置</div>
+    </div>
 
-      <el-divider content-position="left">备注</el-divider>
-      <div>{{ detailData.remark || '暂无备注' }}</div>
-    </DialogModal>
-  </list-template>
+    <!-- 步骤2：生成结果 -->
+    <div v-show="startStep === 2" class="start-step-content">
+      <div class="gen-result-info">
+        <el-icon color="#0d9488"><CircleCheckFilled /></el-icon>
+        <span>已生成 <strong>{{ generatedProducts.length }}</strong> 个产品编号</span>
+      </div>
+      <div class="product-code-list">
+        <div v-for="(prod, idx) in generatedProducts" :key="idx" class="prod-code-item">
+          <div class="pci-left">
+            <span class="pci-file">{{ prod.fileName }}</span>
+            <span class="pci-qty">×{{ prod.qty }}</span>
+          </div>
+          <div class="pci-codes">
+            <span v-for="(code, ci) in prod.codes" :key="ci" class="code-badge">{{ code }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="step-footer">
+        <el-button size="large" @click="startStep = 1">
+          <el-icon><ArrowLeft /></el-icon>返回
+        </el-button>
+        <el-button type="primary" size="large" @click="handleStep2Next">
+          下一步：确认启动 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+        </el-button>
+      </div>
+    </div>
+
+    <!-- 步骤3：确认启动 -->
+    <div v-show="startStep === 3" class="start-step-content">
+      <el-alert type="success" :closable="false" show-icon>
+        <template #title>
+          <span>确认后，工单状态将变更为 <strong>生产中</strong>，记录开始时间，开始执行流水线作业。</span>
+        </template>
+      </el-alert>
+      <div class="confirm-summary">
+        <div class="cs-item">
+          <span class="cs-label">生产批号</span>
+          <span class="cs-value mono">{{ startForm.batchNo }}</span>
+        </div>
+        <div class="cs-item">
+          <span class="cs-label">产品数量</span>
+          <span class="cs-value">{{ generatedProducts.reduce((s, p) => s + p.qty, 0) }} 件</span>
+        </div>
+        <div class="cs-item">
+          <span class="cs-label">打印机</span>
+          <span class="cs-value">{{ currentDeviceRow?.assignedPrinterName }}</span>
+        </div>
+        <div class="cs-item">
+          <span class="cs-label">设备编号</span>
+          <span class="cs-value mono">{{ (MOCK_LIST.find(d => d.id === currentStartRow?.id)?.assignedPrinterCode) || '—' }}</span>
+        </div>
+        <div class="cs-item">
+          <span class="cs-label">层厚</span>
+          <span class="cs-value">{{ getDeviceLayerThickness(MOCK_LIST.find(d => d.id === currentStartRow?.id)?.assignedPrinterCode || '') }}</span>
+        </div>
+        <div class="cs-item">
+          <span class="cs-label">激光器功率</span>
+          <span class="cs-value">{{ getDeviceLaserPower(MOCK_LIST.find(d => d.id === currentStartRow?.id)?.assignedPrinterCode || '') }}</span>
+        </div>
+        <div class="cs-item">
+          <span class="cs-label">开始时间</span>
+          <span class="cs-value">{{ startForm.printStartTime || new Date().toLocaleString('zh-CN') }}</span>
+        </div>
+      </div>
+      <div class="step-footer">
+        <el-button size="large" @click="startStep = 2">
+          <el-icon><ArrowLeft /></el-icon>返回
+        </el-button>
+        <el-button type="success" size="large" @click="handleConfirmStartProduction">
+          <el-icon><Check /></el-icon>确认启动生产
+        </el-button>
+      </div>
+    </div>
+    </div>
+  </el-dialog>
+
+  <!-- ── 流转卡详情弹窗 ── -->
+  <el-dialog v-model="flowCardDialogVisible" title="" width="960px" destroy-on-close class="flow-card-dialog"
+    @close="handleFlowCardClose">
+    <template #header>
+      <div class="dialog-hero">
+        <div class="dialog-icon" style="background: linear-gradient(135deg, #1e3a5f, #0d4f6e)">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M10 2L13 7H18L14 11L16 17L10 14L4 17L6 11L2 7H7L10 2Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="dialog-title">流转卡</div>
+          <div class="dialog-sub">{{ currentFlowCardRow?.productionCode || currentFlowCardRow?.packageCode }}</div>
+        </div>
+      </div>
+    </template>
+
+    <div class="flow-card-body">
+      <!-- 基础信息区 -->
+      <div class="fc-base-info">
+        <div class="fbi-item">
+          <span class="fbi-label">数据包编号</span>
+          <span class="fbi-value">{{ currentFlowCardRow?.packageCode }}</span>
+        </div>
+        <div class="fbi-item">
+          <span class="fbi-label">生产编号</span>
+          <span class="fbi-value">{{ currentFlowCardRow?.productionCode || '—' }}</span>
+        </div>
+        <div class="fbi-item">
+          <span class="fbi-label">生产数量</span>
+          <span class="fbi-value">{{ currentFlowCardRow?.totalQuantity }} 件</span>
+        </div>
+        <div class="fbi-item">
+          <span class="fbi-label">材质</span>
+          <span class="fbi-value">{{ currentFlowCardRow?.materialName }}</span>
+        </div>
+        <div class="fbi-item">
+          <span class="fbi-label">3D打印开始</span>
+          <span class="fbi-value">{{ flowCardForm.printStartTime || '—' }}</span>
+        </div>
+        <div class="fbi-item">
+          <span class="fbi-label">3D打印结束</span>
+          <span class="fbi-value">{{ flowCardForm.printEndTime || '—' }}</span>
+        </div>
+        <div class="fbi-item">
+          <span class="fbi-label">原材料批号</span>
+          <span class="fbi-value">{{ flowCardForm.materialBatchNo || '—' }}</span>
+        </div>
+        <div class="fbi-item">
+          <span class="fbi-label">操作人员</span>
+          <span class="fbi-value">{{ currentFlowCardRow?.assignedOperatorName || '—' }}</span>
+        </div>
+      </div>
+
+      <!-- 工序流程导航 -->
+      <div class="fc-process-nav">
+        <div v-for="(step, idx) in flowProcessSteps" :key="step.value"
+          class="fp-nav-item"
+          :class="{
+            'is-active': activeFlowStep === step.value,
+            'is-done': isFlowStepDone(step.value),
+            'is-pending': !isFlowStepDone(step.value) && activeFlowStep !== step.value
+          }"
+          @click="activeFlowStep = step.value">
+          <div class="fp-dot">
+            <el-icon v-if="isFlowStepDone(step.value)"><Check /></el-icon>
+            <span v-else>{{ idx + 1 }}</span>
+          </div>
+          <span class="fp-label">{{ step.label }}</span>
+          <span v-if="flowProcessState[step.value]?.remark" class="fp-remark">{{ flowProcessState[step.value].remark }}</span>
+        </div>
+      </div>
+
+      <!-- 当前工序操作区 -->
+      <div class="fc-process-panel" v-if="currentFlowProcessConfig">
+        <div class="fcp-header">
+          <div class="fcp-title">
+            <span>{{ getFlowStepTitle(activeFlowStep) }}</span>
+            <el-tag size="small" :type="getFlowStepStatusType(activeFlowStep)" effect="light">
+              {{ getFlowStepStatusText(activeFlowStep) }}
+            </el-tag>
+            <el-tag v-if="currentFlowProcessConfig.remark" size="small" type="danger" effect="dark">
+              {{ currentFlowProcessConfig.remark }}
+            </el-tag>
+          </div>
+        </div>
+
+        <!-- 待执行状态: 选择设备 + 开始 -->
+        <template v-if="currentFlowProcessConfig.status === 'PENDING'">
+          <div class="fcp-row">
+            <div class="fcp-field">
+              <label>选择设备</label>
+              <el-select v-model="currentFlowProcessConfig.deviceCode" placeholder="选择设备" filterable clearable size="default" style="width: 100%">
+                <el-option v-for="d in getDevicesByType(currentFlowProcessConfig.deviceType)" :key="d.deviceCode"
+                  :label="d.deviceName" :value="d.deviceCode" :disabled="d.status !== '1'">
+                  <div class="device-opt">
+                    <span class="opt-name">{{ d.deviceName }}</span>
+                    <span class="opt-status" :class="`s-${d.status}`">{{ getDeviceStatusName(d.status) }}</span>
+                  </div>
+                </el-option>
+              </el-select>
+            </div>
+          </div>
+          <!-- PRINT 专属参数 -->
+          <div v-if="activeFlowStep === 'PRINT' && currentFlowProcessConfig.deviceCode" class="fcp-row fcp-row-split">
+            <div class="fcp-field">
+              <label>层厚</label>
+              <el-input v-model="currentFlowProcessConfig.layerThickness" placeholder="如 0.05" clearable size="default" />
+            </div>
+            <div class="fcp-field">
+              <label>激光器功率</label>
+              <el-input v-model="currentFlowProcessConfig.laserPower" placeholder="如 200" clearable size="default" />
+            </div>
+          </div>
+          <!-- WASH 专属参数 -->
+          <div v-if="activeFlowStep === 'WASH' && currentFlowProcessConfig.deviceCode" class="fcp-row fcp-row-split">
+            <div class="fcp-field">
+              <label>浸泡模式</label>
+              <el-select v-model="currentFlowProcessConfig.soakMode" placeholder="选择模式" size="default" style="width:100%">
+                <el-option label="标准浸泡" value="standard" />
+                <el-option label="强力浸泡" value="strong" />
+                <el-option label="轻柔浸泡" value="gentle" />
+              </el-select>
+            </div>
+          </div>
+          <!-- CURING 专属参数 -->
+          <div v-if="activeFlowStep === 'CURING' && currentFlowProcessConfig.deviceCode" class="fcp-row fcp-row-split">
+            <div class="fcp-field">
+              <label>固化模式</label>
+              <el-select v-model="currentFlowProcessConfig.curingMode" placeholder="选择模式" size="default" style="width:100%">
+                <el-option label="标准固化" value="standard" />
+                <el-option label="深度固化" value="deep" />
+                <el-option label="快速固化" value="fast" />
+              </el-select>
+            </div>
+          </div>
+          <!-- ULTRASONIC 专属参数 -->
+          <div v-if="activeFlowStep === 'ULTRASONIC' && currentFlowProcessConfig.deviceCode" class="fcp-row fcp-row-split">
+            <div class="fcp-field">
+              <label>清洗模式</label>
+              <el-select v-model="currentFlowProcessConfig.cleanMode" placeholder="选择模式" size="default" style="width:100%">
+                <el-option label="标准清洗" value="standard" />
+                <el-option label="强力清洗" value="strong" />
+                <el-option label="精细清洗" value="fine" />
+              </el-select>
+            </div>
+            <div class="fcp-field">
+              <label>加热</label>
+              <el-select v-model="currentFlowProcessConfig.heating" placeholder="是否加热" size="default" style="width:100%">
+                <el-option label="开启" value="on" />
+                <el-option label="关闭" value="off" />
+              </el-select>
+            </div>
+          </div>
+          <!-- PACK 专属参数 -->
+          <div v-if="activeFlowStep === 'PACK' && currentFlowProcessConfig.deviceCode" class="fcp-row fcp-row-split">
+            <div class="fcp-field">
+              <label>热材温度 (℃)</label>
+              <el-input v-model="currentFlowProcessConfig.sealTemp" placeholder="如 180" clearable size="default" />
+            </div>
+          </div>
+          <div class="fcp-row">
+            <el-button type="primary" size="large" @click="handleFlowStart"
+              :disabled="!currentFlowProcessConfig.deviceCode">
+              <el-icon><VideoPlay /></el-icon>开始
+            </el-button>
+          </div>
+        </template>
+
+        <!-- 执行中状态: 完成 -->
+        <template v-else-if="currentFlowProcessConfig.status === 'RUNNING'">
+          <div class="fcp-info-bar">
+            <span class="fcp-info-item">
+              <el-icon><Clock /></el-icon>
+              开始时间：{{ currentFlowProcessConfig.startTime || '—' }}
+            </span>
+            <template v-if="activeFlowStep === 'PRINT'">
+              <span class="fcp-info-item">层厚：{{ currentFlowProcessConfig.layerThickness || '—' }}</span>
+              <span class="fcp-info-item">激光器功率：{{ currentFlowProcessConfig.laserPower ? `${currentFlowProcessConfig.laserPower}W` : '—' }}</span>
+            </template>
+            <template v-else-if="activeFlowStep === 'WASH'">
+              <span class="fcp-info-item">浸泡模式：{{ currentFlowProcessConfig.soakMode || '—' }}</span>
+            </template>
+            <template v-else-if="activeFlowStep === 'CURING'">
+              <span class="fcp-info-item">固化模式：{{ currentFlowProcessConfig.curingMode || '—' }}</span>
+            </template>
+            <template v-else-if="activeFlowStep === 'ULTRASONIC'">
+              <span class="fcp-info-item">清洗模式：{{ currentFlowProcessConfig.cleanMode || '—' }}</span>
+              <span class="fcp-info-item">加热：{{ currentFlowProcessConfig.heating === 'on' ? '开启' : currentFlowProcessConfig.heating === 'off' ? '关闭' : '—' }}</span>
+            </template>
+            <template v-else-if="activeFlowStep === 'PACK'">
+              <span class="fcp-info-item">热材温度：{{ currentFlowProcessConfig.sealTemp ? `${currentFlowProcessConfig.sealTemp}℃` : '—' }}</span>
+            </template>
+          </div>
+          <div class="fcp-row">
+            <el-button type="success" size="large" @click="handleFlowComplete">
+              <el-icon><Check /></el-icon>完成
+            </el-button>
+          </div>
+        </template>
+
+        <!-- 待质检状态: 质检 -->
+        <template v-else-if="currentFlowProcessConfig.status === 'PENDING_QC'">
+          <div class="fcp-qc-section">
+            <div class="fcp-qc-tip">
+              <el-icon color="#f59e0b"><WarningFilled /></el-icon>
+              <span>请对每个产品进行质检，全部合格后方可流转到下一工序</span>
+            </div>
+            <div class="qc-product-list">
+              <div class="qc-prod-header">
+                <span>产品编号</span>
+                <span>产品名称</span>
+                <span>数量</span>
+                <span>质检结果</span>
+                <span>不合格原因</span>
+                <span>处理方式</span>
+              </div>
+              <div v-for="(prod, idx) in flowCardForm.products.filter(p => p.qcResult !== 'qualified')" :key="idx" class="qc-prod-row">
+                <span class="qc-code mono">{{ prod.productCode || '—' }}</span>
+                <span>{{ prod.productName }}</span>
+                <span>{{ prod.qty }} 件</span>
+                <span>
+                  <el-select v-model="prod.qcResult" size="small" style="width: 100px">
+                    <el-option label="合格" value="qualified" />
+                    <el-option label="不合格" value="unqualified" />
+                  </el-select>
+                </span>
+                <span>
+                  <el-input v-if="prod.qcResult === 'unqualified'" v-model="prod.qcReason" size="small" placeholder="填写不合格原因" style="width: 130px" />
+                  <span v-else class="text-gray">—</span>
+                </span>
+                <span>
+                  <el-select v-if="prod.qcResult === 'unqualified'" v-model="prod.handleType" size="small" style="width: 120px">
+                    <el-option label="重做当前工序" value="redo" />
+                    <el-option label="返工到打印" value="reprint" />
+                  </el-select>
+                  <span v-else class="text-gray">—</span>
+                </span>
+              </div>
+            </div>
+            <div class="qc-summary">
+              <span>合格: <strong style="color: #059669">{{ qcQualifiedCount }}</strong></span>
+              <span>不合格: <strong style="color: #dc2626">{{ qcUnqualifiedCount }}</strong></span>
+            </div>
+          </div>
+          <div class="fcp-row">
+            <el-button type="success" size="large" @click="handleFlowQCSubmit"
+              :disabled="qcUnqualifiedCount > 0 && !allQcHandled">
+              <el-icon><Check /></el-icon>确认流转
+            </el-button>
+          </div>
+        </template>
+
+        <!-- 已完成: 只读查看 -->
+        <template v-else-if="currentFlowProcessConfig.status === 'COMPLETED'">
+          <div class="fcp-done-info">
+            <div class="fcp-info-item">
+              <el-icon color="#059669"><Clock /></el-icon>
+              开始时间：{{ currentFlowProcessConfig.startTime || '—' }}
+            </div>
+            <div class="fcp-info-item">
+              <el-icon color="#059669"><Check /></el-icon>
+              完成时间：{{ currentFlowProcessConfig.finishTime || '—' }}
+            </div>
+            <div class="fcp-info-item">
+              <el-icon><Setting /></el-icon>
+              设备：{{ getDeviceDisplayName(currentFlowProcessConfig.deviceCode) }}（{{ currentFlowProcessConfig.deviceCode || '—' }}）
+            </div>
+            <template v-if="activeFlowStep === 'PRINT'">
+              <div class="fcp-info-item"><el-icon><Setting /></el-icon>层厚：{{ currentFlowProcessConfig.layerThickness || '—' }}</div>
+              <div class="fcp-info-item"><el-icon><Setting /></el-icon>激光器功率：{{ currentFlowProcessConfig.laserPower ? `${currentFlowProcessConfig.laserPower}W` : '—' }}</div>
+            </template>
+            <template v-else-if="activeFlowStep === 'WASH'">
+              <div class="fcp-info-item"><el-icon><Setting /></el-icon>浸泡模式：{{ currentFlowProcessConfig.soakMode || '—' }}</div>
+            </template>
+            <template v-else-if="activeFlowStep === 'CURING'">
+              <div class="fcp-info-item"><el-icon><Setting /></el-icon>固化模式：{{ currentFlowProcessConfig.curingMode || '—' }}</div>
+            </template>
+            <template v-else-if="activeFlowStep === 'ULTRASONIC'">
+              <div class="fcp-info-item"><el-icon><Setting /></el-icon>清洗模式：{{ currentFlowProcessConfig.cleanMode || '—' }}</div>
+              <div class="fcp-info-item"><el-icon><Setting /></el-icon>加热：{{ currentFlowProcessConfig.heating === 'on' ? '开启' : '关闭' }}</div>
+            </template>
+            <template v-else-if="activeFlowStep === 'PACK'">
+              <div class="fcp-info-item"><el-icon><Setting /></el-icon>热材温度：{{ currentFlowProcessConfig.sealTemp ? `${currentFlowProcessConfig.sealTemp}℃` : '—' }}</div>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <!-- 产品明细 -->
+      <div class="fc-product-section">
+        <div class="fps-header">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="5" width="12" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5 5V4a3 3 0 0 1 6 0v1" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span>产品明细</span>
+          <span class="fps-count">共 {{ flowCardForm.products.length }} 个</span>
+        </div>
+        <el-table :data="flowCardForm.products" border size="small" class="fc-product-table">
+          <el-table-column type="index" label="#" width="50" align="center" />
+          <el-table-column label="产品编号" prop="productCode" min-width="150">
+            <template #default="{ row }">
+              <span class="code-text">{{ row.productCode || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="产品名称" prop="productName" min-width="140" />
+          <el-table-column label="型号" prop="model" width="120" />
+          <el-table-column label="STL文件" prop="stlFile" min-width="160">
+            <template #default="{ row }">
+              <span class="file-name-text">{{ row.stlFile || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="数量" prop="qty" width="80" align="center">
+            <template #default="{ row }">
+              <span>{{ row.qty }} 件</span>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="状态" width="130" align="center">
+            <template #default="{ row }">
+              <template v-if="row.isRework"><el-tag size="small" type="danger" effect="dark">返工</el-tag></template>
+              <template v-else-if="!row.qcResult"><span class="text-gray">待质检</span></template>
+              <template v-else-if="row.qcResult === 'qualified'"><el-tag size="small" type="success" effect="light">合格</el-tag></template>
+              <template v-else>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+                  <el-tag size="small" type="danger" effect="light">不合格</el-tag>
+                  <span v-if="row.qcReason" style="font-size:11px;color:#dc2626">{{ row.qcReason }}</span>
+                  <el-tag v-if="row.handleType === 'redo'" size="small" type="warning" effect="plain">重做当前工序</el-tag>
+                  <el-tag v-else-if="row.handleType === 'reprint'" size="small" type="danger" effect="plain">返工到打印</el-tag>
+                </div>
+              </template>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+
+    <!-- <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="flowCardDialogVisible = false">关闭</el-button>
+      </div>
+    </template> -->
+  </el-dialog>
+
+  <!-- ── 文件预览弹窗 ── -->
+  <el-dialog v-model="filePreviewVisible" :title="currentPreviewFile?.fileName || '文件预览'" width="800px"
+    destroy-on-close class="file-preview-dialog">
+    <div class="file-preview-area">
+      <div class="preview-loading-hint">
+        <el-icon size="32" class="is-loading"><Loading /></el-icon>
+        <span>正在加载预览...</span>
+      </div>
+      <div class="preview-file-info">
+        <span>{{ currentPreviewFile?.fileName }}</span>
+        <el-button type="primary" size="small" @click="handleDownloadItem(currentPreviewFile)">
+          <el-icon><Download /></el-icon>下载文件
+        </el-button>
+      </div>
+    </div>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Download } from "@element-plus/icons-vue";
-import type { FormInstance, FormRules } from "element-plus";
-import { formatDateTime } from "@/utils/format";
-import DialogModal from "@/components/dialogModal.vue";
 import {
-  getDeviceTypeTagType,
-  getDeviceStatusTagType,
-  getDeviceTypeName,
-  getProcessStepName,
+  Check, Setting, ArrowRight, ArrowLeft, View, Download, Clock, WarningFilled,
+  CircleCheckFilled, VideoPlay, Guide, Document, Picture, Files, Loading
+} from "@element-plus/icons-vue";
+import { formatDateTime } from "@/utils/format";
+import listTemplate from "@/components/listTemplate.vue";
+import {
   MOCK_DEVICE_LIST,
-  type DeviceItem,
+  DEVICE_STATUS_MAP,
+  getDeviceStatusName,
+  getDeviceTypeByStep,
+  DEVICE_TYPE_MAP,
+  type DeviceItem
 } from "./production-device";
+
+// ── 列表页逻辑 ─────────────────────────────────────────────────────
 
 const listTemplateRef = ref();
 const tableRef = ref();
 const loading = ref(false);
-const submitLoading = ref(false);
-const tableData = ref<DeviceItem[]>([]);
-const pagination = reactive({
-  currentPage: 1,
-  pageSize: 10,
-  total: 0,
-});
+const filterKeyword = ref("");
+const pagination = reactive({ currentPage: 1, pageSize: 10, total: 0 });
+const activeProductionStatus = ref<string | number>("");
+
+// 生产状态: 0=待生产, 1=生产中, 2=已完成, 4=已暂停
+const PRODUCTION_STATUS_MAP: Record<number, string> = {
+  0: '待生产', 1: '生产中', 2: '已完成', 4: '已暂停'
+};
+const PRODUCTION_STATUS_TAG_MAP: Record<number, "" | "success" | "warning" | "info" | "danger" | "primary"> = {
+  0: 'warning', 1: 'primary', 2: 'success', 4: 'danger'
+};
+const CURRENT_PROCESS_MAP: Record<number, string> = {
+  0: '未开始', 1: '设计', 2: '3D打印', 3: '酒精初洗',
+  4: 'UV固化', 5: '超声清洗', 6: '干燥', 7: '包装'
+};
+
+const getProductionStatusName = (status: number) => PRODUCTION_STATUS_MAP[status] || '未知';
+const getProductionStatusTagType = (status: number) => PRODUCTION_STATUS_TAG_MAP[status] || 'info';
+
+// 筛选配置
+const filterInputs = computed(() => [
+  { modelKey: 'productionCode', placeholder: '搜索生产编号...' },
+  { modelKey: 'orderCode', placeholder: '搜索订单编号...' },
+  { modelKey: 'patientName', placeholder: '搜索患者姓名...' },
+]);
+const filterSelects = computed(() => [
+  { modelKey: 'status', placeholder: '全部状态', options: statusOptions },
+  { modelKey: 'isUrgent', placeholder: '是否加急', options: urgentOptions },
+]);
+const filterDateRanges = computed(() => [
+  { modelKey: 'createTime', startPlaceholder: '创建开始', endPlaceholder: '创建结束', valueFormat: 'YYYY-MM-DD' }
+]);
+
+const statusOptions = [
+  { label: '全部状态', value: '' },
+  { label: '待生产', value: 0 },
+  { label: '生产中', value: 1 },
+  { label: '已完成', value: 2 },
+  { label: '已暂停', value: 4 },
+];
+const urgentOptions = [
+  { label: '全部', value: '' },
+  { label: '加急', value: 1 },
+  { label: '普通', value: 0 },
+];
 
 // 统计数据
 const stats = computed(() => [
-  { label: "设备总数", value: MOCK_DEVICE_LIST.length, icon: "icon-device", color: "#409EFF" },
-  { label: "空闲设备", value: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.status === "1").length, icon: "icon-idle", color: "#67C23A" },
-  { label: "使用中", value: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.status === "2").length, icon: "icon-using", color: "#E6A23C" },
-  { label: "维护中", value: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.status === "3").length, icon: "icon-maintenance", color: "#909399" },
+  { label: '工单总数', value: MOCK_LIST.length, icon: 'List' as any, color: '#1e3a5f' },
+  { label: '待生产', value: MOCK_LIST.filter(d => d.status === 0).length, icon: 'Clock' as any, color: '#d97706' },
+  { label: '生产中', value: MOCK_LIST.filter(d => d.status === 1).length, icon: 'Guide' as any, color: '#0d9488' },
+  { label: '已完成', value: MOCK_LIST.filter(d => d.status === 2).length, icon: 'Check' as any, color: '#059669' },
 ]);
 
-// 设备类型筛选
-const deviceTypeSteps = computed(() => [
-  { label: "全部", value: "", count: MOCK_DEVICE_LIST.length },
-  { label: "固化3D打印机", value: "PRINTER", count: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === "PRINTER").length },
-  { label: "酒精容器", value: "WASHER", count: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === "WASHER").length },
-  { label: "UV固化机", value: "CURING", count: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === "CURING").length },
-  { label: "超生清洗机", value: "ULTRASONIC", count: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === "ULTRASONIC").length },
-  { label: "空气压缩机", value: "DRY", count: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === "DRY").length },
-  { label: "封口机", value: "PACK", count: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === "PACK").length },
-  { label: "其他设备", value: "OTHER", count: MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === "OTHER").length },
-]);
-const activeDeviceType = ref("");
-
-// 筛选条件
-const filterInputs = ref([
-  { label: "设备编号/名称", field: "keyword", placeholder: "请输入设备编号或名称", value: "" },
+// Tab 状态统计
+const productionStatusSteps = computed(() => [
+  { label: '全部', value: '', count: MOCK_LIST.length },
+  { label: '待生产', value: 0, count: MOCK_LIST.filter(d => d.status === 0).length },
+  { label: '生产中', value: 1, count: MOCK_LIST.filter(d => d.status === 1).length },
+  { label: '已完成', value: 2, count: MOCK_LIST.filter(d => d.status === 2).length },
+  { label: '已暂停', value: 4, count: MOCK_LIST.filter(d => d.status === 4).length },
 ]);
 
-const filterSelects = ref([
-  {
-    label: "设备状态",
-    field: "status",
-    options: [
-      { label: "全部", value: "" },
-      { label: "离线", value: "0" },
-      { label: "空闲", value: "1" },
-      { label: "使用中", value: "2" },
-      { label: "维护中", value: "3" },
-      { label: "故障", value: "4" },
-    ],
-    value: "",
-  },
-]);
+const switchProductionStatus = (status: string | number) => {
+  activeProductionStatus.value = status;
+  loadData();
+};
+const handleSizeChange = (_val: number) => loadData();
+const handleCurrentChange = (_val: number) => loadData();
 
-const filterDateRanges = ref([]);
-
-// 设备类型选项
-const deviceTypeOptions = [
-  { label: "固化3D打印机", value: "PRINTER" },
-  { label: "酒精容器", value: "WASHER" },
-  { label: "UV固化机", value: "CURING" },
-  { label: "超生清洗机", value: "ULTRASONIC" },
-  { label: "空气压缩机(干燥)", value: "DRY" },
-  { label: "封口机(包装)", value: "PACK" },
-  { label: "其他设备", value: "OTHER" },
-];
-
-// 工序选项
-const processStepOptions = [
-  { label: "设计工序", value: "DESIGN" },
-  { label: "3D打印机成型工序", value: "PRINT" },
-  { label: "酒精清洗含打磨工序", value: "WASH" },
-  { label: "UV固化工序", value: "CURING" },
-  { label: "超生清洗工序", value: "ULTRASONIC" },
-  { label: "干燥工序", value: "DRY" },
-  { label: "包装工序", value: "PACK" },
-];
-
-// 设备状态选项
-const deviceStatusOptions = [
-  { label: "离线", value: "0" },
-  { label: "空闲", value: "1" },
-  { label: "使用中", value: "2" },
-  { label: "维护中", value: "3" },
-  { label: "故障", value: "4" },
-];
-
-// 浸泡模式选项
-const soakModeOptions = [
-  { label: "标准浸泡", value: "standard" },
-  { label: "强力浸泡", value: "strong" },
-  { label: "轻柔浸泡", value: "gentle" },
-];
-
-// 固化模式选项
-const curingModeOptions = [
-  { label: "标准固化", value: "standard" },
-  { label: "深度固化", value: "deep" },
-  { label: "快速固化", value: "fast" },
-];
-
-// 清洗模式选项
-const cleanModeOptions = [
-  { label: "标准清洗", value: "standard" },
-  { label: "强力清洗", value: "strong" },
-  { label: "精细清洗", value: "fine" },
-];
-
-// 弹窗相关
-const dialogVisible = ref(false);
-const dialogTitle = ref("新增设备");
-const isEdit = ref(false);
-const detailVisible = ref(false);
-const detailData = ref<any>({});
-
-// 表单数据
-const formData = reactive<any>({
-  deviceCode: "",
-  deviceName: "",
-  deviceType: "",
-  processStep: "",
-  deviceModel: "",
-  manufacturer: "",
-  status: "1",
-  location: "",
-  ipAddress: "",
-  capability: {},
-  remark: "",
+// 分页数据
+const pagedTableData = computed(() => {
+  const start = (pagination.currentPage - 1) * pagination.pageSize;
+  return filteredTableData.value.slice(start, start + pagination.pageSize);
 });
 
-const formRef = ref<FormInstance>();
+const filteredTableData = ref<any[]>([]);
 
-const formRules: FormRules = {
-  deviceCode: [{ required: true, message: "请输入设备编号", trigger: "blur" }],
-  deviceName: [{ required: true, message: "请输入设备名称", trigger: "blur" }],
-  deviceType: [{ required: true, message: "请选择设备类型", trigger: "change" }],
-  status: [{ required: true, message: "请选择设备状态", trigger: "change" }],
+const tableRowClassName = ({ row }: { row: any }) => {
+  if (row.isUrgent) return 'row-urgent';
+  if (row.status === 2) return 'row-completed';
+  return '';
 };
 
-// 方法
-const switchDeviceType = (type: string) => {
-  activeDeviceType.value = type;
+// 筛选联动
+const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
+  ;(listQuery as any)[modelKey] = value || undefined;
   loadData();
 };
-
-const onFilterInputChange = (field: string, value: string) => {
-  console.log("filter input change", field, value);
+const onFilterChange = (key: string, value: any) => {
+  ;(listQuery as any)[key] = value;
   loadData();
 };
-
-const onFilterChange = () => {
-  loadData();
-};
-
 const handleFilterReset = () => {
-  filterSelects.value.forEach((item) => {
-    item.value = "";
-  });
-  filterInputs.value.forEach((item) => {
-    item.value = "";
-  });
-  activeDeviceType.value = "";
+  Object.assign(listQuery, getDefaultListQuery());
   loadData();
 };
+const getDefaultListQuery = () => ({
+  productionCode: '', orderCode: '', patientName: '',
+  status: '' as string | number | undefined, isUrgent: '' as string | number | undefined,
+  createTimeStart: '', createTimeEnd: '',
+});
 
-const handleSelectionChange = (selection: any[]) => {
-  console.log("selection change", selection);
-};
+const listQuery = reactive(getDefaultListQuery());
 
-const handleSizeChange = (val: number) => {
-  pagination.pageSize = val;
-  loadData();
-};
-
-const handleCurrentChange = (val: number) => {
-  pagination.currentPage = val;
-  loadData();
-};
-
-const handleCreate = () => {
-  dialogTitle.value = "新增设备";
-  isEdit.value = false;
-  resetForm();
-  dialogVisible.value = true;
-};
-
-const handleView = (row: any) => {
-  detailData.value = { ...row };
-  detailVisible.value = true;
-};
-
-const handleEdit = (row: any) => {
-  dialogTitle.value = "编辑设备";
-  isEdit.value = true;
-  Object.assign(formData, row);
-  dialogVisible.value = true;
-};
-
-const handleDelete = async (row: any) => {
-  try {
-    await ElMessageBox.confirm(`确定要删除设备「${row.deviceName}」吗？`, "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
-    ElMessage.success("删除成功");
-    loadData();
-  } catch {
-    // 取消
-  }
-};
-
-const handleSubmit = async () => {
-  if (!formRef.value) return;
-  await formRef.value.validate(async (valid) => {
-    if (valid) {
-      submitLoading.value = true;
-      try {
-        // TODO: 调用API保存
-        console.log("submit formData", formData);
-        ElMessage.success(isEdit.value ? "编辑成功" : "新增成功");
-        dialogVisible.value = false;
-        loadData();
-      } finally {
-        submitLoading.value = false;
-      }
-    }
-  });
-};
-
-const handleExport = () => {
-  ElMessage.info("导出功能开发中");
-};
-
-const resetForm = () => {
-  Object.assign(formData, {
-    deviceCode: "",
-    deviceName: "",
-    deviceType: "",
-    processStep: "",
-    deviceModel: "",
-    manufacturer: "",
-    status: "1",
-    location: "",
-    ipAddress: "",
-    capability: {},
-    remark: "",
-  });
-};
-
-const handleDeviceTypeChange = (val: string) => {
-  // 根据设备类型自动关联工序
-  const typeToStepMap: Record<string, string> = {
-    PRINTER: "PRINT",
-    WASHER: "WASH",
-    CURING: "CURING",
-    ULTRASONIC: "ULTRASONIC",
-    DRY: "DRY",
-    PACK: "PACK",
-  };
-  if (typeToStepMap[val]) {
-    formData.processStep = typeToStepMap[val];
-  }
-};
-
-// 获取功能配置标签
-const getCapabilityLabel = (key: string): string => {
-  const labelMap: Record<string, string> = {
-    layerThickness: "层厚",
-    laserPower: "激光器功率",
-    soakMode: "浸泡模式",
-    washTime: "清洗时间",
-    curingMode: "固化模式",
-    curingTime: "固化时间",
-    cleanMode: "清洗模式",
-    sealTemp: "热材温度",
-    sealTime: "封口时间",
-    dryTemp: "干燥温度",
-    dryTime: "干燥时间",
-  };
-  return labelMap[key] || key;
-};
-
-const getCapabilityUnit = (key: string): string => {
-  const unitMap: Record<string, string> = {
-    layerThickness: "μm",
-    laserPower: "W",
-    washTime: "分钟",
-    curingTime: "秒",
-    sealTemp: "℃",
-    sealTime: "秒",
-    dryTemp: "℃",
-    dryTime: "分钟",
-  };
-  return unitMap[key] || "";
-};
-
-// 加载数据
-const loadData = async () => {
+const loadData = () => {
   loading.value = true;
   try {
-    // TODO: 调用API获取设备列表
-    // 模拟数据 - 使用production-device.ts中的完整模拟数据
-    tableData.value = MOCK_DEVICE_LIST;
-    pagination.total = MOCK_DEVICE_LIST.length;
+    let data = [...MOCK_LIST];
+    if (listQuery.productionCode) {
+      data = data.filter(d => d.productionCode.toLowerCase().includes(listQuery.productionCode.toLowerCase()));
+    }
+    if (listQuery.orderCode) {
+      data = data.filter(d => d.orderCode.toLowerCase().includes(listQuery.orderCode.toLowerCase()));
+    }
+    if (listQuery.patientName) {
+      data = data.filter(d => d.patientName.toLowerCase().includes(listQuery.patientName.toLowerCase()));
+    }
+    if (listQuery.status !== undefined && listQuery.status !== '') {
+      data = data.filter(d => d.status === listQuery.status);
+    }
+    if (listQuery.isUrgent !== undefined && listQuery.isUrgent !== '') {
+      data = data.filter(d => (d.isUrgent ? 1 : 0) === listQuery.isUrgent);
+    }
+    // 加急优先排序
+    data.sort((a, b) => {
+      if (a.isUrgent !== b.isUrgent) return a.isUrgent ? -1 : 1;
+      return new Date(b.createTime).getTime() - new Date(a.createTime).getTime();
+    });
+    filteredTableData.value = data;
+    pagination.total = data.length;
   } finally {
     loading.value = false;
   }
 };
 
-// 初始化
-onMounted(() => {
+// ── 预览抽屉 ───────────────────────────────────────────────────────
+
+const previewDrawerVisible = ref(false);
+const previewTab = ref<'instruction' | 'drawing' | 'download'>('instruction');
+const currentPreviewRow = ref<any>(null);
+
+const instructionList = ref([
+  { id: 1, fileName: '种植导板打印指令单.pdf', fileSize: '856 KB', version: 'V1.0', url: '' },
+  { id: 2, fileName: '后处理作业指导书.pdf', fileSize: '1.1 MB', version: 'V1.0', url: '' },
+  { id: 3, fileName: '质检标准作业指导书.pdf', fileSize: '780 KB', version: 'V1.0', url: '' },
+]);
+const drawingList = ref([
+  { id: 1, fileName: '种植导板-下颌-正面视图.pdf', fileSize: '2.4 MB', version: 'V1.0', url: '' },
+  { id: 2, fileName: '种植导板-下颌-侧面视图.pdf', fileSize: '1.8 MB', version: 'V1.0', url: '' },
+  { id: 3, fileName: '种植导板-下颌-咬合视图.pdf', fileSize: '1.6 MB', version: 'V1.0', url: '' },
+]);
+const packageFileList = ref([
+  { id: 1, fileName: '导板模型_left.stl', fileSize: '4.2 MB', url: '' },
+  { id: 2, fileName: '导板模型_right.stl', fileSize: '3.8 MB', url: '' },
+  { id: 3, fileName: '牙冠修复体_upper.stl', fileSize: '5.1 MB', url: '' },
+]);
+
+const handlePreview = (row: any) => {
+  currentPreviewRow.value = row;
+  previewTab.value = 'instruction';
+  previewDrawerVisible.value = true;
+};
+
+const handlePreviewDrawerClose = () => {
+  currentPreviewRow.value = null;
+  previewTab.value = 'instruction';
+};
+
+const filePreviewVisible = ref(false);
+const currentPreviewFile = ref<any>(null);
+
+const handlePreviewFile = (file: any, _type: string) => {
+  currentPreviewFile.value = file;
+  filePreviewVisible.value = true;
+};
+
+const handleDownloadItem = (file: any) => {
+  ElMessage.success(`开始下载: ${file.fileName}`);
+};
+
+// ── 设备配置弹窗 ───────────────────────────────────────────────────
+
+const deviceDialogVisible = ref(false);
+const currentDeviceRow = ref<any>(null);
+
+const deviceProcessList = ref<any[]>([
+  { value: 'PRINT', label: '3D打印成型', deviceType: 'PRINTER', deviceTypeName: '光固化3D打印机', deviceCode: '', disabled: false },
+]);
+
+const getDevicesByType = (deviceType: string) =>
+  MOCK_DEVICE_LIST.filter((d: DeviceItem) => d.deviceType === deviceType);
+
+const getProcStatusClass = (proc: any) => {
+  if (proc.deviceCode) return 'proc-done';
+  return 'proc-pending';
+};
+const getProcStatusText = (proc: any) => {
+  if (proc.deviceCode) return '已分配';
+  return '待分配';
+};
+
+const handleDeviceConfig = (row: any) => {
+  currentDeviceRow.value = row;
+  deviceProcessList.value.forEach(p => { p.deviceCode = ''; });
+  deviceDialogVisible.value = true;
+};
+
+const handleConfirmDeviceConfig = () => {
+  const unassigned = deviceProcessList.value.find(p => !p.deviceCode);
+  if (unassigned) {
+    ElMessage.warning(`请为「${unassigned.label}」分配设备`);
+    return;
+  }
+  // 更新工单设备分配
+  if (currentDeviceRow.value) {
+    const printer = deviceProcessList.value.find(p => p.value === 'PRINT');
+    const printerDevice = printer ? MOCK_DEVICE_LIST.find((d: DeviceItem) => d.deviceCode === printer.deviceCode) : null;
+    const row = MOCK_LIST.find(d => d.id === currentDeviceRow.value.id);
+    if (row) {
+      row.assignedPrinterName = printerDevice?.deviceName || '';
+      row.assignedPrinterCode = printer?.deviceCode || '';
+    }
+  }
+  ElMessage.success('设备分配成功');
+  deviceDialogVisible.value = false;
   loadData();
+};
+
+// ── 开始生产弹窗 ───────────────────────────────────────────────────
+
+const startDialogVisible = ref(false);
+const startStep = ref(1);
+const currentStartRow = ref<any>(null);
+
+const startForm = reactive({
+  packageCode: '',
+  productName: '',
+  materialName: '',
+  batchNo: '',
+  printStartTime: '',
+  materialBatchNo: '',
 });
+
+const generatedProducts = ref<any[]>([]);
+
+const autoGenBatchNo = () => {
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const random = String(Math.floor(Math.random() * 9999)).padStart(4, '0');
+  startForm.batchNo = `PC-${dateStr}-${random}`;
+};
+
+const handleStartProduction = (row: any) => {
+  currentStartRow.value = row;
+  startForm.packageCode = row.packageCode;
+  startForm.productName = row.productName;
+  startForm.materialName = row.materialName;
+  startForm.batchNo = '';
+  startForm.printStartTime = '';
+  startForm.materialBatchNo = '';
+  startStep.value = 1;
+  generatedProducts.value = [];
+  startDialogVisible.value = true;
+};
+
+const handleStep1Next = () => {
+  // 模拟生成产品编号
+  const totalQty = currentStartRow.value?.totalQuantity || 1;
+  const files = [
+    { fileName: `${currentStartRow.value?.productName || '产品'}-左侧.stl`, qty: Math.ceil(totalQty / 2) },
+    { fileName: `${currentStartRow.value?.productName || '产品'}-右侧.stl`, qty: Math.floor(totalQty / 2) || 1 },
+  ];
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '').slice(2);
+  let seq = 1;
+  generatedProducts.value = files.map(f => ({
+    ...f,
+    codes: Array.from({ length: f.qty }, () => `P${dateStr}${String(seq++).padStart(4, '0')}`)
+  }));
+  startStep.value = 2;
+};
+
+const handleStep2Next = () => {
+  startStep.value = 3;
+};
+
+const handleConfirmStartProduction = () => {
+  // 更新工单状态
+  const row = MOCK_LIST.find(d => d.id === currentStartRow.value?.id);
+  if (row) {
+    row.status = 1;
+    row.currentProcessSeq = 2;
+    row.currentProcessName = '3D打印';
+    row.actualStartTime = startForm.printStartTime || new Date().toLocaleString('zh-CN');
+    row.productionCode = `SC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
+    row.batchNo = startForm.batchNo;
+  }
+  ElMessage.success('生产已启动');
+  startDialogVisible.value = false;
+  loadData();
+};
+
+// ── 流转卡弹窗 ────────────────────────────────────────────────────
+
+const flowCardDialogVisible = ref(false);
+const currentFlowCardRow = ref<any>(null);
+const activeFlowStep = ref('PRINT');
+
+const flowProcessSteps = [
+  { value: 'PRINT', label: '3D打印成型' },
+  { value: 'WASH', label: '酒精清洗' },
+  { value: 'CURING', label: 'UV固化' },
+  { value: 'ULTRASONIC', label: '超声清洗' },
+  { value: 'DRY', label: '干燥' },
+  { value: 'PACK', label: '包装' },
+];
+
+const flowCardForm = reactive({
+  printStartTime: '',
+  printEndTime: '',
+  materialBatchNo: '',
+  products: [] as any[],
+});
+
+interface FlowProcessState {
+  deviceCode: string;
+  status: 'PENDING' | 'RUNNING' | 'PENDING_QC' | 'COMPLETED';
+  startTime: string;
+  finishTime: string;
+  deviceType: string;
+  remark: string;
+  // PRINT
+  layerThickness: string;
+  laserPower: string;
+  // WASH
+  soakMode: string;
+  // CURING
+  curingMode: string;
+  // ULTRASONIC
+  cleanMode: string;
+  heating: string;
+  // PACK
+  sealTemp: string;
+}
+
+const makeFlowState = (deviceType: string, status: FlowProcessState['status'] = 'PENDING'): FlowProcessState => ({
+  deviceCode: '', status, startTime: '', finishTime: '', deviceType, remark: '',
+  layerThickness: '', laserPower: '',
+  soakMode: '', curingMode: '', cleanMode: '', heating: '', sealTemp: '',
+});
+
+const flowProcessState = reactive<Record<string, FlowProcessState>>({
+  PRINT: makeFlowState('PRINTER', 'RUNNING'),
+  WASH: makeFlowState('WASHER'),
+  CURING: makeFlowState('CURING'),
+  ULTRASONIC: makeFlowState('ULTRASONIC'),
+  DRY: makeFlowState('DRY'),
+  PACK: makeFlowState('PACK'),
+});
+
+const currentFlowProcessConfig = computed(() => flowProcessState[activeFlowStep.value]);
+
+const isFlowStepDone = (step: string) => flowProcessState[step]?.status === 'COMPLETED';
+
+const getFlowStepTitle = (step: string) => {
+  const map: Record<string, string> = {
+    PRINT: '3D打印成型', WASH: '酒精清洗（含打磨）',
+    CURING: 'UV固化', ULTRASONIC: '超声清洗', DRY: '干燥', PACK: '包装'
+  };
+  return map[step] || step;
+};
+
+const getFlowStepStatusType = (step: string) => {
+  const s = flowProcessState[step]?.status;
+  const map: Record<string, any> = { PENDING: 'info', RUNNING: 'warning', PENDING_QC: 'warning', COMPLETED: 'success' };
+  return map[s] || 'info';
+};
+
+const getFlowStepStatusText = (step: string) => {
+  const s = flowProcessState[step]?.status;
+  const map: Record<string, string> = { PENDING: '待执行', RUNNING: '执行中', PENDING_QC: '待质检', COMPLETED: '已完成' };
+  return map[s] || '未知';
+};
+
+const qcQualifiedCount = computed(() =>
+  flowCardForm.products.filter(p => p.qcResult === 'qualified').length);
+const qcUnqualifiedCount = computed(() =>
+  flowCardForm.products.filter(p => p.qcResult === 'unqualified').length);
+const allQcHandled = computed(() =>
+  flowCardForm.products.every(p => p.qcResult && (p.qcResult === 'qualified' || (p.handleType && p.qcReason))));
+
+const getDeviceDisplayName = (deviceCode: string) => {
+  if (!deviceCode) return '—';
+  const device = MOCK_DEVICE_LIST.find((d: DeviceItem) => d.deviceCode === deviceCode);
+  return device?.deviceName || deviceCode;
+};
+
+const getDeviceLayerThickness = (deviceCode: string) => {
+  if (!deviceCode) return '—';
+  const device = MOCK_DEVICE_LIST.find((d: DeviceItem) => d.deviceCode === deviceCode);
+  return device?.capability?.layerThickness || device?.capability?.['layerThickness'] || '—';
+};
+
+const getDeviceLaserPower = (deviceCode: string) => {
+  if (!deviceCode) return '—';
+  const device = MOCK_DEVICE_LIST.find((d: DeviceItem) => d.deviceCode === deviceCode);
+  const power = device?.capability?.laserPower || device?.capability?.['laserPower'] || '—';
+  return power === '—' ? '—' : `${power}W`;
+};
+
+const handleFlowCard = (row: any) => {
+  currentFlowCardRow.value = row;
+  activeFlowStep.value = 'PRINT';
+
+  // 初始化工序状态
+  const stepDeviceTypes: Record<string, string> = {
+    PRINT: 'PRINTER', WASH: 'WASHER', CURING: 'CURING',
+    ULTRASONIC: 'ULTRASONIC', DRY: 'DRY', PACK: 'PACK',
+  };
+  Object.keys(stepDeviceTypes).forEach(step => {
+    Object.assign(flowProcessState[step], makeFlowState(stepDeviceTypes[step]));
+  });
+
+  // 模拟已有数据
+  flowCardForm.printStartTime = row.actualStartTime || '2026-05-13 08:30:00';
+  flowCardForm.printEndTime = row.actualFinishTime || '';
+  flowCardForm.materialBatchNo = row.materialBatchNo || '';
+  flowCardForm.products = [
+    { productCode: `P2605130001`, productName: '定制式3D打印模型', model: 'DZS-2026-A', stlFile: 'model_left.stl', qty: 1, layerThickness: '0.05', laserPower: '200', qcResult: '', handleType: '', qcReason: '' },
+    { productCode: `P2605130002`, productName: '定制式3D打印模型', model: 'DZS-2026-A', stlFile: 'model_right.stl', qty: 1, layerThickness: '0.05', laserPower: '200', qcResult: '', handleType: '', qcReason: '' },
+  ];
+
+  // 设置当前工序（根据工单状态）
+  if (row.status === 1) {
+    const stepMap: Record<string, string> = { '3D打印': 'PRINT', '酒精初洗': 'WASH', 'UV固化': 'CURING', '超声清洗': 'ULTRASONIC', '干燥': 'DRY', '包装': 'PACK' };
+    activeFlowStep.value = stepMap[row.currentProcessName] || 'PRINT';
+  }
+
+  flowCardDialogVisible.value = true;
+};
+
+const handleFlowCardClose = () => {
+  currentFlowCardRow.value = null;
+};
+
+const handleFlowStart = () => {
+  const cfg = flowProcessState[activeFlowStep.value];
+  cfg.status = 'RUNNING';
+  cfg.startTime = new Date().toLocaleString('zh-CN');
+  // PRINT 步骤：把层厚/激光器功率同步到每个产品行
+  if (activeFlowStep.value === 'PRINT') {
+    flowCardForm.products.forEach(p => {
+      p.layerThickness = cfg.layerThickness;
+      p.laserPower = cfg.laserPower;
+    });
+  }
+};
+
+const handleFlowComplete = () => {
+  const cfg = flowProcessState[activeFlowStep.value];
+  cfg.status = 'PENDING_QC';
+  cfg.finishTime = new Date().toLocaleString('zh-CN');
+};
+
+const resetStepRuntime = (step: string) => {
+  const cfg = flowProcessState[step];
+  cfg.status = 'PENDING';
+  cfg.startTime = '';
+  cfg.finishTime = '';
+};
+
+const handleFlowQCSubmit = () => {
+if (!allQcHandled.value) {
+    ElMessage.warning('请为所有不合格产品选择处理方式');
+    return;
+  }
+  const hasReprint = flowCardForm.products.some(p => p.handleType === 'reprint');
+  const hasRedo = flowCardForm.products.some(p => p.handleType === 'redo');
+
+  if (hasReprint) {
+    const currentIdx = flowProcessSteps.findIndex(s => s.value === activeFlowStep.value);
+    for (let i = 0; i <= currentIdx; i++) resetStepRuntime(flowProcessSteps[i].value);
+    flowProcessState['PRINT'].remark = '返工';
+    flowCardForm.products.forEach(p => {
+      if (p.handleType === 'reprint') { p.isRework = true; p.qcResult = ''; p.qcReason = ''; p.handleType = ''; }
+    });
+    activeFlowStep.value = 'PRINT';
+    ElMessage.warning('已返工到3D打印工序，请重新开始');
+    return;
+  }
+  if (hasRedo) {
+    resetStepRuntime(activeFlowStep.value);
+    flowProcessState[activeFlowStep.value].remark = '重做';
+    flowCardForm.products.forEach(p => { if (p.handleType === 'redo') { p.isRework = true; p.qcResult = ''; p.handleType = ''; } });
+    ElMessage.warning('请重新执行当前工序');
+    return;
+  }
+  const cfg = flowProcessState[activeFlowStep.value];
+  cfg.status = 'COMPLETED';
+  const idx = flowProcessSteps.findIndex(s => s.value === activeFlowStep.value);
+  if (idx < flowProcessSteps.length - 1) {
+    flowCardForm.products.forEach(p => { p.qcResult = ''; p.qcReason = ''; p.handleType = ''; p.isRework = false; });
+    activeFlowStep.value = flowProcessSteps[idx + 1].value;
+    ElMessage.success(`${flowProcessSteps[idx].label} 完成，已流转到下一工序`);
+  } else {
+    if (currentFlowCardRow.value) {
+      const row = MOCK_LIST.find(d => d.id === currentFlowCardRow.value.id);
+      if (row) { row.status = 2; row.actualFinishTime = new Date().toLocaleString('zh-CN'); }
+    }
+    ElMessageBox.confirm('所有工序已完成，是否将工单标记为已完成？', '生产完成', {
+      confirmButtonText: '确认', cancelButtonText: '继续', type: 'success',
+    }).then(() => { flowCardDialogVisible.value = false; loadData(); }).catch(() => {});
+    return;
+  }
+  loadData();
+};
+
+// ── 模拟数据 ───────────────────────────────────────────────────────
+
+const MOCK_LIST = [
+  // ── 待生产（status=0）───────────────────────────────────────────────
+  {
+    id: 1, productionCode: '', orderCode: 'ORD-20260513-001', packageCode: 'PKG-20260513-001-01',
+    isUrgent: true, patientName: '张伟', hospitalName: '上海市第一人民医院', hospitalDeptName: '口腔科',
+    productName: '定制式3D打印种植导板', materialName: '光敏树脂', totalQuantity: 2,
+    status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
+    assignedPrinterName: '', assignedPrinterCode: '',
+    actualStartTime: '', actualFinishTime: '', batchNo: '',
+    createTime: '2026-05-13 08:00:00', materialBatchNo: '',
+    assignedOperatorName: '',
+  },
+  {
+    id: 2, productionCode: '', orderCode: 'ORD-20260513-002', packageCode: 'PKG-20260513-002-01',
+    isUrgent: false, patientName: '赵丽', hospitalName: '广州医科大学附属第一医院', hospitalDeptName: '口腔科',
+    productName: '正畸托槽定位器', materialName: '光敏树脂', totalQuantity: 1,
+    status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
+    assignedPrinterName: '', assignedPrinterCode: '',
+    actualStartTime: '', actualFinishTime: '', batchNo: '',
+    createTime: '2026-05-13 09:30:00', materialBatchNo: '',
+    assignedOperatorName: '',
+  },
+  {
+    id: 3, productionCode: '', orderCode: 'ORD-20260513-003', packageCode: 'PKG-20260513-003-01',
+    isUrgent: true, patientName: '孙杰', hospitalName: '中山大学附属第一医院', hospitalDeptName: '骨科',
+    productName: '骨折复位固定板', materialName: 'PLA', totalQuantity: 1,
+    status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
+    assignedPrinterName: '', assignedPrinterCode: '',
+    actualStartTime: '', actualFinishTime: '', batchNo: '',
+    createTime: '2026-05-13 10:15:00', materialBatchNo: '',
+    assignedOperatorName: '',
+  },
+  {
+    id: 4, productionCode: '', orderCode: 'ORD-20260512-004', packageCode: 'PKG-20260512-004-01',
+    isUrgent: false, patientName: '刘洋', hospitalName: '武汉大学口腔医院', hospitalDeptName: '口腔修复科',
+    productName: '全口义齿蜡型', materialName: '光敏树脂', totalQuantity: 1,
+    status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
+    assignedPrinterName: '', assignedPrinterCode: '',
+    actualStartTime: '', actualFinishTime: '', batchNo: '',
+    createTime: '2026-05-12 14:00:00', materialBatchNo: '',
+    assignedOperatorName: '',
+  },
+  // ── 生产中（status=1）───────────────────────────────────────────────
+  {
+    id: 5, productionCode: 'SC-20260513-0001', orderCode: 'ORD-20260512-001', packageCode: 'PKG-20260512-001-02',
+    isUrgent: true, patientName: '张伟', hospitalName: '上海市第一人民医院', hospitalDeptName: '口腔科',
+    productName: '手术导板（右侧下颌）', materialName: '光敏树脂', totalQuantity: 1,
+    status: 1, currentProcessSeq: 2, currentProcessName: '3D打印',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
+    actualStartTime: '2026-05-13 08:30:00', actualFinishTime: '', batchNo: 'PC-20260513-001',
+    createTime: '2026-05-12 08:30:00', materialBatchNo: 'MAT-2026-001',
+    assignedOperatorName: '李师傅',
+  },
+  {
+    id: 6, productionCode: 'SC-20260512-0002', orderCode: 'ORD-20260511-002', packageCode: 'PKG-20260511-002-01',
+    isUrgent: false, patientName: '王芳', hospitalName: '复旦大学附属中山医院', hospitalDeptName: '骨科',
+    productName: '骨科复位板（大腿）', materialName: 'PLA', totalQuantity: 2,
+    status: 1, currentProcessSeq: 3, currentProcessName: '酒精初洗',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
+    actualStartTime: '2026-05-12 09:00:00', actualFinishTime: '', batchNo: 'PC-20260512-002',
+    createTime: '2026-05-11 10:00:00', materialBatchNo: 'MAT-2026-002',
+    assignedOperatorName: '张师傅',
+  },
+  {
+    id: 7, productionCode: 'SC-20260512-0003', orderCode: 'ORD-20260511-003', packageCode: 'PKG-20260511-003-01',
+    isUrgent: false, patientName: '周婷', hospitalName: '四川大学华西医院', hospitalDeptName: '口腔科',
+    productName: '牙列缺失修复体（上颌）', materialName: '光敏树脂', totalQuantity: 3,
+    status: 1, currentProcessSeq: 4, currentProcessName: 'UV固化',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
+    actualStartTime: '2026-05-12 10:00:00', actualFinishTime: '', batchNo: 'PC-20260512-003',
+    createTime: '2026-05-11 15:00:00', materialBatchNo: 'MAT-2026-006',
+    assignedOperatorName: '李师傅',
+  },
+  {
+    id: 8, productionCode: 'SC-20260511-0004', orderCode: 'ORD-20260510-003', packageCode: 'PKG-20260510-003-01',
+    isUrgent: true, patientName: '钱进', hospitalName: '浙江大学医学院附属第二医院', hospitalDeptName: '骨科',
+    productName: '脊柱矫形模型', materialName: '光敏树脂', totalQuantity: 1,
+    status: 1, currentProcessSeq: 5, currentProcessName: '超声清洗',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
+    actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: 'PC-20260511-004',
+    createTime: '2026-05-10 09:00:00', materialBatchNo: 'MAT-2026-007',
+    assignedOperatorName: '王师傅',
+  },
+  {
+    id: 9, productionCode: 'SC-20260513-0005', orderCode: 'ORD-20260513-005', packageCode: 'PKG-20260513-005-01',
+    isUrgent: false, patientName: '吴霞', hospitalName: '天津医科大学总医院', hospitalDeptName: '口腔种植科',
+    productName: '即刻负重临时义齿', materialName: '光敏树脂', totalQuantity: 1,
+    status: 1, currentProcessSeq: 6, currentProcessName: '干燥',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
+    actualStartTime: '2026-05-13 11:00:00', actualFinishTime: '', batchNo: 'PC-20260513-005',
+    createTime: '2026-05-13 07:30:00', materialBatchNo: 'MAT-2026-008',
+    assignedOperatorName: '张师傅',
+  },
+  // ── 已完成（status=2）───────────────────────────────────────────────
+  {
+    id: 10, productionCode: 'SC-20260510-0001', orderCode: 'ORD-20260509-001', packageCode: 'PKG-20260509-001-01',
+    isUrgent: false, patientName: '李明', hospitalName: '北京协和医院', hospitalDeptName: '口腔科',
+    productName: '牙冠修复体（上颌右侧第一磨牙）', materialName: '光敏树脂', totalQuantity: 1,
+    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
+    actualStartTime: '2026-05-10 08:00:00', actualFinishTime: '2026-05-10 16:30:00', batchNo: 'PC-20260510-001',
+    createTime: '2026-05-09 14:00:00', materialBatchNo: 'MAT-2026-003',
+    assignedOperatorName: '李师傅',
+  },
+  {
+    id: 11, productionCode: 'SC-20260509-0001', orderCode: 'ORD-20260508-001', packageCode: 'PKG-20260508-001-01',
+    isUrgent: false, patientName: '刘洋', hospitalName: '华中科技大学同济医院', hospitalDeptName: '口腔科',
+    productName: '种植手术导板（下颌）', materialName: '光敏树脂', totalQuantity: 2,
+    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
+    actualStartTime: '2026-05-09 09:00:00', actualFinishTime: '2026-05-09 17:00:00', batchNo: 'PC-20260509-001',
+    createTime: '2026-05-08 11:00:00', materialBatchNo: 'MAT-2026-004',
+    assignedOperatorName: '张师傅',
+  },
+  {
+    id: 12, productionCode: 'SC-20260508-0001', orderCode: 'ORD-20260507-001', packageCode: 'PKG-20260507-001-01',
+    isUrgent: true, patientName: '陈刚', hospitalName: '南京鼓楼医院', hospitalDeptName: '骨科',
+    productName: '膝关节置换导板', materialName: '光敏树脂', totalQuantity: 1,
+    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
+    actualStartTime: '2026-05-08 08:30:00', actualFinishTime: '2026-05-08 15:00:00', batchNo: 'PC-20260508-001',
+    createTime: '2026-05-07 16:00:00', materialBatchNo: 'MAT-2026-005',
+    assignedOperatorName: '李师傅',
+  },
+  {
+    id: 13, productionCode: 'SC-20260507-0002', orderCode: 'ORD-20260506-002', packageCode: 'PKG-20260506-002-01',
+    isUrgent: false, patientName: '黄敏', hospitalName: '西安交通大学第一附属医院', hospitalDeptName: '口腔修复科',
+    productName: '可摘局部义齿支架', materialName: '光敏树脂', totalQuantity: 1,
+    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
+    actualStartTime: '2026-05-07 09:30:00', actualFinishTime: '2026-05-07 16:30:00', batchNo: 'PC-20260507-002',
+    createTime: '2026-05-06 13:00:00', materialBatchNo: 'MAT-2026-009',
+    assignedOperatorName: '王师傅',
+  },
+  // ── 已暂停（status=4）───────────────────────────────────────────────
+  {
+    id: 14, productionCode: 'SC-20260511-0001', orderCode: 'ORD-20260510-001', packageCode: 'PKG-20260510-001-01',
+    isUrgent: true, patientName: '陈强', hospitalName: '浙江大学医学院附属第二医院', hospitalDeptName: '骨科',
+    productName: '骨折固定板（左小腿）', materialName: '钛合金粉末', totalQuantity: 1,
+    status: 4, currentProcessSeq: 3, currentProcessName: '酒精初洗',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
+    actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: 'PC-20260511-001',
+    createTime: '2026-05-10 16:00:00', materialBatchNo: 'MAT-2026-010',
+    assignedOperatorName: '王师傅',
+  },
+  {
+    id: 15, productionCode: 'SC-20260512-0001', orderCode: 'ORD-20260511-001', packageCode: 'PKG-20260511-001-01',
+    isUrgent: false, patientName: '杨雪', hospitalName: '青岛市市立医院', hospitalDeptName: '口腔科',
+    productName: '正畸保持器模型', materialName: '光敏树脂', totalQuantity: 2,
+    status: 4, currentProcessSeq: 4, currentProcessName: 'UV固化',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
+    actualStartTime: '2026-05-12 13:00:00', actualFinishTime: '', batchNo: 'PC-20260512-001',
+    createTime: '2026-05-11 11:00:00', materialBatchNo: 'MAT-2026-011',
+    assignedOperatorName: '张师傅',
+  },
+  // ── 更多待生产（补充）───────────────────────────────────────────────
+  {
+    id: 16, productionCode: '', orderCode: 'ORD-20260513-006', packageCode: 'PKG-20260513-006-01',
+    isUrgent: false, patientName: '郑浩', hospitalName: '湖南省人民医院', hospitalDeptName: '骨科',
+    productName: '踝关节骨折模型', materialName: 'PLA', totalQuantity: 1,
+    status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
+    assignedPrinterName: '', assignedPrinterCode: '',
+    actualStartTime: '', actualFinishTime: '', batchNo: '',
+    createTime: '2026-05-13 11:00:00', materialBatchNo: '',
+    assignedOperatorName: '',
+  },
+  {
+    id: 17, productionCode: '', orderCode: 'ORD-20260513-007', packageCode: 'PKG-20260513-007-01',
+    isUrgent: true, patientName: '林峰', hospitalName: '厦门大学附属第一医院', hospitalDeptName: '口腔种植科',
+    productName: '穿颧种植导板', materialName: '光敏树脂', totalQuantity: 1,
+    status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
+    assignedPrinterName: '', assignedPrinterCode: '',
+    actualStartTime: '', actualFinishTime: '', batchNo: '',
+    createTime: '2026-05-13 11:30:00', materialBatchNo: '',
+    assignedOperatorName: '',
+  },
+  {
+    id: 18, productionCode: '', orderCode: 'ORD-20260512-005', packageCode: 'PKG-20260512-005-01',
+    isUrgent: false, patientName: '马丽', hospitalName: '郑州大学第一附属医院', hospitalDeptName: '口腔修复科',
+    productName: '全瓷冠蜡型', materialName: '光敏树脂', totalQuantity: 3,
+    status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
+    assignedPrinterName: '', assignedPrinterCode: '',
+    actualStartTime: '', actualFinishTime: '', batchNo: '',
+    createTime: '2026-05-12 15:30:00', materialBatchNo: '',
+    assignedOperatorName: '',
+  },
+  {
+    id: 19, productionCode: 'SC-20260510-0002', orderCode: 'ORD-20260509-002', packageCode: 'PKG-20260509-002-01',
+    isUrgent: false, patientName: '韩梅梅', hospitalName: '山东大学齐鲁医院', hospitalDeptName: '口腔科',
+    productName: '腭裂修复术前模型', materialName: '光敏树脂', totalQuantity: 1,
+    status: 1, currentProcessSeq: 2, currentProcessName: '3D打印',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
+    actualStartTime: '2026-05-13 07:00:00', actualFinishTime: '', batchNo: 'PC-20260510-002',
+    createTime: '2026-05-09 10:00:00', materialBatchNo: 'MAT-2026-012',
+    assignedOperatorName: '李师傅',
+  },
+  {
+    id: 20, productionCode: 'SC-20260509-0002', orderCode: 'ORD-20260508-002', packageCode: 'PKG-20260508-002-01',
+    isUrgent: false, patientName: '邓超', hospitalName: '重庆医科大学附属第一医院', hospitalDeptName: '骨科',
+    productName: '骨盆骨折复位模型', materialName: 'PLA', totalQuantity: 1,
+    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
+    actualStartTime: '2026-05-09 10:00:00', actualFinishTime: '2026-05-09 18:00:00', batchNo: 'PC-20260509-002',
+    createTime: '2026-05-08 14:00:00', materialBatchNo: 'MAT-2026-013',
+    assignedOperatorName: '王师傅',
+  },
+];
+
+onMounted(() => loadData());
 </script>
 
-<style scoped lang="scss">
-.production {
-  .segment-tabs {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+<style lang="scss" scoped>
+@use '@/assets/style/authCommon.scss' as *;
 
-    .segment-tabs__btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border: 1px solid var(--el-border-color);
-      border-radius: 4px;
-      background: var(--el-bg-color);
-      cursor: pointer;
-      font-size: 13px;
-      transition: all 0.2s;
+// ── 通用样式变量 ────────────────────────────────────────────────────
+.production-order {
+  --primary: #0d9488;
+  --primary-light: #ccfbf1;
+  --primary-pale: #f0fdfa;
+  --secondary: #1e3a5f;
+  --accent: #f59e0b;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --surface: #ffffff;
+  --bg: #f8fafc;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
 
-      &:hover {
-        border-color: var(--el-color-primary);
-        color: var(--el-color-primary);
-      }
-
-      &.is-active {
-        border-color: var(--el-color-primary);
-        background: var(--el-color-primary-light-9);
-        color: var(--el-color-primary);
-      }
-
-      .tab-count {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 20px;
-        height: 18px;
-        padding: 0 6px;
-        border-radius: 9px;
-        background: var(--el-fill-color);
-        font-size: 12px;
-      }
-    }
+// ── el-dialog 全局覆盖（只在当前组件内生效）──────────────────────
+.production-order.el-dialog,
+.el-dialog {
+  max-height: 600px !important;
+  overflow: hidden !important;
+  border-radius: var(--radius-lg, 16px) !important;
+  display: flex;
+  flex-direction: column;
+  :deep(.el-dialog__header) {
+    padding: 20px 24px 0 !important;
+    margin-right: 0 !important;
+    flex-shrink: 0;
   }
-
-  .device-name-link {
-    color: var(--el-color-primary);
-    cursor: pointer;
-
-    &:hover {
-      text-decoration: underline;
-    }
+  :deep(.el-dialog__body) {
+    padding: 20px 24px 24px !important;
+    overflow-y: auto !important;
+    flex: 1;
   }
-
-  .table-actions {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
+  :deep(.el-dialog__footer) {
+    padding: 16px 24px !important;
+    border-top: 1px solid var(--border, #e2e8f0) !important;
+    flex-shrink: 0;
   }
-
-  .text-gray {
-    color: var(--el-text-color-placeholder);
+  :deep(.el-dialog__headerbtn) {
+    top: 20px !important;
+    right: 20px !important;
   }
+}
 
-  .text-center {
-    text-align: center;
+// ── 预览抽屉 ────────────────────────────────────────────────────────
+.preview-drawer {
+  :deep(.el-drawer__header) { margin-bottom: 0; padding: 20px 24px 0; }
+  :deep(.el-drawer__body) { padding: 0 24px 24px; }
+}
+
+.drawer-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.drawer-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.drawer-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.drawer-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-family: "DM Mono", monospace; }
+
+.preview-meta {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.meta-label { color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+.meta-value { color: var(--text); font-weight: 600; font-family: "DM Mono", monospace; font-size: 12px; }
+
+.preview-nav-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.nav-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all 0.2s;
+  &:hover { border-color: var(--primary); background: var(--primary-pale); }
+  &.is-active {
+    border-color: var(--primary);
+    background: var(--primary-pale);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+    .nc-icon { background: var(--primary); }
   }
+}
+.nc-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: var(--secondary);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; flex-shrink: 0;
+  transition: background 0.2s;
+}
+.nc-body { flex: 1; }
+.nc-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.nc-desc { font-size: 12px; color: var(--text-muted); }
+.nc-arrow { color: var(--text-muted); }
 
-  .status-dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    margin-right: 4px;
+.preview-content-area { min-height: 200px; }
+.file-section { display: flex; flex-direction: column; gap: 8px; }
+.empty-hint {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 32px; color: var(--text-muted);
+  font-size: 13px;
+}
+.file-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: box-shadow 0.2s;
+  &:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+}
+.fc-icon-wrap {
+  width: 36px; height: 36px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  &.instruction { background: #7c3aed; }
+  &.drawing { background: #0369a1; }
+  &.download { background: var(--primary); }
+}
+.fc-info { flex: 1; min-width: 0; }
+.fc-name { display: block; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-meta { font-size: 11px; color: var(--text-muted); }
+.fc-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-    &--device-0 {
-      background: var(--el-text-color-placeholder);
-    }
+// ── 设备配置弹窗 ────────────────────────────────────────────────────
 
-    &--device-1 {
-      background: var(--el-color-success);
-    }
+.dialog-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0;
+}
+.dialog-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.dialog-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.dialog-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    &--device-2 {
-      background: var(--el-color-warning);
-    }
+.device-meta {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.dm-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dm-label { color: var(--text-muted); white-space: nowrap; }
+.dm-value { color: var(--text); font-weight: 600; font-family: "DM Mono", monospace; font-size: 12px; }
 
-    &--device-3 {
-      background: var(--el-color-info);
-    }
+.process-device-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.pdl-header {
+  display: grid;
+  grid-template-columns: 1.2fr 1.8fr 0.8fr;
+  background: #f9fafb;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border);
+}
+.pdl-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.8fr 0.8fr;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  animation: fadeSlideUp 0.3s ease both;
+  &:last-child { border-bottom: none; }
+  &:hover { background: #fafcfd; }
+}
+.col-a { display: flex; align-items: center; gap: 10px; }
+.proc-step {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--primary-pale);
+  color: var(--primary);
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.proc-name { font-size: 13px; font-weight: 600; color: var(--text); display: block; }
+.proc-type { font-size: 11px; color: var(--text-muted); }
+.device-select { width: 100%; }
+.proc-status {
+  font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 20px; display: inline-block;
+  &.proc-done { background: #d1fae5; color: #059669; }
+  &.proc-pending { background: #fef3c7; color: #d97706; }
+}
 
-    &--device-4 {
-      background: var(--el-color-danger);
-    }
+.device-opt { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.opt-name { font-weight: 500; }
+.opt-status {
+  font-size: 11px; padding: 1px 6px; border-radius: 10px; font-weight: 600;
+  &.s-1 { background: #d1fae5; color: #059669; }
+  &.s-2 { background: #fef3c7; color: #d97706; }
+  &.s-0 { background: #f1f5f9; color: #64748b; }
+  &.s-3 { background: #ede9fe; color: #7c3aed; }
+  &.s-4 { background: #fee2e2; color: #dc2626; }
+}
+
+// ── 开始生产弹窗 ────────────────────────────────────────────────────
+
+.start-dialog-body {
+  padding: 20px 24px 24px;
+}
+
+.start-meta {
+  display: flex;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.sm-item { display: flex; flex-direction: column; gap: 2px; }
+.sm-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.sm-value { font-size: 14px; font-weight: 600; color: var(--text); }
+.mono { font-family: "DM Mono", monospace; }
+
+.start-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 24px;
+}
+.ss-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  &.is-done {
+    .ss-dot { background: #409eff; border-color: #409eff; color: #fff; }
+    .ss-line { background: #409eff; }
+    color: #409eff; font-weight: 700;
   }
+  &.is-active {
+    .ss-dot { background: #409eff; border-color: #409eff; color: #fff; }
+    color: #409eff; font-weight: 700;
+  }
+}
+.ss-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--border);
+  background: #e2e8f0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: var(--text-muted);
+  transition: all 0.2s;
+}
+.ss-line { width: 60px; height: 2px; background: var(--border); margin-bottom: 22px; transition: background 0.2s; }
+
+.start-step-content { min-height: 200px; }
+.batch-input-row { display: flex; gap: 8px; }
+.batch-input { flex: 1; }
+
+.step-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.gen-result-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 16px;
+  strong { color: var(--primary); font-size: 18px; }
+}
+
+.product-code-list { display: flex; flex-direction: column; gap: 10px; }
+.prod-code-item {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.pci-left { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pci-file { font-size: 13px; font-weight: 600; color: var(--text); }
+.pci-qty { font-size: 12px; color: var(--text-muted); background: #e2e8f0; padding: 1px 6px; border-radius: 10px; }
+.pci-codes { display: flex; flex-wrap: wrap; gap: 6px; }
+.code-badge {
+  font-family: "DM Mono", monospace;
+  font-size: 11px; font-weight: 700;
+  padding: 3px 10px;
+  background: var(--primary-pale);
+  color: var(--primary);
+  border: 1px solid #99f6e4;
+  border-radius: 20px;
+}
+
+.confirm-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+.cs-item { display: flex; flex-direction: column; gap: 2px; }
+.cs-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+.cs-value { font-size: 14px; font-weight: 600; color: var(--text); }
+
+// ── 流转卡弹窗 ────────────────────────────────────────────────────
+
+.flow-card-body { 
+  display: flex; flex-direction: column; gap: 20px;
+  padding: 8px 8px;
+ }
+
+.fc-base-info {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+.fbi-item { display: flex; flex-direction: column; gap: 2px; }
+.fbi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.fbi-value { font-size: 13px; font-weight: 600; color: var(--text); }
+
+.fc-process-nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 4px;
+}
+.fp-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  cursor: pointer;
+  position: relative;
+  flex: 1;
+  .fp-dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .fp-label { font-size: 11px; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+  .fp-remark { font-size: 10px; color: #dc2626; font-weight: 700; background: #fee2e2; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
+  &::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    right: -50%;
+    width: calc(100% - 32px);
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+  &:last-child::after { display: none; }
+  &.is-active {
+    .fp-dot { border-color: #409eff; background: #409eff; color: #fff; }
+    .fp-label { color: #409eff; font-weight: 700; }
+    &::after { background: #409eff; }
+  }
+  &.is-done {
+    .fp-dot { border-color: #409eff; background: #409eff; color: #fff; }
+    .fp-label { color: #409eff; }
+    &::after { background: #409eff; }
+  }
+  &.is-pending {
+    .fp-dot { background: #f1f5f9; }
+  }
+}
+
+.fc-process-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.fcp-header {
+  padding: 12px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.fcp-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.fcp-row {
+  padding: 16px;
+  display: flex;
+  gap: 10px;
+  &.fcp-row-split { padding-top: 8px; }
+}
+.fcp-field { flex: 1; label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; } }
+.fcp-info-bar {
+  display: flex; align-items: center; gap: 16px; padding: 0 16px;
+}
+.fcp-info-item {
+  display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted);
+}
+
+.fcp-qc-section { padding: 16px; }
+.fcp-qc-tip {
+  display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text);
+  margin-bottom: 12px;
+}
+.qc-product-list { margin-bottom: 12px; }
+.qc-prod-header {
+  display: grid;
+  grid-template-columns: 1.5fr 1.5fr 0.7fr 1.2fr 1.4fr 1.2fr;
+  padding: 8px 12px;
+  background: #f9fafb;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-size: 11px; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.3px;
+  span { padding: 0 4px; }
+}
+.qc-prod-row {
+  display: grid;
+  grid-template-columns: 1.5fr 1.5fr 0.7fr 1.2fr 1.4fr 1.2fr;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-top: none;
+  font-size: 13px;
+  align-items: center;
+  &:last-child { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+  &:hover { background: var(--bg); }
+  span { padding: 0 4px; }
+}
+.qc-code { font-family: "DM Mono", monospace; font-size: 12px; color: var(--primary); }
+.qc-summary {
+  display: flex; gap: 16px; font-size: 13px; color: var(--text);
+  strong { font-size: 16px; margin-left: 4px; }
+}
+
+.fcp-done-info {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px;
+}
+
+.fc-product-section { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.fps-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px; font-weight: 700; color: var(--text);
+}
+.fps-count { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-left: 4px; }
+.fc-product-table { :deep(.el-table__header th) { background: #f9fafb !important; } }
+
+.code-text { font-family: "DM Mono", monospace; font-size: 12px; font-weight: 600; }
+.file-name-text { font-family: "DM Mono", monospace; font-size: 11px; color: var(--text-muted); }
+
+// ── 文件预览弹窗 ───────────────────────────────────────────────────
+.file-preview-dialog {
+  :deep(.el-dialog__body) { padding: 8px 8px; }
+}
+.file-preview-area {
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px;
+}
+.preview-loading-hint {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-muted); font-size: 14px;
+}
+.preview-file-info {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px; background: var(--bg);
+  border-radius: var(--radius-sm); width: 100%;
+  font-size: 13px; font-weight: 600; color: var(--text);
+}
+
+// ── 分页 ───────────────────────────────────────────────────────────
+.pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 0 0;
+}
+
+// ── 表格内元素 ───────────────────────────────────────────────────
+.text-gray { color: #94a3b8; }
+.code-text { font-family: "DM Mono", monospace; font-size: 12px; }
+.production-code { color: var(--primary); font-weight: 600; }
+.order-code { color: var(--secondary); font-weight: 600; }
+.package-code { color: #7c3aed; font-weight: 600; }
+.urgent-tag { font-size: 11px !important; padding: 0 4px !important; }
+
+.product-cell { display: flex; align-items: center; gap: 6px; }
+.product-name { font-weight: 600; font-size: 13px; color: var(--text); }
+.product-qty { font-size: 11px; color: var(--text-muted); background: #f1f5f9; padding: 1px 6px; border-radius: 10px; }
+
+.status-cell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.printer-name { font-size: 12px; font-weight: 600; color: var(--secondary); }
+.current-process {
+  font-size: 11px; color: var(--text-muted);
+  background: #f1f5f9; padding: 1px 6px; border-radius: 10px;
+}
+
+.table-actions { display: flex; align-items: center; gap: 2px; justify-content: center; flex-wrap: wrap; }
+.table-actions .el-button { padding: 4px 6px; font-size: 12px; }
+
+.row-urgent { background: #fff7ed !important; }
+
+// ── Dialog Footer ────────────────────────────────────────────────
+.dialog-footer { display: flex; justify-content: flex-end; gap: 10px; }
+.el-dialog__body {
+  padding: 8px 8px;
+  overflow: auto !important;
 }
 </style>

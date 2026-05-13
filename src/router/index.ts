@@ -61,9 +61,9 @@ const DesignRoute: RouteRecordRaw = {
 };
 
 const ProductionRoute: RouteRecordRaw = {
-  path: "/production",
-  name: "production",
-  component: () => import("@/views/business/production.vue"),
+  path: "/device",
+  name: "device",
+  component: () => import("@/views/business/device.vue"),
   meta: {
     title: "生产设备管理",
     icon: "&#xe613;",
@@ -74,9 +74,9 @@ const ProductionRoute: RouteRecordRaw = {
 };
 
 const ProductionOrderRoute: RouteRecordRaw = {
-  path: "/production-order",
-  name: "production-order",
-  component: () => import("@/views/business/production-order.vue"),
+  path: "/production",
+  name: "production",
+  component: () => import("@/views/business/production.vue"),
   meta: {
     title: "生产工单",
     icon: "&#xe614;",
