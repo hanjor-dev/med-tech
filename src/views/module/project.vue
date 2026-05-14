@@ -20,9 +20,9 @@
           <div class="card-header">
             <span class="card-title">部位与重建项目</span>
             <div class="card-actions">
-              <el-button type="primary" :icon="Plus" size="small" @click="handleCreatePart">
+              <!-- <el-button type="primary" :icon="Plus" size="small" @click="handleCreatePart">
                 新建部位
-              </el-button>
+              </el-button> -->
               <el-button :icon="Plus" size="small" plain @click="handleCreateProject(null)">
                 新建重建项目
               </el-button>
@@ -254,6 +254,14 @@
     @confirm="onScopeConfirm"
   />
 
+  <!-- 关联部位图形选取 -->
+  <imageAreaPicker
+    v-model="bodyPartPickerVisible"
+    :title="'选择关联部位'"
+    :initial-code="bodyPartPickerInitialCode"
+    @confirm="onBodyPartPickerConfirm"
+  />
+
   <!-- 新建/编辑重建项目弹窗 -->
   <dialog-modal
     v-model="projectDialogVisible"
@@ -268,14 +276,18 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="关联部位" prop="bodyPartId">
-              <el-select v-model="projectForm.bodyPartId" placeholder="请选择关联部位" clearable filterable style="width: 100%">
-                <el-option
-                  v-for="p in bodyPartSelectOptions"
-                  :key="p.id"
-                  :label="p.name"
-                  :value="p.id"
-                />
-              </el-select>
+              <div class="body-part-picker-btn-row">
+                <el-button size="default" @click="bodyPartPickerVisible = true">
+                  <el-icon><Edit /></el-icon>
+                  {{ projectForm.bodyPartId
+                    ? (bodyPartSelectOptions.find(p => p.id === projectForm.bodyPartId)?.name ?? '已选择部位')
+                    : '点击选择部位' }}
+                </el-button>
+                <el-tag v-if="projectForm.bodyPartId" type="success" size="small" closable @close="projectForm.bodyPartId = null">
+                  已设置
+                </el-tag>
+                <el-tag v-else type="info" size="small">未设置</el-tag>
+              </div>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -581,6 +593,8 @@ const partDialogVisible = ref(false)
 const projectDialogVisible = ref(false)
 const detailDialogVisible = ref(false)
 const scopePickerVisible = ref(false)
+const bodyPartPickerVisible = ref(false)
+const bodyPartPickerInitialCode = ref<string | null>(null)
 const humanImageSrc = new URL('@/assets/image/human.png', import.meta.url).href
 const partFormRef = ref<FormInstance>()
 const projectFormRef = ref<FormInstance>()
@@ -733,11 +747,15 @@ const bodyPartTableData = shallowRef<any[]>([])
 
 // ========== 部位下拉选项（从部位列表中提取） ==========
 const bodyPartSelectOptions = computed(() =>
-  bodyPartTableData.value.map((item: any) => ({ id: item.id, name: item.name, imageLocation: item.scope }))
+  bodyPartTableData.value.map((item: any) => ({ id: item.id, name: item.name, code: item.code, imageLocation: item.scope }))
 )
 
 const onBodyPartImageSelect = (part: any) => {
   if (!part) return
+  projectForm.value.bodyPartId = part.id
+}
+
+const onBodyPartPickerConfirm = (part: { id: number; code: string; name: string }) => {
   projectForm.value.bodyPartId = part.id
 }
 
@@ -831,8 +849,12 @@ const handleCreateProject = (parent: any | null) => {
   editingProject.value = null
   pendingParentType = parent ? 'project' : null
   pendingParentId = parent?.id ?? null
+  const selectedBodyPartId = parent?.entityType === 'bodyPart' ? parent.id : (parent?.bodyPartId ?? null)
+  bodyPartPickerInitialCode.value = selectedBodyPartId
+    ? (bodyPartSelectOptions.value.find(p => p.id === selectedBodyPartId)?.code ?? null)
+    : null
   projectForm.value = {
-    bodyPartId: parent?.entityType === 'bodyPart' ? parent.id : (parent?.bodyPartId ?? null),
+    bodyPartId: selectedBodyPartId,
     parentId: parent?.entityType === 'bodyPart' ? 0 : (parent?.id ?? 0),
     name: '',
     standardPrice: null,
@@ -863,6 +885,9 @@ const handleEditProject = (project: RebuildProjectVO) => {
   editingProject.value = project
   pendingParentType = null
   pendingParentId = null
+  bodyPartPickerInitialCode.value = project.bodyPartId
+    ? (bodyPartSelectOptions.value.find(p => p.id === project.bodyPartId)?.code ?? null)
+    : null
   projectForm.value = {
     bodyPartId: project.bodyPartId,
     parentId: project.parentId,
@@ -1234,6 +1259,14 @@ const projectRules: FormRules = {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+// ── 关联部位选取按钮行 ──
+.body-part-picker-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
 }
 
 // ── 部位图形选择器 ──
