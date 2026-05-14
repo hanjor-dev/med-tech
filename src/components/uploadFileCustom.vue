@@ -1,0 +1,1163 @@
+<!--
+ * FileUploadDialog.vue — 通用文件上传内容组件（不含弹窗外层）
+ * 由父组件包 el-dialog / dialog-modal 提供弹窗容器
+ *
+ * Props:
+ *   types       FileTypeConfig[]  — 上传类型配置
+ *   extra       Record<string, any> | undefined — 额外透传数据
+ *   onConfirm   Function — 确认回调 (fileMap, extra?) => Promise<void>
+ *
+ * Exposes:
+ *   fileMap       — 当前所有文件列表
+ *   getFileIdsByType(type) — 获取指定类型的已上传文件ID数组
+ *   uploading     — 是否正在上传
+ *
+ * Emits:
+ *   success — 上传流程成功完成
+ *
+ * UploadConfig（内嵌在 FileTypeConfig 中）:
+ *   api       string — 上传接口路径
+ *   batch     boolean — 是否批量上传（默认 true）
+ *   debounce  number  — 防抖毫秒数（默认 150）
+ -->
+
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import type { UploadRawFile } from 'element-plus'
+import type { FileTypeConfig, FileItem } from './uploadFileCustom'
+
+// ─────────────────────────────────────────────────────────────────
+// Props / Emits
+// ─────────────────────────────────────────────────────────────────
+const props = defineProps<{
+  types: FileTypeConfig[]
+  extra?: Record<string, any>
+  onConfirm?: (fileMap: Record<string, FileItem[]>, extra?: Record<string, any>) => Promise<void>
+}>()
+
+const emit = defineEmits<{
+  (e: 'success'): void
+}>()
+
+// ─────────────────────────────────────────────────────────────────
+// Upload refs & state
+// ─────────────────────────────────────────────────────────────────
+const maxFiles = ref(20)
+const maxFileSize = 500 * 1024 * 1024
+const submitting = ref(false)
+const uploading = ref(false)
+
+const uploadHeaders = ref<Record<string, string>>({})
+
+const initHeaders = () => {
+  try {
+    const token = (window as any).__TOKEN__ || ''
+    uploadHeaders.value = { satoken: token }
+  } catch {
+    uploadHeaders.value = {}
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// File lists: 一个 Map，key=type
+// ─────────────────────────────────────────────────────────────────
+type FileMap = Record<string, FileItem[]>
+
+const fileMap = ref<FileMap>({})
+const uploadRefs = ref<Record<string, any>>({})
+const uploadTimers = ref<Record<string, ReturnType<typeof setTimeout>>>({})
+const uploadPending = ref<Record<string, FileItem[]>>({})
+const initialized = ref(false)
+
+const initFileMap = () => {
+  fileMap.value = {}
+  uploadPending.value = {}
+  for (const t of props.types) {
+    fileMap.value[t.type] = []
+    uploadPending.value[t.type] = []
+    uploadRefs.value[t.type] = undefined
+    if (uploadTimers.value[t.type]) {
+      clearTimeout(uploadTimers.value[t.type])
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Stats computed
+// ─────────────────────────────────────────────────────────────────
+const totalFileCount = computed(() =>
+  Object.values(fileMap.value).reduce((sum, list) => sum + list.length, 0)
+)
+
+const isAnyUploading = computed(() =>
+  Object.values(fileMap.value).some(list => list.some(f => f.status === 'uploading'))
+)
+
+watch(isAnyUploading, (val) => {
+  uploading.value = val
+})
+
+const allFilesUploaded = computed(() => {
+  if (totalFileCount.value === 0) return false
+  return props.types.every(t => {
+    const list = fileMap.value[t.type] || []
+    if (t.required && list.length === 0) return false
+    return list.every(f => f.status === 'success' || f.response?.code === 200)
+  })
+})
+
+const isTypeDone = (type: string) => {
+  const list = fileMap.value[type] || []
+  return list.length > 0 && list.every(f => f.status === 'success' || f.response?.code === 200)
+}
+
+const isTypeActive = (type: string) => (fileMap.value[type] || []).length > 0
+
+// ─────────────────────────────────────────────────────────────────
+// Upload logic
+// ─────────────────────────────────────────────────────────────────
+const beforeUpload = (file: UploadRawFile, config: FileTypeConfig): boolean => {
+  const ext = '.' + file.name.split('.').pop()?.toLowerCase()
+  const allowedExts = config.accept.split(',').map(e => e.trim().toLowerCase())
+  if (!allowedExts.includes(ext)) {
+    ElMessage.warning(`不支持的文件格式，请上传 ${config.accept} 格式`)
+    return false
+  }
+  if (file.size > maxFileSize) {
+    ElMessage.warning('文件大小不能超过 500MB')
+    return false
+  }
+  return true
+}
+
+const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeConfig) => {
+  ensureInitialized(config.type)
+  const list = fileMap.value[config.type]
+  if (!beforeUpload(file.raw as UploadRawFile, config)) {
+    const valid = files.filter(f => f.status !== 'fail')
+    fileMap.value[config.type] = valid
+    return
+  }
+
+  const existingSuccessful = (list || []).filter(
+    f => f.status === 'success' || f.response?.code === 200
+  )
+  fileMap.value[config.type] = [...existingSuccessful, ...files.filter(f => f.raw)]
+
+  if (config.uploadBatch !== false) {
+    const debounceMs = config.uploadDebounce ?? 150
+    for (const f of files) {
+      if (f.raw && !uploadPending.value[config.type].some(p => p.uid === f.uid)) {
+        uploadPending.value[config.type].push(f)
+      }
+    }
+    if (uploadTimers.value[config.type]) {
+      clearTimeout(uploadTimers.value[config.type])
+    }
+    uploadTimers.value[config.type] = setTimeout(() => {
+      if (uploadPending.value[config.type].length > 0) {
+        uploadBatch([...uploadPending.value[config.type]], config)
+        uploadPending.value[config.type] = []
+      }
+    }, debounceMs)
+  } else {
+    for (const f of files) {
+      if (f.raw) {
+        uploadSingle(f, config)
+      }
+    }
+  }
+}
+
+const uploadSingle = async (file: FileItem, config: FileTypeConfig) => {
+  if (!file.raw) return
+  const list = fileMap.value[config.type]
+  const idx = list.findIndex(f => f.uid === file.uid)
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], status: 'uploading' }
+  }
+
+  const formData = new FormData()
+  formData.append('files', file.raw)
+    const api = config.uploadApi || '/yi/basic/file/upload-multiple'
+    const hasQuery = api.includes('?')
+    const hasBizType = api.includes('bizType')
+    const url = hasQuery
+      ? hasBizType ? api : `${api}&bizType=${config.bizType}`
+      : `${api}?bizType=${config.bizType}`
+
+  try {
+    uploading.value = true
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: uploadHeaders.value,
+      body: formData,
+    })
+    const data = await res.json()
+    if (data.code === 200) {
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], status: 'success', response: data }
+      }
+    } else {
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], status: 'fail', response: data }
+      }
+      ElMessage.error(`${file.name} 上传失败: ${data.message || ''}`)
+    }
+  } catch {
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], status: 'fail' }
+    }
+    ElMessage.error(`${file.name} 上传失败`)
+  } finally {
+    uploading.value = false
+  }
+}
+
+const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
+  if (files.length === 0) return
+  const list = fileMap.value[config.type]
+
+  for (const f of files) {
+    const idx = list.findIndex(p => p.uid === f.uid)
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], status: 'uploading' }
+    }
+  }
+
+  const formData = new FormData()
+  for (const f of files) {
+    if (f.raw) formData.append('files', f.raw)
+  }
+
+  const api = config.uploadApi || '/yi/basic/file/upload-multiple'
+  const hasQuery = api.includes('?')
+  const hasBizType = api.includes('bizType')
+  const url = hasQuery
+    ? hasBizType ? api : `${api}&bizType=${config.bizType}`
+    : `${api}?bizType=${config.bizType}`
+
+  try {
+    uploading.value = true
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: uploadHeaders.value,
+      body: formData,
+    })
+    const data = await res.json()
+    if (data.code === 200) {
+      const fileItems: any[] = Array.isArray(data.data) ? data.data : []
+      for (const f of files) {
+        const idx = list.findIndex(p => p.uid === f.uid)
+        if (idx !== -1) {
+          list[idx] = {
+            ...list[idx],
+            status: 'success',
+            response: data,
+            fileId: fileItems[idx]?.id ?? fileItems[0]?.id,
+          }
+        }
+      }
+    } else {
+      for (const f of files) {
+        const idx = list.findIndex(p => p.uid === f.uid)
+        if (idx !== -1) {
+          list[idx] = { ...list[idx], status: 'fail' }
+        }
+      }
+      ElMessage.error(`批量上传失败: ${data.message || ''}`)
+    }
+  } catch {
+    for (const f of files) {
+      const idx = list.findIndex(p => p.uid === f.uid)
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], status: 'fail' }
+      }
+    }
+    ElMessage.error('批量上传失败')
+  } finally {
+    uploading.value = false
+  }
+}
+
+const ensureInitialized = (type?: string) => {
+  if (type && !uploadPending.value[type]) {
+    initHeaders()
+    initFileMap()
+  }
+}
+
+const handleRemove = (config: FileTypeConfig, file: FileItem) => {
+  ensureInitialized(config.type)
+  const list = fileMap.value[config.type]
+  fileMap.value[config.type] = list.filter(f => f.uid !== file.uid)
+}
+
+const handleClear = (config: FileTypeConfig) => {
+  ensureInitialized(config.type)
+  fileMap.value[config.type] = []
+  uploadRefs.value[config.type]?.clearFiles()
+}
+
+const handleExceed = () => {
+  ElMessage.warning(`最多只能上传 ${maxFiles.value} 个文件`)
+}
+
+const formatFileSize = (bytes: number): string => {
+  if (!bytes) return ''
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Confirm
+// ─────────────────────────────────────────────────────────────────
+const getFileIdsByType = (type: string): string[] => {
+  const list = fileMap.value[type] || []
+  return list
+    .filter(f => f.status === 'success' || f.response?.code === 200)
+    .flatMap(f => {
+      if (f.fileId) return [String(f.fileId)]
+      if (Array.isArray(f.response?.data)) {
+        return (f.response.data as any[]).map(item => String(item.id))
+      }
+      if (f.response?.data?.id) return [String(f.response.data.id)]
+      return [String(f.uid)]
+    })
+}
+
+const handleConfirm = async () => {
+  for (const config of props.types) {
+    const list = fileMap.value[config.type] || []
+    if (config.required && list.length === 0) {
+      ElMessage.warning(`请上传「${config.label}」`)
+      return
+    }
+    if (list.some(f => f.status === 'uploading')) {
+      ElMessage.warning('请等待所有文件上传完成后再提交')
+      return
+    }
+  }
+
+  try {
+    submitting.value = true
+    if (props.onConfirm) {
+      await props.onConfirm(fileMap.value, props.extra)
+    }
+    emit('success')
+  } catch {
+    // 错误已在 onConfirm 内处理
+  } finally {
+    submitting.value = false
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Watch: load existing files on open (controlled by parent)
+// ─────────────────────────────────────────────────────────────────
+watch(() => fileMap, async (val) => {
+  if (!initialized.value) {
+    initialized.value = true
+    for (const config of props.types) {
+      if (config.initExisting) {
+        try {
+          const existing = await config.initExisting(props.extra)
+          if (existing?.length) {
+            fileMap.value[config.type] = existing
+          }
+        } catch { /* ignore */ }
+      }
+    }
+  }
+}, { immediate: true })
+
+// ─────────────────────────────────────────────────────────────────
+// Icon SVG helpers
+// ─────────────────────────────────────────────────────────────────
+const iconSvgMap: Record<string, string> = {
+  pkg: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+    <polyline points="14 2 14 8 20 8"/>
+  </svg>`,
+  report: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+    <polyline points="14 2 14 8 20 8"/>
+    <line x1="16" y1="13" x2="8" y2="13"/>
+    <line x1="16" y1="17" x2="8" y2="17"/>
+  </svg>`,
+  model: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+  </svg>`,
+}
+
+const dropIconSvgMap: Record<string, string> = {
+  pkg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="17 8 12 3 7 8"/>
+    <line x1="12" y1="3" x2="12" y2="15"/>
+  </svg>`,
+  report: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="17 8 12 3 7 8"/>
+    <line x1="12" y1="3" x2="12" y2="15"/>
+  </svg>`,
+  model: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="17 8 12 3 7 8"/>
+    <line x1="12" y1="3" x2="12" y2="15"/>
+  </svg>`,
+}
+
+const fileCardIconSvg = (color: string) => {
+  if (color === 'pkg') return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+    <polyline points="14 2 14 8 20 8"/>
+  </svg>`
+  if (color === 'model') return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+    <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+    <line x1="12" y1="22.08" x2="12" y2="12"/>
+  </svg>`
+  return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+    <polyline points="14 2 14 8 20 8"/>
+    <line x1="16" y1="13" x2="8" y2="13"/>
+    <line x1="16" y1="17" x2="8" y2="17"/>
+  </svg>`
+}
+
+defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting })
+</script>
+
+<template>
+  <!-- 上传中遮罩 -->
+  <div v-if="uploading" class="fup-overlay">
+    <div class="fup-overlay__content">
+      <div class="fup-overlay__spinner"></div>
+      <span class="fup-overlay__text">文件上传中，请勿关闭弹窗...</span>
+    </div>
+  </div>
+
+  <div class="fup-root">
+    <!-- 左侧统计面板 -->
+    <aside class="fup-sidebar">
+      <div class="fup-sidebar__header">
+        <div class="fup-sidebar__eyebrow">UPLOAD</div>
+        <div class="fup-sidebar__sub">支持多类型文件同时上传</div>
+      </div>
+
+      <div class="fup-sidebar__bar">
+        <div class="fup-sidebar__field">
+          <span class="fup-sidebar__field-label">文件状态</span>
+          <div class="fup-sidebar__tags">
+            <span v-if="allFilesUploaded && totalFileCount > 0" class="fup-tag fup-tag--teal">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              全部上传成功
+            </span>
+            <span v-else-if="totalFileCount > 0" class="fup-tag fup-tag--amber">上传中</span>
+            <span v-else class="fup-tag fup-tag--gray">等待上传</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="fup-sidebar__stats">
+        <div class="fup-sidebar__stats-header">
+          <span class="fup-sidebar__stats-title">上传进度</span>
+          <span class="fup-sidebar__stats-total" :class="{ 'fup-sidebar__stats-total--done': allFilesUploaded && totalFileCount > 0 }">
+            {{ totalFileCount }} 个文件
+          </span>
+        </div>
+        <div class="fup-stat-card"
+          v-for="config in types"
+          :key="config.type"
+          :class="{
+            'fup-stat-card--active': isTypeActive(config.type),
+            'fup-stat-card--done': isTypeDone(config.type)
+          }">
+          <div class="fup-stat-card__top">
+            <div class="fup-stat-card__icon" :class="`fup-stat-card__icon--${config.iconColor}`">
+              <span v-html="iconSvgMap[config.iconColor]"></span>
+            </div>
+            <span class="fup-stat-card__count">{{ (fileMap[config.type] || []).length }}</span>
+          </div>
+          <span class="fup-stat-card__name">{{ config.label }}</span>
+          <div class="fup-stat-card__bar">
+            <div class="fup-stat-card__bar-fill" :class="`fup-stat-card__bar-fill--${config.iconColor}`"
+              :style="{ width: isTypeActive(config.type) ? '100%' : '0%' }"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧上传面板 -->
+    <main class="fup-main">
+      <div class="fup-panel">
+        <div
+          class="fup-section"
+          v-for="config in types"
+          :key="config.type"
+        >
+          <!-- Section Header -->
+          <div class="fup-section__header">
+            <div class="fup-section__title">
+              <span class="fup-section__num">{{ config.num }}</span>
+              <span class="fup-section__name">{{ config.label }}</span>
+            </div>
+            <div class="fup-section__meta">
+              <span v-if="config.required" class="fup-badge fup-badge--required">必填</span>
+              <span v-else class="fup-badge fup-badge--optional">选填</span>
+              <span class="fup-badge fup-badge--count">{{ (fileMap[config.type] || []).length }}</span>
+              <el-button
+                v-if="(fileMap[config.type] || []).length > 0"
+                link type="primary" size="small"
+                class="fup-clear-btn"
+                @click="handleClear(config)">
+                清空
+              </el-button>
+            </div>
+          </div>
+
+          <!-- Upload Area -->
+          <div class="fup-section__content">
+            <el-upload
+              :ref="(el: any) => { uploadRefs[config.type] = el }"
+              :headers="uploadHeaders"
+              :file-list="fileMap[config.type] || []"
+              :multiple="true"
+              :limit="maxFiles"
+              :accept="config.accept"
+              :auto-upload="false"
+              :on-change="(file: any, files: any[]) => handleFileChange(file, files, config)"
+              :on-remove="() => {}"
+              :on-exceed="handleExceed"
+              :show-file-list="false"
+              drag
+              class="fup-dragger-wrap"
+            >
+              <div class="fup-drop-zone">
+                <div class="fup-drop-zone__icon" :class="`fup-drop-zone__icon--${config.iconColor}`">
+                  <span v-html="dropIconSvgMap[config.iconColor]"></span>
+                </div>
+                <div class="fup-drop-zone__text">
+                  <span class="fup-drop-zone__main">点击或拖拽上传 {{ config.dropText }}</span>
+                  <span class="fup-drop-zone__sub">{{ config.dropSub }}</span>
+                </div>
+                <div class="fup-drop-zone__formats">
+                  <span
+                    v-for="fmt in config.formats"
+                    :key="fmt"
+                    class="fup-drop-zone__format"
+                    :class="`fup-drop-zone__format--${config.iconColor}`">
+                    {{ fmt }}
+                  </span>
+                </div>
+              </div>
+            </el-upload>
+
+            <!-- File List -->
+            <div class="fup-file-list" v-if="(fileMap[config.type] || []).length > 0">
+              <div
+                v-for="file in (fileMap[config.type] || [])"
+                :key="file.uid || file.fileId"
+                class="fup-file-card"
+                :class="`fup-file-card--${config.iconColor}`"
+              >
+                <div class="fup-file-card__icon-wrap" :class="`fup-file-card__icon-wrap--${config.iconColor}`">
+                  <span v-html="fileCardIconSvg(config.iconColor)"></span>
+                </div>
+                <div class="fup-file-card__info">
+                  <span class="fup-file-card__name">{{ file.name || file.fileName }}</span>
+                  <div class="fup-file-card__meta">
+                    <span class="fup-file-card__size" v-if="file.size">{{ formatFileSize(file.size) }}</span>
+                    <span class="fup-file-card__size" v-else-if="file.fileSizeText">{{ file.fileSizeText }}</span>
+                  </div>
+                </div>
+                <div class="fup-file-card__status" v-if="file.status === 'uploading'">
+                  <div class="fup-spinner"></div>
+                </div>
+                <div class="fup-file-card__status fup-file-card__status--done"
+                  v-else-if="file.status === 'success' || file.response?.code === 200">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                  </svg>
+                </div>
+                <div class="fup-file-card__status fup-file-card__status--fail"
+                  v-else-if="file.status === 'fail' || (file.response?.code && file.response.code !== 200)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="15" y1="9" x2="9" y2="15"/>
+                    <line x1="9" y1="9" x2="15" y2="15"/>
+                  </svg>
+                </div>
+                <button class="fup-file-card__action" @click="handleRemove(config, file)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</template>
+
+<style scoped lang="scss">
+// ─── Overlay ──────────────────────────────────────────────────────
+.fup-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(238, 243, 249, 0.88);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  border-radius: 12px;
+}
+
+.fup-overlay__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 40px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(30, 111, 217, 0.15);
+  border: 1px solid #d0dfe9;
+}
+
+.fup-overlay__spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #dbeeff;
+  border-top-color: #1e6fd9;
+  border-radius: 50%;
+  animation: fup-spin 0.9s linear infinite;
+}
+
+.fup-overlay__text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a6a8a;
+}
+
+@keyframes fup-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+// ─── Root layout ─────────────────────────────────────────────────
+.fup-root {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  max-height: 600px;
+}
+
+// ─── Sidebar ─────────────────────────────────────────────────────
+.fup-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: #f4f8fd;
+  border-right: 1.5px solid #d0dfe9;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.fup-sidebar__header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid #d0dfe9;
+}
+
+.fup-sidebar__eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  color: #1e6fd9;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  &::before {
+    content: '';
+    width: 10px;
+    height: 2px;
+    background: #1e6fd9;
+    border-radius: 1px;
+  }
+}
+
+.fup-sidebar__sub {
+  font-size: 12px;
+  color: #4a6a8a;
+  line-height: 1.5;
+}
+
+.fup-sidebar__bar {
+  padding: 14px 18px;
+  border-bottom: 1px solid #d0dfe9;
+}
+
+.fup-sidebar__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fup-sidebar__field-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #7a9ab8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.fup-sidebar__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.fup-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.fup-tag--teal { background: #e0f5f3; color: #0f766e; }
+.fup-tag--amber { background: #dbeeff; color: #1557b0; }
+.fup-tag--gray { background: #d0dfe9; color: #4a6a8a; }
+
+.fup-sidebar__stats {
+  padding: 14px 18px;
+  flex: 1;
+}
+
+.fup-sidebar__stats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.fup-sidebar__stats-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7a9ab8;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.fup-sidebar__stats-total {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #7a9ab8;
+  background: #d0dfe9;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  transition: all 0.3s ease;
+
+  &--done { background: #d1fae5; color: #059669; }
+}
+
+.fup-stat-card {
+  background: #ffffff;
+  border: 1.5px solid #d0dfe9;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 8px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: #d0dfe9;
+    border-radius: 0 2px 2px 0;
+    transition: background 0.25s ease;
+  }
+
+  &--active {
+    border-color: #aec5db;
+    background: #f8faff;
+    &::before { background: #1e6fd9; }
+  }
+
+  &--done {
+    border-color: #a3d9a5;
+    background: #f0faf2;
+    &::before { background: #059669; }
+  }
+}
+
+.fup-stat-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fup-stat-card__icon {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  background: #d0dfe9; color: #4a6a8a;
+
+  &--pkg { .fup-stat-card--active & { background: #dbeeff; color: #1557b0; } .fup-stat-card--done & { background: #d1fae5; color: #059669; } }
+  &--report { .fup-stat-card--active & { background: #fef3c7; color: #b45309; } .fup-stat-card--done & { background: #d1fae5; color: #059669; } }
+  &--model { .fup-stat-card--active & { background: #d1fae5; color: #059669; } .fup-stat-card--done & { background: #d1fae5; color: #059669; } }
+}
+
+.fup-stat-card__count {
+  font-family: 'DM Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #d0dfe9;
+  line-height: 1;
+  transition: color 0.25s ease;
+  .fup-stat-card--active & { color: #1e6fd9; }
+  .fup-stat-card--done & { color: #059669; }
+}
+
+.fup-stat-card__name {
+  font-size: 11px;
+  color: #4a6a8a;
+  font-weight: 500;
+  margin-top: -2px;
+}
+
+.fup-stat-card__bar {
+  height: 3px;
+  background: #e8eef5;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.fup-stat-card__bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 0;
+
+  &--pkg { background: linear-gradient(90deg, #1e6fd9, #3b8af5); .fup-stat-card--done & { background: linear-gradient(90deg, #059669, #10b981); } }
+  &--report { background: linear-gradient(90deg, #d97706, #f59e0b); .fup-stat-card--done & { background: linear-gradient(90deg, #059669, #10b981); } }
+  &--model { background: linear-gradient(90deg, #059669, #10b981); }
+}
+
+// ─── Main panel ──────────────────────────────────────────────────
+.fup-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  max-height: 600px;
+}
+
+.fup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ─── Upload section ─────────────────────────────────────────────
+.fup-section {
+  background: #ffffff;
+  border: 1.5px solid #e8eef5;
+  border-radius: 12px;
+  padding: 16px 18px;
+  animation: fup-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  &:nth-child(1) { animation-delay: 0.05s; }
+  &:nth-child(2) { animation-delay: 0.12s; }
+  &:nth-child(3) { animation-delay: 0.19s; }
+}
+
+@keyframes fup-slide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fup-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.fup-section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fup-section__num {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1557b0;
+  background: #dbeeff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.fup-section__name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.fup-section__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fup-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.fup-badge--required { background: #fee2e2; color: #dc2626; }
+.fup-badge--optional { background: #d0dfe9; color: #4a6a8a; }
+.fup-badge--count { background: #dbeeff; color: #1557b0; font-family: 'DM Mono', monospace; }
+
+.fup-clear-btn {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 2px 6px !important;
+  color: #78716c !important;
+  &:hover { color: #dc2626 !important; }
+}
+
+.fup-section__content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+// ─── Drop zone ──────────────────────────────────────────────────
+.fup-dragger-wrap { width: 100%; }
+
+.fup-drop-zone {
+  border: 2px dashed #aec5db;
+  border-radius: 12px;
+  background: #f4f8fd;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.fup-drop-zone:hover {
+  border-color: #1e6fd9;
+  background: #f4f8fd;
+  box-shadow: 0 0 0 4px rgba(30, 111, 217, 0.06), 0 2px 8px rgba(28, 25, 23, 0.06);
+  transform: translateY(-1px);
+}
+
+.fup-drop-zone__icon {
+  width: 48px; height: 48px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #dbeeff, #f0f8ff);
+  display: flex; align-items: center; justify-content: center;
+  color: #1e6fd9;
+  flex-shrink: 0;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &--report { background: linear-gradient(135deg, #fef3c7, #fffbeb); color: #d97706; }
+  &--model { background: linear-gradient(135deg, #d1fae5, #f0fdf4); color: #059669; }
+}
+
+.fup-drop-zone:hover .fup-drop-zone__icon {
+  background: linear-gradient(135deg, #1e6fd9, #1557b0);
+  color: white;
+  transform: scale(1.08) translateY(-2px);
+  box-shadow: 0 4px 16px rgba(30, 111, 217, 0.3);
+  &--report { background: linear-gradient(135deg, #d97706, #b45309); box-shadow: 0 4px 16px rgba(217, 119, 6, 0.3); }
+  &--model { background: linear-gradient(135deg, #059669, #047857); box-shadow: 0 4px 16px rgba(5, 150, 105, 0.3); }
+}
+
+.fup-drop-zone__text { text-align: center; }
+
+.fup-drop-zone__main {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e3a5f;
+  margin-bottom: 3px;
+  display: block;
+}
+
+.fup-drop-zone__sub {
+  font-size: 11.5px;
+  color: #7a9ab8;
+  display: block;
+}
+
+.fup-drop-zone__formats {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.fup-drop-zone__format {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1557b0;
+  background: #f0f8ff;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(30, 111, 217, 0.2);
+
+  &--report { color: #d97706; background: #fef3c7; }
+  &--model { color: #059669; background: #d1fae5; }
+}
+
+// ─── File list ─────────────────────────────────────────────────
+.fup-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fup-file-card {
+  background: #ffffff;
+  border: 1.5px solid #d0dfe9;
+  border-radius: 10px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+  animation: fup-file-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  &--pkg { border-left: 3px solid #1e6fd9; }
+  &--report { border-left: 3px solid #d97706; }
+  &--model { border-left: 3px solid #059669; }
+
+  &:hover { transform: translateX(2px); }
+  &--pkg:hover { border-color: #1e6fd9; box-shadow: 0 2px 8px rgba(30, 111, 217, 0.08); }
+  &--report:hover { border-color: #d97706; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.1); }
+  &--model:hover { border-color: #059669; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.08); }
+}
+
+@keyframes fup-file-in {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.fup-file-card__icon-wrap {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #dbeeff, #f0f8ff);
+  color: #1e6fd9;
+
+  &--report { background: linear-gradient(135deg, #fef3c7, #fffbeb); color: #d97706; }
+  &--model { background: linear-gradient(135deg, #d1fae5, #f0fdf4); color: #059669; }
+}
+
+.fup-file-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.fup-file-card__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e3a5f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 3px;
+  display: block;
+}
+
+.fup-file-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fup-file-card__size {
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  color: #7a9ab8;
+}
+
+.fup-file-card__status {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.fup-file-card__status--done { color: #0d9488; }
+.fup-file-card__status--fail { color: #dc2626; }
+
+.fup-file-card__action {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: #7a9ab8;
+  transition: all 0.15s;
+  flex-shrink: 0;
+
+  &:hover { background: #fee2e2; color: #dc2626; }
+}
+
+.fup-spinner {
+  width: 18px; height: 18px;
+  border: 2px solid #dbeeff;
+  border-top-color: #1e6fd9;
+  border-radius: 50%;
+  animation: fup-spin 0.8s linear infinite;
+}
+
+// ─── Element Plus overrides ─────────────────────────────────────
+:deep(.el-upload) { width: 100%; }
+:deep(.el-upload__input) { display: none !important; width: 0 !important; height: 0 !important; opacity: 0; pointer-events: none; }
+:deep(.el-upload-list) { display: none; }
+:deep(.el-upload-dragger) { border: 0 !important; padding: 0 !important; }
+</style>

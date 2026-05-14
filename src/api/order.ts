@@ -125,6 +125,7 @@ export interface DraftDTO {
   items?: DraftItemDTO[]
   imageDataFileIds?: string[]
   imageReportFileIds?: string[]
+  approvalFileIds?: string[]
 }
 
 /** 草稿重建项目 */
@@ -300,6 +301,7 @@ export interface CreateOrderDTO {
   items: CreateOrderItemDTO[]
   imageDataFileIds?: string[]
   imageReportFileIds?: string[]
+  approvalFileIds?: string[]
 }
 
 /** 创建订单明细 */

@@ -19,7 +19,7 @@
     <template #filter-extra-actions>
       <div class="filter-actions">
         <el-button class="filter-btn" @click="handleFilterReset">重置</el-button>
-        <el-button class="filter-btn" @click="handleExport">
+        <el-button class="filter-btn" @click="handleExport" v-permission="'design:Export'">
           <el-icon>
             <Download />
           </el-icon>
@@ -37,8 +37,13 @@
           </div>
         </template>
         <div class="roles-list-wrap">
-          <el-table :data="tableData" v-loading="loading" @selection-change="handleSelectionChange" ref="tableRef"
-            :header-cell-style="{ background: '#f9fafb' }"  stripe>
+          <div class="table-scroll-container" ref="tableScrollRef"
+            @mousedown="onTableScrollMouseDown"
+            @mousemove="onTableScrollMouseMove"
+            @mouseup="onTableScrollMouseUp"
+            @mouseleave="onTableScrollMouseLeave">
+            <el-table :data="tableData" v-loading="loading" @selection-change="handleSelectionChange" ref="tableRef"
+              :header-cell-style="{ background: '#f9fafb' }" stripe>
             <el-table-column type="selection" width="42" align="center" />
             <el-table-column type="index" label="序号" width="55" align="center" />
             <!-- 动态列 -->
@@ -122,7 +127,7 @@
                 <template #default="{ row }">
                   <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light"
                     class="urgent-tag">加急</el-tag>
-                  <span v-else class="text-muted">—</span>
+                  <span v-else>否</span>
                 </template>
               </el-table-column>
 
@@ -185,9 +190,8 @@
                 </template>
                 <template #default="{ row }">
                   <div class="project-tags">
-                    <el-tag v-if="row.rebuildProjectSummary" size="small" type="info" effect="plain"
-                      class="project-tag">
-                      <strong class="project-body">{{ row.rebuildProjectSummary }}</strong>
+                    <el-tag v-if="row.rebuildProjectSummary" size="small" type="primary" effect="plain">
+                      {{ row.rebuildProjectSummary }}
                     </el-tag>
                     <span v-else class="text-muted">—</span>
                   </div>
@@ -208,14 +212,36 @@
                 </template>
               </el-table-column>
 
-              <!-- 驳回原因 -->
-              <el-table-column v-else-if="col.field === 'rejectReason'" :prop="col.field" :label="col.label"
-                :width="col.width">
+              <!-- 开始设计时间 -->
+              <el-table-column v-else-if="col.field === 'designStartTime'" :prop="col.field" :label="col.label"
+                :width="col.width" align="center">
                 <template #header>
                   <span class="th-inner">{{ col.label }}</span>
                 </template>
                 <template #default="{ row }">
-                  <span class="reject-text">{{ row.rejectReason || '—' }}</span>
+                  <span>{{ dayjs(row.designStartTime).format('YYYY-MM-DD HH:mm:ss') }} </span>
+                </template>
+              </el-table-column>
+
+              <!-- 创建时间 -->
+              <el-table-column v-else-if="col.field === 'createTime'" :prop="col.field" :label="col.label"
+                :width="col.width" align="center">
+                <template #header>
+                  <span class="th-inner">{{ col.label }}</span>
+                </template>
+                <template #default="{ row }">
+                  <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }} </span>
+                </template>
+              </el-table-column>
+
+              <!-- 期望交付时间 -->
+              <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :prop="col.field" :label="col.label"
+                :width="col.width" align="center">
+                <template #header>
+                  <span class="th-inner">{{ col.label }}</span>
+                </template>
+                <template #default="{ row }">
+                  <span>{{ dayjs(row.expectedDeliveryDate).format('YYYY-MM-DD HH:mm:ss') }} </span>
                 </template>
               </el-table-column>
 
@@ -232,28 +258,40 @@
                       </el-button>
                       <template #dropdown>
                         <el-dropdown-menu>
-                          <el-dropdown-item command="view">
-                            <el-icon><View /></el-icon>
+                          <el-dropdown-item command="view" v-permission="'design:View'">
+                            <el-icon>
+                              <View />
+                            </el-icon>
                             查看详情
                           </el-dropdown-item>
-                          <el-dropdown-item command="upload" v-if="row.status === 2020">
-                            <el-icon><Upload /></el-icon>
+                          <el-dropdown-item command="upload" v-permission="'design:Upload'">
+                            <el-icon>
+                              <Upload />
+                            </el-icon>
                             上传设计文件
                           </el-dropdown-item>
-                          <el-dropdown-item command="printInfo">
-                            <el-icon><Printer /></el-icon>
+                          <el-dropdown-item command="printInfo" v-permission="'design:PrintInfo'">
+                            <el-icon>
+                              <Printer />
+                            </el-icon>
                             填写打印信息
                           </el-dropdown-item>
-                          <el-dropdown-item command="printInfoView">
-                            <el-icon><Document /></el-icon>
+                          <el-dropdown-item command="printInfoView" v-permission="'design:DocumentPreview'">
+                            <el-icon>
+                              <Document />
+                            </el-icon>
                             图纸指令单预览
                           </el-dropdown-item>
-                          <el-dropdown-item command="stlInfoView" :divided="true">
-                            <el-icon><DataAnalysis /></el-icon>
+                          <el-dropdown-item command="stlInfoView" :divided="true" v-permission="'design:StlView'">
+                            <el-icon>
+                              <DataAnalysis />
+                            </el-icon>
                             影像在线预览
                           </el-dropdown-item>
-                          <el-dropdown-item command="qrCodeGenerate" >
-                            <el-icon><Link /></el-icon>
+                          <el-dropdown-item command="qrCodeGenerate" v-permission="'design:QrCode'">
+                            <el-icon>
+                              <Link />
+                            </el-icon>
                             生成二维码
                           </el-dropdown-item>
                         </el-dropdown-menu>
@@ -289,6 +327,7 @@
               </el-table-column>
             </template>
           </el-table>
+          </div>
           <page-box :currentPage="pager.currentPage" :pageSize="pager.pageSize" :totalCount="pager.total"
             @current-change="handlePageChange" />
         </div>
@@ -297,15 +336,20 @@
   </list-template>
 
   <!-- 工单详情弹窗 -->
-  <design-workorder-detail-dialog v-model="showDetailDialog" :workorder-id="detailWorkorderId"
+  <design-workorder-detail-dialog v-if="showDetailDialog" v-model="showDetailDialog" :workorder-id="detailWorkorderId"
     @close="showDetailDialog = false" @refresh="fetchList" />
 
-  <design-file-upload-dialog v-model="showFileUploadDialog" :order-id="fileUploadOrderId"
-    :order-code="currentOrderCode || ''" @refresh="fetchList" />
+  <design-file-upload-dialog
+    v-if="showFileUploadDialog"
+    v-model="showFileUploadDialog"
+    :order-id="fileUploadOrderId"
+    :order-code="currentOrderCode || ''"
+    @refresh="fetchList"
+  />
 
-  <design-print-info-dialog v-model="showPrintInfoDialog" :order-id="printInfoOrderId" @refresh="fetchList" />
+  <design-print-info-dialog v-if="showPrintInfoDialog" v-model="showPrintInfoDialog" :order-id="printInfoOrderId" @refresh="fetchList" />
 
-  <design-document-preview-dialog v-model="showDocumentPreviewDialog" :order-id="documentPreviewOrderId"
+  <design-document-preview-dialog v-if="showDocumentPreviewDialog" v-model="showDocumentPreviewDialog" :order-id="documentPreviewOrderId"
     :order-code="documentPreviewOrderCode || undefined" @refresh="fetchList" />
 
 </template>
@@ -324,7 +368,7 @@ import {
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import designWorkorderDetailDialog from './designComponents/designWorkorderDetailDialog.vue'
-import designFileUploadDialog from './designComponents/designFileUploadDialog.vue'
+import designFileUploadDialog from './designComponents/fileDialog.vue'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
 import { useUserInfo } from '@/stores/userInfo'
@@ -337,6 +381,7 @@ import {
 } from '@/api/design'
 import $axios from '@/utils/http'
 import pageBox from '@/components/pageBox.vue'
+import dayjs from 'dayjs'
 
 defineOptions({ name: 'DesignView' })
 
@@ -346,6 +391,7 @@ defineOptions({ name: 'DesignView' })
 
 const listTemplateRef = ref()
 const tableRef = ref<InstanceType<typeof ElTable>>()
+const tableScrollRef = ref<HTMLElement>()
 const loading = ref(false)
 const tableData = ref<DesignWorkorderVO[]>([])
 const selectedRows = ref<DesignWorkorderVO[]>([])
@@ -438,14 +484,12 @@ const stats = computed(() => {
 // ── 筛选配置 ───────────────────────────────────────────────────────
 
 const filterInputs = computed(() => [
-  { modelKey: 'keyword', placeholder: '搜索订单编号 / 患者姓名…' },
+  { modelKey: 'orderCode', placeholder: '搜索订单编号' },
 ])
 
 const filterSelects = computed(() => [
-  { modelKey: 'hospitalId', placeholder: '全部医院', options: hospitalOptions.value },
-  { modelKey: 'businessType', placeholder: '全部业务类型', options: businessTypeOptions.value },
   {
-    modelKey: 'isUrgent', placeholder: '全部加急', options: [
+    modelKey: 'isUrgent', placeholder: '是否加急', options: [
       { label: '是', value: 1 },
       { label: '否', value: 0 },
     ],
@@ -463,9 +507,6 @@ const filterDateRanges = computed(() => [
 
 // ── 筛选数据 ─────────────────────────────────────────────────────
 
-const hospitalOptions = ref<Array<{ label: string; value: number }>>([])
-const businessTypeOptions = ref<Array<{ label: string; value: string }>>([])
-
 const currentQuery = reactive<DesignWorkorderQuery>({
   pageNum: 1,
   pageSize: 20,
@@ -478,23 +519,33 @@ const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: str
 }
 
 const onFilterChange = (key: string, value: any) => {
-  ; (currentQuery as any)[key] = value || undefined
+  if (key === 'createTimeRange') {
+    currentQuery.createTimeStart = value?.[0] || undefined
+    currentQuery.createTimeEnd = value?.[1] || undefined
+  } else {
+    ; (currentQuery as any)[key] = value || undefined
+  }
   pager.currentPage = 1
   fetchList()
+}
+
+// ── 重置筛选 ───────────────────────────────────────────────────
+
+const clearFilterState = () => {
+  if (listTemplateRef.value) {
+    const { filterInputsData, filterSelectsData, filterDateRangesData } = listTemplateRef.value
+    Object.keys(filterInputsData).forEach(k => { filterInputsData[k] = '' })
+    Object.keys(filterSelectsData).forEach(k => { (filterSelectsData as any)[k] = undefined })
+    Object.keys(filterDateRangesData).forEach(k => { filterDateRangesData[k] = null })
+  }
 }
 
 const handleFilterReset = () => {
-  Object.keys(currentQuery).forEach(k => {
-    if (k !== 'pageNum' && k !== 'pageSize') {
-      delete (currentQuery as any)[k]
-    }
-  })
-  listTemplateRef.value?.handleFilterReset()
+  clearFilterState()
+  Object.assign(currentQuery, { pageNum: 1, pageSize: 20 })
   pager.currentPage = 1
   fetchList()
 }
-
-// ── 数据加载 ───────────────────────────────────────────────────────
 
 const fetchList = async () => {
   loading.value = true
@@ -699,6 +750,38 @@ const handleExport = () => {
   ElMessage.info('导出功能开发中')
 }
 
+// ── 表格横向拖拽滚动 ──────────────────────────────────────────────
+
+let scrollDragging = false
+let scrollStartX = 0
+let scrollLeft = 0
+
+const onTableScrollMouseDown = (e: MouseEvent) => {
+  if ((e.target as HTMLElement).closest('.el-table__header-wrapper')) return
+  scrollDragging = true
+  scrollStartX = e.clientX
+  scrollLeft = tableScrollRef.value?.scrollLeft ?? 0
+  tableScrollRef.value!.style.cursor = 'grabbing'
+}
+
+const onTableScrollMouseMove = (e: MouseEvent) => {
+  if (!scrollDragging || !tableScrollRef.value) return
+  const dx = e.clientX - scrollStartX
+  tableScrollRef.value.scrollLeft = scrollLeft - dx
+}
+
+const onTableScrollMouseUp = () => {
+  if (!scrollDragging) return
+  scrollDragging = false
+  tableScrollRef.value!.style.cursor = ''
+}
+
+const onTableScrollMouseLeave = () => {
+  if (!scrollDragging) return
+  scrollDragging = false
+  tableScrollRef.value!.style.cursor = ''
+}
+
 // ── 初始化 ───────────────────────────────────────────────────────
 
 onMounted(async () => {
@@ -720,11 +803,30 @@ onMounted(async () => {
 
   :deep(.el-table) {
     flex: 1;
-    overflow: auto;
+    overflow: visible;
   }
 }
 
 // ── Table Cells ─────────────────────────────────────────────────
+
+.table-scroll-container {
+  overflow-x: auto;
+  cursor: grab;
+
+  &::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d0d7de;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+}
 
 .order-code-cell {
   display: flex;

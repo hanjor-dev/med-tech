@@ -18,12 +18,13 @@
     </template>
     <slot></slot>
     <template #footer v-if="showFooter">
-      <span class="dialog-footer">
+      <div class="dialog-footer">
         <slot name="footer-btn">
           <el-button class="btn btn-ghost" @click="close" v-if="isShowCancelBtn">取消</el-button>
-          <el-button class="btn btn-primary" type="primary" :loading="props.loading" @click="confirm" v-if="isShowConfirmBtn">确认</el-button>
+          <slot name="footer-extra"></slot>
+          <el-button class="btn btn-primary" :loading="props.loading" @click="confirm" v-if="isShowConfirmBtn">确认</el-button>
         </slot>
-      </span>
+      </div>
     </template>
   </el-dialog>
 </template>

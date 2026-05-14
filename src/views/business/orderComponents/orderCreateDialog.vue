@@ -7,9 +7,9 @@
         <section class="form-section" :class="{ 'form-section--disabled': !canEditBasicInfo }">
           <div class="form-section-header">
             <span class="form-section-num">01</span>
+            <span class="form-section-line"></span>
             <span class="form-section-title">基础信息</span>
             <span v-if="!canEditBasicInfo" class="form-section-tip">（仅查看）</span>
-            <span class="form-section-line"></span>
           </div>
           <el-row :gutter="24">
             <el-col :span="8">
@@ -43,7 +43,6 @@
               <el-form-item label="医院" prop="hospitalId">
                 <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
                   :disabled="!canEditBasicInfo">
-                  <el-option value="">未知</el-option>
                   <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.orgName" :value="item.id" />
                 </el-select>
               </el-form-item>
@@ -52,7 +51,6 @@
               <el-form-item label="科室">
                 <el-select v-model="form.hospitalDeptId" placeholder="请选择科室" filterable clearable style="width: 100%"
                   :disabled="!canEditBasicInfo">
-                  <el-option value="">未知</el-option>
                   <el-option v-for="item in deptOptions" :key="item.id" :label="item.hospitalDeptName"
                     :value="item.id" />
                 </el-select>
@@ -115,9 +113,9 @@
         <section class="form-section" :class="{ 'form-section--disabled': !canEditPatientInfo }">
           <div class="form-section-header">
             <span class="form-section-num">02</span>
+            <span class="form-section-line"></span>
             <span class="form-section-title">患者信息</span>
             <span v-if="!canEditPatientInfo" class="form-section-tip">（仅查看）</span>
-            <span class="form-section-line"></span>
           </div>
           <el-row :gutter="24">
             <el-col :span="8">
@@ -144,52 +142,54 @@
 
         <!-- 03 重建项目 -->
         <section class="form-section" :class="{ 'form-section--disabled': !canEditRebuildItems }">
-         
-            <div class="form-section-header">
-              <span class="form-section-num">03</span>
-              <span class="form-section-title">重建项目</span>
-              <span v-if="!canEditRebuildItems" class="form-section-tip">（仅查看）</span>
-              <span class="form-section-badge">{{ form.items.length }}</span>
-              <span class="form-section-line"></span>
-            </div>
-            <!-- 已添加的项目卡片（可编辑详情） -->
-            <div class="rebuild-items-list" v-if="form.items.length > 0">
-              <div v-for="(item, idx) in form.items" :key="idx" class="rebuild-item-card">
-                <div class="rebuild-item-card__header">
-                  <span class="rebuild-item-badge">{{ String(idx + 1).padStart(2, '0') }}</span>
-                  <span class="rebuild-item-name">{{ item.bodyPartName }} / {{ item.projectName }}</span>
-                  <span class="rebuild-item-hours" v-if="item.projectEstimatedHours">{{ item.projectEstimatedHours }}h</span>
-                  <el-button v-if="canEditRebuildItems" link type="danger" size="small" @click="removeRebuildItem(idx)">删除</el-button>
-                </div>
-                <div class="rebuild-item-detail-fields">
-                  <el-input v-model="item.projectDesc" placeholder="填写项目说明（可选）" clearable />
-                  <el-input v-model="item.formingRequirement" placeholder="填写成形需求（可选）" clearable />
-                  <el-input v-model="item.otherRequirement" placeholder="填写其他要求（可选）" clearable />
-                </div>
+          <div class="form-section-header">
+            <span class="form-section-num">03</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">重建项目</span>
+            <span v-if="!canEditRebuildItems" class="form-section-tip">（仅查看）</span>
+            <span class="form-section-badge">{{ form.items.length }}</span>
+
+          </div>
+          <!-- 已添加的项目卡片（可编辑详情） -->
+          <div class="rebuild-items-list" v-if="form.items.length > 0">
+            <div v-for="(item, idx) in form.items" :key="idx" class="rebuild-item-card">
+              <div class="rebuild-item-card__header">
+                <span class="rebuild-item-badge">{{ String(idx + 1).padStart(2, '0') }}</span>
+                <span class="rebuild-item-name">{{ item.bodyPartName }} / {{ item.projectName }}</span>
+                <span class="rebuild-item-hours" v-if="item.projectEstimatedHours">{{ item.projectEstimatedHours
+                  }}h</span>
+                <el-button v-if="canEditRebuildItems" link type="danger" size="small"
+                  @click="removeRebuildItem(idx)">删除</el-button>
+              </div>
+              <div class="rebuild-item-detail-fields">
+                <el-input v-model="item.projectDesc" placeholder="填写项目说明（可选）" clearable />
+                <el-input v-model="item.formingRequirement" placeholder="填写成形需求（可选）" clearable />
+                <el-input v-model="item.otherRequirement" placeholder="填写其他要求（可选）" clearable />
               </div>
             </div>
-            <!-- 添加项目：选完自动加入列表 -->
-            <div class="rebuild-add-form" v-if="canEditRebuildItems">
-              <div class="rebuild-add-row">
-                <el-select v-model="addForm.bodyPartId" placeholder="选择部位" size="default" style="width:130px" clearable
-                  @change="onAddBodyPartChange">
-                  <el-option v-for="bp in bodyPartOptionsFlat" :key="bp.value" :label="bp.label"
-                    :value="Number(bp.value)" />
-                </el-select>
-                <el-select v-model="addForm.categoryCode" placeholder="选择分类" size="default" style="width:130px" clearable
-                  @change="onAddCategoryChange">
-                  <el-option v-for="c in categoryOptions" :key="c.value" :label="c.label" :value="c.value" />
-                </el-select>
-                <el-select v-model="addForm.projectId" placeholder="选择项目" size="default" style="flex:1" clearable
-                  filterable :disabled="!addForm.categoryCode || !addForm.bodyPartId" @change="onAddProjectChange">
-                  <el-option v-for="p in getProjectOptionsForAdd()" :key="p.id" :label="p.name" :value="p.id" />
-                </el-select>
-              </div>
-              <div class="rebuild-add-info-row" v-if="addForm.projectId && addForm.estimatedHours">
-                <span class="rebuild-item-label">预计耗时：</span>
-                <span>{{ addForm.estimatedHours }}h</span>
-              </div>
+          </div>
+          <!-- 添加项目：选完自动加入列表 -->
+          <div class="rebuild-add-form" v-if="canEditRebuildItems">
+            <div class="rebuild-add-row">
+              <el-select v-model="addForm.bodyPartId" placeholder="选择部位" size="default" style="width:130px" clearable
+                @change="onAddBodyPartChange">
+                <el-option v-for="bp in bodyPartOptionsFlat" :key="bp.value" :label="bp.label"
+                  :value="Number(bp.value)" />
+              </el-select>
+              <el-select v-model="addForm.categoryCode" placeholder="选择分类" size="default" style="width:130px" clearable
+                @change="onAddCategoryChange">
+                <el-option v-for="c in categoryOptions" :key="c.value" :label="c.label" :value="c.value" />
+              </el-select>
+              <el-select v-model="addForm.projectId" placeholder="选择项目" size="default" style="flex:1" clearable
+                filterable :disabled="!addForm.categoryCode || !addForm.bodyPartId" @change="onAddProjectChange">
+                <el-option v-for="p in getProjectOptionsForAdd()" :key="p.id" :label="p.name" :value="p.id" />
+              </el-select>
             </div>
+            <div class="rebuild-add-info-row" v-if="addForm.projectId && addForm.estimatedHours">
+              <span class="rebuild-item-label">预计耗时：</span>
+              <span>{{ addForm.estimatedHours }}h</span>
+            </div>
+          </div>
         </section>
       </main>
     </el-form>
@@ -215,7 +215,7 @@ import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
-import { draftSave,modifyExecute, type DraftDTO, type DraftDetailVO, type OrderVO } from '@/api/order'
+import { draftSave, modifyExecute, type DraftDTO, type DraftDetailVO, type OrderVO } from '@/api/order'
 import { orgDetail } from '@/api/org'
 import { doctorList, type DoctorVO } from '@/api/doctor'
 import { myHospitals, type HospitalOptionVO } from '@/api/hospital'
@@ -232,6 +232,8 @@ const props = defineProps<{
   draft?: DraftDetailVO | null
   orderData?: OrderVO | null
   applyTypeCodes?: string
+  /** 上一步返回时恢复的表单数据（优先级高于 draft / 新建） */
+  restoredFormData?: DraftDTO | null
 }>()
 
 const emit = defineEmits<{
@@ -814,6 +816,38 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
   )
 }
 
+const initFormFromDraftDTO = (data: DraftDTO) => {
+  Object.assign(form, getDefaultForm(), {
+    ...data,
+    hospitalId: (data as any).hospitalId ?? undefined,
+    hospitalDeptId: (data as any).hospitalDeptId ?? undefined,
+    hospitalDeptName: (data as any).hospitalDeptName || '',
+    hospitalName: (data as any).hospitalName || '',
+    doctorName: data.doctorName || '',
+    doctorPhone: data.doctorPhone || '',
+    postalAddress: data.postalAddress || '',
+    expectedDeliveryDate: data.expectedDeliveryDate || '',
+    isUrgent: data.isUrgent ?? 0,
+    isPostal: data.isPostal ?? 0,
+  })
+  form.items = (data.items || []).map(item => {
+    const it = item as any
+    return newOrderItem(
+      item.bodyPartId ?? 0,
+      item.bodyPartName || '',
+      item.projectId ?? 0,
+      item.projectName || '',
+      item.projectEstimatedHours ?? 0,
+      item.formingRequirement || '',
+      it.categoryCode || '',
+      it.categoryName || '',
+      item.projectDesc || '',
+      item.otherRequirement || '',
+      it.id,
+    )
+  })
+}
+
 // 修改模式：从订单详情初始化
 const initFormFromOrder = (order: any) => {
   // 保存原始数据快照用于差量比较
@@ -859,7 +893,11 @@ const resetForm = () => {
 // ============================================================
 watch(visible, async (val) => {
   if (val) {
-    if (isModifyMode.value && props.orderData) {
+    if (props.restoredFormData) {
+      // 上一步返回：直接用恢复的数据，不走新建/草稿逻辑
+      initFormFromDraftDTO(props.restoredFormData)
+      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+    } else if (isModifyMode.value && props.orderData) {
       // 修改模式：先加载字典和医院，再初始化表单
       await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
       // props.orderData 在修改模式下包含申请详情，需要获取完整订单数据
@@ -900,34 +938,8 @@ watch(() => props.draft, (newDraft) => {
 <style scoped lang="scss">
 @use '@/assets/style/dialogLeftRight.scss' as *;
 
-@keyframes sectionSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.form-section-tip {
-  font-size: 11px;
-  color: #9ca3af;
-  font-weight: 400;
-}
-
-.form-section-badge {
-  font-family: 'DM Mono', monospace;
-  font-size: 10px;
-  font-weight: 700;
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.1);
-  padding: 2px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(16, 185, 129, 0.2);
-  flex-shrink: 0;
+.form-section--disabled {
+  opacity: 0.65;
 }
 
 // rebuild section
@@ -940,24 +952,25 @@ watch(() => props.draft, (newDraft) => {
 }
 
 .rebuild-item-card {
-  background: #ffffff;
-  border: 1px solid #e8ecf2;
-  border-radius: 10px;
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
   overflow: hidden;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
-    border-color: #818cf8;
-    box-shadow: 0 2px 10px rgba(99, 102, 241, 0.1);
+    border-color: #0891b2;
+    box-shadow: 0 4px 16px rgba(8, 145, 178, 0.1);
+    transform: translateY(-1px);
   }
 }
 
 .rebuild-item-card__header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 14px;
-  background: linear-gradient(135deg, #f8faff, #f0f4ff);
+  background: linear-gradient(135deg, #ecfeff, #e0f2fe);
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -965,8 +978,8 @@ watch(() => props.draft, (newDraft) => {
   font-family: 'DM Mono', monospace;
   font-size: 10px;
   font-weight: 700;
-  color: #818cf8;
-  background: rgba(99, 102, 241, 0.1);
+  color: #0891b2;
+  background: rgba(8, 145, 178, 0.1);
   padding: 2px 8px;
   border-radius: 4px;
   flex-shrink: 0;
@@ -1081,10 +1094,5 @@ watch(() => props.draft, (newDraft) => {
   font-size: 12px;
   color: #64748b;
   margin-left: auto;
-}
-
-// Override el-form-item inside form-section so it doesn't break layout
-:deep(.form-section > .el-form-item) {
-  margin-bottom: 0;
 }
 </style>

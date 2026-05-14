@@ -1,7 +1,7 @@
 <template>
   <dialog-modal v-model="visible" :title="isDraft ? '草稿详情' : '订单详情'"
-    :subtitle="order?.orderCode || (order?.id ? `草稿 #${order.id}` : '')" width="1100px" :show-footer="!isDraft"
-    @modal-close="visible = false">
+    :subtitle="(order?.orderCode ? `订单号：#${order.orderCode}` : '') || (order?.id ? `草稿 #${order.id}` : '')"
+    width="1100px" :show-footer="!isDraft" @modal-close="visible = false">
     <div class="dlr-root" v-if="order">
       <!-- Left Sidebar -->
       <aside class="dlr-slidebar">
@@ -115,7 +115,8 @@
           </div>
           <div class="dwd-flag-item dwd-flag-item--delivery" v-if="order.needsPhysicalDelivery === 1">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
             </svg>
             实体交付
           </div>
@@ -128,16 +129,15 @@
           <span style="flex:1;word-break:break-all">{{ order.postalAddress }}</span>
         </div>
       </aside>
-
       <!-- Right Main Content -->
       <main class="dlr-main">
         <!-- 01 重建项目 -->
-        <section class="dwd-section" v-if="order.items && order.items.length > 0">
-          <div class="dwd-section-eyebrow">
-            <span class="dwd-section-eyebrow__num">01</span>
-            <span class="dwd-section-eyebrow__line"></span>
-            <span class="dwd-section-eyebrow__title">重建项目</span>
-            <span class="dwd-section-eyebrow__count">{{ order.items.length }}</span>
+        <section class="form-section" v-if="order.items && order.items.length > 0">
+          <div class="form-section-header">
+            <span class="form-section-num">01</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">重建项目</span>
+            <span class="form-section-count">{{ order.items.length }}</span>
           </div>
           <div class="dwd-rebuild-grid">
             <div v-for="(item, idx) in order.items" :key="idx" class="dwd-rebuild-card">
@@ -173,13 +173,13 @@
         </section>
 
         <!-- 02 影像文件 -->
-        <section class="dwd-section"
+        <section class="form-section"
           v-if="(order.imageDataFiles && order.imageDataFiles.length > 0) || (order.imageReportFiles && order.imageReportFiles.length > 0)">
-          <div class="dwd-section-eyebrow">
-            <span class="dwd-section-eyebrow__num">02</span>
-            <span class="dwd-section-eyebrow__line"></span>
-            <span class="dwd-section-eyebrow__title">影像文件</span>
-            <span class="dwd-section-eyebrow__count">
+          <div class="form-section-header">
+            <span class="form-section-num">02</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">影像文件</span>
+            <span class="form-section-count">
               {{ (order.imageDataFiles?.length || 0) + (order.imageReportFiles?.length || 0) }}
             </span>
           </div>
@@ -200,7 +200,8 @@
                   <img v-if="f.thUrl" :src="f.thUrl" :alt="f.fileName"
                     @error="(e) => (e.target as HTMLImageElement).style.display = 'none'" />
                   <div v-else class="dwd-img-card__thumb-empty">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5">
                       <rect x="3" y="3" width="18" height="18" rx="2" />
                     </svg>
                   </div>
@@ -255,7 +256,8 @@
         </section>
 
         <!-- 空状态 -->
-        <div v-if="(!order.items || order.items.length === 0) && (!order.imageDataFiles?.length) && (!order.imageReportFiles?.length)"
+        <div
+          v-if="(!order.items || order.items.length === 0) && (!order.imageDataFiles?.length) && (!order.imageReportFiles?.length)"
           class="dwd-empty">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -267,24 +269,25 @@
       </main>
     </div>
     <template #footer-btn>
-      <div class="maad-actions">
-        <div v-if="(props.order as any).status === 1020" class="maad-action-btn maad-action-approve"
-          :class="{ 'is-loading': loading && approveLoading }" @click="handleApprove((props.order as any).status)">
-          <div class="maad-action-content">
-            <span class="maad-action-label">审核通过</span>
+      <div class="dlr-actions">
+        <div v-if="(props.order as any).status === 1020" class="action-btn action-btn-approve"
+          :class="{ 'is-loading': loading && approveLoading }" @click="handleApprove((props.order as any).status)" v-permission="'order:Approve'">
+          <div class="action-content">
+            <span class="action-label">审核通过</span>
           </div>
         </div>
-        <div v-if="(props.order as any).status === 1020" class="maad-action-btn maad-action-reject"
-          :class="{ 'is-loading': loading && rejectLoading }" @click="handleReject((props.order as any).status)">
-          <div class="maad-action-content">
-            <span class="maad-action-label">审核驳回</span>
+        <div v-if="(props.order as any).status === 1020" class="action-btn action-btn-reject"
+          :class="{ 'is-loading': loading && rejectLoading }" @click="handleReject((props.order as any).status)" v-permission="'order:Reject'">
+          <div class="action-content">
+            <span class="action-label">审核驳回</span>
           </div>
         </div>
-        <el-button class="btn btn-warning"
-          v-if="showModifyBtn && pendingModifyApplyStatus !== 'PENDING' && pendingModifyApplyStatus !== 'APPROVED'"
-          @click="handleApplyModify">
-          申请修改
-        </el-button>
+        <div v-if="showModifyBtn && pendingModifyApplyStatus !== 'PENDING' && pendingModifyApplyStatus !== 'APPROVED'"
+          class="action-btn action-btn-modify" @click="handleApplyModify" v-permission="'order:ApplyModify'">
+          <div class="action-content">
+            <span class="action-label">申请修改</span>
+          </div>
+        </div>
         <el-button class="btn btn-ghost" @click="visible = false" :disabled="loading">
           关闭
         </el-button>
@@ -446,7 +449,6 @@ const handleDownloadFile = (fileId: string, fileName: string) => {
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/style/business.scss' as *;
 @use '@/assets/style/dialogLeftRight.scss' as *;
 
 @keyframes sidebarSlideIn {
@@ -454,6 +456,7 @@ const handleDownloadFile = (fileId: string, fileName: string) => {
     opacity: 0;
     transform: translateX(-12px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -461,8 +464,15 @@ const handleDownloadFile = (fileId: string, fileName: string) => {
 }
 
 @keyframes statusPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
 }
 
 // ── Patient Identity Card ───────────────────────────────────────────────────────
@@ -734,71 +744,6 @@ const handleDownloadFile = (fileId: string, fileName: string) => {
   }
 }
 
-// ── Sections ────────────────────────────────────────────────────────────────────
-.dwd-section {
-  padding: 20px 20px 16px;
-  border-bottom: 1px solid #f1f5f9;
-  animation: sectionSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  &:last-child {
-    border-bottom: none;
-  }
-}
-
-// ── Section Eyebrow ─────────────────────────────────────────────────────────────
-.dwd-section-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  margin-bottom: 14px;
-}
-
-.dwd-section-eyebrow__num {
-  font-size: 10px;
-  font-weight: 900;
-  color: #fff;
-  background: #0891b2;
-  letter-spacing: 0.5px;
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
-.dwd-section-eyebrow__line {
-  display: block;
-  width: 16px;
-  height: 1px;
-  background: #cbd5e1;
-  margin: 0 10px;
-}
-
-.dwd-section-eyebrow__title {
-  font-size: 13px;
-  font-weight: 800;
-  color: #1e293b;
-  letter-spacing: 0.5px;
-  flex: 1;
-}
-
-.dwd-section-eyebrow__count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 6px;
-  background: #e0f2fe;
-  color: #0891b2;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-}
-
 // ── Rebuild Projects ────────────────────────────────────────────────────────────
 .dwd-rebuild-grid {
   display: grid;
@@ -1020,75 +965,5 @@ const handleDownloadFile = (fileId: string, fileName: string) => {
     font-size: 12px;
     font-weight: 600;
   }
-}
-
-// ── Footer ──────────────────────────────────────────────────────────────────────
-.maad-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-
-.maad-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 16px;
-  border-radius: 9px;
-  border: 1.5px solid transparent;
-  cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-  font-family: inherit;
-  user-select: none;
-
-  &:active {
-    transform: scale(0.97);
-  }
-}
-
-.maad-action-approve {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #15803d;
-
-  &:hover {
-    background: #dcfce7;
-    border-color: #86efac;
-    box-shadow: 0 4px 12px rgba(34, 197, 94, .2);
-    transform: translateY(-1px);
-  }
-
-  &.is-loading {
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-  }
-}
-
-.maad-action-reject {
-  background: #fff1f2;
-  border-color: #fecdd3;
-  color: #be123c;
-
-  &:hover {
-    background: #ffe4e6;
-    border-color: #fda4af;
-    box-shadow: 0 4px 12px rgba(244, 63, 94, .2);
-    transform: translateY(-1px);
-  }
-
-  &.is-loading {
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-  }
-}
-
-.maad-action-label {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
 }
 </style>

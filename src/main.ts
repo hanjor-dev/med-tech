@@ -6,7 +6,6 @@ import { useUserInfo } from '@/stores/userInfo';
 import ElementPlus from 'element-plus';
 import locale from 'element-plus/es/locale/lang/zh-cn'
 import axios from 'axios';
-import { Session } from '@/utils/storage';
 
 import '@/assets/icons/iconfont.css'
 import 'element-plus/dist/index.css'
@@ -27,8 +26,7 @@ if (userInfoStore.token && userInfoStore.menus.length > 0) {
 
 app.directive('permission', {
   beforeMount(el: any, binding){
-    const { permissions } = pinia.state.value.useUserInfo
-    const hasPermission = permissions.some((item: any) => {
+    const hasPermission = userInfoStore.permissions.some((item: any) => {
       return binding.value === item
     })
     if (!hasPermission) {

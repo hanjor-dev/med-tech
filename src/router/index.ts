@@ -5,6 +5,7 @@ import { useRoutes } from "@/stores/routes";
 import axios from "axios";
 import type { MenuVO } from "@/api/auth";
 import authRoutes from "./auth";
+import { ElMessage } from "element-plus";
 
 // ── Login Route ──────────────────────────────────────────────────────────────
 const LoginRoute: RouteRecordRaw = {
@@ -92,6 +93,7 @@ const convertMenuToRoute = (menu: MenuVO): RouteRecordRaw | null => {
           icon: menu.icon || "&#xe62e;",
           sort: menu.sort,
           isHide: menu.visible === 0,
+          requiredLogin: true,
         },
       };
     }
@@ -170,6 +172,10 @@ router.beforeEach(async (to, _from, next) => {
         // 注册动态路由后必须重跑 guard，此时 isLogin=true 直接放行
         if (userInfoStore.menus.length > 0) {
           registerDynamicRoutes(userInfoStore.menus);
+        }else {
+          ElMessage.info('暂无权限，请联系管理员');
+          userInfoStore.clearUserInfo();
+          next("/login");
         }
         if (redirectAlreadyLogin) {
           next("/");

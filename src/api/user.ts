@@ -9,7 +9,7 @@ export interface UserVO {
   sex: string
   sexName: string
   avatar: string | null
-  accountType: number
+  accountType: string
   accountTypeName: string
   dataScopeType: string
   hospitalIds: number[]
@@ -42,7 +42,7 @@ export interface UserForm {
   email?: string
   sex?: string
   avatar?: string
-  accountType: number
+  accountType: string
   orgId?: number
   deptId?: number
   roleId?: number
@@ -61,7 +61,7 @@ export interface UserQuery {
   realName?: string
   orgId?: number
   deptId?: number
-  accountType?: number
+  accountType?: string
   status?: number
 }
 

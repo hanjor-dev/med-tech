@@ -1,0 +1,64 @@
+/**
+ * 通用文件上传弹窗共享类型定义
+ * 由 FileUploadDialog.vue 和其包装组件共同引用
+ */
+import type { UploadFile } from 'element-plus'
+
+export interface FileUploadResponse {
+  code?: number
+  message?: string
+  data?: { id?: number | string }
+}
+
+export interface FileItem extends UploadFile {
+  fileId?: number | string
+  fileName?: string
+  fileSizeText?: string
+  response?: FileUploadResponse
+  packageNo?: string
+  isExisting?: boolean
+  url?: string
+  deleting?: boolean
+}
+
+export interface UploadConfig {
+  /** 上传接口路径，默认 /yi/basic/file/upload-multiple?bizType=xxx */
+  api?: string
+  /** 是否批量上传，默认 true */
+  batch?: boolean
+  /** 防抖毫秒数，默认 150 */
+  debounce?: number
+}
+
+export interface FileTypeConfig {
+  /** 类型标识，内部使用 */
+  type: string
+  /** 显示名称 */
+  label: string
+  /** 序号 */
+  num: string
+  /** 业务类型编码 */
+  bizType: string
+  /** el-upload accept 属性 */
+  accept: string
+  /** 是否必填 */
+  required: boolean
+  /** 拖拽提示主文字 */
+  dropText: string
+  /** 拖拽提示副文字 */
+  dropSub: string
+  /** 支持格式标签 */
+  formats: string[]
+  /** 统计卡片颜色主题 */
+  iconColor: 'pkg' | 'report' | 'model'
+  /** 上传接口（默认 /yi/basic/file/upload-multiple） */
+  uploadApi?: string
+  /** 是否批量上传（默认 true） */
+  uploadBatch?: boolean
+  /** 防抖毫秒数（批量时生效，默认 150） */
+  uploadDebounce?: number
+  /** 初始化已有文件（返回文件列表，自动标记 isExisting=true） */
+  initExisting?: (extra?: Record<string, any>) => Promise<FileItem[]>
+  /** 删除已有文件 */
+  onDelete?: (file: FileItem, extra?: Record<string, any>) => Promise<void>
+}

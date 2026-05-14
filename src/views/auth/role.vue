@@ -13,7 +13,7 @@
         </template>
         <div class="roles-list-wrap">
           <el-table ref="tableRef" :data="filteredRoles" highlight-current-row @current-change="handleCurrentChange"
-            :row-class-name="getRowClassName" :header-cell-style="{ background: '#f9fafb' }">
+            :row-class-name="getRowClassName"  v-loading="loading" :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column label="角色名称" min-width="180">
               <template #default="{ row }">
                 <div>
@@ -24,8 +24,8 @@
             </el-table-column>
             <el-table-column label="账户类型">
               <template #default="{ row }">
-                <el-tag :type="row.accountType === 1 ? 'primary' : 'warning'" size="small" effect="plain">{{
-                  row.accountTypeName }}</el-tag>
+                <el-tag :type="row.accountType === '6.1'  ? 'primary' : 'warning'" size="small" effect="plain">{{
+                 row.accountTypeName }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="数据权限">
@@ -109,7 +109,7 @@
               </span>
             </div>
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedRole.roleCode
-              }}</span>
+            }}</span>
             <div class="detail-item">
               <p class="detail-label">角色描述</p>
               <p class="detail-value">{{ selectedRole.roleDesc || '-' }}</p>
@@ -140,13 +140,15 @@
               </div>
               <span v-else class="detail-value detail-value--empty">暂无权限</span>
             </div>
-            <div class="detail-item">
-              <p class="detail-label">创建时间</p>
-              <p class="detail-value">{{ dayjs(selectedRole.createTime).format('YYYY-MM-DD HH:mm:ss') }}</p>
-            </div>
-            <div class="detail-item">
-              <p class="detail-label">更新时间</p>
-              <p class="detail-value">{{ dayjs(selectedRole.updateTime).format('YYYY-MM-DD HH:mm:ss') }}</p>
+            <div class="detail-stats">
+              <div class="detail-stat">
+                <p class="detail-label">创建时间</p>
+                <p class="detail-value">{{ dayjs(selectedRole.createTime).format('YYYY-MM-DD HH:mm:ss') }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">更新时间</p>
+                <p class="detail-value">{{ dayjs(selectedRole.updateTime).format('YYYY-MM-DD HH:mm:ss') }}</p>
+              </div>
             </div>
             <div class="detail-item">
               <p class="detail-label">备注</p>
@@ -230,7 +232,7 @@
 
         <el-tree ref="permissionTreeRef" :data="filteredPermTree"
           :props="{ label: 'resourceName', children: 'children' }" node-key="id" show-checkbox
-          :default-expand-all="permTreeAllExpanded" @check="onPermCheckChange">
+          :default-expand-all="permTreeAllExpanded" @check="onPermCheckChange" style="height: 500px;overflow-y: auto;">
           <template #default="{ data }">
             <span class="perm-node-row">
               <el-tag size="small" :style="{
@@ -389,6 +391,7 @@ export interface ResourceNode {
 }
 
 // ========== Data ==========
+const loading = ref(false)
 const searchText = ref('')
 const filterAccountType = ref('')
 const filterStatus = ref('')
@@ -690,6 +693,7 @@ const filteredRoles = computed(() => {
 // ========== API ==========
 const fetchRoleList = async (): Promise<void> => {
   try {
+    loading.value = true
     const payload = {
       pageNum: currentPage.value,
       pageSize: pageSize.value,
@@ -710,15 +714,20 @@ const fetchRoleList = async (): Promise<void> => {
   } catch {
     roles.value = []
     selectedRole.value = null
+  } finally {
+    loading.value = false
   }
 }
 
 const fetchRoleDetail = async (id: number) => {
   try {
+    loading.value = true
     const res = await getRoleDetail(id) as any
     selectedRole.value = res || null
   } catch {
     selectedRole.value = null
+  } finally {
+    loading.value = false
   }
 }
 
@@ -753,6 +762,10 @@ const handleEdit = async (id: number) => {
     roleName: res?.roleName ?? '',
     roleCode: res?.roleCode ?? '',
     roleDesc: res?.roleDesc,
+    remark: res?.remark,
+    accountType: res?.accountType ?? 1,
+    dataScopeType: res?.dataScopeType ?? '',
+    resourceIds: res?.resourceIds ?? [],
   }
   editingRole.value = res
   roleDialogVisible.value = true

@@ -4,7 +4,7 @@
     <div class="dlr-root" v-if="!loading">
       <!-- 主内容区：左侧数据包列表 + 右侧打印信息 -->
       <!-- 左侧：数据包列表 -->
-      <div class="dlr-slidebar">
+      <aside class="dlr-slidebar">
         <div class="dlr-slidebar__header">
           <span class="dlr-slidebar__num">01</span>
           <span class="dlr-slidebar__title">数据包</span>
@@ -57,15 +57,14 @@
             </div>
           </div>
         </div>
-      </div>
+      </aside>
       <!-- 右侧：包内文件 + 打印信息表单 -->
-      <div class="dpid2-info-panel" :class="{ 'dpid2-info-panel--empty': !selectedPkg }">
+      <main class="dlr-main" :class="{ 'dpid2-info-panel--empty': !selectedPkg }">
         <div class="dpid2-info-panel__header">
           <span class="dpid2-info-panel__num">02</span>
           <span class="dpid2-info-panel__title">生产产品信息</span>
           <span class="dpid2-info-panel__badge">必填</span>
         </div>
-
         <!-- 未选数据包提示 -->
         <div class="dpid2-info-empty" v-if="!selectedPkg">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#b0c8e0" stroke-width="1.5">
@@ -75,7 +74,6 @@
           <span>请在左侧选择一个数据包</span>
           <span class="dpid2-info-empty__sub">选择后可在下方填写对应的打印信息</span>
         </div>
-
         <!-- 打印信息内容 -->
         <template v-else>
           <!-- 订单上下文横条 -->
@@ -261,7 +259,7 @@
             </div>
           </div>
         </template>
-      </div>
+      </main>
     </div>
     <!-- 加载中 -->
     <div class="dpid2-loading" v-else>
@@ -754,7 +752,7 @@ watch(visible, async (val) => {
       productRows.value = [makeRow()]
     }
   }
-})
+}, { immediate: true })
 </script>
 
 <style lang="scss" scoped>

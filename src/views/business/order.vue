@@ -2,22 +2,23 @@
   <list-template ref="listTemplateRef" page-class="order" hero-eyebrow="Business" hero-title="订单管理"
     hero-desc="管理所有医疗订单，支持创建、审核、修改全流程" :stats="stats" :filter-inputs="filterInputs" :filter-selects="filterSelects"
     :filter-date-ranges="filterDateRanges" :show-filter-reset="false" :show-filter-create="false"
-    :hideFilter="activeTab === 'draft'" @filter-input-change="onFilterInputChange" @filter-change="onFilterChange">
+    :hideFilter="activeTab === 'draft'" @filter-input-change="onFilterInputChange"
+    @filter-input-trigger="onFilterInputTrigger" @filter-change="onFilterChange">
     <!-- Tab 栏 -->
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
-        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'draft' }" @click="switchTab('draft')">
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'draft' }" @click="switchTab('draft')" v-permission="'order:TabDraft'">
           我的草稿
         </button>
-        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'order' }" @click="switchTab('order')">
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'order' }" @click="switchTab('order')" v-permission="'order:TabOrderList'">
           订单列表
         </button>
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'dataAudit' }"
-          @click="switchTab('dataAudit')">
+          @click="switchTab('dataAudit')" v-permission="'order:TabModifyAudit'">
           修改审核
         </button>
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'modifyApply' }"
-          @click="switchTab('modifyApply')">
+          @click="switchTab('modifyApply')" v-permission="'order:TabMyModifyApply'">
           我的修改申请
         </button>
       </div>
@@ -33,7 +34,7 @@
           高级筛选
           <span class="adv-filter-badge" v-if="false">已筛选</span>
         </el-button> -->
-        <el-button type="primary" class="table-btn-primary" @click="handleCreate" v-if="activeTab === 'order'">
+        <el-button type="primary" class="table-btn-primary" @click="handleCreate" v-if="activeTab === 'order'" v-permission="'order:Add'">
           <el-icon>
             <Plus />
           </el-icon>
@@ -145,8 +146,6 @@ import {
   type OrderVO,
   type OrderDetailVO,
   type ModifyApplyDetailVO,
-  getOrderPhase,
-  getOrderStatus,
 } from '@/api/order'
 import { getDictOptions } from '@/utils/dict'
 import type { DraftVO } from '@/api/order'
@@ -188,11 +187,10 @@ const stats = computed(() => [
 ])
 
 // ── 筛选条件（按 Tab 返回不同配置） ─────────────────────────────────
-
 const filterInputs = computed(() => {
-  if (activeTab.value === 'order') return [{ modelKey: 'orderCode', placeholder: '搜索订单编号...' }]
-  if (activeTab.value === 'dataAudit') return [{ modelKey: 'orderCode', placeholder: '搜索订单编号...' }]
-  if (activeTab.value === 'modifyApply') return [{ modelKey: 'orderCode', placeholder: '搜索订单编号...' }]
+  if (['order', 'dataAudit', 'modifyApply'].includes(activeTab.value)) {
+    return [{ modelKey: 'orderCode', placeholder: '搜索订单编号...' }]
+  }
   return []
 })
 
@@ -200,12 +198,6 @@ const filterSelects = computed(() => {
   if (activeTab.value === 'order') {
     return [
       { modelKey: 'businessType', placeholder: '全部业务类型', options: businessTypeOptions.value },
-      { modelKey: 'status', placeholder: '全部状态', options: statusOptions.value },
-    ]
-  }
-  if (activeTab.value === 'modifyApply') {
-    return [
-      { modelKey: 'applyStatus', placeholder: '全部状态', options: dataAuditStatusOptions },
     ]
   }
   return []
@@ -220,14 +212,6 @@ const filterDateRanges = computed(() => {
 
 const hospitalOptions = ref<{ label: string; value: number }[]>([])
 const businessTypeOptions = ref<{ label: string; value: string }[]>([])
-const statusOptions = ref<{ label: string; value: string }[]>([])
-const dataAuditStatusOptions = [
-  { label: '全部状态', value: 'ALL' },
-  { label: '待审核', value: 'PENDING' },
-  { label: '已通过', value: 'APPROVED' },
-  { label: '已驳回', value: 'REJECTED' },
-  { label: '已完成', value: 'COMPLETED' },
-]
 
 // ── 高级筛选 ─────────────────────────────────────────────────────────
 
@@ -244,6 +228,17 @@ interface AdvFilterForm {
 // ── 基础筛选 ─────────────────────────────────────────────────────────
 
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
+  const tab = activeTab.value
+  if (tab === 'order') {
+    ; (orderQuery as any)[modelKey] = value || undefined
+  } else if (tab === 'dataAudit') {
+    ; (dataAuditListRef.value as any)?.onFilterInputChange?.({ modelKey, value })
+  } else if (tab === 'modifyApply') {
+    ; (modifyApplyListRef.value as any)?.onFilterInputChange?.({ modelKey, value })
+  }
+}
+
+const onFilterInputTrigger = ({ modelKey, value }: { modelKey: string; value: string }) => {
   const tab = activeTab.value
   if (tab === 'order') {
     ; (orderQuery as any)[modelKey] = value || undefined
@@ -442,28 +437,15 @@ const confirmExecuteModify = async () => {
 
 const loadFilterOptions = async () => {
   try {
-    const [bizRes, statusRes] = await Promise.all([
-      getDictOptions('11'),
-      getOrderStatus(10),
-    ])
+    const bizRes: any = await getDictOptions('11')
     if (bizRes) {
       businessTypeOptions.value = bizRes.map((d: any) => ({ label: d.label, value: d.value }))
-    }
-    const data = await getOrderPhase()
-    console.log(data, 'data')
-    console.log(statusRes, 'statusRes')
-    if (statusRes && statusRes.length > 0) {
-      statusOptions.value = statusRes
     }
   } catch { /* ignore */ }
 }
 
 onMounted(() => {
   loadFilterOptions()
-
-  // orderListRef.value?.loadColumnConfig()
-  // orderListRef.value?.fetchList()
-  // dataAuditListRef.value?.fetchList()
 })
 </script>
 

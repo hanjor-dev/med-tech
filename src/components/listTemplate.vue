@@ -47,7 +47,13 @@
             <el-icon class="filter-icon">
               <Search />
             </el-icon>
-            <el-input v-model="filterInputsData[f.modelKey]" :placeholder="f.placeholder || '搜索...'" clearable />
+            <el-input
+              v-model="filterInputsData[f.modelKey]"
+              :placeholder="f.placeholder || '搜索...'"
+              clearable
+              @blur="$emit('filter-input-trigger', { modelKey: f.modelKey, value: filterInputsData[f.modelKey] })"
+              @keyup.enter="$emit('filter-input-trigger', { modelKey: f.modelKey, value: filterInputsData[f.modelKey] })"
+            />
           </div>
         </template>
         <!-- 单输入框兼容模式 -->
@@ -56,7 +62,8 @@
             <Search />
           </el-icon>
           <el-input v-model="filterSearchText" :placeholder="filterSearchPlaceholder || '搜索...'" clearable
-            @keyup.enter="$emit('filter-search', filterSearchText)" />
+            @keyup.enter="$emit('filter-search', filterSearchText)"
+            @blur="$emit('filter-search', filterSearchText)" />
         </div>
 
         <!-- Select 型筛选项 -->
@@ -204,6 +211,8 @@ const emit = defineEmits<{
   'filter-change': [key: string, value: any]
   /** 任意一个多输入框值变化时触发，payload 为 { modelKey, value } */
   'filter-input-change': [payload: { modelKey: string; value: string }]
+  /** 多输入框触发查询时触发（blur / Enter），payload 为 { modelKey, value } */
+  'filter-input-trigger': [payload: { modelKey: string; value: string }]
 }>()
 
 // ── Filter Inputs (multi-input mode) ──
@@ -216,9 +225,6 @@ if (props.filterInputs) {
 
 // ── Filter Search ──
 const filterSearchText = ref('')
-watch(filterSearchText, (val) => {
-  emit('filter-search', val)
-})
 
 // ── Filter Inputs (multi) ──
 if (props.filterInputs) {

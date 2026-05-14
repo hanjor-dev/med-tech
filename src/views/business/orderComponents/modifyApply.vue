@@ -44,8 +44,8 @@
         </el-table-column>
         <el-table-column label="操作" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click.stop="handleView(row)">查看</el-button>
-            <el-button link type="warning" size="small" @click.stop="handleBack(row)" v-if="row.status==='PENDING'">撤回</el-button>
+            <el-button link type="primary" size="small" @click.stop="handleView(row)" v-permission="'apply:MyApplyView'">查看</el-button>
+            <el-button link type="warning" size="small" @click.stop="handleBack(row)" v-if="row.status==='PENDING'" v-permission="'apply:MyApplyWithdraw'">撤回</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -170,17 +170,17 @@ onMounted(() => {
 <style lang="scss" scoped>
 
 
-.list-card {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+// .list-card {
+//   flex: 1;
+//   display: flex;
+//   flex-direction: column;
+//   overflow: hidden;
 
  
 
-  :deep(.el-table) {
-    flex: 1;
-    overflow: auto;
-  }
-}
+//   :deep(.el-table) {
+//     flex: 1;
+//     overflow: auto;
+//   }
+// }
 </style>

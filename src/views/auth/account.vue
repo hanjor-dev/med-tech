@@ -2,8 +2,8 @@
   <list-template page-class="account" hero-eyebrow="系统管理" hero-title="账户管理"
     hero-desc="管理系统用户账户，支持账户分类筛选、状态管理、密码重置与医院业务范围分配" :stats="stats" filter-searchable
     filter-search-placeholder="搜索账户名称..." :filter-selects="filterSelects" filter-create-label="新建账户"
-    @filter-search="searchText = $event" @filter-reset="handleReset" @filter-create="handleCreate"
-    @filter-change="onFilterChange">
+    @filter-search="onFilterSearch" @filter-reset="handleReset" @filter-create="handleCreate"
+    @filter-change="onFilterChange" @filter-input-trigger="onFilterInputTrigger">
 
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
@@ -16,15 +16,16 @@
         <div class="roles-list-wrap">
           <el-table ref="tableRef" :data="filteredUsers" highlight-current-row @current-change="handleCurrentChange"
             :row-class-name="getRowClassName" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }">
-            <el-table-column label="账户信息" min-width="150">
+            <el-table-column label="账户信息" min-width="180">
               <template #default="{ row }">
                 <div class="user-info-cell">
                   <div class="user-avatar" :style="{ background: getAvatarBg(row.realName) }">
                     {{ getAvatarText(row.realName) }}
                   </div>
-                  <div class="user-detail">
-                    <div class="role-name">{{ row.realName }}</div>
+                  <div>
+                    <div class="role-name">{{row.username}}</div>
                     <div class="role-description">
+                      <span>{{ row.realName }}</span>
                       <span class="role-code-tag" style="font-size: 11px">{{ row.roleName || '未分配角色' }}</span>
                     </div>
                   </div>
@@ -72,7 +73,7 @@
                           <Edit />
                         </el-icon>编辑账户
                       </el-dropdown-item>
-                      <el-dropdown-item command="hospital" v-if="row.dataScopeType === 'hospitals'">
+                      <el-dropdown-item command="hospital" v-if="showHospitalConfig">
                         <el-icon>
                           <OfficeBuilding />
                         </el-icon>分配医院
@@ -184,7 +185,7 @@
               <div class="detail-stat">
                 <p class="detail-label">分配医院</p>
                 <div class="detail-hospital-row">
-                  <span class="detail-hospital-names">{{ selectedUser.hospitalNames|| '暂未分配' }}</span>
+                  <span class="detail-hospital-names">{{ selectedUser.hospitalNames || '暂未分配' }}</span>
                 </div>
               </div>
             </div>
@@ -213,7 +214,8 @@
   </list-template>
   <!-- 新建/编辑账户弹窗 -->
   <dialog-modal v-model="userDialogVisible" :title="editingUser ? '编辑账户' : '新建账户'" subtitle="完善账户基本信息并分配组织归属"
-    width="1080px" :loading="userDialogLoading" @modal-close="userDialogVisible = false" @modal-confirm="handleSaveUser">
+    width="1080px" :loading="userDialogLoading" @modal-close="userDialogVisible = false"
+    @modal-confirm="handleSaveUser">
     <el-form ref="userFormRef" :model="userForm" :rules="userRules" class="dlr-root" label-position="top">
       <!-- 左侧身份边栏 -->
       <aside class="dlr-slidebar">
@@ -221,15 +223,16 @@
         <div class="sidebar-profile">
           <!-- Avatar -->
           <div class="sidebar-profile-avatar-wrap">
-            <div class="sidebar-avatar-default" :style="userForm.avatar ? { background: 'transparent' } : { background: getAvatarBg(userForm.realName || '?') }">
+            <div class="sidebar-avatar-default"
+              :style="userForm.avatar ? { background: 'transparent' } : { background: getAvatarBg(userForm.realName || '?') }">
               <img v-if="userForm.avatar" :src="userForm.avatar" class="sidebar-avatar-img" alt="avatar" />
               <span v-else class="sidebar-avatar-default-text">{{ getAvatarText(userForm.realName || '?') }}</span>
             </div>
             <div class="sidebar-avatar-upload" @click.stop>
               <uploadFile ref="avatarUploadRef" :limit="1" :show-file-list="false" :show-tips="false"
-                accept=".jpg,.jpeg,.png,gif,webp" :upload-data="{ bizType: '10.11' }"
-                :initial-files="avatarFileList" button-text="" button-type="primary" button-size="small"
-                @success="handleAvatarSuccess" @remove="handleAvatarRemove" />
+                accept=".jpg,.jpeg,.png,gif,webp" :upload-data="{ bizType: '10.11' }" :initial-files="avatarFileList"
+                button-text="" button-type="primary" button-size="small" @success="handleAvatarSuccess"
+                @remove="handleAvatarRemove" />
             </div>
             <!-- Status badge floating -->
             <span class="sidebar-profile-status-badge"
@@ -248,13 +251,13 @@
 
           <!-- Account type pill -->
           <div class="sidebar-profile-type-pill"
-            :class="userForm.accountType === 1 ? 'sidebar-profile-type-pill--inner' : 'sidebar-profile-type-pill--outer'">
+            :class="userForm.accountType === '6.1' ? 'sidebar-profile-type-pill--inner' : 'sidebar-profile-type-pill--outer'">
             <span class="sidebar-profile-type-icon">
               <el-icon>
                 <User />
               </el-icon>
             </span>
-            {{ userForm.accountType === 1 ? '内部账户' : '外部账户' }}
+            {{ userForm.accountType === '6.1' ? '企业账户' : '业务账户' }}
           </div>
         </div>
 
@@ -314,41 +317,116 @@
       </aside>
       <!-- 右侧表单主区 -->
       <main class="dlr-main">
-        <!-- 组织架构区块 -->
-        <section class="form-section">
+        <!-- 专业信息区块（角色） -->
+        <section class="form-section form-section--professional">
           <div class="form-section-header">
             <span class="form-section-num">01</span>
-            <span class="form-section-title">组织架构</span>
             <span class="form-section-line"></span>
+            <span class="form-section-title">角色与组织架构</span>
           </div>
           <el-row :gutter="24">
             <el-col :span="12">
-              <el-form-item label="所属部门" prop="deptId">
-                <el-select v-model="userForm.deptId" placeholder="选择部门" style="width: 100%" clearable
-                  @change="handleDeptChange">
-                  <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label"
+              <el-form-item label="关联角色" prop="roleId">
+                <el-select v-model="userForm.roleId" placeholder="请选择角色" style="width: 100%" clearable
+                  @change="handleRoleChange">
+                  <el-option v-for="item in roleOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="工号" prop="employeeNo">
+                <el-input v-model="userForm.employeeNo" placeholder="请输入工号（可选）" clearable />
+              </el-form-item>
+            </el-col>
+            <!-- 内部用户：机构由角色决定（禁用），部门独立可选 -->
+            <template v-if="userForm.accountType === '6.1'">
+              <el-col :span="12">
+                <el-form-item label="关联企业（机构）">
+                  <el-select v-model="userForm.orgId" placeholder="由角色关联配置自动带出" style="width: 100%" disabled>
+                    <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label" :value="item.value" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="所属部门">
+                  <el-select v-model="userForm.deptId" placeholder="选择部门（可选）" style="width: 100%" clearable>
+                    <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label"
+                      :value="item.value" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </template>
+            <!-- 外部用户：先选部门 → 自动带出关联机构 -->
+            <template v-else>
+              <el-col :span="12">
+                <el-form-item label="所属部门">
+                  <el-select v-model="userForm.deptId" placeholder="请选择部门" style="width: 100%" clearable
+                    @change="handleOuterDeptChange">
+                    <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label"
+                      :value="item.value" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="所属机构">
+                  <el-select v-model="userForm.orgId" placeholder="由部门自动带出" style="width: 100%" disabled>
+                    <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label"
+                      :value="item.value" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </template>
+            <el-col :span="12">
+              <el-form-item label="资质证书" v-if="isDesignerRole" prop="qualification">
+                <uploadFile ref="qualificationUploadRef" :limit="1" :show-file-list="true" :show-tips="true"
+                  tips-text="支持 pdf、word、图片格式" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" button-text="上传证书"
+                  :initial-files="qualificationFileList" :upload-data="{ bizType: '10.17' }"
+                  @success="handleQualificationSuccess" @remove="handleQualificationRemove" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="专业方向" v-if="isDesignerRole" prop="specialtyList">
+                <el-select v-model="userForm.specialtyList" placeholder="请选择专业方向（支持多选）" style="width: 100%" clearable
+                  multiple collapse-tags collapse-tags-tooltip :max-collapse-tags="3">
+                  <el-option v-for="item in specialtyOptions" :key="item.value" :label="item.label"
                     :value="item.value" />
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="12">
-              <el-form-item label="所属机构">
-                <el-select v-model="userForm.orgId" placeholder="选择所属机构" style="width: 100%" clearable>
-                  <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-
           </el-row>
-
+          <!-- 医院权限配置（条件展示，合并在专业信息内） -->
+          <div class="hospital-permission-block" v-if="showHospitalConfig">
+            <div class="hospital-permission-header">
+              <span class="hospital-permission-header-icon">
+                <el-icon>
+                  <Key />
+                </el-icon>
+              </span>
+              <span class="hospital-permission-header-title">医院权限分配</span>
+              <el-button type="primary" link size="small" class="hospital-assign-btn"
+                @click="handleOpenUserFormHospitalDialog">
+                {{ displayedHospitalNames.length ? '修改' : '去选择' }}
+              </el-button>
+            </div>
+            <div class="hospital-permission-body" v-if="displayedHospitalNames.length > 0">
+              <el-tag v-for="(name, idx) in displayedHospitalNames.slice(0, 5)" :key="idx" size="small" type="info"
+                effect="plain" class="hospital-name-tag">{{ name }}</el-tag>
+              <el-tag v-if="displayedHospitalNames.length > 5" size="small" type="info" effect="plain"
+                class="hospital-name-tag hospital-name-tag--more">
+                +{{ displayedHospitalNames.length - 5 }}
+              </el-tag>
+            </div>
+            <div class="hospital-permission-empty" v-else>
+              <span>暂未分配医院权限</span>
+            </div>
+          </div>
         </section>
-
         <!-- 基础信息区块 -->
         <section class="form-section">
           <div class="form-section-header">
             <span class="form-section-num">02</span>
-            <span class="form-section-title">基础信息</span>
             <span class="form-section-line"></span>
+            <span class="form-section-title">基础信息</span>
           </div>
           <el-row :gutter="24">
             <el-col :span="8">
@@ -367,8 +445,8 @@
                 <el-input v-model="userForm.phone" type="tel" placeholder="请输入手机号" clearable />
               </el-form-item>
             </el-col>
-            <el-col :span="8" >
-              <el-form-item label="登录密码" >
+            <el-col :span="8">
+              <el-form-item label="登录密码">
                 <el-input v-model="userForm.password" :placeholder="`不填则使用默认密码 ${defaultPassword}`" show-password
                   clearable :disabled="!!editingUser" />
               </el-form-item>
@@ -388,83 +466,12 @@
           </el-row>
         </section>
 
-        <!-- 专业信息区块 -->
-        <section class="form-section form-section--professional">
-          <div class="form-section-header">
-            <span class="form-section-num">03</span>
-            <span class="form-section-title">专业信息</span>
-            <span class="form-section-line"></span>
-          </div>
-          <el-row :gutter="24">
-            <el-col :span="12">
-              <el-form-item label="关联角色" prop="roleId">
-                <el-select v-model="userForm.roleId" placeholder="选择角色" style="width: 100%" clearable
-                  @change="handleRoleChange">
-                  <el-option v-for="item in roleOptions" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="工号" prop="employeeNo">
-                <el-input v-model="userForm.employeeNo" placeholder="请输入工号（可选）" clearable />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="资质证书" v-if="isDesignerRole" prop="qualification">
-                <uploadFile ref="qualificationUploadRef" :limit="1" :show-file-list="true" :show-tips="true"
-                  tips-text="支持 pdf、word、图片格式" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" button-text="上传证书"
-                  :initial-files="qualificationFileList" :upload-data="{ bizType: '10.17' }"
-                  @success="handleQualificationSuccess" @remove="handleQualificationRemove" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="专业方向" v-if="isDesignerRole" prop="specialtyList">
-                <el-select v-model="userForm.specialtyList" placeholder="请选择专业方向（支持多选）" style="width: 100%" clearable
-                  multiple collapse-tags collapse-tags-tooltip :max-collapse-tags="3">
-                  <el-option v-for="item in specialtyOptions" :key="item.value" :label="item.label"
-                    :value="item.value" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-           
-          </el-row>
-          <!-- 医院权限配置（条件展示，合并在组织架构内） -->
-          <div class="hospital-permission-block" v-if="showHospitalConfig">
-            <div class="hospital-permission-header">
-              <span class="hospital-permission-header-icon">
-                <el-icon>
-                  <Key />
-                </el-icon>
-              </span>
-              <span class="hospital-permission-header-title">医院权限分配</span>
-              <el-button type="primary" link size="small" class="hospital-assign-btn" @click="handleOpenUserFormHospitalDialog">
-                {{ displayedHospitalNames.length ? '修改' : '去选择' }}
-              </el-button>
-            </div>
-            <div class="hospital-permission-body" v-if="displayedHospitalNames.length > 0">
-              <el-tag
-                v-for="(name, idx) in displayedHospitalNames.slice(0, 5)"
-                :key="idx"
-                size="small"
-                type="info"
-                effect="plain"
-                class="hospital-name-tag"
-              >{{ name }}</el-tag>
-              <el-tag v-if="displayedHospitalNames.length > 5" size="small" type="info" effect="plain" class="hospital-name-tag hospital-name-tag--more">
-                +{{ displayedHospitalNames.length - 5 }}
-              </el-tag>
-            </div>
-            <div class="hospital-permission-empty" v-else>
-              <span>暂未分配医院权限</span>
-            </div>
-          </div>
-        </section>
         <!-- 其他信息区块 -->
         <section class="form-section form-section--professional">
           <div class="form-section-header">
-            <span class="form-section-num">04</span>
-            <span class="form-section-title">其他信息</span>
+            <span class="form-section-num">03</span>
             <span class="form-section-line"></span>
+            <span class="form-section-title">其他信息</span>
           </div>
           <el-row :gutter="24">
             <!-- <el-col :span="12">
@@ -489,8 +496,8 @@
   <!-- 医院分配弹窗 -->
   <dialog-modal v-model="hospitalDialogVisible"
     :title="hospitalDialogSource === 'userForm' ? '分配医院' : `分配医院 — ${hospitalTargetUser?.realName || ''}`"
-    subtitle="选择用户可操作的医院范围" width="820px" :loading="hospitalDialogLoading"
-    @modal-close="hospitalDialogVisible = false" @modal-confirm="handleSaveHospital">
+    subtitle="选择用户可操作的医院范围" width="820px" :loading="hospitalDialogLoading" @modal-close="hospitalDialogVisible = false"
+    @modal-confirm="handleSaveHospital">
     <div class="dialog-shell">
       <!-- 已选模板标签 -->
       <div class="hospital-perm-template-tags" v-if="dialogSelectedTemplateTagList.length > 0">
@@ -600,17 +607,17 @@
               </div>
             </div>
             <div class="hospital-list" v-else>
-              <div v-for="hospital in activeTemplateHospitals" :key="hospital.id" class="hospital-item"
-                :class="{
-                  'hospital-item--selected': selectedHospitalIds.includes(hospital.id),
-                  'hospital-item--assigned': hospital.assigned
-                }"
-                @click="toggleHospital(hospital.id)">
+              <div v-for="hospital in activeTemplateHospitals" :key="hospital.id" class="hospital-item" :class="{
+                'hospital-item--selected': selectedHospitalIds.includes(hospital.id),
+                'hospital-item--assigned': hospital.assigned
+              }" @click="toggleHospital(hospital.id)">
                 <div class="hospital-item-inner">
                   <div class="hospital-info">
                     <span class="hospital-name">{{ hospital.hospitalName }}</span>
                     <span v-if="hospital.assigned" class="hospital-assigned-tip">
-                      <el-icon><WarningFilled /></el-icon>
+                      <el-icon>
+                        <WarningFilled />
+                      </el-icon>
                       已被其他用户分配
                     </span>
                   </div>
@@ -662,7 +669,8 @@
 
   <!-- 重置密码弹窗 -->
   <dialog-modal v-model="resetPwdDialogVisible" title="重置密码" subtitle="为账户设置新的登录密码" width="480px"
-    :loading="resetPwdDialogLoading" @modal-close="resetPwdDialogVisible = false" @modal-confirm="handleConfirmResetPwd">
+    :loading="resetPwdDialogLoading" @modal-close="resetPwdDialogVisible = false"
+    @modal-confirm="handleConfirmResetPwd">
     <div class="dialog-shell">
       <p class="reset-pwd-tip">将为账户 <strong>{{ resetPwdTargetUser?.realName }}</strong> 重置密码</p>
       <el-form :model="resetPwdForm" :rules="resetPwdRules" ref="resetPwdFormRef">
@@ -713,7 +721,7 @@ import {
   type UserForm,
   type UserQuery
 } from '@/api/user'
-import { orgAll } from '@/api/org'
+import { orgAll, orgDetail } from '@/api/org'
 import { depAll, deptDetail } from '@/api/dept'
 import { roleAll } from '@/api/role'
 import { hospitalTemplateOptions as getHospitalTemplateOptions, type HospitalTemplateSimpleVO } from '@/api/hospital'
@@ -727,7 +735,7 @@ export type UserCommand = 'edit' | 'hospital' | 'resetPwd' | 'toggle' | 'delete'
 // ========== Data ==========
 const loading = ref(false)
 const searchText = ref('')
-const filterAccountType = ref<number | undefined>()
+const filterAccountType = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
 const selectedUser = ref<UserVO | null>(null)
 const tableRef = ref()
@@ -743,13 +751,13 @@ const defaultPassword = ref('123456')
 const autoUsernameEnabled = ref(false)
 const usernamePreviewLoading = ref(false)
 // 筛选下拉选项（与 listTemplate filter-selects 对应）
-const filterSelects = [
+const filterSelects = computed(() => [
   {
     modelKey: 'accountType',
-    placeholder: '账户分类',
+    placeholder: '全部账户类型',
     options: [
-      { label: '内部用户', value: 1 },
-      { label: '外部用户', value: 2 },
+      { label: '全部账户类型', value: '' },
+      ...accountTypeOptions.value.map(item => ({ label: item.label, value: String(item.value) })),
     ]
   },
   {
@@ -760,12 +768,27 @@ const filterSelects = [
       { label: '禁用', value: 0 },
     ]
   }
-]
+])
 
 // 处理 listTemplate 筛选项变化
 const onFilterChange = (key: string, value: any) => {
   if (key === 'accountType') filterAccountType.value = value
   if (key === 'status') filterStatus.value = value
+  loadData()
+}
+
+// 输入框触发查询（blur / Enter）
+const onFilterInputTrigger = ({ modelKey, value }: { modelKey: string; value: string }) => {
+  if (modelKey === 'search') {
+    searchText.value = value
+    loadData()
+  }
+}
+
+// 搜索框触发查询（blur / Enter）
+const onFilterSearch = (keyword: string) => {
+  searchText.value = keyword
+  loadData()
 }
 
 const editingUser = ref<UserVO | null>(null)
@@ -819,7 +842,7 @@ const userForm = ref<UserForm>({
   email: '',
   sex: undefined,
   avatar: '',
-  accountType: 1,
+  accountType: '6.1',
   orgId: undefined,
   deptId: undefined,
   roleId: undefined,
@@ -844,12 +867,12 @@ const stats = computed(() => [
   },
   {
     label: '内部用户',
-    value: users.value.filter(u => u.accountType === 1).length.toString(),
+    value: users.value.filter(u => u.accountType === '6.1').length.toString(),
     icon: Lock
   },
   {
     label: '外部用户',
-    value: users.value.filter(u => u.accountType === 2).length.toString(),
+    value: users.value.filter(u => u.accountType === '6.2').length.toString(),
     icon: OfficeBuilding
   },
   {
@@ -878,12 +901,13 @@ const filteredUsers = computed(() => {
 const loadRoleOptions = async () => {
   if (roleOptions.value.length > 0) return
   try {
-    const res: any = await roleAll() 
+    const res: any = await roleAll()
     roleOptions.value = (((res as any[]) || [])).map((r: any) => ({
       label: r.roleName,
       value: r.id,
       roleCode: r.roleCode,
       dataScopeType: r.dataScopeType,
+      accountType: r.accountType,
     }))
   } catch {
     // ignore
@@ -904,31 +928,34 @@ const loadDeptOptions = async () => {
   }
 }
 
-// 部门变更时加载对应机构列表，并清空已选机构（resetOrg=false 时保留已选机构，用于编辑回显）
-const handleDeptChange = async (deptId: number | undefined, resetOrg = true) => {
-  if (resetOrg) {
-    userForm.value.orgId = undefined
-  }
+// 外部用户：部门变更时自动带出关联机构
+const handleOuterDeptChange = async (deptId: number | undefined) => {
+  userForm.value.orgId = undefined
   orgOptionsList.value = []
   if (!deptId) return
   try {
     const res: any = await deptDetail(deptId)
-    orgOptionsList.value = ((res.orgs as any[]) || []).map((o: any) => ({
-      label: o.orgName,
-      value: o.id,
-    }))
+    const orgs = ((res?.orgs as any[]) || [])
+    if (orgs.length > 0) {
+      orgOptionsList.value = orgs.map((o: any) => ({
+        label: o.orgName,
+        value: o.id,
+      }))
+      userForm.value.orgId = orgs[0].id
+    }
   } catch {
     // ignore
   }
 }
+
 // 部门下拉选项
 const deptOptionsList = ref<{ label: string; value: number }[]>([])
 
-// 弹窗内机构下拉选项（根据所选部门动态加载）
+// 机构下拉选项（内部：角色配置自动带出；外部：部门带出）
 const orgOptionsList = ref<{ label: string; value: number }[]>([])
 
 // 角色下拉选项（包含 roleCode 和 dataScopeType）
-const roleOptions = ref<{ label: string; value: number; roleCode: string; dataScopeType: string }[]>([])
+const roleOptions = ref<{ label: string; value: number; roleCode: string; dataScopeType: string; accountType?: string }[]>([])
 
 // 医院组合模板下拉选项
 const hospitalTemplateOptions = ref<HospitalTemplateSimpleVO[]>([])
@@ -1003,6 +1030,9 @@ const specialtyOptions = ref<{ label: string; value: string }[]>([])
 // 结算类型选项
 const settlementTypeOptions = ref<{ label: string; value: number }[]>([])
 
+// 账户类型选项（用于筛选栏）
+const accountTypeOptions = ref<{ label: string; value: string }[]>([])
+
 // 当前选中角色的完整对象
 const currentSelectedRole = computed(() => {
   return roleOptions.value.find(r => r.value === userForm.value.roleId) || null
@@ -1032,8 +1062,18 @@ const activateTemplate = async (template: HospitalTemplateSimpleVO) => {
   }
   activeTemplateId.value = template.id
 
-  // 命中缓存则跳过加载
-  if (dialogTemplateHospitalMap.value.has(template.id)) return
+  const isCached = dialogTemplateHospitalMap.value.has(template.id)
+
+  // 命中缓存则跳过网络请求，但仍然同步已选医院
+  if (isCached) {
+    const hospitals = dialogTemplateHospitalMap.value.get(template.id) || []
+    hospitals.forEach(h => {
+      if (h.assigned && !selectedHospitalIds.value.includes(h.id)) {
+        selectedHospitalIds.value.push(h.id)
+      }
+    })
+    return
+  }
 
   activeTemplateLoading.value = true
   try {
@@ -1053,7 +1093,14 @@ const activateTemplate = async (template: HospitalTemplateSimpleVO) => {
     }))
     dialogTemplateHospitalMap.value.set(template.id, hospitals)
     dialogTemplateHospitalMap.value = new Map(dialogTemplateHospitalMap.value)
-  } catch {
+
+    // 自动把该模板中已分配给当前用户的医院加入选中列表
+    hospitals.forEach((h: any) => {
+      if (h.assigned && !selectedHospitalIds.value.includes(h.id)) {
+        selectedHospitalIds.value.push(h.id)
+      }
+    })
+  } catch (e) {
     dialogTemplateHospitalMap.value.set(template.id, [])
     dialogTemplateHospitalMap.value = new Map(dialogTemplateHospitalMap.value)
   } finally {
@@ -1093,14 +1140,12 @@ const dialogSelectedHospitalsDisplay = computed(() => {
     dialogTemplateHospitalMap.value.forEach(hospitals => all.push(...hospitals))
     return all.filter(h => ids.has(h.id))
   }
-  // 弹窗打开时从 userHospitals 接口加载的原始医院列表
+  // 弹窗打开时从 userHospitals 接口加载的原始医院列表（兜底）
   if (dialogUserSelectedHospitals.value.length > 0) {
     return dialogUserSelectedHospitals.value.filter(h => ids.has(h.id))
   }
-  
-  return hospitalTransferOptions.value
-    .filter((h: any) => ids.has(h.key))
-    .map((h: any) => ({ id: h.key, label: h.label || h.key }))
+
+  return []
 })
 
 // 弹窗：切换医院选中状态
@@ -1206,8 +1251,19 @@ const userRules: FormRules = {
     { required: true, message: '请输入手机号', trigger: 'blur' },
     { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }
   ],
-  deptId: [{ required: true, message: '请选择所属部门', trigger: 'change' }],
   roleId: [{ required: true, message: '请选择关联角色', trigger: 'change' }],
+  orgId: [
+    {
+      validator: (_rule: any, _value: any, callback: any) => {
+        if (userForm.value.accountType === '6.2' && !_value) {
+          callback(new Error('外部用户必须选择所属机构'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'change'
+    }
+  ],
   specialtyList: [
     {
       validator: (_rule: any, _value: any, callback: any) => {
@@ -1260,13 +1316,13 @@ const loadData = async () => {
 // ── 弹窗相关选项（医院模板、默认密码、字典）──
 const loadDialogOptions = async () => {
   try {
-    const [templateRes, configPasswordRes, configUsernameRes, specialtyData, sexData, settlementData] = await Promise.all([
+    const [templateRes, configPasswordRes, configUsernameRes, specialtyData, sexData] = await Promise.all([
       getHospitalTemplateOptions() as any,
       getConfigDetail(1) as any,
       getConfigDetail(36) as any,
       getDictOptions('7'),
       getDictOptions('9'),
-      getDictOptions('8'),
+      // getDictOptions('8'),
     ])
     hospitalTemplateOptions.value = (((templateRes as any[]) || []))
     if (configPasswordRes?.configValue) {
@@ -1277,7 +1333,7 @@ const loadDialogOptions = async () => {
     }
     specialtyOptions.value = specialtyData.map(d => ({ label: d.label, value: d.value }))
     sexOptions.value = sexData.map(d => ({ label: d.label, value: d.value, valueId: d.id }))
-    settlementTypeOptions.value = settlementData.map(d => ({ label: d.label, value: Number(d.value) }))
+    // settlementTypeOptions.value = settlementData.map(d => ({ label: d.label, value: Number(d.value) }))
   } catch {
     // ignore
   }
@@ -1308,10 +1364,41 @@ const handleReset = () => {
   searchText.value = ''
   filterAccountType.value = undefined
   filterStatus.value = undefined
+  loadData()
 }
 
 // 角色变更时重置关联字段
-const handleRoleChange = (value: string) => {
+const handleRoleChange = async (value: number | undefined) => {
+  if (!value) {
+    userForm.value.accountType = '6.1'
+    userForm.value.deptId = undefined
+    userForm.value.orgId = undefined
+    orgOptionsList.value = []
+    showHospitalConfig.value = false
+    return
+  }
+  const selectedRole = roleOptions.value.find((r: any) => r.value === value)
+  // 根据角色类型自动切换 accountType
+  if (selectedRole?.accountType) {
+    userForm.value.accountType = selectedRole.accountType
+  } else {
+    userForm.value.accountType = '6.1' // 默认内部
+  }
+  // 根据角色 dataScopeType 决定是否显示医院权限配置
+  showHospitalConfig.value = selectedRole?.dataScopeType === 'hospitals'
+  // 重置组织架构字段
+  userForm.value.deptId = undefined
+  userForm.value.orgId = undefined
+  orgOptionsList.value = []
+  // 统一加载部门列表（内部/外部均使用同一接口）
+  await loadDeptOptions()
+
+  // accountType 为 1（内部用户）：机构由角色关联配置自动带出，部门独立可选
+  if (userForm.value.accountType === '6.1') {
+    await handleInnerLoadDefaultOrg()
+  }
+  // 外部用户：机构由部门带出（等待用户选择部门后触发）
+
   // 重置专业方向（设计师角色变更时清空）
   userForm.value.specialtyList = []
   // 重置医院权限（dataScope 变更时清空）
@@ -1323,13 +1410,21 @@ const handleRoleChange = (value: string) => {
   userForm.value.qualification = ''
   qualificationFileList.value = []
   avatarFileList.value = []
-  // 根据角色 dataScopeType 决定是否显示医院权限配置
-  if (!value) {
-    showHospitalConfig.value = false
-    return
+}
+
+// 内部用户：根据全局配置查询默认机构并自动带出
+const handleInnerLoadDefaultOrg = async () => {
+  try {
+    const configRes: any = await getConfigDetail(34)
+    const defaultOrgId = configRes?.configValue
+    if (!defaultOrgId) return
+    const orgRes: any = await orgDetail(Number(defaultOrgId))
+    if (!orgRes) return
+    orgOptionsList.value = [{ label: orgRes.orgName, value: orgRes.id }]
+    userForm.value.orgId = orgRes.id
+  } catch {
+    // ignore
   }
-  const selectedRole = roleOptions.value.find((r: any) => r.value === value)
-  showHospitalConfig.value = selectedRole?.dataScopeType === 'hospitals'
 }
 
 // 多选模板变更：加载所有选中模板下的医院并合并去重
@@ -1394,7 +1489,7 @@ const handleCurrentChange = async (row: UserVO | null) => {
     const res = await userDetail(row.id) as any
     const detail = res?.data ?? res as UserVO
     editingUser.value = detail
-    userForm.value = {...detail}
+    userForm.value = { ...detail }
     selectedHospitalTemplateIds.value = []
     hospitalCards.value = []
     hospitalSearchKeyword.value = ''
@@ -1443,7 +1538,7 @@ const handleCreate = async () => {
     email: '',
     sex: undefined,
     avatar: '',
-    accountType: 1,
+    accountType: '6.1',
     orgId: undefined,
     deptId: undefined,
     roleId: undefined,
@@ -1459,6 +1554,7 @@ const handleCreate = async () => {
   hospitalSearchKeyword.value = ''
   qualificationFileList.value = []
   orgOptionsList.value = []
+  deptOptionsList.value = []
   showHospitalConfig.value = false
   await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
   userDialogVisible.value = true
@@ -1470,18 +1566,28 @@ const handleEdit = async (user: UserVO) => {
   hospitalCards.value = []
   hospitalSearchKeyword.value = ''
   orgOptionsList.value = []
+  deptOptionsList.value = []
   await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
   try {
     const detail = await userDetail(user.id) as any
-    userForm.value = {...detail}
+    userForm.value = { ...detail }
     qualificationFileList.value = detail.qualification
       ? [{ name: '资质证书', url: detail.qualification, status: 'success' as const }]
       : []
     avatarFileList.value = detail.avatar
       ? [{ name: '头像', url: detail.avatar, status: 'success' as const }]
       : []
-    if (detail.deptId) {
-      await handleDeptChange(detail.deptId, false)
+    // 外部用户：部门已带回机构，通过部门变更加载机构
+    if (detail.accountType === '6.2' && detail.deptId) {
+      await handleOuterDeptChange(detail.deptId)
+    } else if (detail.accountType === '6.1' && detail.orgId) {
+      // 内部用户：机构已带回，需回显到下拉
+      try {
+        const orgRes: any = await orgDetail(detail.orgId)
+        if (orgRes) {
+          orgOptionsList.value = [{ label: orgRes.orgName, value: orgRes.id }]
+        }
+      } catch { /* ignore */ }
     }
     if (detail.roleId) {
       loadUserHospitals(detail.id)
@@ -1699,7 +1805,9 @@ const getAvatarText = (name: string): string => {
 }
 
 onMounted(async () => {
-  await loadData()
+  loadData()
+  const accountTypeData = await getDictOptions('6')
+  accountTypeOptions.value = (accountTypeData || []).map((d: any) => ({ label: d.label, value: d.value }))
 })
 </script>
 
@@ -1725,9 +1833,7 @@ onMounted(async () => {
     flex-shrink: 0;
   }
 
-  .user-detail {
-    min-width: 0;
-  }
+
 }
 
 .contact-cell {
@@ -2544,13 +2650,6 @@ onMounted(async () => {
   }
 }
 
-// prefers-reduced-motion 降级：禁用动画
-@media (prefers-reduced-motion: reduce) {
-  .form-section {
-    animation: none !important;
-  }
-}
-
 // ── 医院模板卡片样式 ──
 .template-card {
   background: #fff;
@@ -2647,4 +2746,5 @@ onMounted(async () => {
     color: #6366f1;
   }
 }
-</style>
+
+// ── 账户类型展示（只读，根据角色自动判定）──</style>

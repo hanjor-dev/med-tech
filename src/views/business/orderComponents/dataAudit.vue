@@ -37,7 +37,7 @@
         </el-table-column>
         <el-table-column label="操作" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click.stop="openDetail(row)">查看</el-button>
+            <el-button link type="primary" size="small" @click.stop="openDetail(row)" v-permission="'audit:View'">查看</el-button>
           </template>
         </el-table-column>
       </el-table>

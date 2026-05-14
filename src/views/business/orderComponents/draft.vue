@@ -15,7 +15,7 @@
             <template #default="{ row }">
               <span>
                 {{ row.patientName }}
-                <span class="text-muted" style="margin-left: 4px;" v-if="row.patientGender">
+                <span style="margin-left: 4px;" v-if="row.patientGender">
                   {{ row.patientGenderName || '' }}
                 </span>
               </span>
@@ -31,7 +31,7 @@
           </el-table-column>
           <el-table-column prop="businessType" label="业务类型" width="90" align="center">
             <template #default="{ row }">
-              <el-tag size="small" type="info" effect="plain">{{ row.businessTypeName }}</el-tag>
+              <el-tag size="small" type="primary" effect="plain">{{ row.businessTypeName }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="itemCount" label="重建项目" width="90" align="center">
@@ -54,18 +54,18 @@
           </el-table-column>
           <el-table-column prop="statusName" label="状态" width="90" align="center">
             <template #default="{ row }">
-              <el-tag size="small" :type="statusTagType(row.status)" effect="light">
+              <el-tag size="small" :type="statusTagType(row.status)" effect="plain">
                 {{ row.statusName }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="160" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button text class="action-btn" @click="handleEdit(row)"><span
+              <el-button text class="action-btn" @click="handleEdit(row)" v-permission="'draft:Edit'"><span
                   class="iconfont icon-bianji"></span></el-button>
-              <el-button text class="action-btn" @click="handleView(row)"><span
-                    class="iconfont icon-chakan2"></span></el-button>  
-              <el-button text class="action-btn action-btn--danger" @click="handleDelete(row)"><span
+              <el-button text class="action-btn" @click="handleView(row)" v-permission="'draft:View'"><span
+                    class="iconfont icon-chakan2"></span></el-button>
+              <el-button text class="action-btn action-btn--danger" @click="handleDelete(row)" v-permission="'draft:Delete'"><span
                   class="iconfont icon-shanchu"></span></el-button>
             </template>
           </el-table-column>
@@ -94,7 +94,7 @@ import { ref, reactive, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
-import fileUploadDialog from './fileUploadDialog.vue'
+import fileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import {
   draftPageQuery,
@@ -243,24 +243,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.list-card {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-
-
-
-  :deep(.el-table) {
-    flex: 1;
-    overflow: auto;
-  }
-}
-
-.text-muted {
-  color: #9ca3af;
-}
-
 .text-danger {
   color: #f56c6c;
 }

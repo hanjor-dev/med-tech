@@ -6,7 +6,7 @@
           <div class="card-title">订单列表</div>
           <div class="header-actions">
             <el-button link type="primary" size="small" :disabled="selectedRows.length === 0"
-              @click="handleBatchExport">
+              @click="handleBatchExport" v-permission="'order:BatchExport'">
               <el-icon>
                 <Download />
               </el-icon> 批量导出
@@ -15,9 +15,14 @@
         </div>
       </template>
       <!-- 表格 -->
-      <el-table :data="orderList" v-loading="loading" @selection-change="handleSelectionChange"
-        @sort-change="handleTableSortChange" stripe ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }"
-        :row-class-name="tableRowClass">
+      <div class="table-scroll-container" ref="tableScrollRef"
+        @mousedown="onTableScrollMouseDown"
+        @mousemove="onTableScrollMouseMove"
+        @mouseup="onTableScrollMouseUp"
+        @mouseleave="onTableScrollMouseLeave">
+        <el-table :data="orderList" v-loading="loading" @selection-change="handleSelectionChange"
+          @sort-change="handleTableSortChange" stripe ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }"
+          :row-class-name="tableRowClass">
         <el-table-column width="40" align="center" fixed>
           <template #default="{ row }">
             <div class="row-mark" v-if="row.pendingModifyApplyStatus">
@@ -27,16 +32,15 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column type="selection" width="42" align="center" fixed/>
-        <el-table-column type="index" label="序号" width="55" align="center" fixed/>
+        <el-table-column type="selection" width="42" align="center" fixed />
+        <el-table-column type="index" label="序号" width="55" align="center" fixed />
         <!-- 动态列 -->
         <template v-for="col in visibleColumns" :key="col.field">
           <!-- 订单编号-->
           <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" :width="col.width"
             :min-width="!col.width ? 170 : undefined">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -60,8 +64,7 @@
           <el-table-column v-else-if="col.field === 'orderTypeName'" :prop="col.field" :label="col.label"
             :width="col.width" align="center">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -87,8 +90,7 @@
           <el-table-column v-else-if="col.field === 'businessTypeName'" :prop="col.field" :label="col.label"
             :width="col.width" align="center">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -109,11 +111,10 @@
             </template>
           </el-table-column>
           <!-- 加急 -->
-          <el-table-column v-else-if="col.field === 'isUrgent'" :prop="col.field" :label="col.label"
-            :width="col.width" align="center">
+          <el-table-column v-else-if="col.field === 'isUrgent'" :prop="col.field" :label="col.label" :width="col.width"
+            align="center">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -136,11 +137,10 @@
           </el-table-column>
 
           <!-- 邮寄 -->
-          <el-table-column v-else-if="col.field === 'isPostal'" :prop="col.field" :label="col.label"
-            :width="col.width" align="center">
+          <el-table-column v-else-if="col.field === 'isPostal'" :prop="col.field" :label="col.label" :width="col.width"
+            align="center">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -168,8 +168,7 @@
           <el-table-column v-else-if="col.field === 'designerName'" :prop="col.field" :label="col.label"
             :width="col.width" show-overflow-tooltip>
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -194,8 +193,7 @@
           <el-table-column v-else-if="col.field === 'estimatedCost'" :prop="col.field" :label="col.label"
             :width="col.width" align="right">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -222,8 +220,7 @@
           <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :prop="col.field" :label="col.label"
             :width="col.width" show-overflow-tooltip>
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -248,8 +245,7 @@
           <el-table-column v-else-if="col.field === 'rebuildProjectList'" :prop="col.field" :label="col.label"
             :width="col.width" :min-width="!col.width ? 200 : undefined">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -268,9 +264,9 @@
             <template #default="{ row }">
               <div class="project-tags">
                 <template v-if="row.rebuildProjectList && row.rebuildProjectList.length > 0">
-                  <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName" size="small" type="info" effect="plain"
-                  class="project-tag" >
-                  <strong class="project-body">{{ p.bodyPartName }}/{{ p.projectName }}</strong>
+                  <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName" size="small" type="primary"
+                    effect="plain" >
+                   {{ p.bodyPartName }}/{{ p.projectName }}
                   </el-tag>
                   <span v-if="row.rebuildProjectList.length > 2" style="font-size: 11px;">
                     +{{ row.rebuildProjectList.length - 2 }}
@@ -285,8 +281,7 @@
           <el-table-column v-else-if="col.field === 'statusName'" :prop="col.field" :label="col.label"
             :width="col.width" align="center">
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -315,8 +310,7 @@
           <el-table-column v-else-if="col.field === 'createTime'" :prop="col.field" :label="col.label"
             :width="col.width" show-overflow-tooltip>
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -338,22 +332,28 @@
           </el-table-column>
 
           <!-- 操作列 -->
-          <el-table-column v-else-if="col.field === 'action'" :prop="col.field" :label="col.label"
-            :width="col.width" fixed="right" align="center">
+          <el-table-column v-else-if="col.field === 'action'" :prop="col.field" :label="col.label" :width="col.width"
+            fixed="right" align="center">
             <template #default="{ row }">
               <el-dropdown trigger="click">
                 <el-button text :icon="MoreFilled" />
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item @click.stop="handleExecuteModify(row)"
-                      v-if="row.pendingModifyApplyStatus === 'APPROVED'">
-                      <el-icon><EditPen /></el-icon>修改
+                      v-if="row.pendingModifyApplyStatus === 'APPROVED'" v-permission="'order:Modify'">
+                      <el-icon>
+                        <EditPen />
+                      </el-icon>修改
                     </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleView(row)">
-                      <el-icon><View /></el-icon>查看详情
+                    <el-dropdown-item @click.stop="handleView(row)" v-permission="'order:View'">
+                      <el-icon>
+                        <View />
+                      </el-icon>查看详情
                     </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleViewModifyLog(row)">
-                      <el-icon><Edit /></el-icon>修改历史
+                    <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-permission="'order:ModifyHistory'">
+                      <el-icon>
+                        <Edit />
+                      </el-icon>修改历史
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -365,8 +365,7 @@
           <el-table-column v-else :prop="col.field" :label="col.label" :width="col.width"
             :min-width="!col.width ? 120 : undefined" show-overflow-tooltip>
             <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
-                @click="handleColumnSort(col)">
+              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
                 {{ col.label }}
                 <span v-if="col.sortField" class="th-sort-icon"
                   :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
@@ -387,7 +386,8 @@
             </template>
           </el-table-column>
         </template>
-      </el-table>
+        </el-table>
+      </div>
       <page-box :current-page="pager.currentPage" :page-size="pager.pageSize" :total-count="pager.totalCount"
         @current-change="handlePageChange" />
     </el-card>
@@ -395,7 +395,7 @@
 
   <!-- 新建订单弹窗 -->
   <order-create-dialog v-model="showCreateDialog" @success="handleCreateSuccess"
-    @save-and-upload="onCreateSaveAndUpload" />
+    @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" />
 
   <!-- 文件上传弹窗 -->
   <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
@@ -412,7 +412,7 @@
     @success="onExecuteUploadSuccess" />
 
   <!-- 申请修改弹窗 -->
-  <dialog-modal v-model="showModifyDialog" title="申请修改" :subtitle="`订单 #${modifyOrder?.orderCode || ''}`" width="520px"
+  <dialog-modal v-model="showModifyDialog" title="申请修改" :subtitle="`订单号：#${modifyOrder?.orderCode || ''}`" width="520px"
     @modal-close="showModifyDialog = false">
     <div class="dialog-shell">
       <div class="modify-apply-tip">
@@ -445,29 +445,28 @@
     @apply-modify="handleDetailApplyModify" @audit-success="handleAuditSuccess" />
 
   <!-- 修改历史弹窗 -->
-  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="modifyLogOrder?.orderCode || ''" width="800px"
+
+  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：#${modifyLogOrder?.orderCode || ''}`" width="800px"
     :show-footer="false" @modal-close="showModifyLogDialog = false">
-    <el-table :data="modifyLogList" v-loading="modifyLogLoading" stripe
-      :header-cell-style="{ background: '#f5f7fa', color: '#606266' }" style="min-height: 400px;">
-      <el-table-column type="index" label="序号" width="55" align="center" />
-      <el-table-column prop="fieldLabel" label="修改字段" align="center">
-        <template #default="{ row }">
-          <el-tag size="small" type="info" effect="plain">{{ row.fieldLabel }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="oldValue" label="修改前" show-overflow-tooltip />
-      <el-table-column prop="newValue" label="修改后" show-overflow-tooltip>
-        <template #default="{ row }">
-          <span class="text-new-value">{{ row.newValue }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="modifierName" label="修改人" align="center" />
-      <el-table-column prop="createTime" label="修改时间" align="center" width="160">
-        <template #default="{ row }">
-          <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="dialog-shell">
+      <el-table :data="modifyLogList" v-loading="modifyLogLoading"
+        :header-cell-style="{ background: '#f5f7fa', color: '#606266' }" style="min-height: 400px;">
+        <el-table-column type="index" label="序号" width="55" align="center" />
+        <el-table-column prop="fieldLabel" label="修改字段" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" type="info" effect="plain">{{ row.fieldLabel }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="oldValue" label="修改前" show-overflow-tooltip />
+        <el-table-column prop="newValue" label="修改后" show-overflow-tooltip />
+        <el-table-column prop="modifierName" label="修改人" align="center" />
+        <el-table-column prop="createTime" label="修改时间" align="center" width="160">
+          <template #default="{ row }">
+            <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
     <page-box v-if="modifyLogPager.totalCount > 0" :current-page="modifyLogPager.currentPage"
       :page-size="modifyLogPager.pageSize" :total-count="modifyLogPager.totalCount"
       @current-change="handleModifyLogPageChange" />
@@ -551,7 +550,7 @@ import {
 import pageBox from '@/components/pageBox.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
-import FileUploadDialog from './fileUploadDialog.vue'
+import FileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import {
   orderPageQuery,
@@ -594,6 +593,7 @@ const props = defineProps<{
 // ── Refs ──────────────────────────────────────────────────────────────
 
 const orderTableRef = ref<InstanceType<typeof ElTable>>()
+const tableScrollRef = ref<HTMLElement>()
 const loading = ref(false)
 const orderList = ref<OrderVO[]>([])
 const selectedRows = ref<OrderVO[]>([])
@@ -811,6 +811,38 @@ const tableRowClass = ({ row }: { row: any }) => {
   return row.pendingModifyApplyStatus ? 'row--has-bookmark' : ''
 }
 
+// ── 表格横向拖拽滚动 ──────────────────────────────────────────────
+
+let scrollDragging = false
+let scrollStartX = 0
+let scrollLeft = 0
+
+const onTableScrollMouseDown = (e: MouseEvent) => {
+  if ((e.target as HTMLElement).closest('.el-table__header-wrapper')) return
+  scrollDragging = true
+  scrollStartX = e.clientX
+  scrollLeft = tableScrollRef.value?.scrollLeft ?? 0
+  tableScrollRef.value!.style.cursor = 'grabbing'
+}
+
+const onTableScrollMouseMove = (e: MouseEvent) => {
+  if (!scrollDragging || !tableScrollRef.value) return
+  const dx = e.clientX - scrollStartX
+  tableScrollRef.value.scrollLeft = scrollLeft - dx
+}
+
+const onTableScrollMouseUp = () => {
+  if (!scrollDragging) return
+  scrollDragging = false
+  tableScrollRef.value!.style.cursor = ''
+}
+
+const onTableScrollMouseLeave = () => {
+  if (!scrollDragging) return
+  scrollDragging = false
+  tableScrollRef.value!.style.cursor = ''
+}
+
 // ── 新建订单 ─────────────────────────────────────────────────────────
 
 const showCreateDialog = ref(false)
@@ -819,8 +851,10 @@ const showCreateDialog = ref(false)
 const showFileUploadDialog = ref(false)
 const uploadingDraftId = ref<number | null>(null)
 const uploadingFormData = ref<DraftDTO | null>(null)
+const prevFormData = ref<DraftDTO | null>(null)
 
 const handleCreate = () => {
+  prevFormData.value = null
   showCreateDialog.value = true
 }
 
@@ -845,9 +879,11 @@ const onUploadSuccess = () => {
 const onUploadPrev = (payload: { formData: DraftDTO | null; draftId: number | null }) => {
   showFileUploadDialog.value = false
   if (payload.formData || payload.draftId) {
-    uploadingFormData.value = payload.formData
+    prevFormData.value = payload.formData
     uploadingDraftId.value = payload.draftId
     showCreateDialog.value = true
+    // 弹窗打开后清除恢复数据，防止下次新建时误用
+    nextTick(() => { prevFormData.value = null })
   }
 }
 
@@ -868,7 +904,7 @@ const handleExecuteModify = async (row: OrderVO) => {
       orderDetail(row.id),
     ])
     executeModifyDetail.value = detail
-    executeModifyOrder.value = {...orderInfo, pendingModifyApplyId: row.pendingModifyApplyId}
+    executeModifyOrder.value = { ...orderInfo, pendingModifyApplyId: row.pendingModifyApplyId }
     executeApplyTypeCodes.value = detail.applyTypeCodes || ''
     const codes = detail.applyTypeCodes || ''
     // 14.1 或 14.3 -> OrderCreateDialog；14.2 -> FileUploadDialog
@@ -966,7 +1002,7 @@ const handleOrderAction = async (action: string, row: OrderVO) => {
       fetchList()
     }
   } catch (err: any) {
-    
+
   }
 }
 
@@ -1186,13 +1222,12 @@ defineExpose({ fetchList, loadColumnConfig, handleCreate, openAdvancedFilter, op
 
 onMounted(() => {
   loadColumnConfig()
-  loadAdvancedFilterOptions()
+  // loadAdvancedFilterOptions()
   fetchList()
 })
 </script>
 
 <style lang="scss" scoped>
-
 .table-toolbar {
   display: flex;
   align-items: center;
@@ -1220,9 +1255,23 @@ onMounted(() => {
 
 
 
-.cost-text {
-  font-weight: 600;
-  color: #374151;
+.table-scroll-container {
+  overflow-x: auto;
+  cursor: grab;
+
+  &::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d0d7de;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
 }
 
 .text-muted {
@@ -1235,16 +1284,17 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
 }
-.project-tag {
-  font-size: 11.5px;
-  border-radius: 4px;
 
-  .project-body {
-    color: #0891b2;
-    font-weight: 600;
-    margin-right: 2px;
-  }
-}
+// .project-tag {
+//   font-size: 11.5px;
+//   border-radius: 4px;
+
+//   .project-body {
+//     color: #0891b2;
+//     font-weight: 600;
+//     margin-right: 2px;
+//   }
+// }
 
 .th-inner {
   &--sortable {

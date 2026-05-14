@@ -1,14 +1,14 @@
 <template>
 
 	<div class="aside-footer">
-		<div class="footer-btn" @click="onHelpClick">
+		<!-- <div class="footer-btn" @click="onHelpClick">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 				<circle cx="12" cy="12" r="10"/>
 				<line x1="12" y1="8" x2="12" y2="12"/>
 				<line x1="12" y1="16" x2="12.01" y2="16"/>
 			</svg>
 			<span>帮助文档</span>
-		</div>
+		</div> -->
 		<div class="footer-btn footer-btn--logout" @click="onLogoutClick">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 				<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>

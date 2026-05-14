@@ -4,7 +4,7 @@
     <div class="dlr-root" v-if="!pkgLoading">
       <!-- 左右主布局 -->
       <!-- 左侧：数据包列表 -->
-      <div class="dlr-slidebar">
+      <aside class="dlr-slidebar">
         <div class="dlr-slidebar__header">
           <span class="dlr-slidebar__num">01</span>
           <span class="dlr-slidebar__title">数据包</span>
@@ -58,7 +58,7 @@
             </div>
           </div>
         </div>
-      </div>
+      </aside>
       <!-- 右侧：指令单 / 图纸内容 -->
       <main class="dlr-main">
 
@@ -862,7 +862,7 @@ watch(() => props.modelValue, async (val) => {
       await selectPackage(packageList.value[0])
     }
   }
-})
+}, { immediate: true })
 </script>
 
 <style lang="scss" scoped>

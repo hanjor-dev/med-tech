@@ -120,14 +120,13 @@
       </aside>
       <!-- Right Main Content -->
       <main class="dlr-main">
-
         <!-- 01 重建项目 -->
-        <section class="dwd-section" v-if="workorder.rebuildProjectList?.length">
-          <div class="dwd-section-eyebrow">
-            <span class="dwd-section-eyebrow__num">01</span>
-            <span class="dwd-section-eyebrow__line"></span>
-            <span class="dwd-section-eyebrow__title">重建项目</span>
-            <span class="dwd-section-eyebrow__count">{{ workorder.rebuildProjectList.length }}</span>
+        <section class="form-section" v-if="workorder.rebuildProjectList?.length">
+          <div class="form-section-header">
+            <span class="form-section-num">01</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">重建项目</span>
+            <span class="form-section-count">{{ workorder.rebuildProjectList.length }}</span>
           </div>
           <div class="dwd-rebuild-grid">
             <div v-for="item in workorder.rebuildProjectList" :key="item.projectName + item.bodyPartName"
@@ -157,12 +156,12 @@
         </section>
 
         <!-- 02 影像文件 -->
-        <section class="dwd-section" v-if="workorder.imageDataFiles?.length || workorder.imageReportFiles?.length">
-          <div class="dwd-section-eyebrow">
-            <span class="dwd-section-eyebrow__num">02</span>
-            <span class="dwd-section-eyebrow__line"></span>
-            <span class="dwd-section-eyebrow__title">影像文件</span>
-            <span class="dwd-section-eyebrow__count">{{ (workorder.imageDataFiles?.length || 0) +
+        <section class="form-section" v-if="workorder.imageDataFiles?.length || workorder.imageReportFiles?.length">
+          <div class="form-section-header">
+            <span class="form-section-num">02</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">影像文件</span>
+            <span class="form-section-count">{{ (workorder.imageDataFiles?.length || 0) +
               (workorder.imageReportFiles?.length || 0) }}</span>
           </div>
 
@@ -247,12 +246,12 @@
         </section>
 
         <!-- 03 打印数据包 -->
-        <section class="dwd-section" v-if="workorder.packageList?.length">
-          <div class="dwd-section-eyebrow">
-            <span class="dwd-section-eyebrow__num">03</span>
-            <span class="dwd-section-eyebrow__line"></span>
-            <span class="dwd-section-eyebrow__title">打印数据包</span>
-            <span class="dwd-section-eyebrow__count">{{ workorder.packageList.length }}</span>
+        <section class="form-section" v-if="workorder.packageList?.length">
+          <div class="form-section-header">
+            <span class="form-section-num">03</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">打印数据包</span>
+            <span class="form-section-count">{{ workorder.packageList.length }}</span>
           </div>
           <div class="dwd-pkg-list">
             <div v-for="(pkg, idx) in workorder.packageList" :key="pkg.id" class="dwd-pkg-card">
@@ -398,12 +397,12 @@
         </section>
 
         <!-- 04 模型 & 报告 -->
-        <section class="dwd-section dwd-section--alt" v-if="workorder.modelList?.length || workorder.report">
-          <div class="dwd-section-eyebrow">
-            <span class="dwd-section-eyebrow__num">04</span>
-            <span class="dwd-section-eyebrow__line"></span>
-            <span class="dwd-section-eyebrow__title">模型 & 报告</span>
-            <span class="dwd-section-eyebrow__count">{{ (workorder.modelList?.length || 0) + (workorder.report ? 1 : 0)
+        <section class="form-section form-section--alt" v-if="workorder.modelList?.length || workorder.report">
+          <div class="form-section-header">
+            <span class="form-section-num">04</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">模型 & 报告</span>
+            <span class="form-section-count">{{ (workorder.modelList?.length || 0) + (workorder.report ? 1 : 0)
             }}</span>
           </div>
 
@@ -496,18 +495,18 @@
     <template #footer-btn>
       <div class="maad-actions">
         <div v-if="workorder?.status === 2040" class="maad-action-btn maad-action-approve"
-          :class="{ 'is-loading': approveLoading }" @click="handleApprove">
+          :class="{ 'is-loading': approveLoading }" @click="handleApprove" v-permission="'design:Approve'">
           <span class="maad-action-label">审核通过</span>
         </div>
         <div v-if="workorder?.status === 2040" class="maad-action-btn maad-action-reject"
-          :class="{ 'is-loading': rejectLoading }" @click="handleReject">
+          :class="{ 'is-loading': rejectLoading }" @click="handleReject" v-permission="'design:Reject'">
           <span class="maad-action-label">审核驳回</span>
         </div>
-        <div class="maad-action-btn maad-action-submit" v-if="workorder?.submitCheck.canSubmit && workorder?.status !== 2040" :class="{ 'is-loading': submitLoading }" @click="handleSubmitCheck">
+        <div class="maad-action-btn maad-action-submit" v-if="workorder?.submitCheck.canSubmit && workorder?.status !== 2040" :class="{ 'is-loading': submitLoading }" @click="handleSubmitCheck" v-permission="'design:SubmitCheck'">
           <span class="maad-action-label">提交设计审核</span>
         </div>
         <el-button type="primary" @click="handleStartDesign" :loading="startingDesign"
-          v-if="workorder?.status === 2010">开始设计</el-button>
+          v-if="workorder?.status === 2010" v-permission="'design:StartDesign'">开始设计</el-button>
         <el-button @click="visible = false" class="btn btn-ghost">关闭</el-button>
       </div>
     </template>
@@ -551,12 +550,12 @@ const approveLoading = ref(false)
 const rejectLoading = ref(false)
 const workorder = ref<DesignWorkorderDetailVO | null>(null)
 
-watch(() => props.modelValue, async (val) => {
-  if (val && props.workorderId) {
+watch(() => [props.modelValue, props.workorderId] as const, async ([val, id]) => {
+  if (val && id) {
     loading.value = true
     workorder.value = null
     try {
-      const res = await designWorkorderDetail(props.workorderId)
+      const res = await designWorkorderDetail(id)
       workorder.value = res as any
     } catch {
       ElMessage.error('加载工单详情失败')
@@ -566,7 +565,7 @@ watch(() => props.modelValue, async (val) => {
   } else {
     workorder.value = null
   }
-})
+}, { immediate: true })
 const subtitle = computed(() => workorder.value ? `订单号：${workorder.value.orderCode}` : '')
 
 const handleStartDesign = async () => {
@@ -684,7 +683,6 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/style/business.scss' as *;
 @use '@/assets/style/dialogLeftRight.scss' as *;
 
 // ── Patient Identity Card ───────────────────────────────────────────────────────
@@ -1159,76 +1157,6 @@ const getExt = (url: string): string => url.split('.').pop() || ''
   font-size: 11.5px;
   color: #475569;
   line-height: 1.5;
-}
-
-
-// ── Sections ────────────────────────────────────────────────────────────────────
-.dwd-section {
-  padding: 20px 20px 16px;
-  border-bottom: 1px solid #f1f5f9;
-  animation: sectionSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  &--alt {
-    background: #fafbfc;
-  }
-}
-
-// ── Section Eyebrow ─────────────────────────────────────────────────────────────
-.dwd-section-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  margin-bottom: 14px;
-}
-
-.dwd-section-eyebrow__num {
-  font-size: 10px;
-  font-weight: 900;
-  color: #fff;
-  background: #0891b2;
-  letter-spacing: 0.5px;
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
-.dwd-section-eyebrow__line {
-  display: block;
-  width: 16px;
-  height: 1px;
-  background: #cbd5e1;
-  margin: 0 10px;
-}
-
-.dwd-section-eyebrow__title {
-  font-size: 13px;
-  font-weight: 800;
-  color: #1e293b;
-  letter-spacing: 0.5px;
-  flex: 1;
-}
-
-.dwd-section-eyebrow__count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 6px;
-  background: #e0f2fe;
-  color: #0891b2;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
 }
 
 // ── Rebuild Projects ────────────────────────────────────────────────────────────
