@@ -2,97 +2,83 @@
   <el-dialog
     v-model="dialogVisible"
     :title="dialogTitle"
-    width="720px"
+    width="520px"
     :close-on-click-modal="false"
     append-to-body
     destroy-on-close
     @closed="onClosed"
   >
     <div class="part-picker">
-      <!-- 左侧：部位列表 -->
-      <div class="list-section">
-        <div class="section-title">部位列表</div>
-
+      <!-- 右侧：人体图区域 -->
+      <div class="body-section">
         <!-- 加载状态 -->
-        <div v-if="loading" class="list-loading">
-          <el-icon class="is-loading" size="24"><Loading /></el-icon>
-          <span>加载中...</span>
+        <div v-if="loading" class="body-loading">
+          <el-icon class="is-loading" size="32"><Loading /></el-icon>
+          <span>加载部位数据中...</span>
         </div>
 
         <!-- 加载失败 -->
-        <div v-else-if="loadError" class="list-error">
-          <el-icon size="20"><CircleClose /></el-icon>
+        <div v-else-if="loadError" class="body-error">
+          <el-icon size="24"><WarningFilled /></el-icon>
           <span>{{ loadError }}</span>
           <el-button size="small" type="primary" plain @click="loadBodyParts">重试</el-button>
         </div>
 
-        <!-- 部位列表 -->
-        <div class="part-list" v-else-if="bodyPartConfigs.length">
-          <div
-            v-for="part in bodyPartConfigs"
-            :key="part.code"
-            class="part-item"
-            :class="{ 'part-item--selected': selectedCode === part.code }"
-            @click="selectPart(part)"
-          >
-            <div class="part-info">
-              <span class="part-name">{{ part.bodyName }}</span>
-              <span class="part-code">{{ part.code }}</span>
+        <!-- 人体图 -->
+        <template v-else>
+          <div class="body-wrap" ref="wrapRef">
+            <!-- SVG 高亮覆盖层 -->
+            <div
+              class="heatmap-layer"
+              :style="{
+                width: imageDisplaySize.width + 'px',
+                height: imageDisplaySize.height + 'px'
+              }"
+            >
+              <img
+                v-for="part in bodyPartConfigs"
+                :key="part.code"
+                :src="part.svg"
+                :alt="part.bodyName"
+                class="part-svg"
+                :class="{ 'is-selected': selectedCode === part.code }"
+                :style="getSvgStyle(part)"
+                @click="onPartClick(part)"
+              />
             </div>
-            <div class="part-preview">
-              <img :src="part.svg" :alt="part.bodyName" class="preview-icon" />
+
+            <!-- 基础人体图 -->
+            <img
+              ref="imgRef"
+              :src="bodyImageSrc"
+              alt="人体图"
+              draggable="false"
+              class="body-image"
+              @load="onImageLoad"
+            />
+
+            <!-- 已选部位标签 -->
+            <div
+              v-if="selectedPart"
+              class="selected-part-label"
+              :style="getHoverLabelStyle(selectedPart.code)"
+            >
+              {{ selectedPart.bodyName }}
             </div>
           </div>
-        </div>
-
-        <!-- 空状态 -->
-        <div v-else class="list-empty">
-          <el-icon size="32"><FolderOpened /></el-icon>
-          <span>暂无部位数据</span>
-        </div>
+        </template>
       </div>
 
-      <!-- 右侧：人体图区域 -->
-      <div class="body-section">
-        <div class="body-wrap" ref="wrapRef">
-          <!-- SVG 高亮覆盖层 -->
-          <div
-            class="heatmap-layer"
-            :style="{
-              width: imageDisplaySize.width + 'px',
-              height: imageDisplaySize.height + 'px'
-            }"
-          >
-            <img
-              v-for="part in bodyPartConfigs"
-              :key="part.code"
-              :src="part.svg"
-              :alt="part.bodyName"
-              class="part-svg"
-              :class="{ 'is-selected': selectedCode === part.code }"
-              :style="getSvgStyle(part)"
-              @click="onPartClick(part)"
-            />
-          </div>
-
-          <!-- 基础人体图 -->
-          <img
-            ref="imgRef"
-            :src="bodyImageSrc"
-            alt="人体图"
-            draggable="false"
-            class="body-image"
-            @load="onImageLoad"
-          />
-
-          <!-- 已选部位标签 -->
-          <div
-            v-if="selectedPart"
-            class="selected-part-label"
-            :style="getHoverLabelStyle(selectedPart.code)"
-          >
-            {{ selectedPart.bodyName }}
-          </div>
+      <!-- 底部：部位标签 -->
+      <div class="tags-section" v-if="bodyPartConfigs.length">
+        <div
+          v-for="part in bodyPartConfigs"
+          :key="part.code"
+          class="part-tag"
+          :class="{ 'part-tag--selected': selectedCode === part.code }"
+          @click="selectPart(part)"
+        >
+          {{ part.bodyName }}
         </div>
       </div>
     </div>
@@ -108,7 +94,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch } from 'vue';
-import { Loading, CircleClose, FolderOpened } from '@element-plus/icons-vue';
+import { Loading, WarningFilled } from '@element-plus/icons-vue';
 import { bodyPartOptions } from '@/api/bodyPart';
 import type { BodyPartOptionVO } from '@/api/bodyPart';
 
@@ -135,13 +121,12 @@ export interface BodyPartConfig {
   };
 }
 
-// API name → SVG 文件名映射
+// API name → SVG 文件名映射（按指定顺序排列）
 const NAME_TO_SVG: Record<string, string> = {
   '头部': 'head.svg',
   '颈部': 'neck.svg',
   '胸部': 'chest.svg',
   '腹部': 'abdomen.svg',
-  '盆腔': 'pelvis.svg',
   '脊柱': 'spine.svg',
   '左上肢': 'leftArm.svg',
   '右上肢': 'rightArm.svg',
@@ -151,15 +136,15 @@ const NAME_TO_SVG: Record<string, string> = {
   '右手': 'rightPalm.svg',
   '左足': 'leftFoot.svg',
   '右足': 'rightFoot.svg',
+  '盆腔': 'pelvis.svg',
 };
 
-// 部位坐标配置（原始像素值，基于人体图左上角原点）
+// 部位坐标配置（按指定顺序排列，基于人体图左上角原点）
 const POSITION_MAP: Record<string, { x: number; y: number; w: number; h: number }> = {
   '头部':   { x: 463.5, y: 18,    w: 114.5, h: 160.5 },
   '颈部':   { x: 453.5, y: 150.5, w: 129.5, h: 81.5  },
   '胸部':   { x: 445.5, y: 230,   w: 155,   h: 180   },
   '腹部':   { x: 415.5, y: 429,   w: 211.5, h: 122.5 },
-  '盆腔':   { x: 415.5, y: 515,   w: 200.5, h: 154   },
   '脊柱':   { x: 490,   y: 240,   w: 65,    h: 324   },
   '左上肢': { x: 240,   y: 257.5, w: 160.6, h: 375.5 },
   '右上肢': { x: 640.5, y: 253,   w: 160,   h: 383.5 },
@@ -169,6 +154,7 @@ const POSITION_MAP: Record<string, { x: number; y: number; w: number; h: number 
   '右手':   { x: 760,   y: 610,   w: 100.5, h: 131   },
   '左足':   { x: 360,   y: 1160,  w: 88,    h: 98    },
   '右足':   { x: 580,   y: 1160,  w: 89.5,  h: 105   },
+  '盆腔':   { x: 415.5, y: 515,   w: 200.5, h: 154   },
 };
 
 export interface SelectedPart {
@@ -214,19 +200,33 @@ const bodyPartConfigs = ref<BodyPartConfig[]>([]);
 const loading = ref(false);
 const loadError = ref('');
 
-// 根据 API 数据构建配置列表
+// 部位顺序定义（按指定顺序排列）
+const BODY_PART_ORDER = [
+  '头部', '颈部', '胸部', '腹部', 
+  '左上肢', '右上肢', '左下肢', '右下肢',
+  '左手', '右手', '左足', '右足','脊柱', '盆腔'
+];
+
+// 根据 API 数据构建配置列表（按指定顺序排列）
 function buildBodyPartConfigs(apiList: BodyPartOptionVO[]): BodyPartConfig[] {
-  return apiList
-    .filter(item => NAME_TO_SVG[item.name])
-    .map(item => ({
-      id: item.id,
-      bodyName: item.name,
-      name: item.name,
-      code: item.code,
-      svg: `/static/image/buwei/${NAME_TO_SVG[item.name]}`,
-      remark: item.remark,
-      position: POSITION_MAP[item.name] || { x: 0, y: 0, w: 100, h: 100 },
-    }));
+  // 创建 API 数据映射
+  const apiMap = new Map(apiList.map(item => [item.name, item]));
+
+  // 按指定顺序构建配置列表
+  return BODY_PART_ORDER
+    .filter(name => NAME_TO_SVG[name] && apiMap.has(name))
+    .map(name => {
+      const item = apiMap.get(name)!;
+      return {
+        id: item.id,
+        bodyName: item.name,
+        name: item.name,
+        code: item.code,
+        svg: `/static/image/buwei/${NAME_TO_SVG[name]}`,
+        remark: item.remark,
+        position: POSITION_MAP[name] || { x: 0, y: 0, w: 100, h: 100 },
+      };
+    });
 }
 
 // 加载部位列表
@@ -345,22 +345,34 @@ function confirmSelection() {
 <style lang="scss" scoped>
 .part-picker {
   display: flex;
-  gap: 24px;
-  min-height: 500px;
+  flex-direction: column;
+  gap: 16px;
   padding: 10px;
 }
 
-.list-section {
-  flex: 0 0 220px;
-  display: flex;
-  flex-direction: column;
-}
-
 .body-section {
-  flex: 1;
   background: linear-gradient(180deg, #f0f9ff 0%, #e8f4fd 100%);
   border-radius: 12px;
   padding: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.body-loading,
+.body-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 400px;
+  color: #595959;
+  font-size: 14px;
+}
+
+.body-error {
+  color: #dc2626;
+  gap: 10px;
 }
 
 .body-wrap {
@@ -413,93 +425,6 @@ function confirmSelection() {
 
 }
 
-.section-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #262626;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 10px;
-
-  &::before {
-    content: '';
-    display: inline-block;
-    width: 4px;
-    height: 16px;
-    background: linear-gradient(180deg, #52c41a, #73d13d);
-    border-radius: 2px;
-  }
-}
-
-.part-list {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: 550px;
-}
-
-.part-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  background: #fafafa;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.2s;
-
-  &:hover {
-    background: #f0f9ff;
-    border-color: #52c41a50;
-  }
-
-  &--selected {
-    background: linear-gradient(135deg, #e6f4ff 0%, #bae0ff 100%);
-    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
-    border-color: #91d5ff;
-  }
-
-  .part-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .part-name {
-    font-size: 14px;
-    font-weight: 500;
-    color: #262626;
-  }
-
-  .part-code {
-    font-size: 11px;
-    color: #8c8c8c;
-  }
-
-  .part-preview {
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    background: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-
-    .preview-icon {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
-    }
-  }
-}
-
 .list-loading,
 .list-error,
 .list-empty {
@@ -511,11 +436,42 @@ function confirmSelection() {
   padding: 40px 16px;
   color: #8c8c8c;
   font-size: 13px;
-  height: 550px;
 }
 
-.list-error {
-  color: #dc2626;
+// 底部部位标签
+.tags-section {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  padding: 12px 16px;
+  background: #fafafa;
+  border-radius: 10px;
+  justify-content: center;
+}
+
+.part-tag {
+  padding: 6px 14px;
+  background: #fff;
+  border: 1.5px solid #e8e8e8;
+  border-radius: 16px;
+  font-size: 13px;
+  color: #595959;
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+
+  &:hover {
+    background: #f0f9ff;
+    border-color: #52c41a50;
+    color: #52c41a;
+  }
+
+  &--selected {
+    background: linear-gradient(135deg, #e6f4ff 0%, #bae0ff 100%);
+    border-color: #91d5ff;
+    color: #1890ff;
+    font-weight: 500;
+    box-shadow: 0 2px 6px rgba(24, 144, 255, 0.15);
+  }
 }
 </style>
