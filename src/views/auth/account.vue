@@ -333,11 +333,7 @@
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="12">
-              <el-form-item label="工号" prop="employeeNo">
-                <el-input v-model="userForm.employeeNo" placeholder="请输入工号（可选）" clearable />
-              </el-form-item>
-            </el-col>
+          
             <!-- 内部用户：机构由角色决定（禁用），部门独立可选 -->
             <template v-if="userForm.accountType === '6.1'">
               <el-col :span="12">
@@ -377,20 +373,20 @@
               </el-col>
             </template>
             <el-col :span="12">
-              <el-form-item label="资质证书" v-if="isDesignerRole" prop="qualification">
-                <uploadFile ref="qualificationUploadRef" :limit="1" :show-file-list="true" :show-tips="true"
-                  tips-text="支持 pdf、word、图片格式" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" button-text="上传证书"
-                  :initial-files="qualificationFileList" :upload-data="{ bizType: '10.17' }"
-                  @success="handleQualificationSuccess" @remove="handleQualificationRemove" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
               <el-form-item label="专业方向" v-if="isDesignerRole" prop="specialtyList">
                 <el-select v-model="userForm.specialtyList" placeholder="请选择专业方向（支持多选）" style="width: 100%" clearable
                   multiple collapse-tags collapse-tags-tooltip :max-collapse-tags="3">
                   <el-option v-for="item in specialtyOptions" :key="item.value" :label="item.label"
                     :value="item.value" />
                 </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="资质证书" v-if="isDesignerRole" prop="qualification">
+                <uploadFile ref="qualificationUploadRef" :limit="1" :show-file-list="true" :show-tips="true"
+                  tips-text="支持 pdf、word、图片格式" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" button-text="上传证书"
+                  :initial-files="qualificationFileList" :upload-data="{ bizType: '10.17' }"
+                  @success="handleQualificationSuccess" @remove="handleQualificationRemove" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -454,6 +450,11 @@
             <el-col :span="8">
               <el-form-item label="邮箱" prop="email">
                 <el-input v-model="userForm.email" type="email" placeholder="请输入邮箱" clearable />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="工号" prop="employeeNo">
+                <el-input v-model="userForm.employeeNo" placeholder="请输入工号（可选）" clearable />
               </el-form-item>
             </el-col>
             <el-col :span="8">
