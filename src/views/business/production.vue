@@ -759,28 +759,58 @@
 
         <!-- 执行中状态: 完成 -->
         <template v-else-if="currentFlowProcessConfig.status === 'RUNNING'">
-          <div class="fcp-info-bar">
-            <span class="fcp-info-item">
-              <el-icon><Clock /></el-icon>
-              开始时间：{{ currentFlowProcessConfig.startTime || '—' }}
-            </span>
-            <template v-if="activeFlowStep === 'PRINT'">
-              <span class="fcp-info-item">层厚：{{ currentFlowProcessConfig.layerThickness || '—' }}</span>
-              <span class="fcp-info-item">激光器功率：{{ currentFlowProcessConfig.laserPower ? `${currentFlowProcessConfig.laserPower}W` : '—' }}</span>
-            </template>
-            <template v-else-if="activeFlowStep === 'WASH'">
-              <span class="fcp-info-item">浸泡模式：{{ currentFlowProcessConfig.soakMode || '—' }}</span>
-            </template>
-            <template v-else-if="activeFlowStep === 'CURING'">
-              <span class="fcp-info-item">固化模式：{{ currentFlowProcessConfig.curingMode || '—' }}</span>
-            </template>
-            <template v-else-if="activeFlowStep === 'ULTRASONIC'">
-              <span class="fcp-info-item">清洗模式：{{ currentFlowProcessConfig.cleanMode || '—' }}</span>
-              <span class="fcp-info-item">加热：{{ currentFlowProcessConfig.heating === 'on' ? '开启' : currentFlowProcessConfig.heating === 'off' ? '关闭' : '—' }}</span>
-            </template>
-            <template v-else-if="activeFlowStep === 'PACK'">
-              <span class="fcp-info-item">热材温度：{{ currentFlowProcessConfig.sealTemp ? `${currentFlowProcessConfig.sealTemp}℃` : '—' }}</span>
-            </template>
+          <div class="fcp-device-card">
+            <div class="fdc-header">
+              <div class="fdc-title">
+                <el-icon><Monitor /></el-icon>
+                <span>{{ getDeviceDisplayName(currentFlowProcessConfig.deviceCode) }}</span>
+              </div>
+              <el-tag size="small" type="warning" effect="light">执行中</el-tag>
+            </div>
+            <div class="fdc-body">
+              <div class="fdc-info-grid">
+                <div class="fdc-info-item">
+                  <span class="fdc-info-label">设备型号</span>
+                  <span class="fdc-info-value">{{ getDeviceByCode(currentFlowProcessConfig.deviceCode)?.deviceModel || '—' }}</span>
+                </div>
+                <div class="fdc-info-item">
+                  <span class="fdc-info-label">生产厂商</span>
+                  <span class="fdc-info-value">{{ getDeviceByCode(currentFlowProcessConfig.deviceCode)?.manufacturer || '—' }}</span>
+                </div>
+                <div class="fdc-info-item">
+                  <span class="fdc-info-label">设备位置</span>
+                  <span class="fdc-info-value">{{ getDeviceByCode(currentFlowProcessConfig.deviceCode)?.location || '—' }}</span>
+                </div>
+                <div class="fdc-info-item">
+                  <span class="fdc-info-label">开始时间</span>
+                  <span class="fdc-info-value fdc-time">{{ currentFlowProcessConfig.startTime || '—' }}</span>
+                </div>
+              </div>
+              <!-- 工序参数 -->
+              <div class="fdc-params">
+                <template v-if="activeFlowStep === 'PRINT'">
+                  <span class="fdc-param-tag">层厚：{{ currentFlowProcessConfig.layerThickness || '—' }}</span>
+                  <span class="fdc-param-tag">激光器功率：{{ currentFlowProcessConfig.laserPower ? `${currentFlowProcessConfig.laserPower}W` : '—' }}</span>
+                </template>
+                <template v-else-if="activeFlowStep === 'WASH'">
+                  <span class="fdc-param-tag">浸泡模式：{{ currentFlowProcessConfig.soakMode || '—' }}</span>
+                </template>
+                <template v-else-if="activeFlowStep === 'CURING'">
+                  <span class="fdc-param-tag">固化模式：{{ currentFlowProcessConfig.curingMode || '—' }}</span>
+                </template>
+                <template v-else-if="activeFlowStep === 'ULTRASONIC'">
+                  <span class="fdc-param-tag">清洗模式：{{ currentFlowProcessConfig.cleanMode || '—' }}</span>
+                  <span class="fdc-param-tag">加热：{{ currentFlowProcessConfig.heating === 'on' ? '开启' : currentFlowProcessConfig.heating === 'off' ? '关闭' : '—' }}</span>
+                </template>
+                <template v-else-if="activeFlowStep === 'DRY'">
+                  <span class="fdc-param-tag">干燥温度：{{ getDeviceByCode(currentFlowProcessConfig.deviceCode)?.capability?.dryTemp ? `${getDeviceByCode(currentFlowProcessConfig.deviceCode)?.capability?.dryTemp}℃` : '—' }}</span>
+                  <span class="fdc-param-tag">干燥时间：{{ getDeviceByCode(currentFlowProcessConfig.deviceCode)?.capability?.dryTime ? `${getDeviceByCode(currentFlowProcessConfig.deviceCode)?.capability?.dryTime}分钟` : '—' }}</span>
+                </template>
+                <template v-else-if="activeFlowStep === 'PACK'">
+                  <span class="fdc-param-tag">热材温度：{{ currentFlowProcessConfig.sealTemp ? `${currentFlowProcessConfig.sealTemp}℃` : '—' }}</span>
+                </template>
+              </div>
+            </div>
           </div>
           <div class="fcp-row">
             <el-button type="success" size="large" @click="handleFlowComplete">
@@ -1370,6 +1400,11 @@ const getDeviceDisplayName = (deviceCode: string) => {
   if (!deviceCode) return '—';
   const device = MOCK_DEVICE_LIST.find((d: DeviceItem) => d.deviceCode === deviceCode);
   return device?.deviceName || deviceCode;
+};
+
+const getDeviceByCode = (deviceCode: string): DeviceItem | undefined => {
+  if (!deviceCode) return undefined;
+  return MOCK_DEVICE_LIST.find((d: DeviceItem) => d.deviceCode === deviceCode);
 };
 
 const getDeviceLayerThickness = (deviceCode: string) => {
@@ -2155,6 +2190,76 @@ onMounted(() => loadData());
 }
 .fcp-info-item {
   display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted);
+}
+
+.fcp-device-card {
+  margin: 10px 16px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  .fdc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border-bottom: 1px solid #fde68a;
+  }
+  .fdc-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #92400e;
+  }
+  .fdc-body {
+    padding: 12px 14px;
+    background: #fffbeb;
+  }
+  .fdc-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1.5fr;
+    gap: 8px 16px;
+    margin-bottom: 10px;
+  }
+  .fdc-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fdc-info-label {
+    font-size: 11px;
+    color: #92400e;
+    font-weight: 600;
+    opacity: 0.7;
+  }
+  .fdc-info-value {
+    font-size: 13px;
+    color: #78350f;
+    font-weight: 600;
+  }
+  .fdc-time { font-family: "DM Mono", monospace; font-size: 12px; }
+  .fdc-params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #fde68a;
+  }
+  .fdc-param-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #f59e0b;
+    font-size: 12px;
+    color: #92400e;
+    font-weight: 500;
+  }
 }
 
 .fcp-qc-section { padding: 16px; }

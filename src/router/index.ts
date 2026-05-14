@@ -86,6 +86,19 @@ const ProductionOrderRoute: RouteRecordRaw = {
   },
 };
 
+const InspectRoute: RouteRecordRaw = {
+  path: "/quality-inspection",
+  name: "quality-inspection",
+  component: () => import("@/views/business/inspect.vue"),
+  meta: {
+    title: "质检管理",
+    icon: "&#xe614;",
+    sort: 5,
+    isHide: false,
+    isKeepAlive: true,
+  },
+};
+
 const AccountRoute: RouteRecordRaw = {
   path: "/account",
   name: "auth-account",
@@ -149,7 +162,7 @@ const BusinessGroupRoute: RouteRecordRaw = {
   name: "business-group",
   redirect: "/order",
   meta: { title: "业务运营", icon: "&#xeb49;", sort: 1 },
-  children: [OrderRoute, DesignRoute, ProductionRoute, ProductionOrderRoute],
+  children: [OrderRoute, DesignRoute, ProductionRoute, ProductionOrderRoute, InspectRoute],
 };
 
 const AuthGroupRoute: RouteRecordRaw = {
