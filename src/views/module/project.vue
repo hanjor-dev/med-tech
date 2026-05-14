@@ -208,27 +208,14 @@
     <div class="dialog-shell">
       <el-form :model="partForm" label-position="top" :rules="partRules" ref="partFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :span="24">
             <el-form-item label="部位名称" prop="name">
               <el-input v-model="partForm.name" placeholder="请输入部位名称" maxlength="100" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="排序">
-              <el-input-number
-                v-model="partForm.sort"
-                :min="0"
-                :precision="0"
-                placeholder="数字越小越靠前"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-switch v-model="partForm.enabled" active-text="启用" />
-            </el-form-item>
-          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="部位区域">
               <div class="scope-picker-row">
@@ -305,26 +292,13 @@
               </el-select>
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="项目名称" prop="name">
               <el-input v-model="projectForm.name" placeholder="请输入重建项目名称" maxlength="100" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="排序">
-              <el-input-number
-                v-model="projectForm.sort"
-                :min="0"
-                :precision="0"
-                placeholder="数字越小越靠前"
-                style="width: 100%"
-              />
-            </el-form-item>
+            </el-form-item> 
           </el-col>
         </el-row>
+
 
         <el-row :gutter="16">
           <el-col :span="12">
@@ -358,7 +332,7 @@
         </el-row>
 
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :span="24">
             <el-form-item label="预计耗时（小时）">
               <el-input-number
                 v-model="projectForm.estimatedHours"
@@ -368,11 +342,6 @@
                 placeholder="0.0"
                 style="width: 100%"
               />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-switch v-model="projectForm.enabled" active-text="启用" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -1289,5 +1258,9 @@ const projectRules: FormRules = {
     max-height: 300px;
     object-fit: contain;
   }
+}
+.dialog-shell {
+  max-height: 600px;
+  overflow: auto;
 }
 </style>

@@ -254,14 +254,6 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="产品状态">
-              <el-select v-model="productForm.status" placeholder="选择状态" style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
-              </el-select>
-            </el-form-item>
-          </el-col>
           <el-col :span="24">
             <el-form-item label="备注说明">
               <el-input
@@ -315,19 +307,6 @@
                     <span class="cert-name">{{ cert.certName }}</span>
                   </div>
                 </el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="排序">
-              <el-input-number v-model="specForm.sort" :min="0" :max="9999" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-select v-model="specForm.status" placeholder="选择状态" style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
               </el-select>
             </el-form-item>
           </el-col>

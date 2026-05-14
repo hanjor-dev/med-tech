@@ -298,15 +298,18 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="资质文件" :prop="orgForm.qualificationType === 1 ? 'qualificationFile' : ''">
-              <FileUpload
-                v-model="orgForm.qualificationFile"
+              <uploadFile
+                :model-value="orgForm.qualificationFile"
                 :limit="1"
-                :show-file-list="true"
                 :show-tips="true"
                 tips-text="支持zip,rar,tar,7z格式"
                 accept=".zip,.rar,.tar,.7z"
                 button-text="上传资质文件"
                 :upload-data="{ bizType: '10.12' }"
+                :initial-files="qualFileInitialFiles"
+                @success="handleQualUploadSuccess"
+                @remove="handleQualUploadRemove"
+                @preview="handleQualUploadPreview"
               />
             </el-form-item>
           </el-col>
@@ -314,7 +317,7 @@
 
         <!-- 关联医院（仅经销商1.2可见） -->
         <el-row :gutter="16" v-if="orgForm.orgType === '1.2'">
-          <el-col :span="24">
+          <el-col :span="12">
             <el-form-item label="关联医疗机构">
               <el-select
                 v-model="orgForm.hospitalOrgIds"
@@ -330,6 +333,11 @@
                   :value="item.id"
                 />
               </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="账号前缀">
+              <el-input v-model="orgForm.usernamePrefix" placeholder="英文字母和数字，2-16位" maxlength="16" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -351,6 +359,8 @@
             </el-form-item>
           </el-col>
         </el-row>
+
+        
 
         <el-row :gutter="16">
           <el-col :span="24">
@@ -501,12 +511,13 @@ import {
   MoreFilled,
   OfficeBuilding,
   CircleCheck,
+  UploadFilled,
 } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import FileUpload from '@/components/uploadFile.vue'
+import uploadFile from '@/components/uploadFile.vue'
 import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
 import { getSelectOptions } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
@@ -529,6 +540,7 @@ interface OrgForm {
   hospitalOrgIds: number[]
   hospitalLevel: string
   hospitalType: string
+  usernamePrefix: string
   status: number | null
   remark: string
 }
@@ -568,6 +580,7 @@ const orgForm = ref<OrgForm>({
   hospitalOrgIds: [],
   hospitalLevel: '',
   hospitalType: '',
+  usernamePrefix: '',
   status: 1,
   remark: '',
 })
@@ -714,6 +727,23 @@ const getAvatarText = (name: string): string => {
   return name.length >= 2 ? name.slice(0, 2) : name[0]
 }
 
+const handleQualUploadSuccess = (_file: UploadFile, res: any) => {
+  if (res?.data?.fileUrl) orgForm.value.qualificationFile = res.data.id
+}
+
+const handleQualUploadRemove = () => {
+  orgForm.value.qualificationFile = ''
+}
+
+const handleQualUploadPreview = (file: UploadFile) => {
+  if (file.url) window.open(file.url, '_blank')
+}
+
+const qualFileInitialFiles = computed(() => {
+  if (!orgForm.value.qualificationFile) return []
+  return [{ name: orgForm.value.qualificationFile.split('/').pop() || '资质文件', url: orgForm.value.qualificationFile }] as any
+})
+
 const handleOrgTypeChange = async (val: string | undefined, skipClear = false) => {
   if (!skipClear) {
     orgForm.value.hospitalLevel = ''
@@ -816,6 +846,7 @@ const handleCreate = () => {
     hospitalOrgIds: [],
     hospitalLevel: '',
     hospitalType: '',
+    usernamePrefix: '',
     status: 1,
     remark: '',
   }
@@ -840,6 +871,7 @@ const handleEdit = async (org: OrgVO) => {
       hospitalOrgIds: detail.hospitalOrgIds || [],
       hospitalLevel: detail.hospitalLevel || '',
       hospitalType: detail.hospitalType || '',
+      usernamePrefix: detail.usernamePrefix || '',
       status: detail.status,
       remark: detail.remark || '',
     }
@@ -918,6 +950,7 @@ const handleSave = async () => {
             hospitalOrgIds: orgForm.value.hospitalOrgIds.length ? orgForm.value.hospitalOrgIds : undefined,
             hospitalLevel: orgForm.value.hospitalLevel || undefined,
             hospitalType: orgForm.value.hospitalType || undefined,
+            usernamePrefix: orgForm.value.usernamePrefix || undefined,
             status: orgForm.value.status ?? 1,
             remark: orgForm.value.remark || undefined,
           }
@@ -940,6 +973,7 @@ const handleSave = async () => {
             hospitalOrgIds: orgForm.value.hospitalOrgIds.length ? orgForm.value.hospitalOrgIds : undefined,
             hospitalLevel: orgForm.value.hospitalLevel || undefined,
             hospitalType: orgForm.value.hospitalType || undefined,
+            usernamePrefix: orgForm.value.usernamePrefix || undefined,
             remark: orgForm.value.remark || undefined,
           }
           await orgCreate(data)
@@ -1082,6 +1116,10 @@ const orgRules: FormRules = {
 // ── Detail Dialog ──
 .org-detail-dialog-shell {
   padding: 4px 0;
+}
+.dialog-shell {
+  max-height: 500px;
+  overflow: auto;
 }
 
 .detail-section {

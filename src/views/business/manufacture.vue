@@ -32,13 +32,19 @@
           <div class="card-header">
             <div class="card-title">工单列表</div>
             <div class="header-actions">
-              <span class="list-subtitle">共 {{ pagination.total }} 条记录</span>
+              <span class="list-subtitle">共 {{ pageInfo.totalCount }} 条记录</span>
             </div>
           </div>
         </template>
-        <div class="roles-list-wrap">
-          <el-table :data="pagedTableData" v-loading="loading" ref="tableRef"
-            :header-cell-style="{ background: '#f9fafb' }" stripe :row-class-name="tableRowClassName">
+        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+          <el-table
+            :data="pagedTableData"
+            highlight-current-row
+            @current-change="handleTableCurrentChange"
+            v-loading="loading"
+            :header-cell-style="{ background: '#f9fafb' }"
+            height="100%"
+          >
             <el-table-column type="index" label="#" width="50" align="center" />
 
             <!-- 加急标记 -->
@@ -128,43 +134,41 @@
             <el-table-column prop="createTime" label="创建时间" width="160" align="center" />
 
             <!-- 操作 -->
-            <el-table-column label="操作" width="300" align="center" fixed="right">
+            <el-table-column label="操作" width="80" align="center" fixed="right">
               <template #default="{ row }">
-                <div class="table-actions">
-                  <!-- 预览: 所有状态均可点击 -->
-                  <el-button link type="info" size="small" @click="handlePreview(row)">
-                    <el-icon><View /></el-icon>预览
-                  </el-button>
-                  <!-- 设备配置: 待生产时显示 "设备配置", 已分配后显示 "重新配置" -->
-                  <template v-if="row.status === 0">
-                    <el-button link type="primary" size="small" @click="handleDeviceConfig(row)">
-                      <el-icon><Setting /></el-icon>{{ row.assignedPrinterName ? '重新配置' : '设备配置' }}
-                    </el-button>
+                <el-dropdown trigger="click" @command="(cmd: any) => handleDropdownCommand(cmd, row)">
+                  <span class="action-trigger">
+                    <el-button text :icon="MoreFilled" />
+                  </span>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="preview">
+                        <el-icon><View /></el-icon>预览
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status === 0" command="config">
+                        <el-icon><Setting /></el-icon>{{ row.assignedPrinterName ? '重新配置' : '设备配置' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status === 0 && row.assignedPrinterName" command="start">
+                        <el-icon><VideoPlay /></el-icon>开始生产
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="[1, 2, 4].includes(row.status)" command="flowcard">
+                        <el-icon><Guide /></el-icon>流转卡
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
                   </template>
-                  <!-- 开始生产: 待生产且已分配设备时显示 -->
-                  <template v-if="row.status === 0 && row.assignedPrinterName">
-                    <el-button link type="success" size="small" @click="handleStartProduction(row)">
-                      <el-icon><VideoPlay /></el-icon>开始生产
-                    </el-button>
-                  </template>
-                  <!-- 流转卡: 生产中/已完成/已暂停时显示 -->
-                  <template v-if="[1, 2, 4].includes(row.status)">
-                    <el-button link type="warning" size="small" @click="handleFlowCard(row)">
-                      <el-icon><Guide /></el-icon>流转卡
-                    </el-button>
-                  </template>
-                </div>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
         </div>
 
-        <!-- 分页 -->
-        <div class="pagination-wrap">
-          <el-pagination v-model:current-page="pagination.currentPage" v-model:page-size="pagination.pageSize"
-            :page-sizes="[10, 20, 50, 100]" :total="pagination.total" layout="total, sizes, prev, pager, next, jumper"
-            @size-change="handleSizeChange" @current-change="handleCurrentChange" />
-        </div>
+        <page-box
+          :currentPage="pageInfo.currentPage"
+          :pageSize="pageInfo.pageSize"
+          :totalCount="pageInfo.totalCount"
+          @current-change="currentChange"
+          @size-change="handleSizeChange"
+        />
       </el-card>
     </div>
   </list-template>
@@ -986,10 +990,11 @@ import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Check, Setting, ArrowRight, ArrowLeft, View, Download, Clock, WarningFilled,
-  CircleCheckFilled, VideoPlay, Guide, Document, Picture, Files, Loading
+  CircleCheckFilled, VideoPlay, Guide, Document, Picture, Files, Loading, MoreFilled
 } from "@element-plus/icons-vue";
 import { formatDateTime } from "@/utils/format";
 import listTemplate from "@/components/listTemplate.vue";
+import PageBox from "@/components/pageBox.vue";
 import {
   MOCK_DEVICE_LIST,
   DEVICE_STATUS_MAP,
@@ -1005,7 +1010,7 @@ const listTemplateRef = ref();
 const tableRef = ref();
 const loading = ref(false);
 const filterKeyword = ref("");
-const pagination = reactive({ currentPage: 1, pageSize: 10, total: 0 });
+const pageInfo = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 });
 const activeProductionStatus = ref<string | number>("");
 
 // 生产状态: 0=待生产, 1=生产中, 2=已完成, 4=已暂停
@@ -1069,15 +1074,24 @@ const productionStatusSteps = computed(() => [
 
 const switchProductionStatus = (status: string | number) => {
   activeProductionStatus.value = status;
+  listQuery.status = status;
+  pageInfo.currentPage = 1;
   loadData();
 };
-const handleSizeChange = (_val: number) => loadData();
-const handleCurrentChange = (_val: number) => loadData();
+const currentChange = (val: number) => {
+  pageInfo.currentPage = val;
+};
+const handleSizeChange = (val: number) => {
+  pageInfo.pageSize = val;
+  pageInfo.currentPage = 1;
+};
+
+const handleTableCurrentChange = () => {};
 
 // 分页数据
 const pagedTableData = computed(() => {
-  const start = (pagination.currentPage - 1) * pagination.pageSize;
-  return filteredTableData.value.slice(start, start + pagination.pageSize);
+  const start = (pageInfo.currentPage - 1) * pageInfo.pageSize;
+  return filteredTableData.value.slice(start, start + pageInfo.pageSize);
 });
 
 const filteredTableData = ref<any[]>([]);
@@ -1091,14 +1105,19 @@ const tableRowClassName = ({ row }: { row: any }) => {
 // 筛选联动
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
   ;(listQuery as any)[modelKey] = value || undefined;
+  pageInfo.currentPage = 1;
   loadData();
 };
 const onFilterChange = (key: string, value: any) => {
   ;(listQuery as any)[key] = value;
+  if (key === 'status') activeProductionStatus.value = value;
+  pageInfo.currentPage = 1;
   loadData();
 };
 const handleFilterReset = () => {
   Object.assign(listQuery, getDefaultListQuery());
+  activeProductionStatus.value = '';
+  pageInfo.currentPage = 1;
   loadData();
 };
 const getDefaultListQuery = () => ({
@@ -1134,7 +1153,7 @@ const loadData = () => {
       return new Date(b.createTime).getTime() - new Date(a.createTime).getTime();
     });
     filteredTableData.value = data;
-    pagination.total = data.length;
+    pageInfo.totalCount = data.length;
   } finally {
     loading.value = false;
   }
@@ -1161,6 +1180,15 @@ const packageFileList = ref([
   { id: 2, fileName: '导板模型_right.stl', fileSize: '3.8 MB', url: '' },
   { id: 3, fileName: '牙冠修复体_upper.stl', fileSize: '5.1 MB', url: '' },
 ]);
+
+const handleDropdownCommand = (cmd: string, row: any) => {
+  switch (cmd) {
+    case 'preview': handlePreview(row); break;
+    case 'config': handleDeviceConfig(row); break;
+    case 'start': handleStartProduction(row); break;
+    case 'flowcard': handleFlowCard(row); break;
+  }
+};
 
 const handlePreview = (row: any) => {
   currentPreviewRow.value = row;
@@ -2363,8 +2391,7 @@ onMounted(() => loadData());
   background: #f1f5f9; padding: 1px 6px; border-radius: 10px;
 }
 
-.table-actions { display: flex; align-items: center; gap: 2px; justify-content: center; flex-wrap: wrap; }
-.table-actions .el-button { padding: 4px 6px; font-size: 12px; }
+.action-trigger { display: flex; align-items: center; cursor: pointer; }
 
 .row-urgent { background: #fff7ed !important; }
 

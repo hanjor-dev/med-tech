@@ -98,7 +98,7 @@
 
             <el-table-column label="部门负责人" width="120">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.leaderUserName || '-' }}</span>
+                <span class="data-scope-text">{{ row.leaderUser || '-' }}</span>
               </template>
             </el-table-column>
 
@@ -185,15 +185,15 @@
               <div class="detail-stat">
                 <p class="detail-label">关联机构</p>
                 <p class="detail-value">
-                  <template v-if="selectedDept.orgNames && selectedDept.orgNames.length > 0">
-                    {{ selectedDept.orgNames.join('、') }}
+                  <template v-if="selectedDept.orgs && selectedDept.orgs.length > 0">
+                    {{ selectedDept.orgs.map(o => o.orgName).join('、') }}
                   </template>
                   <template v-else>-</template>
                 </p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">部门负责人</p>
-                <p class="detail-value">{{ selectedDept.leaderUserName || '-' }}</p>
+                <p class="detail-value">{{ selectedDept.leaderUser || '-' }}</p>
               </div>
             </div>
             <div class="detail-item" v-if="selectedDept.remark">
@@ -248,15 +248,25 @@
         <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="关联机构">
+              <!-- 内部部门：自动带出默认生产企业，不允许修改 -->
+              <div v-if="deptForm.deptType === 1" class="manufacturer-org-tag">
+                <el-tag v-if="manufacturerOrgLoading" type="info">加载中...</el-tag>
+                <el-tag v-else-if="manufacturerOrg" type="success" style="display:flex">
+                  <el-icon style="margin-right: 4px"><Lock /></el-icon>
+                  {{ manufacturerOrg.orgName }}
+                </el-tag>
+                <el-tag v-else type="danger">未配置默认生产企业（系统配置ID=34）</el-tag>
+              </div>
+              <!-- 外部部门：可选择经销商 -->
               <el-select
+                v-else-if="deptForm.deptType === 2"
                 v-model="deptForm.orgIds"
                 multiple
-                :placeholder="deptForm.deptType ? (deptForm.deptType === 1 ? '请选择生产企业' : '请选择经销商') : '请先选择部门类型'"
+                placeholder="请选择经销商"
                 clearable
                 filterable
                 style="width: 100%"
                 :loading="orgLoading"
-                :disabled="!deptForm.deptType"
               >
                 <el-option
                   v-for="org in filteredOrgOptions"
@@ -265,6 +275,8 @@
                   :value="org.id"
                 />
               </el-select>
+              <!-- 未选择类型 -->
+              <span v-else class="data-scope-text">请先选择部门类型</span>
             </el-form-item>
           </el-col>
         </el-row>
@@ -272,21 +284,12 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="部门负责人">
-              <el-select
-                v-model="deptForm.leaderUserId"
-                placeholder="请选择部门负责人"
+              <el-input
+                v-model="deptForm.leaderUser"
+                placeholder="请输入部门负责人姓名"
                 clearable
-                filterable
-                style="width: 100%"
-                :loading="userLoading"
-              >
-                <el-option
-                  v-for="user in userOptions"
-                  :key="user.id"
-                  :label="user.realName"
-                  :value="user.id"
-                />
-              </el-select>
+                maxlength="32"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -346,15 +349,15 @@
           </div>
           <div class="detail-item">
             <span class="detail-label">部门负责人</span>
-            <span class="detail-value">{{ viewingDept.leaderUserName || '-' }}</span>
+            <span class="detail-value">{{ viewingDept.leaderUser || '-' }}</span>
           </div>
         </div>
       </div>
 
       <div class="detail-section">
         <div class="detail-section-title">关联机构</div>
-        <div v-if="viewingDept.orgNames && viewingDept.orgNames.length > 0" class="detail-org-list">
-          <el-tag v-for="(name, idx) in viewingDept.orgNames" :key="idx" style="margin: 0 4px 4px 0">{{ name }}</el-tag>
+        <div v-if="viewingDept.orgs && viewingDept.orgs.length > 0" class="detail-org-list">
+          <el-tag v-for="(org, idx) in viewingDept.orgs" :key="idx" style="margin: 0 4px 4px 0">{{ org.orgName }}</el-tag>
         </div>
         <span v-else class="detail-value">-</span>
       </div>
@@ -398,14 +401,15 @@ import {
   MoreFilled,
   OfficeBuilding,
   CircleCheck,
+  Lock,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
-import { orgAll } from '@/api/org'
-import { userList, type UserVO } from '@/api/user'
+import { orgAll, orgDetail } from '@/api/org'
+import { getConfigDetail } from '@/api/param'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
@@ -414,7 +418,7 @@ interface DeptForm {
   deptName: string
   deptType: number | null
   orgIds: number[]
-  leaderUserId: number | null
+  leaderUser: string
   status: number | null
   remark: string
 }
@@ -445,7 +449,7 @@ const deptForm = ref<DeptForm>({
   deptName: '',
   deptType: null,
   orgIds: [],
-  leaderUserId: null,
+  leaderUser: '',
   status: 1,
   remark: '',
 })
@@ -464,19 +468,30 @@ const filteredOrgOptions = computed(() => {
   return orgOptions.value.filter(org => org.orgType === targetType)
 })
 
-// ========== 部门负责人下拉选项 ==========
-const userOptions = ref<UserVO[]>([])
-const userLoading = ref(false)
+// ========== 内部部门专用：默认生产企业 ==========
+const manufacturerOrg = ref<OrgOption | null>(null)
+const manufacturerOrgLoading = ref(false)
 
-const loadUserOptions = async () => {
-  userLoading.value = true
+const loadManufacturerOrg = async () => {
+  if (manufacturerOrg.value) return
+  manufacturerOrgLoading.value = true
   try {
-    const res: any = await userList({ pageNum: 1, pageSize: 200 })
-    userOptions.value = res.records || []
+    const config = await getConfigDetail(34) as any
+    const orgId = config?.configValue ? Number(config.configValue) : null
+    if (orgId) {
+      const org = await orgDetail(orgId) as any
+      if (org?.id) {
+        manufacturerOrg.value = {
+          id: org.id,
+          orgName: org.orgName,
+          orgType: org.orgType,
+        }
+      }
+    }
   } catch {
-    // error handled by http interceptor
+    // ignore
   } finally {
-    userLoading.value = false
+    manufacturerOrgLoading.value = false
   }
 }
 
@@ -676,11 +691,12 @@ const handleCreate = () => {
     deptName: '',
     deptType: null,
     orgIds: [],
-    leaderUserId: null,
+    leaderUser: '',
     status: 1,
     remark: '',
   }
-  loadUserOptions()
+  manufacturerOrg.value = null
+  loadManufacturerOrg()
   deptDialogVisible.value = true
 }
 
@@ -689,12 +705,15 @@ const handleEdit = (dept: DeptVO) => {
   deptForm.value = {
     deptName: dept.deptName,
     deptType: dept.deptType ?? null,
-    orgIds: dept.orgIds || [],
-    leaderUserId: dept.leaderUserId ?? null,
+    orgIds: dept.orgs ? dept.orgs.map(o => o.id) : [],
+    leaderUser: dept.leaderUser || '',
     status: dept.status,
     remark: dept.remark || '',
   }
-  loadUserOptions()
+  manufacturerOrg.value = null
+  if (dept.deptType === 1) {
+    loadManufacturerOrg()
+  }
   deptDialogVisible.value = true
 }
 
@@ -718,12 +737,18 @@ const handleSave = async () => {
   await deptFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
+        const isInternal = deptForm.value.deptType === 1
+        // 内部部门：强制使用默认生产企业ID；外部部门：使用用户选择的ID
+        const orgIds = isInternal
+          ? (manufacturerOrg.value ? [manufacturerOrg.value.id] : [])
+          : (deptForm.value.orgIds.length > 0 ? deptForm.value.orgIds : [])
+
         if (editingDept.value) {
           const data: UpdateDeptDTO = {
             deptName: deptForm.value.deptName,
             deptType: deptForm.value.deptType ?? undefined,
-            orgIds: deptForm.value.orgIds.length > 0 ? deptForm.value.orgIds : undefined,
-            leaderUserId: deptForm.value.leaderUserId ?? undefined,
+            orgIds: orgIds.length > 0 ? orgIds : undefined,
+            leaderUser: deptForm.value.leaderUser || undefined,
             remark: deptForm.value.remark || undefined,
           }
           await deptUpdate(editingDept.value.id, data)
@@ -732,8 +757,8 @@ const handleSave = async () => {
           const data: CreateDeptDTO = {
             deptName: deptForm.value.deptName,
             deptType: deptForm.value.deptType!,
-            orgIds: deptForm.value.orgIds.length > 0 ? deptForm.value.orgIds : undefined,
-            leaderUserId: deptForm.value.leaderUserId ?? undefined,
+            orgIds: orgIds.length > 0 ? orgIds : undefined,
+            leaderUser: deptForm.value.leaderUser || undefined,
             remark: deptForm.value.remark || undefined,
           }
           await deptCreate(data)
@@ -917,8 +942,17 @@ const deptRules: FormRules = {
   gap: 4px;
 }
 
+// ── 内部部门生产企业标签 ──
+.manufacturer-org-tag {
+  display: flex;
+  align-items: center;
+}
+
 // ── 弹窗 ──
 .dept-dialog-shell {
   padding: 8px 0;
+}
+:deep(.el-tag__content) {
+  display: flex !important;
 }
 </style>

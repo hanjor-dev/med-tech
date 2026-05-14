@@ -11,7 +11,22 @@
       <!-- 左侧：部位列表 -->
       <div class="list-section">
         <div class="section-title">部位列表</div>
-        <div class="part-list" v-if="bodyPartConfigs.length">
+
+        <!-- 加载状态 -->
+        <div v-if="loading" class="list-loading">
+          <el-icon class="is-loading" size="24"><Loading /></el-icon>
+          <span>加载中...</span>
+        </div>
+
+        <!-- 加载失败 -->
+        <div v-else-if="loadError" class="list-error">
+          <el-icon size="20"><CircleClose /></el-icon>
+          <span>{{ loadError }}</span>
+          <el-button size="small" type="primary" plain @click="loadBodyParts">重试</el-button>
+        </div>
+
+        <!-- 部位列表 -->
+        <div class="part-list" v-else-if="bodyPartConfigs.length">
           <div
             v-for="part in bodyPartConfigs"
             :key="part.code"
@@ -28,12 +43,18 @@
             </div>
           </div>
         </div>
+
+        <!-- 空状态 -->
+        <div v-else class="list-empty">
+          <el-icon size="32"><FolderOpened /></el-icon>
+          <span>暂无部位数据</span>
+        </div>
       </div>
 
       <!-- 右侧：人体图区域 -->
       <div class="body-section">
         <div class="body-wrap" ref="wrapRef">
-          <!-- SVG 高亮覆盖层（放在图片前面，使用 body-wrap 作为相对定位容器） -->
+          <!-- SVG 高亮覆盖层 -->
           <div
             class="heatmap-layer"
             :style="{
@@ -86,6 +107,9 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch } from 'vue';
+import { Loading, CircleClose, FolderOpened } from '@element-plus/icons-vue';
+import { bodyPartOptions } from '@/api/bodyPart';
+import type { BodyPartOptionVO } from '@/api/bodyPart';
 
 // 人体图原始尺寸
 const BODY_IMAGE_WIDTH = 1122;
@@ -94,142 +118,76 @@ const BODY_IMAGE_HEIGHT = 1402;
 // 人体图显示高度（固定值，宽度等比缩放）
 const BODY_DISPLAY_HEIGHT = 550;
 
-// 部位配置类型
+// 部位配置类型（组件内部用）
 export interface BodyPartConfig {
   bodyName: string;
+  name: string;
   code: string;
   svg: string;
+  id: number;
+  remark?: string | null;
   position: {
     x: number;
     y: number;
     w: number;
     h: number;
   };
-  status?: number;
 }
 
-// 部位图片映射
-const PART_SVG_MAP: Record<string, string> = {
-  HEAD: '/static/image/buwei/head.svg',
-  NECK: '/static/image/buwei/neck.svg',
-  LEFT_ARM: '/static/image/buwei/leftArm.svg',
-  RIGHT_ARM: '/static/image/buwei/rightArm.svg',
-  ABDOMEN: '/static/image/buwei/abdomen.svg',
-  LEFT_PALM: '/static/image/buwei/leftPalm.svg',
-  RIGHT_PALM: '/static/image/buwei/rightPalm.svg',
-  LEFT_LEG: '/static/image/buwei/leftLeg.svg',
-  RIGHT_LEG: '/static/image/buwei/rightLeg.svg',
-  LEFT_FOOT: '/static/image/buwei/leftFoot.svg',
-  RIGHT_FOOT: '/static/image/buwei/rightFoot.svg',
-  PELVIS: '/static/image/buwei/pelvis.svg',
-  SPINE: '/static/image/buwei/spine.svg',
+// API name → SVG 文件名映射
+const NAME_TO_SVG: Record<string, string> = {
+  '头部': 'head.svg',
+  '颈部': 'neck.svg',
+  '胸部': 'chest.svg',
+  '腹部': 'abdomen.svg',
+  '盆腔': 'pelvis.svg',
+  '脊柱': 'spine.svg',
+  '左上肢': 'leftArm.svg',
+  '右上肢': 'rightArm.svg',
+  '左下肢': 'leftLeg.svg',
+  '右下肢': 'rightLeg.svg',
+  '左手': 'leftPalm.svg',
+  '右手': 'rightPalm.svg',
+  '左足': 'leftFoot.svg',
+  '右足': 'rightFoot.svg',
 };
 
-// 部位配置列表（坐标基于左上角原点，原始像素值）
-const bodyPartConfigs: BodyPartConfig[] = [
-  {
-    bodyName: '头部',
-    code: 'HEAD',
-    svg: '/static/image/buwei/head.svg',
-    position: { x: 463.5, y: 18, w: 114.5, h: 160.5 }
-  },
-  {
-    bodyName: '头颈',
-    code: 'NECK',
-    svg: '/static/image/buwei/neck.svg',
-    position: { x: 453.5, y: 150.5, w: 129.5, h: 81.5 }
-  },
-  {
-    bodyName: '左上肢',
-    code: 'LEFT_ARM',
-    svg: '/static/image/buwei/leftArm.svg',
-    position: { x: 240, y: 257.5, w: 160.6, h: 375.5 }
-  },
-  {
-    bodyName: '右上肢',
-    code: 'RIGHT_ARM',
-    svg: '/static/image/buwei/rightArm.svg',
-    position: { x: 640.5, y: 253, w: 160, h: 383.5 }
-  },
-  {
-    bodyName: '腹部',
-    code: 'ABDOMEN',
-    svg: '/static/image/buwei/abdomen.svg',
-    position: { x: 415.5, y: 429, w: 211.5, h: 122.5 }
-  },
-  {
-    bodyName: '左手掌',
-    code: 'LEFT_PALM',
-    svg: '/static/image/buwei/leftPalm.svg',
-    position: { x: 180, y: 603, w: 102, h: 137 }
-  },
-  {
-    bodyName: '右手掌',
-    code: 'RIGHT_PALM',
-    svg: '/static/image/buwei/rightPalm.svg',
-    position: { x: 760, y: 610, w: 100.5, h: 131 }
-  },
-  {
-    bodyName: '盆骨',
-    code: 'PELVIS',
-    svg: '/static/image/buwei/pelvis.svg',
-    position: { x: 415.5, y: 515, w: 200.5, h: 154 }
-  },
-  {
-    bodyName: '脊柱',
-    code: 'SPINE',
-    svg: '/static/image/buwei/spine.svg',
-    position: { x: 490, y: 240, w: 65, h: 324 }
-  },
-  {
-    bodyName: '左腿',
-    code: 'LEFT_LEG',
-    svg: '/static/image/buwei/leftLeg.svg',
-    position: { x: 380, y: 550, w: 126.5, h: 616 }
-  },
-  {
-    bodyName: '右腿',
-    code: 'RIGHT_LEG',
-    svg: '/static/image/buwei/rightLeg.svg',
-    position: { x: 520, y: 540, w: 132, h: 626 }
-  },
-  {
-    bodyName: '左脚',
-    code: 'LEFT_FOOT',
-    svg: '/static/image/buwei/leftFoot.svg',
-    position: { x: 360, y: 1160, w: 88, h: 98 }
-  },
-  {
-    bodyName: '右脚',
-    code: 'RIGHT_FOOT',
-    svg: '/static/image/buwei/rightFoot.svg',
-    position: { x: 580, y: 1160, w: 89.5, h: 105 }
-  }
-];
+// 部位坐标配置（原始像素值，基于人体图左上角原点）
+const POSITION_MAP: Record<string, { x: number; y: number; w: number; h: number }> = {
+  '头部':   { x: 463.5, y: 18,    w: 114.5, h: 160.5 },
+  '颈部':   { x: 453.5, y: 150.5, w: 129.5, h: 81.5  },
+  '胸部':   { x: 445.5, y: 230,   w: 155,   h: 180   },
+  '腹部':   { x: 415.5, y: 429,   w: 211.5, h: 122.5 },
+  '盆腔':   { x: 415.5, y: 515,   w: 200.5, h: 154   },
+  '脊柱':   { x: 490,   y: 240,   w: 65,    h: 324   },
+  '左上肢': { x: 240,   y: 257.5, w: 160.6, h: 375.5 },
+  '右上肢': { x: 640.5, y: 253,   w: 160,   h: 383.5 },
+  '左下肢': { x: 380,   y: 550,   w: 126.5, h: 616   },
+  '右下肢': { x: 520,   y: 540,   w: 132,   h: 626   },
+  '左手':   { x: 180,   y: 603,   w: 102,   h: 137   },
+  '右手':   { x: 760,   y: 610,   w: 100.5, h: 131   },
+  '左足':   { x: 360,   y: 1160,  w: 88,    h: 98    },
+  '右足':   { x: 580,   y: 1160,  w: 89.5,  h: 105   },
+};
 
 export interface SelectedPart {
+  id: number;
+  name: string;
   code: string;
-  bodyName: string;
   svg: string;
-  position: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  };
 }
 
 const props = withDefaults(
   defineProps<{
     modelValue: boolean;
     bodyImageSrc?: string;
-    initialRect?: string | null; // JSON 字符串，包含 x, y, w, h
+    initialCode?: string | null;
     title?: string;
   }>(),
   {
     modelValue: false,
     bodyImageSrc: '/static/image/buwei/humanbody.png',
-    initialRect: null,
+    initialCode: null,
     title: '选择扫描部位',
   }
 );
@@ -250,24 +208,53 @@ const imgRef = ref<HTMLImageElement | null>(null);
 const imageLoaded = ref(false);
 const selectedCode = ref<string | null>(null);
 
-// 监听弹窗打开，自动设置初始选中部位
+// 动态部位列表
+const bodyPartConfigs = ref<BodyPartConfig[]>([]);
+const loading = ref(false);
+const loadError = ref('');
+
+// 根据 API 数据构建配置列表
+function buildBodyPartConfigs(apiList: BodyPartOptionVO[]): BodyPartConfig[] {
+  return apiList
+    .filter(item => NAME_TO_SVG[item.name])
+    .map(item => ({
+      id: item.id,
+      bodyName: item.name,
+      name: item.name,
+      code: item.code,
+      svg: `/static/image/buwei/${NAME_TO_SVG[item.name]}`,
+      remark: item.remark,
+      position: POSITION_MAP[item.name] || { x: 0, y: 0, w: 100, h: 100 },
+    }));
+}
+
+// 加载部位列表
+async function loadBodyParts() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const list = await bodyPartOptions();
+    bodyPartConfigs.value = buildBodyPartConfigs(list);
+  } catch (err: any) {
+    loadError.value = err?.message || '加载部位列表失败';
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 监听弹窗打开，加载数据并设置初始选中部位
 watch(dialogVisible, (visible) => {
   if (visible) {
-    // 重置选中状态
     selectedCode.value = null;
     imageLoaded.value = false;
     imageDisplaySize.value = { width: 0, height: 0 };
 
-    // 如果有初始部位数据，解析并选中
-    if (props.initialRect) {
-      try {
-        const data = JSON.parse(props.initialRect);
-        if (data && data.code) {
-          selectedCode.value = data.code.toUpperCase();
-        }
-      } catch {
-        // ignore parse error
-      }
+    if (bodyPartConfigs.value.length === 0) {
+      loadBodyParts();
+    }
+
+    if (props.initialCode) {
+      selectedCode.value = props.initialCode;
     }
   }
 });
@@ -275,25 +262,17 @@ watch(dialogVisible, (visible) => {
 // 图片实际显示尺寸（用于热力图定位）
 const imageDisplaySize = ref({ width: 0, height: 0 });
 
-const selectedPart = computed(() => bodyPartConfigs.find(p => p.code === selectedCode.value) ?? null);
-
-function getSvgSrc(code: string): string {
-  return PART_SVG_MAP[code?.toUpperCase() || ''] || '/static/image/buwei/head.svg';
-}
-
-function getPartName(code: string): string {
-  return bodyPartConfigs.find(p => p.code === code)?.bodyName || '';
-}
+const selectedPart = computed(() =>
+  bodyPartConfigs.value.find(p => p.code === selectedCode.value) ?? null
+);
 
 function getSvgStyle(part: BodyPartConfig): Record<string, string> {
   const isSelected = selectedCode.value !== null && part.code === selectedCode.value;
   const opacity = isSelected ? 0.75 : 0.45;
 
-  // 根据实际显示尺寸计算缩放比例
   const scaleX = imageDisplaySize.value.width / BODY_IMAGE_WIDTH;
   const scaleY = imageDisplaySize.value.height / BODY_IMAGE_HEIGHT;
 
-  // 使用缩放后的像素值定位，额外加上 16px padding
   const left = (part.position.x * scaleX + 16) + 'px';
   const top = (part.position.y * scaleY + 16) + 'px';
   const width = (part.position.w * scaleX) + 'px';
@@ -312,24 +291,9 @@ function getSvgStyle(part: BodyPartConfig): Record<string, string> {
 }
 
 function getHoverLabelStyle(code: string): Record<string, string> {
-  const part = bodyPartConfigs.find(p => p.code === code);
+  const part = bodyPartConfigs.value.find(p => p.code === code);
   if (!part) return { display: 'none' };
 
-  const scaleX = imageDisplaySize.value.width / BODY_IMAGE_WIDTH;
-  const scaleY = imageDisplaySize.value.height / BODY_IMAGE_HEIGHT;
-
-  // 显示在 SVG 内部居中位置
-  const left = ((part.position.x + part.position.w / 2) * scaleX + 16) + 'px';
-  const top = ((part.position.y + part.position.h / 2) * scaleY + 16) + 'px';
-
-  return {
-    left,
-    top,
-    transform: 'translate(-50%, -50%)',
-  };
-}
-
-function getLabelStyle(part: BodyPartConfig): Record<string, string> {
   const scaleX = imageDisplaySize.value.width / BODY_IMAGE_WIDTH;
   const scaleY = imageDisplaySize.value.height / BODY_IMAGE_HEIGHT;
 
@@ -352,11 +316,10 @@ function selectPart(part: BodyPartConfig) {
 }
 
 function onImageLoad() {
-  // 根据固定高度 550px 等比计算显示宽度
   const scale = BODY_DISPLAY_HEIGHT / BODY_IMAGE_HEIGHT;
   imageDisplaySize.value = {
     width: BODY_IMAGE_WIDTH * scale,
-    height: BODY_DISPLAY_HEIGHT
+    height: BODY_DISPLAY_HEIGHT,
   };
   imageLoaded.value = true;
 }
@@ -368,10 +331,10 @@ function onClosed() {
 function confirmSelection() {
   if (selectedPart.value) {
     emit('confirm', {
+      id: selectedPart.value.id,
+      name: selectedPart.value.name,
       code: selectedPart.value.code,
-      bodyName: selectedPart.value.bodyName,
       svg: selectedPart.value.svg,
-      position: { ...selectedPart.value.position },
     });
     dialogVisible.value = false;
   }
@@ -383,6 +346,7 @@ function confirmSelection() {
   display: flex;
   gap: 24px;
   min-height: 500px;
+  padding: 10px;
 }
 
 .list-section {
@@ -396,9 +360,6 @@ function confirmSelection() {
   background: linear-gradient(180deg, #f0f9ff 0%, #e8f4fd 100%);
   border-radius: 12px;
   padding: 16px;
-  //display: flex;
-  //align-items: center;
-  //justify-content: center;
 }
 
 .body-wrap {
@@ -440,7 +401,6 @@ function confirmSelection() {
 
 .selected-part-label {
   position: absolute;
-  //background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -448,8 +408,8 @@ function confirmSelection() {
   border-radius: 20px;
   white-space: nowrap;
   pointer-events: none;
-  //box-shadow: 0 3px 12px rgba(82, 196, 26, 0.4);
   z-index: 10;
+
 }
 
 .section-title {
@@ -462,6 +422,7 @@ function confirmSelection() {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-top: 10px;
 
   &::before {
     content: '';
@@ -474,11 +435,11 @@ function confirmSelection() {
 }
 
 .part-list {
-  flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  height: 550px;
 }
 
 .part-item {
@@ -498,9 +459,9 @@ function confirmSelection() {
   }
 
   &--selected {
- 
-    background: linear-gradient(135deg, #f6ffed 0%, #f0f9ff 100%);
-    box-shadow: 0 2px 8px rgba(82, 196, 26, 0.15);
+    background: linear-gradient(135deg, #e6f4ff 0%, #bae0ff 100%);
+    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+    border-color: #91d5ff;
   }
 
   .part-info {
@@ -536,5 +497,24 @@ function confirmSelection() {
       object-fit: contain;
     }
   }
+}
+
+.list-loading,
+.list-error,
+.list-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 16px;
+  color: #8c8c8c;
+  font-size: 13px;
+  height: 550px;
+}
+
+.list-error {
+  color: #dc2626;
+  gap: 8px;
 }
 </style>

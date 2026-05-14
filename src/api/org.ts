@@ -46,6 +46,7 @@ export interface OrgVO {
   hospitalTypeName?: string
   hospitalOrgIds?: number[]
   hospitalOrgNames?: string[]
+  usernamePrefix?: string
   createTime?: string
   updateTime?: string
 }
@@ -70,6 +71,7 @@ export interface CreateOrgDTO {
   hospitalOrgIds?: number[]
   hospitalLevel?: string
   hospitalType?: string
+  usernamePrefix?: string
   remark?: string
 }
 

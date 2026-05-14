@@ -21,15 +21,21 @@ export interface DeptPageVO {
 }
 
 /** 部门视图对象 */
+export interface OrgSimpleVO {
+  id: number
+  orgName: string
+  orgCode: string
+  orgType: string
+}
+
+/** 部门视图对象 */
 export interface DeptVO {
   id: number
   deptName: string
   deptCode: string
   deptType: number
-  orgIds: number[]
-  orgNames: string[]
-  leaderUserId?: number
-  leaderUserName?: string
+  orgs: OrgSimpleVO[]
+  leaderUser?: string
   status: number
   statusName: string
   remark?: string
@@ -42,7 +48,7 @@ export interface CreateDeptDTO {
   deptName: string
   deptType: number
   orgIds?: number[]
-  leaderUserId?: number
+  leaderUser?: string
   remark?: string
 }
 
@@ -51,7 +57,7 @@ export interface UpdateDeptDTO {
   deptName?: string
   deptType?: number
   orgIds?: number[]
-  leaderUserId?: number
+  leaderUser?: string
   remark?: string
 }
 
