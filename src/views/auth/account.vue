@@ -365,7 +365,7 @@
               </el-col>
               <el-col :span="12">
                 <el-form-item label="所属机构">
-                  <el-select v-model="userForm.orgId" placeholder="由部门自动带出" style="width: 100%" disabled>
+                  <el-select v-model="userForm.orgId" placeholder="由部门自动带出" style="width: 100%">
                     <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label"
                       :value="item.value" />
                   </el-select>
@@ -1132,21 +1132,24 @@ const dialogSelectedTemplateTagList = computed(() => {
   return hospitalTemplateOptions.value.filter(t => dialogSelectedTemplateIds.value.includes(t.id))
 })
 
-// 弹窗：已选医院的展示列表（从所有已缓存的模板医院中查找）
+// 弹窗：已选医院的展示列表（从所有已缓存的模板医院 + 原始医院列表中查找）
 const dialogSelectedHospitalsDisplay = computed(() => {
   const ids = new Set(selectedHospitalIds.value)
-  // 优先从模板缓存中查找（缓存懒加载）
-  if (dialogTemplateHospitalMap.value.size > 0) {
-    const all: any[] = []
-    dialogTemplateHospitalMap.value.forEach(hospitals => all.push(...hospitals))
-    return all.filter(h => ids.has(h.id))
-  }
-  // 弹窗打开时从 userHospitals 接口加载的原始医院列表（兜底）
-  if (dialogUserSelectedHospitals.value.length > 0) {
-    return dialogUserSelectedHospitals.value.filter(h => ids.has(h.id))
-  }
+  // 优先从模板缓存 + 原始医院列表中合并查找（避免点击模板后旧医院丢失）
+  const fromMap: any[] = []
+  dialogTemplateHospitalMap.value.forEach(hospitals => fromMap.push(...hospitals))
+  const fromRaw = dialogUserSelectedHospitals.value
 
-  return []
+  // 去重：以 templateMap 为基准，补充 raw 中有但 map 中没有的医院（用户原来已选但不在任何模板内的）
+  const seenIds = new Set<number>()
+  const merged: any[] = []
+  for (const h of [...fromMap, ...fromRaw]) {
+    if (!seenIds.has(h.id)) {
+      seenIds.add(h.id)
+      merged.push(h)
+    }
+  }
+  return merged.filter(h => ids.has(h.id))
 })
 
 // 弹窗：切换医院选中状态

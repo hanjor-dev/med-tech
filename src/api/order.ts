@@ -273,6 +273,7 @@ export interface OrderDetailVO extends OrderVO {
   items: OrderItemVO[]
   imageDataFiles: ImageFileVO[]
   imageReportFiles: ImageFileVO[]
+  approvalFiles?: ImageFileVO[]
 }
 
 /** 直接创建订单请求 */

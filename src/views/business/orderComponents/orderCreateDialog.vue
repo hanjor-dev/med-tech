@@ -39,6 +39,23 @@
                 </el-select>
               </el-form-item>
             </el-col>
+            <el-col :span="8" v-if="isTestOrAgent">
+              <el-form-item label="审批文件" :required="isTestOrAgent">
+                <uploadFile
+                  ref="approvalUploadRef"
+                  :upload-url="'/yi/basic/file/upload-multiple?bizType=10.20'"
+                  :file-name="'files'"
+                  :multiple="true"
+                  :limit="10"
+                  :accept="'.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar'"
+                  :button-text="'上传审批文件'"
+                  :show-tips="false"
+                  :show-progress="true"
+                  @success="handleApprovalSuccess"
+                  @remove="handleApprovalRemove"
+                />
+              </el-form-item>
+            </el-col>
             <el-col :span="8">
               <el-form-item label="医院" prop="hospitalId">
                 <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
@@ -171,11 +188,10 @@
           <!-- 添加项目：选完自动加入列表 -->
           <div class="rebuild-add-form" v-if="canEditRebuildItems">
             <div class="rebuild-add-row">
-              <el-select v-model="addForm.bodyPartId" placeholder="选择部位" size="default" style="width:130px" clearable
-                @change="onAddBodyPartChange">
-                <el-option v-for="bp in bodyPartOptionsFlat" :key="bp.value" :label="bp.label"
-                  :value="Number(bp.value)" />
-              </el-select>
+              <div class="body-part-picker-btn" @click="openImageAreaPicker">
+                <span class="picker-btn-label">{{ addForm.bodyPartName || '选择部位' }}</span>
+                <el-icon><ArrowRight /></el-icon>
+              </div>
               <el-select v-model="addForm.categoryCode" placeholder="选择分类" size="default" style="width:130px" clearable
                 @change="onAddCategoryChange">
                 <el-option v-for="c in categoryOptions" :key="c.value" :label="c.label" :value="c.value" />
@@ -207,12 +223,22 @@
       </el-button>
     </template>
   </dialog-modal>
+
+  <!-- 部位图形选择器 -->
+  <imageAreaPicker
+    v-model="imageAreaPickerVisible"
+    title="选择扫描部位"
+    :initial-code="addForm.bodyPartId ? String(addForm.bodyPartId) : null"
+    :append-to-body="true"
+    @confirm="onBodyPartConfirm"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
+import { ArrowRight } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
 import { draftSave, modifyExecute, type DraftDTO, type DraftDetailVO, type OrderVO } from '@/api/order'
@@ -222,6 +248,8 @@ import { myHospitals, type HospitalOptionVO } from '@/api/hospital'
 import { hospitalDeptList } from '@/api/hospitalDept'
 import { bodyPartOptions } from '@/api/bodyPart'
 import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildProject'
+import imageAreaPicker from '@/components/imageAreaPicker.vue'
+import uploadFile from '@/components/uploadFile.vue'
 import { getDictOptions, type DictOption } from '@/utils/dict'
 
 // ============================================================
@@ -333,6 +361,7 @@ interface OrderFormData {
   postalAddress?: string
   expectedDeliveryDate?: string
   items: OrderItemForm[]
+  approvalFileIds?: string[]
 }
 
 const userInfo = useUserInfo()
@@ -365,6 +394,47 @@ const getDefaultForm = (): OrderFormData => ({
 })
 
 const form = reactive<OrderFormData>(getDefaultForm())
+
+// ── 审批文件上传 ──────────────────────────────────────────────
+const isTestOrAgent = computed(() => {
+  return form.businessType === '11.2' || form.businessType === '11.4'
+})
+
+const approvalUploadRef = ref()
+const uploadedApprovalFileIds = ref<string[]>([])
+// 暂存每次上传响应的完整 data（批量接口返回数组）
+const approvalUploadResponses = ref<any[]>([])
+
+const handleApprovalSuccess = (file: any, response: any) => {
+  if (Array.isArray(response?.data)) {
+    response.data.forEach((item: any) => {
+      const fileId = item?.fileId || item?.file_id || item?.id
+      if (fileId) uploadedApprovalFileIds.value.push(String(fileId))
+    })
+    approvalUploadResponses.value.push(response.data)
+  } else {
+    const fileId = response?.data?.fileId || response?.data?.file_id || response?.data?.id
+    if (fileId) uploadedApprovalFileIds.value.push(String(fileId))
+  }
+}
+
+const handleApprovalRemove = (file: any) => {
+  // 从暂存的响应数据中查找并移除对应的 fileId
+  const allIds = [...uploadedApprovalFileIds.value]
+  const idsToRemove = new Set<string>()
+
+  if (Array.isArray(file.response?.data)) {
+    file.response.data.forEach((item: any) => {
+      const id = item?.fileId || item?.file_id || item?.id
+      if (id) idsToRemove.add(String(id))
+    })
+  } else {
+    const id = file.response?.data?.fileId || file.response?.data?.file_id || file.response?.data?.id
+    if (id) idsToRemove.add(String(id))
+  }
+
+  uploadedApprovalFileIds.value = allIds.filter(id => !idsToRemove.has(id))
+}
 
 // ============================================================
 // 表单校验规则
@@ -416,6 +486,25 @@ const resetAddForm = () => {
   addForm.otherRequirement = ''
   addForm.categoryName = ''
   addForm.projectOptions = []
+}
+
+// ── 部位选择器 ──────────────────────────────────────────────
+const imageAreaPickerVisible = ref(false)
+
+const openImageAreaPicker = () => {
+  imageAreaPickerVisible.value = true
+}
+
+const onBodyPartConfirm = (part: { id: number; name: string; code: string }) => {
+  imageAreaPickerVisible.value = false
+  addForm.bodyPartId = part.id
+  addForm.bodyPartName = part.name
+  // 重置项目和分类
+  addForm.categoryCode = ''
+  addForm.projectId = undefined
+  addForm.projectName = ''
+  addForm.projectDesc = ''
+  addForm.otherRequirement = ''
 }
 
 // ── 医生联想 ──────────────────────────────────────────────────────
@@ -628,6 +717,7 @@ const buildSubmitData = (): DraftDTO => {
   }
   console.log(form, 'form')
   const copy = JSON.parse(JSON.stringify(form)) as DraftDTO
+  copy.approvalFileIds = uploadedApprovalFileIds.value
   return copy
 }
 
@@ -782,7 +872,13 @@ const orderFormRef = ref<FormInstance>()
 
 const validateForm = async (): Promise<boolean> => {
   if (!orderFormRef.value) return false
-  return await orderFormRef.value.validate().catch(() => false)
+  const valid = await orderFormRef.value.validate().catch(() => false)
+  if (!valid) return false
+  if (isTestOrAgent.value && uploadedApprovalFileIds.value.length === 0) {
+    ElMessage.warning('请上传审批文件')
+    return false
+  }
+  return true
 }
 
 // ============================================================
@@ -1063,6 +1159,51 @@ watch(() => props.draft, (newDraft) => {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.body-part-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 32px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  min-width: 130px;
+
+  .picker-btn-label {
+    font-size: 13px;
+    color: #374151;
+    flex: 1;
+  }
+
+  .el-icon {
+    color: #9ca3af;
+    font-size: 14px;
+    transition: transform 0.2s;
+  }
+
+  &:hover {
+    border-color: #0891b2;
+    background: #f0f9ff;
+
+    .picker-btn-label {
+      color: #0891b2;
+    }
+
+    .el-icon {
+      color: #0891b2;
+      transform: translateX(2px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
 }
 
 .rebuild-add-detail {

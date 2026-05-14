@@ -128,35 +128,9 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       return (detail.imageReportFiles || []).map(mapImageFileToFileItem)
     },
   },
-  // 测试/代理业务类型需要上传审批文件
-  ...(isTestOrAgent.value ? [{
-    type: 'approvalFile' as const,
-    label: '审批文件',
-    num: '03',
-    bizType: '10.20',
-    accept: '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.zip,.rar,.7z,.tar',
-    required: true,
-    dropText: '审批文件（必填）',
-    dropSub: '测试/代理业务审批文件',
-    formats: ['PDF', 'JPG', 'PNG', 'DOC', 'DOCX', 'XLS', 'ZIP', 'RAR', '7Z'],
-    iconColor: 'pkg' as const,
-    uploadApi: '/yi/basic/file/upload-multiple?bizType=10.20',
-    uploadBatch: true,
-    uploadDebounce: 0,
-    initExisting: async () => {
-      if (!props.orderId) return []
-      return []
-    },
-  }] : []),
 ])
 
 const uploadExtra = computed(() => ({ orderId: props.orderId }))
-
-// ── 是否为测试/代理业务类型（需要上传审批文件） ──────────────────────
-const isTestOrAgent = computed(() => {
-  const bt = props.orderFormData?.businessType
-  return bt === '11.2' || bt === '11.4'
-})
 
 // Map API ImageFileVO to uploadFileCustom FileItem
 const mapImageFileToFileItem = (f: ImageFileVO) => ({
@@ -198,11 +172,9 @@ const handleUploadConfirm = async (fileMap: Record<string, any[]>) => {
 const getUploadedFileIds = (): {
   imageDataFileIds: string[];
   imageReportFileIds: string[];
-  approvalFileIds: string[];
 } => {
   const imageDataFiles = uploadRef.value?.fileMap?.['imageData'] || []
   const imageReportFiles = uploadRef.value?.fileMap?.['imageReport'] || []
-  const approvalFiles = uploadRef.value?.fileMap?.['approvalFile'] || []
 
   const toIds = (list: any[]) =>
     list
@@ -217,7 +189,6 @@ const getUploadedFileIds = (): {
   return {
     imageDataFileIds: toIds(imageDataFiles),
     imageReportFileIds: toIds(imageReportFiles),
-    approvalFileIds: toIds(approvalFiles),
   }
 }
 
@@ -240,11 +211,10 @@ const buildDraftData = (): DraftDTO => {
 // Save draft
 // ─────────────────────────────────────────────────────────────────
 const handleSaveDraft = async () => {
-  const { imageDataFileIds, imageReportFileIds, approvalFileIds } = getUploadedFileIds()
+  const { imageDataFileIds, imageReportFileIds } = getUploadedFileIds()
   const data = buildDraftData()
   data.imageDataFileIds = imageDataFileIds
   data.imageReportFileIds = imageReportFileIds
-  data.approvalFileIds = approvalFileIds
   if (props.draftId) {
     data.id = props.draftId
   }
@@ -262,15 +232,10 @@ const handleSaveDraftNoSubmit = async () => {
 // Submit order
 // ─────────────────────────────────────────────────────────────────
 const handleSubmit = async () => {
-  const { imageDataFileIds, imageReportFileIds, approvalFileIds } = getUploadedFileIds()
+  const { imageDataFileIds, imageReportFileIds } = getUploadedFileIds()
 
   if (imageDataFileIds.length === 0) {
     ElMessage.warning('请上传至少一个影像数据文件')
-    return
-  }
-
-  if (isTestOrAgent.value && approvalFileIds.length === 0) {
-    ElMessage.warning('请上传审批文件')
     return
   }
 
@@ -287,7 +252,6 @@ const handleSubmit = async () => {
         ...baseData,
         imageDataFileIds,
         imageReportFileIds,
-        approvalFileIds,
         items: (baseData.items ?? []).filter((item): item is CreateOrderItemDTO =>
           item.bodyPartId != null && item.projectId != null,
         ),

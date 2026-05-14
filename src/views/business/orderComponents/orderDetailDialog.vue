@@ -174,13 +174,13 @@
 
         <!-- 02 影像文件 -->
         <section class="form-section"
-          v-if="(order.imageDataFiles && order.imageDataFiles.length > 0) || (order.imageReportFiles && order.imageReportFiles.length > 0)">
+          v-if="(order.imageDataFiles && order.imageDataFiles.length > 0) || (order.imageReportFiles && order.imageReportFiles.length > 0) || (order.approvalFiles && order.approvalFiles.length > 0)">
           <div class="form-section-header">
             <span class="form-section-num">02</span>
             <span class="form-section-line"></span>
             <span class="form-section-title">影像文件</span>
             <span class="form-section-count">
-              {{ (order.imageDataFiles?.length || 0) + (order.imageReportFiles?.length || 0) }}
+              {{ (order.imageDataFiles?.length || 0) + (order.imageReportFiles?.length || 0) + (order.approvalFiles?.length || 0) }}
             </span>
           </div>
 
@@ -253,11 +253,43 @@
               </div>
             </div>
           </div>
+
+          <!-- 审批文件 -->
+          <div v-if="order.approvalFiles?.length" class="dwd-img-zone" style="margin-top:10px">
+            <div class="dwd-img-zone__label">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+              </svg>
+              审批文件
+            </div>
+            <div class="dwd-img-grid">
+              <div v-for="f in order.approvalFiles" :key="f.fileId" class="dwd-img-card">
+                <div class="dwd-img-card__thumb dwd-img-card__thumb--doc">
+                  <div class="dwd-img-card__thumb-empty" style="color:#f59e0b">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="dwd-img-card__info">
+                  <span class="dwd-img-card__name">{{ f.fileName }}</span>
+                  <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
+                </div>
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </el-button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- 空状态 -->
         <div
-          v-if="(!order.items || order.items.length === 0) && (!order.imageDataFiles?.length) && (!order.imageReportFiles?.length)"
+          v-if="(!order.items || order.items.length === 0) && (!order.imageDataFiles?.length) && (!order.imageReportFiles?.length) && (!order.approvalFiles?.length)"
           class="dwd-empty">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <rect x="3" y="3" width="18" height="18" rx="2" />

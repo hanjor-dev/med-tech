@@ -84,7 +84,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     type: 'printPackage',
     label: '打印文件（数据包）',
     num: '01',
-    bizType: '20.1',
+    bizType: '',
     accept: '.zip,.tar,.rar,.7z',
     required: true,
     dropText: '打印文件包',
@@ -92,8 +92,9 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     formats: ['ZIP', 'TAR', 'RAR', '7Z'],
     iconColor: 'pkg',
     uploadApi: `/yi/design/package/upload?orderId=${props.orderId}`,
-    uploadBatch: true,
+    uploadBatch: false,
     uploadDebounce: 0,
+    uploadFileField: 'file',
     initExisting: async () => {
       if (!props.orderId) return []
       const packages = await designPackageList(props.orderId)
@@ -164,9 +165,10 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     dropSub: '设计说明、设计参数等文档',
     formats: ['PDF', 'DOC', 'DOCX'],
     iconColor: 'report',
-    uploadApi: '/yi/basic/file/upload-and-link?bizType=10.5',
-    uploadBatch: true,
+    uploadApi: `/yi/basic/file/upload-and-link?bizType=10.5&bizId=${props.orderId}`,
+    uploadBatch: false,
     uploadDebounce: 0,
+    uploadFileField: 'file',
     initExisting: async () => {
       if (!props.orderId) return []
       const report = await designReportGet(props.orderId)

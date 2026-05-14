@@ -4,6 +4,7 @@
     :title="dialogTitle"
     width="720px"
     :close-on-click-modal="false"
+    append-to-body
     destroy-on-close
     @closed="onClosed"
   >

@@ -179,13 +179,15 @@ const uploadSingle = async (file: FileItem, config: FileTypeConfig) => {
   }
 
   const formData = new FormData()
-  formData.append('files', file.raw)
+  const fileField = config.uploadFileField || 'files'
+  formData.append(fileField, file.raw)
     const api = config.uploadApi || '/yi/basic/file/upload-multiple'
     const hasQuery = api.includes('?')
     const hasBizType = api.includes('bizType')
-    const url = hasQuery
-      ? hasBizType ? api : `${api}&bizType=${config.bizType}`
-      : `${api}?bizType=${config.bizType}`
+    let url = api
+    if (!hasBizType && config.bizType) {
+      url = hasQuery ? `${api}&bizType=${config.bizType}` : `${api}?bizType=${config.bizType}`
+    }
 
   try {
     uploading.value = true
@@ -205,11 +207,13 @@ const uploadSingle = async (file: FileItem, config: FileTypeConfig) => {
       }
       ElMessage.error(`${file.name} 上传失败: ${data.message || ''}`)
     }
+    fileMap.value[config.type] = list.filter(f => f.uid !== file.uid)
   } catch {
     if (idx !== -1) {
       list[idx] = { ...list[idx], status: 'fail' }
     }
     ElMessage.error(`${file.name} 上传失败`)
+    fileMap.value[config.type] = list.filter(f => f.uid !== file.uid)
   } finally {
     uploading.value = false
   }
@@ -227,16 +231,18 @@ const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
   }
 
   const formData = new FormData()
+  const fileField = config.uploadFileField || 'files'
   for (const f of files) {
-    if (f.raw) formData.append('files', f.raw)
+    if (f.raw) formData.append(fileField, f.raw)
   }
 
   const api = config.uploadApi || '/yi/basic/file/upload-multiple'
   const hasQuery = api.includes('?')
   const hasBizType = api.includes('bizType')
-  const url = hasQuery
-    ? hasBizType ? api : `${api}&bizType=${config.bizType}`
-    : `${api}?bizType=${config.bizType}`
+  let url = api
+  if (!hasBizType && config.bizType) {
+    url = hasQuery ? `${api}&bizType=${config.bizType}` : `${api}?bizType=${config.bizType}`
+  }
 
   try {
     uploading.value = true
@@ -266,7 +272,7 @@ const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
           list[idx] = { ...list[idx], status: 'fail' }
         }
       }
-      ElMessage.error(`批量上传失败: ${data.message || ''}`)
+      // ElMessage.error(`批量上传失败: ${data.message || ''}`)
     }
   } catch {
     for (const f of files) {
@@ -275,7 +281,7 @@ const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
         list[idx] = { ...list[idx], status: 'fail' }
       }
     }
-    ElMessage.error('批量上传失败')
+    // ElMessage.error('批量上传失败')
   } finally {
     uploading.value = false
   }

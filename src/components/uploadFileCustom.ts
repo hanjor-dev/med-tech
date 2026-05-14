@@ -57,6 +57,8 @@ export interface FileTypeConfig {
   uploadBatch?: boolean
   /** 防抖毫秒数（批量时生效，默认 150） */
   uploadDebounce?: number
+  /** FormData 字段名（默认 'files'），非批量接口传 'file' */
+  uploadFileField?: string
   /** 初始化已有文件（返回文件列表，自动标记 isExisting=true） */
   initExisting?: (extra?: Record<string, any>) => Promise<FileItem[]>
   /** 删除已有文件 */
