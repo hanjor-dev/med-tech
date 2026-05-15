@@ -136,7 +136,7 @@
             <!-- 操作 -->
             <el-table-column label="操作" width="80" align="center" fixed="right">
               <template #default="{ row }">
-                <el-dropdown trigger="click" @command="(cmd: any) => handleDropdownCommand(cmd, row)">
+                <el-dropdown trigger="click" @command="(cmd) => handleDropdownCommand(cmd, row)">
                   <span class="action-trigger">
                     <el-button text :icon="MoreFilled" />
                   </span>
@@ -153,6 +153,9 @@
                       </el-dropdown-item>
                       <el-dropdown-item v-if="[1, 2, 4].includes(row.status)" command="flowcard">
                         <el-icon><Guide /></el-icon>流转卡
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status === 1" command="print">
+                        <el-icon><Printer /></el-icon>标签打印
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
@@ -983,6 +986,328 @@
       </div>
     </div>
   </el-dialog>
+
+  <!-- ── 标签打印弹窗 ── -->
+  <el-dialog v-model="printDialogVisible" title="" width="900px" destroy-on-close class="print-dialog"
+    @close="handlePrintDialogClose">
+    <template #header>
+      <div class="dialog-hero">
+        <div class="dialog-icon" style="background: linear-gradient(135deg, #1e3a5f, #0d4f6e)">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="3" y="7" width="14" height="10" rx="2" stroke="white" stroke-width="1.8"/>
+            <path d="M6 7V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3" stroke="white" stroke-width="1.8"/>
+            <path d="M6 13h8M6 16h5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="14" cy="13" r="1.5" fill="white"/>
+          </svg>
+        </div>
+        <div>
+          <div class="dialog-title">标签打印</div>
+          <div class="dialog-sub">预览并打印生产编号条形码、产品编号及合格证</div>
+        </div>
+      </div>
+    </template>
+
+    <!-- 打印内容区 -->
+    <div class="print-dialog-body">
+
+      <!-- 标签页切换 -->
+      <div class="print-tabs">
+        <button class="print-tab" :class="{ 'is-active': printTab === 'production' }"
+          @click="printTab = 'production'">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="4" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5 8h6M5 11h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          生产编号条码
+        </button>
+        <button class="print-tab" :class="{ 'is-active': printTab === 'product' }"
+          @click="printTab = 'product'">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M6 6h4M6 9h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          产品编号 / 合格证
+        </button>
+      </div>
+
+      <!-- 生产编号条码打印区 -->
+      <div v-show="printTab === 'production'" class="print-section">
+        <div class="print-section-header">
+          <span class="psh-title">数据包信息</span>
+          <span class="psh-hint">每张标签包含：数据包编号、订单编号、生产编号、材质、患者信息</span>
+        </div>
+
+        <!-- 数据包信息摘要 -->
+        <div class="pkg-info-grid" v-if="currentPrintRow">
+          <div class="pig-item">
+            <span class="pig-label">数据包编号</span>
+            <span class="pig-value mono">{{ currentPrintRow.packageCode }}</span>
+          </div>
+          <div class="pig-item">
+            <span class="pig-label">订单编号</span>
+            <span class="pig-value mono">{{ currentPrintRow.orderCode }}</span>
+          </div>
+          <div class="pig-item">
+            <span class="pig-label">生产编号</span>
+            <span class="pig-value mono primary">{{ currentPrintRow.productionCode }}</span>
+          </div>
+          <div class="pig-item">
+            <span class="pig-label">生产批号</span>
+            <span class="pig-value mono">{{ currentPrintRow.batchNo || '—' }}</span>
+          </div>
+          <div class="pig-item">
+            <span class="pig-label">材质</span>
+            <span class="pig-value">{{ currentPrintRow.materialName }}</span>
+          </div>
+          <div class="pig-item">
+            <span class="pig-label">患者姓名</span>
+            <span class="pig-value">{{ currentPrintRow.patientName }}</span>
+          </div>
+          <div class="pig-item">
+            <span class="pig-label">医院</span>
+            <span class="pig-value">{{ currentPrintRow.hospitalName }}</span>
+          </div>
+          <div class="pig-item">
+            <span class="pig-label">数量</span>
+            <span class="pig-value">{{ currentPrintRow.totalQuantity }} 件</span>
+          </div>
+        </div>
+
+        <!-- 打印预览标签 -->
+        <div class="print-preview-area">
+          <div class="ppa-header">
+            <span class="ppa-title">标签预览</span>
+            <div class="ppa-actions">
+              <el-button size="small" type="default" plain @click="handlePrintSingleProduction">
+                <el-icon><Printer /></el-icon>打印此标签
+              </el-button>
+            </div>
+          </div>
+
+          <!-- 打印标签内容（与实际打印一致） -->
+          <div class="print-label-card" id="print-label-production">
+            <div class="plc-header-row">
+              <div class="plc-firm">医工宝医疗科技</div>
+              <div class="plc-title">生产标签</div>
+            </div>
+            <div class="plc-divider"></div>
+            <div class="plc-info-grid" v-if="currentPrintRow">
+              <div class="plc-row">
+                <span class="plc-row-label">数据包编号</span>
+                <span class="plc-row-value">{{ currentPrintRow.packageCode }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">订单编号</span>
+                <span class="plc-row-value">{{ currentPrintRow.orderCode }}</span>
+              </div>
+              <div class="plc-row highlight">
+                <span class="plc-row-label">生产编号</span>
+                <span class="plc-row-value primary">{{ currentPrintRow.productionCode }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">生产批号</span>
+                <span class="plc-row-value">{{ currentPrintRow.batchNo || '—' }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">产品名称</span>
+                <span class="plc-row-value">{{ currentPrintRow.productName }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">材质</span>
+                <span class="plc-row-value">{{ currentPrintRow.materialName }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">患者姓名</span>
+                <span class="plc-row-value">{{ currentPrintRow.patientName }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">医院</span>
+                <span class="plc-row-value">{{ currentPrintRow.hospitalName }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">开始时间</span>
+                <span class="plc-row-value">{{ currentPrintRow.actualStartTime || '—' }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">操作人员</span>
+                <span class="plc-row-value">{{ currentPrintRow.assignedOperatorName || '—' }}</span>
+              </div>
+              <div class="plc-row">
+                <span class="plc-row-label">数量</span>
+                <span class="plc-row-value primary">{{ currentPrintRow.totalQuantity }} 件</span>
+              </div>
+            </div>
+            <!-- 生产编号条形码（按数量生成多份） -->
+            <div class="plc-barcode-section" v-if="currentPrintRow?.productionCode">
+              <div class="plc-barcode-label">生产编号条码（共 {{ currentPrintRow.totalQuantity }} 枚）</div>
+              <div class="plc-barcode-imgs">
+                <div v-for="n in currentPrintRow.totalQuantity" :key="n" class="plc-barcode-item">
+                  <div class="plc-barcode-img" v-html="getProductionBarcode()"></div>
+                  <div class="plc-barcode-seq">{{ n }} / {{ currentPrintRow.totalQuantity }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 产品编号/合格证打印区 -->
+      <div v-show="printTab === 'product'" class="print-section">
+        <div class="print-section-header">
+          <span class="psh-title">产品信息</span>
+          <span class="psh-hint">为每个产品单独打印标签，包含产品编号条码和合格证</span>
+        </div>
+
+        <!-- 产品列表 -->
+        <div class="product-print-list">
+          <div v-for="(prod, idx) in printProductList" :key="idx" class="product-print-item">
+            <div class="ppi-header">
+              <div class="ppi-info">
+                <span class="ppi-name">{{ prod.productName }}</span>
+                <span class="ppi-meta">{{ prod.productCode }} · {{ prod.stlFile }} · {{ prod.qty }} 件</span>
+              </div>
+              <div class="ppi-actions">
+                <el-button size="small" type="default" plain @click="handlePrintProductSingle(prod)">
+                  <el-icon><Printer /></el-icon>打印标签
+                </el-button>
+                <el-button size="small" type="primary" plain @click="handlePrintCertificate(prod)">
+                  <el-icon><CircleCheckFilled /></el-icon>打印合格证
+                </el-button>
+              </div>
+            </div>
+
+            <!-- 标签预览 -->
+            <div class="product-label-preview">
+              <div class="product-label-card" :id="`print-label-product-${idx}`">
+                <div class="plc-header-row">
+                  <div class="plc-firm">医工宝医疗科技</div>
+                  <div class="plc-title">产品标签</div>
+                </div>
+                <div class="plc-divider"></div>
+                <div class="plc-info-grid">
+                  <div class="plc-row">
+                    <span class="plc-row-label">产品编号</span>
+                    <span class="plc-row-value primary">{{ prod.productCode }}</span>
+                  </div>
+                  <div class="plc-row">
+                    <span class="plc-row-label">产品名称</span>
+                    <span class="plc-row-value">{{ prod.productName }}</span>
+                  </div>
+                  <div class="plc-row">
+                    <span class="plc-row-label">生产编号</span>
+                    <span class="plc-row-value">{{ currentPrintRow?.productionCode || '—' }}</span>
+                  </div>
+                  <div class="plc-row">
+                    <span class="plc-row-label">数据包编号</span>
+                    <span class="plc-row-value">{{ currentPrintRow?.packageCode }}</span>
+                  </div>
+                  <div class="plc-row">
+                    <span class="plc-row-label">材质</span>
+                    <span class="plc-row-value">{{ currentPrintRow?.materialName }}</span>
+                  </div>
+                  <div class="plc-row">
+                    <span class="plc-row-label">患者姓名</span>
+                    <span class="plc-row-value">{{ currentPrintRow?.patientName }}</span>
+                  </div>
+                  <div class="plc-row">
+                    <span class="plc-row-label">医院</span>
+                    <span class="plc-row-value">{{ currentPrintRow?.hospitalName }}</span>
+                  </div>
+                  <div class="plc-row">
+                    <span class="plc-row-label">打印时间</span>
+                    <span class="plc-row-value">{{ new Date().toLocaleString('zh-CN') }}</span>
+                  </div>
+                </div>
+                <!-- 产品编号条形码 -->
+                <div class="plc-barcode-section">
+                  <div class="plc-barcode-label">产品编号条码</div>
+                  <div class="plc-barcode-img" v-html="getProductBarcode(prod.productCode)"></div>
+                </div>
+              </div>
+
+              <!-- 合格证预览 -->
+              <div class="certificate-card" :id="`print-certificate-${idx}`">
+                <div class="cc-top-bar"></div>
+                <div class="cc-header">
+                  <div class="cc-firm">医工宝医疗科技</div>
+                  <div class="cc-title">质量合格证</div>
+                </div>
+                <div class="cc-divider"></div>
+                <div class="cc-info-table">
+                  <div class="cc-row">
+                    <span class="cc-row-label">产品名称</span>
+                    <span class="cc-row-value">{{ prod.productName }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">产品编号</span>
+                    <span class="cc-row-value">{{ prod.productCode }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">生产编号</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.productionCode }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">数据包编号</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.packageCode }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">材质</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.materialName }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">患者姓名</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.patientName }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">医院</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.hospitalName }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">生产批号</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.batchNo || '—' }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">原材料批号</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.materialBatchNo || '—' }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">操作人员</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.assignedOperatorName || '—' }}</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">质检结论</span>
+                    <span class="cc-row-value cc-qualified">合格</span>
+                  </div>
+                  <div class="cc-row">
+                    <span class="cc-row-label">质检日期</span>
+                    <span class="cc-row-value">{{ currentPrintRow?.actualFinishTime || new Date().toLocaleString('zh-CN') }}</span>
+                  </div>
+                </div>
+                <div class="cc-divider"></div>
+                <div class="cc-footer">
+                  <div class="cc-cert-note">
+                    <span>本产品经检验合格，符合相关质量标准。</span>
+                    <span>产品编号：{{ prod.productCode }}</span>
+                  </div>
+                  <div class="cc-cert-barcode" v-html="getProductBarcode(prod.productCode)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="printDialogVisible = false">关闭</el-button>
+        <el-button v-if="printTab === 'product'" type="primary" @click="handlePrintAllProducts">
+          <el-icon><Printer /></el-icon>批量打印所有产品标签
+        </el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -990,9 +1315,10 @@ import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Check, Setting, ArrowRight, ArrowLeft, View, Download, Clock, WarningFilled,
-  CircleCheckFilled, VideoPlay, Guide, Document, Picture, Files, Loading, MoreFilled
+  CircleCheckFilled, VideoPlay, Guide, Document, Picture, Files, Loading, MoreFilled, Printer
 } from "@element-plus/icons-vue";
 import { formatDateTime } from "@/utils/format";
+import { generateBarcodeSVG } from "@/utils/barcode";
 import listTemplate from "@/components/listTemplate.vue";
 import PageBox from "@/components/pageBox.vue";
 import {
@@ -1187,6 +1513,7 @@ const handleDropdownCommand = (cmd: string, row: any) => {
     case 'config': handleDeviceConfig(row); break;
     case 'start': handleStartProduction(row); break;
     case 'flowcard': handleFlowCard(row); break;
+    case 'print': handlePrint(row); break;
   }
 };
 
@@ -1481,6 +1808,195 @@ const handleFlowCard = (row: any) => {
 
 const handleFlowCardClose = () => {
   currentFlowCardRow.value = null;
+};
+
+// ── 标签打印弹窗 ────────────────────────────────────────────────────
+
+const printDialogVisible = ref(false);
+const printTab = ref<'production' | 'product'>('production');
+const currentPrintRow = ref<any>(null);
+const printProductList = ref<any[]>([]);
+
+const handlePrint = (row: any) => {
+  currentPrintRow.value = row;
+  printTab.value = 'production';
+  // 构建产品列表
+  const totalQty = row.totalQuantity || 1;
+  const files = [
+    { fileName: `${row.productName || '产品'}-左侧.stl`, qty: Math.ceil(totalQty / 2) },
+    { fileName: `${row.productName || '产品'}-右侧.stl`, qty: Math.floor(totalQty / 2) || 1 },
+  ];
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '').slice(2);
+  let seq = 1;
+  printProductList.value = files.map(f => ({
+    productName: row.productName,
+    productCode: `P${dateStr}${String(seq++).padStart(4, '0')}`,
+    stlFile: f.fileName,
+    qty: f.qty,
+  }));
+  printDialogVisible.value = true;
+};
+
+const handlePrintDialogClose = () => {
+  currentPrintRow.value = null;
+  printProductList.value = [];
+  printTab.value = 'production';
+};
+
+// 生成生产编号条形码 SVG
+const getProductionBarcode = () => {
+  if (!currentPrintRow.value?.productionCode) return '';
+  return generateBarcodeSVG(currentPrintRow.value.productionCode, { height: 50, unitWidth: 2, margin: 8 });
+};
+
+// 生成产品编号条形码 SVG
+const getProductBarcode = (code: string) => {
+  if (!code) return '';
+  return generateBarcodeSVG(code, { height: 50, unitWidth: 2, margin: 8 });
+};
+
+// 打印单个生产编号标签（每个条码单独一页）
+const handlePrintSingleProduction = () => {
+  if (!currentPrintRow.value) return;
+  const qty = currentPrintRow.value.totalQuantity;
+  const el = document.getElementById('print-label-production');
+  if (!el) return;
+  const win = window.open('', '_blank');
+  if (!win) { ElMessage.error('打印窗口被拦截，请允许弹出窗口'); return; }
+  const styles = `
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+      .print-copies { display: flex; flex-direction: column; }
+      .copy-card { padding: 10mm; page-break-after: always; border-bottom: 1px dashed #e2e8f0; }
+      .plc-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+      .plc-firm { font-size: 13px; font-weight: 700; color: #1e3a5f; }
+      .plc-title { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 10px; }
+      .plc-divider { border-top: 2px solid #1e3a5f; margin: 8px 0; }
+      .plc-info-grid { display: flex; flex-direction: column; gap: 4px; }
+      .plc-row { display: flex; justify-content: space-between; font-size: 11px; line-height: 1.7; }
+      .plc-row.highlight { background: #f0fdfa; padding: 2px 6px; border-radius: 4px; }
+      .plc-row-label { color: #64748b; }
+      .plc-row-value { color: #111827; font-weight: 600; }
+      .plc-row-value.primary { color: #0d9488; font-size: 12px; }
+      .plc-barcode-section { margin-top: 10px; text-align: center; border-top: 1px dashed #e2e8f0; padding-top: 8px; }
+      .plc-barcode-label { font-size: 10px; color: #64748b; margin-bottom: 6px; }
+      .plc-barcode-single { display: flex; justify-content: center; margin-bottom: 4px; }
+      .plc-barcode-seq { font-size: 10px; color: #94a3b8; font-family: monospace; }
+    </style>`;
+
+  const now = new Date();
+  let copiesHtml = '';
+  for (let n = 1; n <= qty; n++) {
+    const barcode = generateBarcodeSVG(currentPrintRow.value.productionCode, { height: 50, unitWidth: 2, margin: 8 });
+    copiesHtml += `
+    <div class="copy-card">
+      <div class="plc-header-row">
+        <div class="plc-firm">医工宝医疗科技</div>
+        <div class="plc-title">生产标签（第${n}枚）</div>
+      </div>
+      <div class="plc-divider"></div>
+      <div class="plc-info-grid">
+        <div class="plc-row"><span class="plc-row-label">数据包编号</span><span class="plc-row-value">${currentPrintRow.value.packageCode}</span></div>
+        <div class="plc-row"><span class="plc-row-label">订单编号</span><span class="plc-row-value">${currentPrintRow.value.orderCode}</span></div>
+        <div class="plc-row highlight"><span class="plc-row-label">生产编号</span><span class="plc-row-value primary">${currentPrintRow.value.productionCode}</span></div>
+        <div class="plc-row"><span class="plc-row-label">生产批号</span><span class="plc-row-value">${currentPrintRow.value.batchNo || '—'}</span></div>
+        <div class="plc-row"><span class="plc-row-label">产品名称</span><span class="plc-row-value">${currentPrintRow.value.productName}</span></div>
+        <div class="plc-row"><span class="plc-row-label">材质</span><span class="plc-row-value">${currentPrintRow.value.materialName}</span></div>
+        <div class="plc-row"><span class="plc-row-label">患者姓名</span><span class="plc-row-value">${currentPrintRow.value.patientName}</span></div>
+        <div class="plc-row"><span class="plc-row-label">医院</span><span class="plc-row-value">${currentPrintRow.value.hospitalName}</span></div>
+        <div class="plc-row"><span class="plc-row-label">开始时间</span><span class="plc-row-value">${currentPrintRow.value.actualStartTime || '—'}</span></div>
+        <div class="plc-row"><span class="plc-row-label">操作人员</span><span class="plc-row-value">${currentPrintRow.value.assignedOperatorName || '—'}</span></div>
+        <div class="plc-row"><span class="plc-row-label">数量</span><span class="plc-row-value primary">${qty} 件（第${n}枚）</span></div>
+      </div>
+      <div class="plc-barcode-section">
+        <div class="plc-barcode-label">生产编号条码</div>
+        <div class="plc-barcode-single">${barcode}</div>
+        <div class="plc-barcode-seq">${n} / ${qty}</div>
+      </div>
+    </div>`;
+  }
+
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>生产编号标签打印（${qty}枚）</title>${styles}</head><body><div class="print-copies">${copiesHtml}</div></body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); win.close(); }, 300);
+};
+
+// 打印单个产品标签
+const handlePrintProductSingle = (prod: any) => {
+  const idx = printProductList.value.indexOf(prod);
+  const el = document.getElementById(`print-label-product-${idx}`);
+  if (!el) return;
+  printElement(el, `产品标签打印 - ${prod.productCode}`);
+};
+
+// 打印单个产品合格证
+const handlePrintCertificate = (prod: any) => {
+  const idx = printProductList.value.indexOf(prod);
+  const el = document.getElementById(`print-certificate-${idx}`);
+  if (!el) return;
+  printElement(el, `质量合格证打印 - ${prod.productCode}`);
+};
+
+// 批量打印所有产品标签
+const handlePrintAllProducts = () => {
+  printProductList.value.forEach((prod, idx) => {
+    const el = document.getElementById(`print-label-product-${idx}`);
+    if (el) printElement(el, '');
+  });
+};
+
+// 通用的打印函数
+const printElement = (el: HTMLElement, title: string) => {
+  const win = window.open('', '_blank');
+  if (!win) {
+    ElMessage.error('打印窗口被拦截，请允许弹出窗口');
+    return;
+  }
+  const styles = `
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; padding: 10mm; }
+      .print-label-card, .product-label-card, .certificate-card { border: 1px solid #d1d5db; padding: 16px; page-break-inside: avoid; max-width: 80mm; margin: 0 auto; }
+      .plc-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+      .plc-firm { font-size: 12px; font-weight: 700; color: #1e3a5f; }
+      .plc-title { font-size: 10px; color: #64748b; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+      .plc-divider { border-top: 1px solid #e2e8f0; margin: 8px 0; }
+      .plc-info-grid { display: flex; flex-direction: column; gap: 4px; }
+      .plc-row { display: flex; justify-content: space-between; font-size: 10px; line-height: 1.6; padding: 2px 0; }
+      .plc-row.highlight { background: #f0fdfa; padding: 2px 4px; border-radius: 3px; }
+      .plc-row-label { color: #64748b; white-space: nowrap; }
+      .plc-row-value { color: #111827; font-weight: 600; text-align: right; max-width: 60%; }
+      .plc-row-value.primary { color: #0d9488; font-size: 11px; }
+      .plc-barcode-section { margin-top: 10px; text-align: center; border-top: 1px dashed #e2e8f0; padding-top: 8px; }
+      .plc-barcode-label { font-size: 9px; color: #64748b; margin-bottom: 4px; }
+      .plc-barcode-img svg { width: 100% !important; height: auto !important; }
+      .certificate-card { max-width: 100mm; }
+      .cc-top-bar { height: 6px; background: linear-gradient(90deg, #1e3a5f, #0d9488); margin-bottom: 12px; border-radius: 2px; }
+      .cc-header { text-align: center; margin-bottom: 8px; }
+      .cc-firm { font-size: 14px; font-weight: 700; color: #1e3a5f; }
+      .cc-title { font-size: 16px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+      .cc-divider { border-top: 1px solid #e2e8f0; margin: 8px 0; }
+      .cc-info-table { display: flex; flex-direction: column; gap: 4px; }
+      .cc-row { display: flex; justify-content: space-between; font-size: 11px; line-height: 1.8; padding: 1px 0; border-bottom: 1px dotted #f1f5f9; }
+      .cc-row-label { color: #64748b; min-width: 80px; }
+      .cc-row-value { color: #111827; font-weight: 600; text-align: right; }
+      .cc-qualified { color: #059669; font-weight: 700; }
+      .cc-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+      .cc-cert-note { font-size: 9px; color: #64748b; display: flex; flex-direction: column; gap: 2px; }
+      .cc-cert-barcode svg { width: 80px !important; height: auto !important; }
+      @media print { body { padding: 0; } }
+    </style>
+  `;
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title || '打印'}</title>${styles}</head><body>${el.outerHTML}</body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => {
+    win.print();
+    win.close();
+  }, 300);
 };
 
 const handleFlowStart = () => {
@@ -2393,12 +2909,192 @@ onMounted(() => loadData());
 
 .action-trigger { display: flex; align-items: center; cursor: pointer; }
 
-.row-urgent { background: #fff7ed !important; }
+// ── 打印弹窗 ─────────────────────────────────────────────────────────
+.print-dialog {
+  .print-dialog-body {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 10px;
+  }
+}
 
-// ── Dialog Footer ────────────────────────────────────────────────
-.dialog-footer { display: flex; justify-content: flex-end; gap: 10px; }
-.el-dialog__body {
-  padding: 8px 8px;
-  overflow: auto !important;
+.print-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.print-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  &:hover { border-color: var(--primary); color: var(--primary); }
+  &.is-active {
+    border-color: var(--primary);
+    background: var(--primary-pale);
+    color: var(--primary);
+    svg { color: var(--primary); }
+  }
+}
+
+.print-section { 
+  display: flex; flex-direction: column; gap: 16px;
+  overflow: auto;
+  height: 500px
+ }
+
+.print-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.psh-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.psh-hint { font-size: 12px; color: var(--text-muted); }
+
+.pkg-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+.pig-item { display: flex; flex-direction: column; gap: 2px; }
+.pig-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.pig-value { font-size: 13px; font-weight: 600; color: var(--text); }
+.pig-value.primary { color: var(--primary); }
+
+.print-preview-area { display: flex; flex-direction: column; gap: 12px; }
+.ppa-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2px;
+}
+.ppa-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.ppa-actions { display: flex; gap: 8px; }
+
+// ── 打印标签卡片（预览用）───────────────────────────────────────────
+.print-label-card,
+.product-label-card {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  background: #fff;
+  max-width: 320px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+.plc-header-row {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+}
+.plc-firm { font-size: 14px; font-weight: 800; color: #1e3a5f; letter-spacing: 0.5px; }
+.plc-title {
+  font-size: 11px; color: #64748b;
+  background: #f1f5f9; padding: 3px 8px; border-radius: 20px; font-weight: 600;
+}
+.plc-divider { border-top: 2px solid #1e3a5f; margin: 8px 0 10px; }
+
+.plc-info-grid { display: flex; flex-direction: column; gap: 5px; }
+.plc-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 12px; line-height: 1.6; padding: 2px 0;
+  &.highlight { background: #f0fdfa; padding: 3px 6px; border-radius: 4px; margin: 2px -4px; }
+}
+.plc-row-label { color: #64748b; white-space: nowrap; min-width: 70px; }
+.plc-row-value { color: #111827; font-weight: 600; text-align: right; }
+.plc-row-value.primary { color: var(--primary); font-size: 13px; font-weight: 700; }
+
+.plc-barcode-section {
+  margin-top: 12px; text-align: center;
+  border-top: 1px dashed #e2e8f0; padding-top: 10px;
+}
+.plc-barcode-label { font-size: 10px; color: #64748b; margin-bottom: 8px; font-weight: 600; }
+.plc-barcode-imgs { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.plc-barcode-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.plc-barcode-img { display: flex; justify-content: center; }
+.plc-barcode-seq { font-size: 10px; color: #94a3b8; font-family: "DM Mono", monospace; }
+
+// ── 产品打印列表 ────────────────────────────────────────────────────
+.product-print-list { display: flex; flex-direction: column; gap: 20px; }
+.product-print-item { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.ppi-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.ppi-info { display: flex; flex-direction: column; gap: 3px; }
+.ppi-name { font-size: 14px; font-weight: 700; color: var(--text); }
+.ppi-meta { font-size: 11px; color: var(--text-muted); font-family: "DM Mono", monospace; }
+.ppi-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+.product-label-preview {
+  display: flex;
+  justify-content: space-around;
+  gap: 16px;
+  padding: 16px;
+  overflow-x: auto;
+  align-items: flex-start;
+}
+
+// ── 合格证卡片 ──────────────────────────────────────────────────────
+.certificate-card {
+  border: 1.5px solid #1e3a5f;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  max-width: 420px;
+  min-width: 380px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cc-top-bar { height: 6px; background: linear-gradient(90deg, #1e3a5f, #0d9488); }
+.cc-header { text-align: center; padding: 16px 20px 12px; }
+.cc-firm { font-size: 16px; font-weight: 800; color: #1e3a5f; letter-spacing: 1px; }
+.cc-title { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 6px; }
+.cc-divider { border-top: 2px solid #1e3a5f; margin: 0 20px; }
+
+.cc-info-table {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 12px 20px;
+}
+.cc-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 12px; line-height: 2; padding: 2px 8px;
+}
+.cc-row-label { color: #64748b; font-size: 12px; white-space: nowrap; }
+.cc-row-value { color: #111827; font-weight: 600; font-size: 12px; }
+.cc-qualified { color: #059669; font-weight: 800; font-size: 14px; }
+
+.cc-footer {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 20px 16px;
+  border-top: 1px solid #e2e8f0;
+}
+.cc-cert-note {
+  font-size: 10px; color: #64748b;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.cc-cert-barcode { display: flex; justify-content: center; }
+
+.mono { font-family: "DM Mono", monospace; }
+
+// ── Dialog覆盖 ──────────────────────────────────────────────────────
+.print-dialog {
+  .el-dialog__body { padding: 0 24px 24px !important; }
 }
 </style>

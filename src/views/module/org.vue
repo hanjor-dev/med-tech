@@ -105,9 +105,6 @@
                       <el-dropdown-item command="edit">
                         <el-icon><Edit /></el-icon>编辑机构
                       </el-dropdown-item>
-                      <el-dropdown-item command="view">
-                        <el-icon><View /></el-icon>查看详情
-                      </el-dropdown-item>
                       <el-dropdown-item command="toggle" :divided="true">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用机构' : '启用机构' }}
@@ -184,28 +181,40 @@
                 <p class="detail-value">{{ selectedOrg.phone || '-' }}</p>
               </div>
             </div>
-            <div class="detail-item">
-              <p class="detail-label">电子邮箱</p>
-              <p class="detail-value">{{ selectedOrg.email || '-' }}</p>
+            <div class="detail-stats">
+              <div class="detail-item">
+                <p class="detail-label">电子邮箱</p>
+                <p class="detail-value">{{ selectedOrg.email || '-' }}</p>
+              </div>
+              <div class="detail-item">
+                <p class="detail-label">创建时间</p>
+                <p class="detail-value">{{ formatDate(selectedOrg.createTime) }}</p>
+              </div>
             </div>
+           
             <div class="detail-item" v-if="selectedOrg.address">
               <p class="detail-label">详细地址</p>
               <p class="detail-value">{{ selectedOrg.address }}</p>
+            </div>
+            <div class="detail-item" v-if="selectedOrg.qualificationFile">
+              <p class="detail-label">资质文件</p>
+              <div
+                class="file-download-inline"
+                :title="selectedQualFileInfo?.fileName"
+                @click="handleDownloadFile(selectedOrg.qualificationFile, selectedQualFileInfo)"
+              >
+                <el-icon size="14"><Download /></el-icon>
+                <span>{{ selectedQualFileInfo?.fileName || '点击下载' }}</span>
+              </div>
             </div>
             <div class="detail-item" v-if="selectedOrg.remark">
               <p class="detail-label">备注说明</p>
               <p class="detail-value">{{ selectedOrg.remark }}</p>
             </div>
-            <div class="detail-item">
-              <p class="detail-label">创建时间</p>
-              <p class="detail-value">{{ formatDate(selectedOrg.createTime) }}</p>
-            </div>
+            
             <div class="detail-actions">
               <el-button style="flex: 1" @click="handleEdit(selectedOrg)">
                 <el-icon><Edit /></el-icon>编辑
-              </el-button>
-              <el-button style="flex: 1" @click="handleView(selectedOrg)">
-                <el-icon><View /></el-icon>查看详情
               </el-button>
             </div>
           </div>
@@ -428,17 +437,21 @@
         </div>
       </div>
 
-      <div class="detail-section" v-if="viewingOrg.qualificationType">
+      <div class="detail-section" v-if="viewingOrg.qualificationFile">
         <div class="detail-section-title">资质信息</div>
         <div class="detail-grid-2">
           <div class="detail-item">
             <span class="detail-label">资质类型</span>
             <span class="detail-value">{{ viewingOrg.qualificationType === 1 ? '医疗器械' : '非医疗器械' }}</span>
           </div>
-          <div class="detail-item">
-            <span class="detail-label">资质文件ID</span>
-            <span class="detail-value mono">{{ viewingOrg.qualificationFile || '-' }}</span>
+        </div>
+        <div class="file-download-card" @click="handleDownloadFile(viewingOrg.qualificationFile, viewingQualFileInfo)">
+          <el-icon class="file-icon"><Download /></el-icon>
+          <div class="file-info">
+            <span class="file-name">{{ viewingQualFileInfo?.fileName || '资质文件' }}</span>
+            <span class="file-hint">点击下载</span>
           </div>
+          <el-icon class="arrow-icon"><View /></el-icon>
         </div>
       </div>
 
@@ -512,6 +525,7 @@ import {
   OfficeBuilding,
   CircleCheck,
   UploadFilled,
+  Download,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -519,6 +533,7 @@ import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import uploadFile from '@/components/uploadFile.vue'
 import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
+import { fileDetail, fileDownload } from '@/api/file'
 import { getSelectOptions } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
 
@@ -559,6 +574,8 @@ const detailDialogVisible = ref(false)
 const orgFormRef = ref<FormInstance>()
 const editingOrg = ref<OrgVO | null>(null)
 const viewingOrg = ref<OrgVO | null>(null)
+const selectedQualFileInfo = ref<{ fileName: string; fileUrl: string } | null>(null)
+const viewingQualFileInfo = ref<{ fileName: string; fileUrl: string } | null>(null)
 
 const pageInfo = reactive<PageProps>({
   totalCount: 0,
@@ -689,6 +706,20 @@ watch(() => pageInfo.currentPage, () => {
   loadData()
 })
 
+// 加载右侧面板资质文件信息
+watch(() => selectedOrg.value?.qualificationFile, async (fileId) => {
+  if (!fileId) {
+    selectedQualFileInfo.value = null
+    return
+  }
+  try {
+    const info = await fileDetail(fileId)
+    selectedQualFileInfo.value = { fileName: info.fileName, fileUrl: info.fileUrl }
+  } catch {
+    selectedQualFileInfo.value = null
+  }
+}, { immediate: true })
+
 // ========== Methods ==========
 // ── Utils ──
 const onFilterChange = (key: string, value: any) => {
@@ -739,10 +770,27 @@ const handleQualUploadPreview = (file: UploadFile) => {
   if (file.url) window.open(file.url, '_blank')
 }
 
-const qualFileInitialFiles = computed(() => {
-  if (!orgForm.value.qualificationFile) return []
-  return [{ name: orgForm.value.qualificationFile.split('/').pop() || '资质文件', url: orgForm.value.qualificationFile }] as any
-})
+const qualFileInitialFiles = ref<UploadFile[]>([])
+
+watch(() => orgForm.value.qualificationFile, async (fileId) => {
+  if (!fileId) {
+    qualFileInitialFiles.value = []
+    return
+  }
+  try {
+    const fileInfo = await fileDetail(fileId)
+    qualFileInitialFiles.value = [{
+      name: fileInfo.fileName,
+      url: fileInfo.fileUrl,
+      size: fileInfo.fileSize,
+      raw: fileInfo as any,
+      status: 'success',
+      uid: fileId as any,
+    }]
+  } catch {
+    qualFileInitialFiles.value = []
+  }
+}, { immediate: true })
 
 const handleOrgTypeChange = async (val: string | undefined, skipClear = false) => {
   if (!skipClear) {
@@ -886,6 +934,17 @@ const handleView = async (org: OrgVO) => {
   try {
     const res = await orgDetail(org.id)
     viewingOrg.value = res
+    // 加载弹窗资质文件信息
+    if (res.qualificationFile) {
+      try {
+        const info = await fileDetail(res.qualificationFile)
+        viewingQualFileInfo.value = { fileName: info.fileName, fileUrl: info.fileUrl }
+      } catch {
+        viewingQualFileInfo.value = null
+      }
+    } else {
+      viewingQualFileInfo.value = null
+    }
     detailDialogVisible.value = true
   } catch {
     // error handled by http interceptor
@@ -1057,6 +1116,30 @@ const handleToggleStatus = async (org: OrgVO) => {
   }
 }
 
+// ========== File ==========
+const handleDownloadFile = async (fileId: string, fileInfo?: { fileName: string; fileUrl: string } | null) => {
+  if (!fileId) return
+  try {
+    let info = fileInfo
+    if (!info) {
+      info = await fileDetail(fileId)
+    }
+    if (info?.fileUrl) {
+      const link = document.createElement('a')
+      link.href = info.fileUrl
+      link.download = info.fileName || '下载文件'
+      link.target = '_blank'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    } else {
+      ElMessage.warning('文件下载地址不存在')
+    }
+  } catch {
+    ElMessage.error('获取文件信息失败')
+  }
+}
+
 // ========== Validation ==========
 const validateQualificationFile = (_rule: any, value: string, callback: any) => {
   if (orgForm.value.qualificationType === 1 && !value) {
@@ -1173,6 +1256,67 @@ const orgRules: FormRules = {
     font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
     font-size: 12px;
     color: #6b7280;
+  }
+}
+
+// ── File Download ──
+.file-download-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: #409eff;
+    background: #f0f7ff;
+  }
+
+  .file-icon {
+    font-size: 20px;
+    color: #409eff;
+    flex-shrink: 0;
+  }
+
+  .file-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .file-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .file-hint {
+    font-size: 11px;
+    color: #9ca3af;
+  }
+
+  .arrow-icon {
+    font-size: 14px;
+    color: #9ca3af;
+  }
+}
+
+.file-download-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #409eff;
+  cursor: pointer;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
   }
 }
 

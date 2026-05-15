@@ -21,13 +21,13 @@
           @click="switchDeptType('')">
           全部
         </button>
-        <button class="segment-tabs__btn" :class="{ 'is-active': activeDeptType === 1 }"
-          @click="switchDeptType(1)">
-          内部部门
-        </button>
-        <button class="segment-tabs__btn" :class="{ 'is-active': activeDeptType === 2 }"
-          @click="switchDeptType(2)">
-          外部部门
+        <button
+          v-for="opt in deptTypeOptions"
+          :key="opt.value"
+          class="segment-tabs__btn"
+          :class="{ 'is-active': activeDeptType === opt.value }"
+          @click="switchDeptType(opt.value)">
+          {{ opt.label }}
         </button>
       </div>
     </template>
@@ -70,9 +70,7 @@
 
             <el-table-column label="部门类型" width="100">
               <template #default="{ row }">
-                <span class="dept-type-tag" :class="row.deptType === 1 ? 'dept-type-tag--inner' : 'dept-type-tag--outer'">
-                  {{ row.deptType === 1 ? '内部' : '外部' }}
-                </span>
+                <span>{{ getDeptTypeName(row.deptType) }}</span>
               </template>
             </el-table-column>
 
@@ -119,9 +117,6 @@
                       <el-dropdown-item command="edit">
                         <el-icon><Edit /></el-icon>编辑部门
                       </el-dropdown-item>
-                      <el-dropdown-item command="view">
-                        <el-icon><View /></el-icon>查看详情
-                      </el-dropdown-item>
                       <el-dropdown-item command="toggle" :divided="true">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用部门' : '启用部门' }}
@@ -167,9 +162,7 @@
             <div class="detail-header">
               <div class="detail-role-name">{{ selectedDept.deptName }}</div>
               <div class="detail-badges">
-                <span class="dept-type-tag" :class="selectedDept.deptType === 1 ? 'dept-type-tag--inner' : 'dept-type-tag--outer'">
-                  {{ selectedDept.deptType === 1 ? '内部' : '外部' }}
-                </span>
+                <span>{{ getDeptTypeName(selectedDept.deptType) }}</span>
                 <span class="status-badge"
                   :class="selectedDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ selectedDept.statusName }}
@@ -208,9 +201,6 @@
               <el-button style="flex: 1" @click="handleEdit(selectedDept)">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
-              <el-button style="flex: 1" @click="handleView(selectedDept)">
-                <el-icon><View /></el-icon>查看详情
-              </el-button>
             </div>
           </div>
         </el-card>
@@ -238,18 +228,17 @@
           <el-col :span="12">
             <el-form-item label="部门类型" prop="deptType">
               <el-select v-model="deptForm.deptType" placeholder="请选择部门类型" clearable style="width: 100%">
-                <el-option label="内部部门" :value="1" />
-                <el-option label="外部部门" :value="2" />
+                <el-option v-for="opt in deptTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
 
         <el-row :gutter="16">
-          <el-col :span="24">
+          <el-col :span="12">
             <el-form-item label="关联机构">
               <!-- 内部部门：自动带出默认生产企业，不允许修改 -->
-              <div v-if="deptForm.deptType === 1" class="manufacturer-org-tag">
+              <div v-if="deptForm.deptType === '6.1'" class="manufacturer-org-tag">
                 <el-tag v-if="manufacturerOrgLoading" type="info">加载中...</el-tag>
                 <el-tag v-else-if="manufacturerOrg" type="success" style="display:flex">
                   <el-icon style="margin-right: 4px"><Lock /></el-icon>
@@ -259,7 +248,7 @@
               </div>
               <!-- 外部部门：可选择经销商 -->
               <el-select
-                v-else-if="deptForm.deptType === 2"
+                v-else-if="deptForm.deptType === '6.2'"
                 v-model="deptForm.orgIds"
                 multiple
                 placeholder="请选择经销商"
@@ -279,9 +268,6 @@
               <span v-else class="data-scope-text">请先选择部门类型</span>
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="部门负责人">
               <el-input
@@ -290,14 +276,6 @@
                 clearable
                 maxlength="32"
               />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="部门状态">
-              <el-select v-model="deptForm.status" placeholder="请选择状态" style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
-              </el-select>
             </el-form-item>
           </el-col>
         </el-row>
@@ -343,9 +321,7 @@
           </div>
           <div class="detail-item">
             <span class="detail-label">部门类型</span>
-            <span class="dept-type-tag" :class="viewingDept.deptType === 1 ? 'dept-type-tag--inner' : 'dept-type-tag--outer'">
-              {{ viewingDept.deptType === 1 ? '内部' : '外部' }}
-            </span>
+            <span>{{ getDeptTypeName(viewingDept.deptType) }}</span>
           </div>
           <div class="detail-item">
             <span class="detail-label">部门负责人</span>
@@ -410,16 +386,16 @@ import listTemplate from '@/components/listTemplate.vue'
 import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
 import { orgAll, orgDetail } from '@/api/org'
 import { getConfigDetail } from '@/api/param'
+import { getDictOptions } from '@/utils/dict'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
 // ========== 数据类型 ==========
 interface DeptForm {
   deptName: string
-  deptType: number | null
+  deptType: string | null
   orgIds: number[]
   leaderUser: string
-  status: number | null
   remark: string
 }
 
@@ -427,7 +403,7 @@ interface DeptForm {
 const loading = ref(false)
 const orgLoading = ref(false)
 const searchText = ref('')
-const filterDeptType = ref<number | undefined>()
+const filterDeptType = ref<string | undefined>()
 const activeDeptType = ref<number | string>('')
 const filterStatus = ref<number | undefined>()
 const selectedDept = ref<DeptVO | null>(null)
@@ -450,7 +426,6 @@ const deptForm = ref<DeptForm>({
   deptType: null,
   orgIds: [],
   leaderUser: '',
-  status: 1,
   remark: '',
 })
 
@@ -462,10 +437,21 @@ interface OrgOption {
 }
 const orgOptions = ref<OrgOption[]>([])
 
+// ========== 部门类型字典选项 ==========
+const deptTypeOptions = ref<{ label: string; value: string | number }[]>([])
+
+const getDeptTypeName = (typeCode: string | number | undefined) => {
+  if (!typeCode) return '-'
+  return deptTypeOptions.value.find(o => o.value === typeCode)?.label ?? String(typeCode)
+}
+
+// ========== 机构下拉筛选（按部门类型） ==========
+
 const filteredOrgOptions = computed(() => {
   if (!deptForm.value.deptType) return []
-  const targetType = deptForm.value.deptType === 1 ? '1.1' : '1.2'
-  return orgOptions.value.filter(org => org.orgType === targetType)
+  // const targetType = deptForm.value.deptType === '6.1' ? '6.1' : '6.2'
+  const filtered = orgOptions.value.filter(org => org.orgType === '1.2')
+  return filtered.length > 0 ? filtered : orgOptions.value
 })
 
 // ========== 内部部门专用：默认生产企业 ==========
@@ -527,14 +513,6 @@ const stats = computed(() => [
 // ========== 筛选项配置 ==========
 const filterSelects = [
   {
-    modelKey: 'deptType',
-    placeholder: '部门类型',
-    options: [
-      { label: '内部部门', value: 1 },
-      { label: '外部部门', value: 2 },
-    ],
-  },
-  {
     modelKey: 'status',
     placeholder: '状态',
     options: [
@@ -562,9 +540,14 @@ const depts = ref<DeptVO[]>([])
 const paginatedDepts = computed(() => depts.value)
 
 // ========== 生命周期 ==========
-onMounted(() => {
+onMounted(async () => {
   loadData()
   loadOrgOptions()
+  const [deptType, manufacturerOrgData] = await Promise.all([
+    getDictOptions('6'),
+    loadManufacturerOrg(),
+  ])
+  deptTypeOptions.value = deptType
 })
 
 // ========== 监听搜索和筛选变化 ==========
@@ -608,7 +591,7 @@ const loadData = async () => {
     const query: DeptQuery = {
       pageNum: pageInfo.currentPage,
       pageSize: pageInfo.pageSize,
-      deptType: (activeDeptType.value === '' ? filterDeptType.value : activeDeptType.value) as number | undefined,
+      deptType: (activeDeptType.value === '' ? filterDeptType.value : activeDeptType.value) as string | undefined,
       deptName: searchText.value.trim() || undefined,
       status: filterStatus.value,
     }
@@ -707,11 +690,10 @@ const handleEdit = (dept: DeptVO) => {
     deptType: dept.deptType ?? null,
     orgIds: dept.orgs ? dept.orgs.map(o => o.id) : [],
     leaderUser: dept.leaderUser || '',
-    status: dept.status,
     remark: dept.remark || '',
   }
   manufacturerOrg.value = null
-  if (dept.deptType === 1) {
+  if (dept.deptType === '6.1') {
     loadManufacturerOrg()
   }
   deptDialogVisible.value = true
@@ -737,7 +719,7 @@ const handleSave = async () => {
   await deptFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
-        const isInternal = deptForm.value.deptType === 1
+        const isInternal = deptForm.value.deptType === '6.1'
         // 内部部门：强制使用默认生产企业ID；外部部门：使用用户选择的ID
         const orgIds = isInternal
           ? (manufacturerOrg.value ? [manufacturerOrg.value.id] : [])

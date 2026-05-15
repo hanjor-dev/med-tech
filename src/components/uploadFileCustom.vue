@@ -365,6 +365,7 @@ const handleConfirm = async () => {
 // Watch: load existing files on open (controlled by parent)
 // ─────────────────────────────────────────────────────────────────
 watch(() => fileMap, async (val) => {
+  console.log(val)
   if (!initialized.value) {
     initialized.value = true
     for (const config of props.types) {

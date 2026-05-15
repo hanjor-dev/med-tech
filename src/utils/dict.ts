@@ -91,3 +91,6 @@ export const getAgentProductLineOptions = () => getDictOptions('5')
 
 /** 重建项目分类 dictCode="6" */
 export const getRebuildCategoryOptions = () => getDictOptions('6')
+
+/** 部门类型 dictCode="6" */
+export const getDeptTypeOptions = () => getDictOptions('6')

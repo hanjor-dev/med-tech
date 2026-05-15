@@ -42,7 +42,7 @@
             default-expand-all
             height="100%"
           >
-            <el-table-column label="名称" min-width="200">
+            <el-table-column label="名称" >
               <template #default="{ row }">
                 <div class="project-tree-name-cell">
                   <i class="iconfont project-tree-icon" :class="getTreeIconClass(row)">&#xe641;</i>
@@ -59,6 +59,12 @@
                 <span v-else class="project-level-tag" :class="getLevelClass(row.level)">
                   {{ getLevelLabel(row.level) }}
                 </span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="备注"  show-overflow-tooltip>
+              <template #default="{ row }">
+                <span class="remark-text">{{ row.remark || '-' }}</span>
               </template>
             </el-table-column>
 
@@ -86,9 +92,9 @@
               </template>
             </el-table-column> -->
 
-            <el-table-column label="状态" width="150">
+            <el-table-column label="状态" align="center">
               <template #default="{ row }">
-                <div class="status-cell">
+                <div class="status-cell" style="justify-content: center;">
                   <el-switch :model-value="row.status === 1" @change="handleToggleStatus(row)" />
                   <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                     {{ row.statusName }}
@@ -97,12 +103,12 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="操作" width="120" fixed="right">
+            <el-table-column label="操作" width="80" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
-                  <el-button v-if="row.entityType === 'bodyPart' || row.level === 2" text :icon="Plus" title="新增子项" @click="handleCreateChild(row)" />
-                  <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  <el-button text :icon="Delete" style="color: #f56c6c" @click="handleDelete(row)" />
+                  <el-button v-if="row.entityType === 'bodyPart'" text :icon="Plus" title="新增子项" @click="handleCreateChild(row)" />
+                  <el-button v-if="row.entityType === 'rebuildProject'" text :icon="Edit" @click="handleEdit(row)" />
+                  <el-button v-if="row.entityType === 'rebuildProject'" text :icon="Delete" style="color: #f56c6c" @click="handleDelete(row)" />
                 </div>
               </template>
             </el-table-column>
@@ -138,7 +144,7 @@
               {{ getLevelLabel(selectedItem.level) }}
             </span>
 
-            <div class="detail-stats" v-if="selectedItem.entityType === 'rebuildProject'">
+            <!-- <div class="detail-stats" v-if="selectedItem.entityType === 'rebuildProject'">
               <div class="detail-stat">
                 <p class="detail-label">标准价格</p>
                 <p class="detail-value" v-if="selectedItem.standardPrice != null">
@@ -153,23 +159,23 @@
                 </p>
                 <p class="detail-value" v-else>-</p>
               </div>
-            </div>
+            </div> -->
             <div class="detail-stats" v-if="selectedItem.entityType === 'rebuildProject'">
               <div class="detail-stat">
                 <p class="detail-label">项目分类</p>
-                <p class="detail-value">{{ selectedItem.categoryCodeName || '-' }}</p>
+                <p class="detail-value">{{ selectedItem.categoryName || '-' }}</p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">关联部位</p>
                 <p class="detail-value">{{ selectedItem.bodyPartName || '-' }}</p>
               </div>
             </div>
-            <div class="detail-stats">
+            <!-- <div class="detail-stats">
               <div class="detail-stat">
                 <p class="detail-label">排序</p>
                 <p class="detail-value">{{ selectedItem.sort ?? 0 }}</p>
               </div>
-            </div>
+            </div> -->
             <div class="detail-item" v-if="selectedItem.entityType === 'rebuildProject' && selectedItem.estimatedHours != null">
               <p class="detail-label">预计耗时</p>
               <p class="detail-value">{{ selectedItem.estimatedHours }} 小时</p>
@@ -185,9 +191,6 @@
             <div class="detail-actions">
               <el-button style="flex: 1" @click="handleEdit(selectedItem)">
                 <el-icon><Edit /></el-icon>编辑
-              </el-button>
-              <el-button style="flex: 1" @click="handleView(selectedItem)">
-                <el-icon><View /></el-icon>查看详情
               </el-button>
             </div>
           </div>
@@ -312,7 +315,7 @@
         </el-row>
 
 
-        <el-row :gutter="16">
+        <!-- <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="标准价格">
               <el-input-number
@@ -341,10 +344,10 @@
               </el-input-number>
             </el-form-item>
           </el-col>
-        </el-row>
+        </el-row> -->
 
         <el-row :gutter="16">
-          <el-col :span="24">
+          <el-col :span="12">
             <el-form-item label="预计耗时（小时）">
               <el-input-number
                 v-model="projectForm.estimatedHours"
@@ -547,11 +550,12 @@ import humanBodyPartSelect from '@/components/humanBodyPartSelect.vue'
 import { stringifyPartImageLocation } from '@/utils/partImageLocation'
 import { bodyPartCreate, bodyPartUpdate, bodyPartDelete, bodyPartChangeStatus, bodyPartList, type BodyPartVO } from '@/api/bodyPart'
 import {
-  rebuildProjectByBodyPart,
+  rebuildProjectFullTree,
   rebuildProjectCreate,
   rebuildProjectUpdate,
   rebuildProjectDelete,
   rebuildProjectChangeStatus,
+  rebuildProjectTree,
   type RebuildProjectVO,
 } from '@/api/rebuildProject'
 import { getDictOptions } from '@/utils/dict'
@@ -774,17 +778,25 @@ const loadData = async () => {
   loading.value = true
   try {
     const bodyParts = await bodyPartList()
-    // 并行获取每个部位下的重建项目
-    const projectResults = await Promise.all(
-      bodyParts.map((bp) => rebuildProjectByBodyPart(bp.id, filterCategory.value || undefined, filterKeyword.value))
-    )
+    // 调用 rebuildProjectFullTree 获取完整的部位+项目树
+    const allProjects = await rebuildProjectTree({
+      categoryCode: filterCategory.value || undefined,
+      keyword: filterKeyword.value || undefined,
+    })
+    // 按 bodyPartId 分组
+    const projectMap = new Map<number, RebuildProjectVO[]>()
+    for (const p of allProjects) {
+      const list = projectMap.get(p.bodyPartId) ?? []
+      list.push(p)
+      projectMap.set(p.bodyPartId, list)
+    }
     // 组装完整树：部位 + 其子项目
-    bodyPartTableData.value = bodyParts.map((bp, idx) => ({
+    bodyPartTableData.value = bodyParts.map((bp) => ({
       ...bp,
       uid: `bodyPart_${bp.id}`,
       entityType: 'bodyPart',
       level: 1,
-      children: markProjectEntityType(projectResults[idx] || [], bp.id),
+      children: markProjectEntityType(projectMap.get(bp.id) ?? [], bp.id),
     }))
   } catch {
     // error handled by interceptor
@@ -1160,6 +1172,11 @@ const projectRules: FormRules = {
   letter-spacing: 0.02em;
   background: #f3e8ff;
   color: #7e22ce;
+}
+
+.remark-text {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .project-sort-num {

@@ -95,9 +95,6 @@
                       <el-dropdown-item command="edit">
                         <el-icon><Edit /></el-icon>编辑模板
                       </el-dropdown-item>
-                      <el-dropdown-item command="view">
-                        <el-icon><View /></el-icon>查看详情
-                      </el-dropdown-item>
                       <el-dropdown-item command="toggle" :divided="true">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用模板' : '启用模板' }}
@@ -182,9 +179,6 @@
               <el-button style="flex: 1" @click="handleEdit(selectedTemplate)">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
-              <el-button style="flex: 1" @click="handleView(selectedTemplate)">
-                <el-icon><View /></el-icon>查看详情
-              </el-button>
             </div>
           </div>
         </el-card>
@@ -267,16 +261,7 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="16" v-if="editingTemplate">
-          <el-col :span="12">
-            <el-form-item label="模板状态">
-              <el-select v-model="templateForm.status" placeholder="请选择状态" style="width: 100%">
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
+
         <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="备注">

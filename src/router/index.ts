@@ -4,8 +4,17 @@ import { useUserInfo } from "@/stores/userInfo";
 import { useRoutes } from "@/stores/routes";
 import axios from "axios";
 import type { MenuVO } from "@/api/auth";
-import authRoutes from "./auth";
 import { ElMessage } from "element-plus";
+
+// ── 预注册所有视图组件（解决动态 import 无法被 Vite 打包的问题） ──────────────────
+const views = import.meta.glob("@/views/**/*.vue");
+
+const componentMap: Record<string, () => Promise<unknown>> = {};
+for (const [path, componentFn] of Object.entries(views)) {
+  // path 形如 /src/views/business/order.vue → business/order
+  const key = path.replace("/src/views/", "").replace(".vue", "");
+  componentMap[key] = componentFn as () => Promise<unknown>;
+}
 
 // ── Login Route ──────────────────────────────────────────────────────────────
 const LoginRoute: RouteRecordRaw = {
@@ -80,14 +89,14 @@ const convertMenuToRoute = (menu: MenuVO): RouteRecordRaw | null => {
         children: routeChildren,
       } as RouteRecordRaw;
     } else {
-       // 无子菜单 → 叶子路由
+      // 无子菜单 → 叶子路由（从 componentMap 匹配，fallback 到动态 import）
+      // redirect 形如 /home/index，需要去掉前导斜杠匹配 componentMap 的 key
+      const leafKey = (redirect ?? "").replace(/^\//, "");
+      const loader = componentMap[leafKey];
       return {
         path,
         name: menu.resourceCode || path.replace(/\//g, "-").replace(/^-/, ""),
-        component: () => {
-          const componentPath = `/src/views/${redirect}.vue`;
-          return import(/* @vite-ignore */ componentPath);
-        },
+        component: loader ?? (() => import(/* @vite-ignore */ `/src/views/${leafKey}.vue`)),
         meta: {
           title: menu.resourceName,
           icon: menu.icon || "&#xe62e;",
@@ -103,13 +112,12 @@ const convertMenuToRoute = (menu: MenuVO): RouteRecordRaw | null => {
     // 二级菜单 → 叶子路由
     if (!menu.component) return null;
 
+    // menu.component 可能是 business/order.vue 或 business/order，统一去掉 .vue 后缀匹配
+    const loader = componentMap[menu.component.replace(/\.vue$/, "")];
     return {
       path,
       name: menu.resourceCode || path.replace(/\//g, "-").replace(/^-/, ""),
-      component: () => {
-        const componentPath = `/src/views/${menu.component}`;
-        return import(/* @vite-ignore */ componentPath);
-      },
+      component: loader ?? (() => import(/* @vite-ignore */ `/src/views/${menu.component}`)),
       meta: {
         title: menu.resourceName,
         icon: menu.icon || "&#xe62e;",

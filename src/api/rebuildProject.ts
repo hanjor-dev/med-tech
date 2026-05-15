@@ -112,10 +112,25 @@ export interface UpdateRebuildProjectDTO {
  * 获取项目树形结构
  * POST /basic/rebuild-project/tree
  */
-export async function rebuildProjectTree(categoryCode?: string): Promise<RebuildProjectVO[]> {
+// export async function rebuildProjectTree(params?: {
+//   categoryCode?: string
+//   bodyPartId?: number
+//   keyword?: string
+// }): Promise<RebuildProjectVO[]> {
+//   const res: any = await $axios('/basic/rebuild-project/tree', {
+//     method: 'post',
+//     data: params : {},
+//   })
+//   return res as RebuildProjectVO[]
+// }
+export async function rebuildProjectTree(params?: {
+  categoryCode?: string
+  bodyPartId?: number
+  keyword?: string
+}): Promise<RebuildProjectVO[]> {
   const res: any = await $axios('/basic/rebuild-project/tree', {
     method: 'post',
-    data: categoryCode ? { categoryCode } : {},
+    data: params || {},
   })
   return res as RebuildProjectVO[]
 }

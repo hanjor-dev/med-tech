@@ -58,6 +58,7 @@ export interface ProductVO {
 export interface CreateProductDTO {
   productName: string
   category?: string
+  categoryName?: string
   spec?: string
   certId?: number
   material?: string
@@ -71,6 +72,7 @@ export interface CreateProductDTO {
 export interface UpdateProductDTO {
   productName?: string
   category?: string
+  categoryName?: string
   spec?: string
   certId?: number
   material?: string

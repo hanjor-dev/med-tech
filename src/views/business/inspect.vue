@@ -6,120 +6,144 @@
     @filter-input-change="onFilterInputChange" @filter-change="onFilterChange"
     @filter-reset="handleFilterReset">
 
-    <!-- Tab 栏 -->
+    <!-- Tab 栏：按状态过滤 -->
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
-        <button v-for="step in qcStatusSteps" :key="step.value" class="segment-tabs__btn"
-          :class="{ 'is-active': activeQcStatus === step.value }"
-          @click="switchQcStatus(step.value)">
-          {{ step.label }}
-          <span class="tab-count">{{ step.count }}</span>
+        <button v-for="tab in statusTabs" :key="tab.value" class="segment-tabs__btn"
+          :class="{ 'is-active': activeStatus === tab.value }"
+          @click="switchStatus(tab.value)">
+          {{ tab.label }}
+          <span class="tab-count">{{ tab.count }}</span>
         </button>
       </div>
     </template>
 
-    <!-- 主内容：数据表格 -->
-    <div class="page-body-panel">
+    <!-- 主内容：两个列表上下排列 -->
+    <div class="page-body-panel dual-list-panel">
+
+      <!-- 产品列表 -->
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
-            <div class="card-title">质检批次列表</div>
-            <div class="header-actions">
-              <span class="list-subtitle">共 {{ pagination.total }} 条记录</span>
-            </div>
+            <div class="card-title">产品列表</div>
+            <span class="list-subtitle">共 {{ filteredProductData.length }} 条</span>
           </div>
         </template>
-        <div class="roles-list-wrap">
-          <el-table :data="pagedTableData" v-loading="loading" ref="tableRef"
-            :header-cell-style="{ background: '#f9fafb' }" stripe>
-            <el-table-column type="index" label="#" width="50" align="center" />
-
-            <!-- 流转卡编号 -->
-            <el-table-column label="流转卡编号" min-width="180" align="center">
-              <template #default="{ row }">
-                <span class="code-text">{{ row.productionCode || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 订单号 -->
-            <el-table-column label="订单号" min-width="150" align="center">
-              <template #default="{ row }">
-                <span class="order-code">{{ row.orderNo || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 数据包编号 -->
-            <el-table-column label="数据包编号" min-width="160" align="center">
-              <template #default="{ row }">
-                <span class="pkg-code">{{ row.packageCode || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 产品总数 -->
-            <el-table-column label="产品总数" width="100" align="center">
-              <template #default="{ row }">
-                <span class="qty-badge">{{ row.totalCount || 0 }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 待检数量 -->
-            <el-table-column label="待检" width="80" align="center">
-              <template #default="{ row }">
-                <el-tag v-if="(row.totalCount - row.qualifiedCount - row.unqualifiedCount) > 0" size="small"
-                  type="warning" effect="light">
-                  {{ row.totalCount - row.qualifiedCount - row.unqualifiedCount }}
-                </el-tag>
-                <span v-else class="text-gray">—</span>
-              </template>
-            </el-table-column>
-
-            <!-- 已合格 -->
-            <el-table-column label="已合格" width="80" align="center">
-              <template #default="{ row }">
-                <span v-if="row.qualifiedCount > 0" class="text-success">{{ row.qualifiedCount }}</span>
-                <span v-else class="text-gray">0</span>
-              </template>
-            </el-table-column>
-
-            <!-- 已分离 -->
-            <el-table-column label="已分离" width="80" align="center">
-              <template #default="{ row }">
-                <span v-if="row.unqualifiedCount > 0" class="text-danger">{{ row.unqualifiedCount }}</span>
-                <span v-else class="text-gray">0</span>
-              </template>
-            </el-table-column>
-
-            <!-- 进入质检时间 -->
-            <el-table-column label="进入质检时间" width="160" align="center">
-              <template #default="{ row }">
-                <span class="time-text">{{ row.qcStartTime || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 操作 -->
-            <el-table-column label="操作" width="180" align="center" fixed="right">
-              <template #default="{ row }">
-                <div class="table-actions">
-                  <el-button link type="primary" size="small" @click="handleScan(row)">
-                    <el-icon><Aim /></el-icon>扫码检验
-                  </el-button>
-                  <el-button link type="default" size="small" @click="handleViewDetail(row)">
-                    <el-icon><View /></el-icon>查看
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
-          </el-table>
-
-          <!-- 分页 -->
-          <div class="pagination-wrap">
-            <el-pagination v-model:current-page="pagination.currentPage"
-              v-model:page-size="pagination.pageSize" :page-sizes="[10, 20, 50, 100]"
-              :total="pagination.total" layout="total, sizes, prev, pager, next, jumper"
-              @size-change="handleSizeChange" @current-change="handleCurrentChange" />
-          </div>
+        <el-table :data="pagedProductData" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }" stripe>
+          <el-table-column type="index" label="#" width="50" align="center" />
+          <el-table-column label="产品编号" min-width="160" align="center">
+            <template #default="{ row }"><span class="code-text">{{ row.productNo }}</span></template>
+          </el-table-column>
+          <el-table-column label="产品名称" min-width="120" align="center">
+            <template #default="{ row }">{{ row.productName || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="所属流转卡" min-width="160" align="center">
+            <template #default="{ row }"><span class="code-text">{{ row.productionCode || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="订单号" min-width="140" align="center">
+            <template #default="{ row }"><span class="order-code">{{ row.orderNo || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="产品类型" width="110" align="center">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.isMedical ? 'danger' : 'info'" effect="light">
+                {{ row.isMedical ? '医疗器械' : '非医疗器械' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="质检状态" width="90" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="row.qcResult === 'qualified'" size="small" type="success" effect="light">合格</el-tag>
+              <el-tag v-else-if="row.qcResult === 'unqualified'" size="small" type="danger" effect="light">已分离</el-tag>
+              <el-tag v-else size="small" type="info" effect="plain">待检</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="流转到质检时间" width="160" align="center">
+            <template #default="{ row }"><span class="time-text">{{ row.qcStartTime || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="100" align="center" fixed="right">
+            <template #default="{ row }">
+              <el-button v-if="!row.qcResult" link type="primary" size="small" @click="handleScanSingleProduct(row)">
+                <el-icon><Aim /></el-icon>质检
+              </el-button>
+              <span v-else class="text-gray">—</span>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="pagination-wrap">
+          <el-pagination v-model:current-page="productPagination.currentPage"
+            v-model:page-size="productPagination.pageSize" :page-sizes="[10, 20, 50]"
+            :total="filteredProductData.length" layout="total, sizes, prev, pager, next"
+            @size-change="productPagination.currentPage = 1" />
         </div>
       </el-card>
+
+      <!-- 数据包列表 -->
+      <el-card class="list-card" shadow="never" style="margin-top: 16px;">
+        <template #header>
+          <div class="card-header">
+            <div class="card-title">数据包列表</div>
+            <span class="list-subtitle">共 {{ filteredTableData.length }} 条</span>
+          </div>
+        </template>
+        <el-table :data="pagedTableData" v-loading="loading" ref="tableRef"
+          :header-cell-style="{ background: '#f9fafb' }" stripe>
+          <el-table-column type="index" label="#" width="50" align="center" />
+          <el-table-column label="流转卡编号" min-width="180" align="center">
+            <template #default="{ row }"><span class="code-text">{{ row.productionCode || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="订单号" min-width="150" align="center">
+            <template #default="{ row }"><span class="order-code">{{ row.orderNo || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="数据包编号" min-width="160" align="center">
+            <template #default="{ row }"><span class="pkg-code">{{ row.packageCode || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="产品总数" width="90" align="center">
+            <template #default="{ row }"><span class="qty-badge">{{ row.totalCount || 0 }}</span></template>
+          </el-table-column>
+          <el-table-column label="待检" width="70" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="(row.totalCount - row.qualifiedCount - row.unqualifiedCount) > 0" size="small" type="warning" effect="light">
+                {{ row.totalCount - row.qualifiedCount - row.unqualifiedCount }}
+              </el-tag>
+              <span v-else class="text-gray">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="已合格" width="70" align="center">
+            <template #default="{ row }">
+              <span v-if="row.qualifiedCount > 0" class="text-success">{{ row.qualifiedCount }}</span>
+              <span v-else class="text-gray">0</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="已分离" width="70" align="center">
+            <template #default="{ row }">
+              <span v-if="row.unqualifiedCount > 0" class="text-danger">{{ row.unqualifiedCount }}</span>
+              <span v-else class="text-gray">0</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="流转到质检时间" width="160" align="center">
+            <template #default="{ row }"><span class="time-text">{{ row.qcStartTime || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="160" align="center" fixed="right">
+            <template #default="{ row }">
+              <div class="table-actions">
+                <el-button v-if="row.qcStatus !== 2" link type="primary" size="small" @click="handleScan(row)">
+                  <el-icon><Aim /></el-icon>扫码检验
+                </el-button>
+                <el-button link type="default" size="small" @click="handleViewDetail(row)">
+                  <el-icon><View /></el-icon>查看
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="pagination-wrap">
+          <el-pagination v-model:current-page="pagination.currentPage"
+            v-model:page-size="pagination.pageSize" :page-sizes="[10, 20, 50]"
+            :total="filteredTableData.length" layout="total, sizes, prev, pager, next"
+            @size-change="pagination.currentPage = 1" />
+        </div>
+      </el-card>
+
     </div>
   </list-template>
 
@@ -211,7 +235,7 @@
             <span class="pql-col-time">{{ prod.qcTime || '—' }}</span>
             <span class="pql-col-action">
               <template v-if="prod.qcResult === 'qualified'">
-                <el-button link size="small" type="primary" @click="handleViewUDI(prod)">
+                <el-button v-if="prod.udiCode" link size="small" type="primary" @click="handleViewUDI(prod)">
                   <el-icon><View /></el-icon>UDI
                 </el-button>
               </template>
@@ -403,7 +427,7 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="reworkDialogVisible = false">取消</el-button>
+        <el-button @click="handleReworkCancel">取消</el-button>
         <el-button type="warning" @click="handleReworkConfirm" :disabled="!canSubmitRework">
           <el-icon><Check /></el-icon>确认返工
         </el-button>
@@ -605,40 +629,35 @@ const getQcStatusTagType = (status?: number) => status !== undefined ? (QC_STATU
 const listTemplateRef = ref();
 const tableRef = ref();
 const loading = ref(false);
-const pagination = reactive({ currentPage: 1, pageSize: 10, total: 0 });
+const pagination = reactive({ currentPage: 1, pageSize: 10 });
+const productPagination = reactive({ currentPage: 1, pageSize: 10 });
 
-const activeQcStatus = ref<number>(1); // 默认显示"质检中"
+// Tab：按产品质检状态过滤，'all' | 'pending' | 'qualified' | 'unqualified' | 'done'
+const activeStatus = ref<string>('all');
 
-// 筛选状态
-interface ListQuery {
-  productionCode: string;
-  orderNo: string;
-  qcStartTimeStart: string;
-  qcStartTimeEnd: string;
-}
-const listQuery = reactive<ListQuery>({
-  productionCode: '',
-  orderNo: '',
-  qcStartTimeStart: '',
-  qcStartTimeEnd: '',
-});
+// 筛选数据
+const filterInputsData = reactive({ productionCode: '', orderNo: '' });
+const filterDateRangesData = reactive({ qcStartTime: [] as string[] });
 
 // 列表数据
 const tableData = ref<any[]>([]);
+const allProducts = ref<any[]>([]);
 
 // 统计
 const stats = computed(() => [
-  { label: '待质检', value: tableData.value.filter(r => r.qcStatus === 0).length, icon: MoreFilled, color: '#94a3b8' },
-  { label: '质检中', value: tableData.value.filter(r => r.qcStatus === 1).length, icon: DataLine, color: '#0d9488' },
-  { label: '已完成', value: tableData.value.filter(r => r.qcStatus === 2).length, icon: CircleCheckFilled, color: '#059669' },
-  { label: '已分离', value: tableData.value.reduce((s, r) => s + (r.unqualifiedCount || 0), 0), icon: WarningFilled, color: '#dc2626' },
+  { label: '待质检批次', value: tableData.value.filter(r => r.qcStatus === 0).length, icon: MoreFilled, color: '#94a3b8' },
+  { label: '质检中批次', value: tableData.value.filter(r => r.qcStatus === 1).length, icon: DataLine, color: '#0d9488' },
+  { label: '已完成批次', value: tableData.value.filter(r => r.qcStatus === 2).length, icon: CircleCheckFilled, color: '#059669' },
+  { label: '已分离产品', value: allProducts.value.filter(p => p.qcResult === 'unqualified').length, icon: WarningFilled, color: '#dc2626' },
 ]);
 
-// Tab 步骤
-const qcStatusSteps = computed(() => [
-  { label: '待质检', value: 0, count: tableData.value.filter(r => r.qcStatus === 0).length },
-  { label: '质检中', value: 1, count: tableData.value.filter(r => r.qcStatus === 1).length },
-  { label: '已完成', value: 2, count: tableData.value.filter(r => r.qcStatus === 2).length },
+// Tab 定义
+const statusTabs = computed(() => [
+  { label: '全部', value: 'all', count: allProducts.value.length },
+  { label: '待质检', value: 'pending', count: allProducts.value.filter(p => !p.qcResult).length },
+  { label: '已合格', value: 'qualified', count: allProducts.value.filter(p => p.qcResult === 'qualified').length },
+  { label: '已分离', value: 'unqualified', count: allProducts.value.filter(p => p.qcResult === 'unqualified').length },
+  { label: '已完成', value: 'done', count: tableData.value.filter(r => r.qcStatus === 2).length },
 ]);
 
 // 筛选配置
@@ -651,23 +670,50 @@ const filterDateRanges = computed(() => [
   { modelKey: 'qcStartTime', startPlaceholder: '进入质检开始日期', endPlaceholder: '结束日期', valueFormat: 'YYYY-MM-DD' },
 ]);
 
-// 筛选数据
-const filterInputsData = reactive({ productionCode: '', orderNo: '' });
-const filterDateRangesData = reactive({ qcStartTime: [] as string[] });
+const applyTextFilter = (p: any) => {
+  if (filterInputsData.productionCode && !p.productionCode?.toLowerCase().includes(filterInputsData.productionCode.toLowerCase())) return false;
+  if (filterInputsData.orderNo && !p.orderNo?.toLowerCase().includes(filterInputsData.orderNo.toLowerCase())) return false;
+  if (filterDateRangesData.qcStartTime?.length === 2) {
+    const [start, end] = filterDateRangesData.qcStartTime;
+    if (p.qcStartTime && (p.qcStartTime < start || p.qcStartTime > end)) return false;
+  }
+  return true;
+};
 
-// 过滤后数据 + 分页
+// 产品列表过滤（按 Tab 状态 + 文本筛选）
+const filteredProductData = computed(() => {
+  return allProducts.value.filter(p => {
+    if (activeStatus.value === 'pending' && p.qcResult) return false;
+    if (activeStatus.value === 'qualified' && p.qcResult !== 'qualified') return false;
+    if (activeStatus.value === 'unqualified' && p.qcResult !== 'unqualified') return false;
+    if (activeStatus.value === 'done') {
+      const batch = tableData.value.find(r => r.id === p.qcRecordId);
+      if (!batch || batch.qcStatus !== 2) return false;
+    }
+    return applyTextFilter(p);
+  });
+});
+
+// 数据包列表过滤（按 Tab 状态 + 文本筛选）
 const filteredTableData = computed(() => {
   return tableData.value.filter(row => {
-    if (activeQcStatus.value !== -1 && row.qcStatus !== activeQcStatus.value) return false;
+    if (activeStatus.value === 'pending' && row.qcStatus !== 0) return false;
+    if (activeStatus.value === 'qualified' && row.qcStatus !== 1) return false;
+    if (activeStatus.value === 'unqualified' && row.unqualifiedCount === 0) return false;
+    if (activeStatus.value === 'done' && row.qcStatus !== 2) return false;
     if (filterInputsData.productionCode && !row.productionCode?.toLowerCase().includes(filterInputsData.productionCode.toLowerCase())) return false;
     if (filterInputsData.orderNo && !row.orderNo?.toLowerCase().includes(filterInputsData.orderNo.toLowerCase())) return false;
     if (filterDateRangesData.qcStartTime?.length === 2) {
-      const start = filterDateRangesData.qcStartTime[0];
-      const end = filterDateRangesData.qcStartTime[1];
+      const [start, end] = filterDateRangesData.qcStartTime;
       if (row.qcStartTime && (row.qcStartTime < start || row.qcStartTime > end)) return false;
     }
     return true;
   });
+});
+
+const pagedProductData = computed(() => {
+  const start = (productPagination.currentPage - 1) * productPagination.pageSize;
+  return filteredProductData.value.slice(start, start + productPagination.pageSize);
 });
 
 const pagedTableData = computed(() => {
@@ -680,44 +726,38 @@ const loadData = () => {
   loading.value = true;
   setTimeout(() => {
     tableData.value = MOCK_QC_LIST;
-    pagination.total = filteredTableData.value.length;
+    allProducts.value = MOCK_QC_PRODUCTS.map(p => {
+      const batch = MOCK_QC_LIST.find(r => r.id === p.qcRecordId);
+      return { ...p, productionCode: batch?.productionCode, orderNo: batch?.orderNo, qcStartTime: batch?.qcStartTime };
+    });
     loading.value = false;
   }, 300);
 };
 
-const switchQcStatus = (val: number) => {
-  activeQcStatus.value = val;
+const switchStatus = (val: string) => {
+  activeStatus.value = val;
   pagination.currentPage = 1;
-  loadData();
+  productPagination.currentPage = 1;
 };
 
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
   (filterInputsData as any)[modelKey] = value;
   pagination.currentPage = 1;
-  loadData();
+  productPagination.currentPage = 1;
 };
 
 const onFilterChange = () => {
   pagination.currentPage = 1;
-  loadData();
+  productPagination.currentPage = 1;
 };
 
 const handleFilterReset = () => {
   filterInputsData.productionCode = '';
   filterInputsData.orderNo = '';
   filterDateRangesData.qcStartTime = [];
-  activeQcStatus.value = 1;
+  activeStatus.value = 'all';
   pagination.currentPage = 1;
-  loadData();
-};
-
-const handleSizeChange = (_val: number) => {
-  pagination.currentPage = 1;
-  loadData();
-};
-
-const handleCurrentChange = (_val: number) => {
-  loadData();
+  productPagination.currentPage = 1;
 };
 
 // ── 扫码检验弹窗 ───────────────────────────────────────────────
@@ -737,11 +777,27 @@ const canTransfer = computed(() => {
 });
 
 const handleScan = (row: any) => {
+  if (row.qcStatus === 2) {
+    ElMessage.warning('该批次已完成质检，不可再操作');
+    return;
+  }
   currentBatchRow.value = { ...row };
-  currentBatchProducts.value = MOCK_QC_PRODUCTS.filter(p => p.qcRecordId === row.id);
+  currentBatchProducts.value = allProducts.value.filter(p => p.qcRecordId === row.id);
   qcRemark.value = row.qcRemark || '';
   qcDialogVisible.value = true;
   nextTick(() => scanInputRef.value?.focus());
+};
+
+const handleScanSingleProduct = (prod: any) => {
+  const batch = tableData.value.find(r => r.id === prod.qcRecordId);
+  if (!batch) return;
+  handleScan(batch);
+  nextTick(() => {
+    scannedProduct.value = { ...prod };
+    qcResult.value = '';
+    unqualifiedReason.value = '';
+    productQcDialogVisible.value = true;
+  });
 };
 
 const handleViewDetail = (row: any) => {
@@ -810,18 +866,22 @@ const handleQcResultConfirm = () => {
   if (!canSubmitQcResult.value) return;
 
   if (qcResult.value === 'qualified') {
-    // 合格：更新产品状态 + 生成 UDI 码
     const product = currentBatchProducts.value.find(p => p.id === scannedProduct.value.id);
     if (product) {
       product.qcResult = 'qualified';
       product.qcTime = new Date().toLocaleString('zh-CN');
-      product.udiCode = 'UDI' + Date.now();
-      product.udiGenerateTime = new Date().toLocaleString('zh-CN');
+      if (product.isMedical) {
+        product.udiCode = 'UDI' + Date.now();
+        product.udiGenerateTime = new Date().toLocaleString('zh-CN');
+      }
     }
     if (currentBatchRow.value) {
       currentBatchRow.value.qualifiedCount = (currentBatchRow.value.qualifiedCount || 0) + 1;
+      const orig = tableData.value.find(r => r.id === currentBatchRow.value.id);
+      if (orig) orig.qualifiedCount = currentBatchRow.value.qualifiedCount;
     }
-    ElMessage.success('产品质检合格，UDI码已生成');
+    const msg = product?.isMedical ? '产品质检合格，UDI码已生成' : '产品质检合格';
+    ElMessage.success(msg);
     productQcDialogVisible.value = false;
     return;
   }
@@ -872,12 +932,21 @@ const handleReworkConfirm = () => {
   }
   if (currentBatchRow.value) {
     currentBatchRow.value.unqualifiedCount = (currentBatchRow.value.unqualifiedCount || 0) + 1;
+    // 同步回 tableData 原始数据
+    const orig = tableData.value.find(r => r.id === currentBatchRow.value.id);
+    if (orig) orig.unqualifiedCount = currentBatchRow.value.unqualifiedCount;
   }
   ElMessage.success('产品已分离，正在创建返工流转卡...');
   reworkDialogVisible.value = false;
+  unqualifiedReason.value = '';
+  scannedProduct.value = null;
 };
 
-// ── UDI 弹窗 ────────────────────────────────────────────────────
+const handleReworkCancel = () => {
+  reworkDialogVisible.value = false;
+  unqualifiedReason.value = '';
+  scannedProduct.value = null;
+};
 const udiDialogVisible = ref(false);
 const udiProduct = ref<any>(null);
 
@@ -952,6 +1021,7 @@ interface QCProduct {
   productName: string;
   fileName: string;
   batchNo: string;
+  isMedical: boolean;
   qcResult: '' | 'qualified' | 'unqualified';
   qcTime?: string;
   unqualifiedReason?: string;
@@ -963,20 +1033,20 @@ interface QCProduct {
 }
 
 const MOCK_QC_PRODUCTS: QCProduct[] = [
-  { id: 101, qcRecordId: 1, productNo: 'P2026051300101', productName: '左侧导板', fileName: '左侧导板.stl', batchNo: 'B20260513001', qcResult: 'qualified', qcTime: '2026-05-13 09:15:00', udiCode: 'UDI202605130101', udiGenerateTime: '2026-05-13 09:15:05', qcUserName: '李质检' },
-  { id: 102, qcRecordId: 1, productNo: 'P2026051300102', productName: '左侧导板', fileName: '左侧导板.stl', batchNo: 'B20260513001', qcResult: 'qualified', qcTime: '2026-05-13 09:20:00', udiCode: 'UDI202605130102', udiGenerateTime: '2026-05-13 09:20:05', qcUserName: '李质检' },
-  { id: 103, qcRecordId: 1, productNo: 'P2026051300103', productName: '右侧导板', fileName: '右侧导板.stl', batchNo: 'B20260513001', qcResult: 'qualified', qcTime: '2026-05-13 09:25:00', udiCode: 'UDI202605130103', udiGenerateTime: '2026-05-13 09:25:05', qcUserName: '李质检' },
-  { id: 104, qcRecordId: 1, productNo: 'P2026051300104', productName: '右侧导板', fileName: '右侧导板.stl', batchNo: 'B20260513001', qcResult: 'unqualified', qcTime: '2026-05-13 09:30:00', unqualifiedReason: '尺寸偏差超公差', reworkType: 'to_print', qcUserName: '李质检' },
-  { id: 105, qcRecordId: 1, productNo: 'P2026051300105', productName: '固定块A', fileName: '固定块A.stl', batchNo: 'B20260513001', qcResult: '' },
-  { id: 106, qcRecordId: 1, productNo: 'P2026051300106', productName: '固定块A', fileName: '固定块A.stl', batchNo: 'B20260513001', qcResult: '' },
-  { id: 107, qcRecordId: 1, productNo: 'P2026051300107', productName: '支撑架', fileName: '支撑架.stl', batchNo: 'B20260513001', qcResult: '' },
-  { id: 108, qcRecordId: 1, productNo: 'P2026051300108', productName: '支撑架', fileName: '支撑架.stl', batchNo: 'B20260513001', qcResult: '' },
+  { id: 101, qcRecordId: 1, productNo: 'P2026051300101', productName: '左侧导板', fileName: '左侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'qualified', qcTime: '2026-05-13 09:15:00', udiCode: 'UDI202605130101', udiGenerateTime: '2026-05-13 09:15:05', qcUserName: '李质检' },
+  { id: 102, qcRecordId: 1, productNo: 'P2026051300102', productName: '左侧导板', fileName: '左侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'qualified', qcTime: '2026-05-13 09:20:00', udiCode: 'UDI202605130102', udiGenerateTime: '2026-05-13 09:20:05', qcUserName: '李质检' },
+  { id: 103, qcRecordId: 1, productNo: 'P2026051300103', productName: '右侧导板', fileName: '右侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'qualified', qcTime: '2026-05-13 09:25:00', udiCode: 'UDI202605130103', udiGenerateTime: '2026-05-13 09:25:05', qcUserName: '李质检' },
+  { id: 104, qcRecordId: 1, productNo: 'P2026051300104', productName: '右侧导板', fileName: '右侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'unqualified', qcTime: '2026-05-13 09:30:00', unqualifiedReason: '尺寸偏差超公差', reworkType: 'to_print', qcUserName: '李质检' },
+  { id: 105, qcRecordId: 1, productNo: 'P2026051300105', productName: '固定块A', fileName: '固定块A.stl', batchNo: 'B20260513001', isMedical: true, qcResult: '' },
+  { id: 106, qcRecordId: 1, productNo: 'P2026051300106', productName: '固定块A', fileName: '固定块A.stl', batchNo: 'B20260513001', isMedical: true, qcResult: '' },
+  { id: 107, qcRecordId: 1, productNo: 'P2026051300107', productName: '支撑架', fileName: '支撑架.stl', batchNo: 'B20260513001', isMedical: false, qcResult: '' },
+  { id: 108, qcRecordId: 1, productNo: 'P2026051300108', productName: '支撑架', fileName: '支撑架.stl', batchNo: 'B20260513001', isMedical: false, qcResult: '' },
 
-  { id: 201, qcRecordId: 2, productNo: 'P2026051300201', productName: '导向套筒', fileName: '导向套筒.stl', batchNo: 'B20260513002', qcResult: '' },
-  { id: 202, qcRecordId: 2, productNo: 'P2026051300202', productName: '导向套筒', fileName: '导向套筒.stl', batchNo: 'B20260513002', qcResult: '' },
-  { id: 203, qcRecordId: 2, productNo: 'P2026051300203', productName: '连接杆', fileName: '连接杆.stl', batchNo: 'B20260513002', qcResult: '' },
-  { id: 204, qcRecordId: 2, productNo: 'P2026051300204', productName: '连接杆', fileName: '连接杆.stl', batchNo: 'B20260513002', qcResult: '' },
-  { id: 205, qcRecordId: 2, productNo: 'P2026051300205', productName: '底座', fileName: '底座.stl', batchNo: 'B20260513002', qcResult: '' },
+  { id: 201, qcRecordId: 2, productNo: 'P2026051300201', productName: '导向套筒', fileName: '导向套筒.stl', batchNo: 'B20260513002', isMedical: true, qcResult: '' },
+  { id: 202, qcRecordId: 2, productNo: 'P2026051300202', productName: '导向套筒', fileName: '导向套筒.stl', batchNo: 'B20260513002', isMedical: true, qcResult: '' },
+  { id: 203, qcRecordId: 2, productNo: 'P2026051300203', productName: '连接杆', fileName: '连接杆.stl', batchNo: 'B20260513002', isMedical: false, qcResult: '' },
+  { id: 204, qcRecordId: 2, productNo: 'P2026051300204', productName: '连接杆', fileName: '连接杆.stl', batchNo: 'B20260513002', isMedical: false, qcResult: '' },
+  { id: 205, qcRecordId: 2, productNo: 'P2026051300205', productName: '底座', fileName: '底座.stl', batchNo: 'B20260513002', isMedical: false, qcResult: '' },
 ];
 </script>
 

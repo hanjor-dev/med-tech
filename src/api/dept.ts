@@ -6,7 +6,7 @@ import $axios from "@/utils/http";
 export interface DeptQuery {
   pageNum?: number
   pageSize?: number
-  deptType?: number
+  deptType?: string
   deptName?: string
   status?: number
 }
@@ -33,7 +33,7 @@ export interface DeptVO {
   id: number
   deptName: string
   deptCode: string
-  deptType: number
+  deptType: string
   orgs: OrgSimpleVO[]
   leaderUser?: string
   status: number
@@ -46,7 +46,7 @@ export interface DeptVO {
 /** 创建部门请求 */
 export interface CreateDeptDTO {
   deptName: string
-  deptType: number
+  deptType: string
   orgIds?: number[]
   leaderUser?: string
   remark?: string
@@ -55,7 +55,7 @@ export interface CreateDeptDTO {
 /** 更新部门请求 */
 export interface UpdateDeptDTO {
   deptName?: string
-  deptType?: number
+  deptType?: string
   orgIds?: number[]
   leaderUser?: string
   remark?: string

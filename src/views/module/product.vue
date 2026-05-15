@@ -76,9 +76,6 @@
                         <el-dropdown-item command="edit" :divided="true">
                           <el-icon><Edit /></el-icon>编辑产品
                         </el-dropdown-item>
-                        <el-dropdown-item command="view">
-                          <el-icon><View /></el-icon>查看详情
-                        </el-dropdown-item>
                         <el-dropdown-item command="toggle">
                           <el-icon><Switch /></el-icon>
                           {{ row.status === 1 ? '停用产品' : '启用产品' }}
@@ -163,9 +160,6 @@
               <el-button style="flex: 1" @click="handleEdit(selectedItem)">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
-              <el-button style="flex: 1" @click="handleView(selectedItem)">
-                <el-icon><View /></el-icon>查看详情
-              </el-button>
             </div>
           </div>
         </el-card>
@@ -195,18 +189,15 @@
               <div class="detail-stat">
                 <p class="detail-label">关联注册证</p>
                 <p class="detail-value">
-                  <span v-if="selectedItem.certNo" class="cert-link" @click="handleViewCert(selectedItem)">
-                    {{ selectedItem.certNo }}
+                  <span v-if="selectedItem.certName" >
+                    {{ selectedItem.certName }}
                   </span>
                   <span v-else>-</span>
                 </p>
               </div>
             </div>
             <div class="detail-stats">
-              <div class="detail-stat">
-                <p class="detail-label">排序</p>
-                <p class="detail-value">{{ selectedItem.sort ?? '-' }}</p>
-              </div>
+
               <div class="detail-stat">
                 <p class="detail-label">创建时间</p>
                 <p class="detail-value">{{ formatDate(selectedItem.createTime) }}</p>
@@ -299,11 +290,11 @@
                 <el-option
                   v-for="cert in validCerts"
                   :key="cert.id"
-                  :label="cert.certCode"
+                  :label="cert.certName"
                   :value="cert.id"
                 >
                   <div class="cert-select-option">
-                    <span class="cert-code">{{ cert.certCode }}</span>
+                    <span class="cert-code">{{ cert.certName }}</span>
                     <span class="cert-name">{{ cert.certName }}</span>
                   </div>
                 </el-option>
@@ -415,6 +406,7 @@ interface ProductTreeNode {
   productName?: string
   certId?: number
   certNo?: string
+  certName?: string
   sort?: number
   children: ProductTreeNode[]
 }
@@ -430,6 +422,7 @@ const loadCategoryOptions = async () => {
 interface ProductForm {
   productName: string
   category: string
+  categoryName: string
   status: number | null
   remark: string
 }
@@ -462,8 +455,14 @@ const pageInfo = reactive<PageProps>({
 const productForm = ref<ProductForm>({
   productName: '',
   category: '',
+  categoryName: '',
   status: 1,
   remark: '',
+})
+
+watch(() => productForm.value.category, (val) => {
+  const opt = categoryOptions.value.find(o => o.value === val)
+  productForm.value.categoryName = opt?.label || ''
 })
 
 const specForm = ref({
@@ -547,9 +546,9 @@ const getTreeIconClass = (row: ProductTreeNode): string => {
 }
 
 // ========== 生命周期 ==========
-onMounted(() => {
+onMounted(async () => {
+  await loadValidCerts()
   loadData()
-  loadValidCerts()
   loadCategoryOptions()
 })
 
@@ -639,6 +638,7 @@ const loadData = async () => {
           productName: p.productName,
           certId: s.certId,
           certNo: s.certNo,
+          certName: validCerts.value.find(c => c.id === s.certId)?.certName,
           sort: s.sort,
           status: s.status,
           statusName: s.statusName,
@@ -711,6 +711,7 @@ const handleCreate = () => {
   productForm.value = {
     productName: '',
     category: '',
+    categoryName: '',
     status: 1,
     remark: '',
   }
@@ -725,9 +726,11 @@ const handleEdit = (row: ProductTreeNode) => {
   const product = products.value.find(p => p.id === row.id)
   if (!product) return
   editingProduct.value = product
+  const matchedOpt = categoryOptions.value.find(o => o.value === product.category)
   productForm.value = {
     productName: product.productName,
     category: product.category || '',
+    categoryName: matchedOpt?.label || product.categoryName || product.category || '',
     status: product.status,
     remark: product.remark || '',
   }
@@ -762,6 +765,7 @@ const handleSaveProduct = async () => {
           const data: UpdateProductDTO = {
             productName: productForm.value.productName,
             category: productForm.value.category || undefined,
+            categoryName: productForm.value.categoryName || undefined,
             status: productForm.value.status ?? 1,
             remark: productForm.value.remark || undefined,
           }
@@ -771,6 +775,7 @@ const handleSaveProduct = async () => {
           const data: CreateProductDTO = {
             productName: productForm.value.productName,
             category: productForm.value.category || undefined,
+            categoryName: productForm.value.categoryName || undefined,
             remark: productForm.value.remark || undefined,
           }
           await productCreate(data)
