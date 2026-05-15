@@ -34,7 +34,7 @@
 
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <div class="card-title">部门列表</div>
@@ -51,6 +51,7 @@
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             height="100%"
+            stripe
           >
             <el-table-column label="部门信息" min-width="180">
               <template #default="{ row }">
@@ -68,9 +69,9 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="部门类型" width="100">
+            <el-table-column label="部门类型" width="100" align="center">
               <template #default="{ row }">
-                <span>{{ getDeptTypeName(row.deptType) }}</span>
+                <el-tag size="small" :type="row.deptType === '6.1' ? 'primary' : row.deptType === '6.2' ? 'warning' : 'success'" effect="plain">{{ getDeptTypeName(row.deptType) }}</el-tag>
               </template>
             </el-table-column>
 
@@ -82,7 +83,7 @@
                       v-for="(item, idx) in row.orgs"
                       :key="idx"
                       size="small"
-                      type="info"
+                      :type="['primary', 'success', 'warning', 'danger'][idx % 4]"
                       style="margin-right: 4px"
                     >{{ item.orgName }}</el-tag>
                     <el-tag v-if="row.orgs.length > 2" size="small" type="info">
@@ -90,17 +91,17 @@
                     </el-tag>
                   </div>
                 </template>
-                <span v-else class="data-scope-text">-</span>
+                <span v-else>-</span>
               </template>
             </el-table-column>
 
             <el-table-column label="部门负责人" width="120">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.leaderUser || '-' }}</span>
+                <span>{{ row.leaderUser || '-' }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" width="90">
+            <el-table-column label="状态" width="90" align="center">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -162,11 +163,8 @@
             <div class="detail-header">
               <div class="detail-role-name">{{ selectedDept.deptName }}</div>
               <div class="detail-badges">
-                <span>{{ getDeptTypeName(selectedDept.deptType) }}</span>
-                <span class="status-badge"
-                  :class="selectedDept.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-                  {{ selectedDept.statusName }}
-                </span>
+                <el-tag size="small" :type="selectedDept.deptType === '6.1' ? 'primary' : selectedDept.deptType === '6.2' ? 'warning' : 'success'" effect="plain">{{ getDeptTypeName(selectedDept.deptType) }}</el-tag>
+                <el-tag size="small" :type="selectedDept.status === 1 ? 'success' : 'info'" effect="plain">{{ selectedDept.statusName }}</el-tag>
               </div>
             </div>
 

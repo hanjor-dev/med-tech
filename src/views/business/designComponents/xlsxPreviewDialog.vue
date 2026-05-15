@@ -133,7 +133,9 @@ const loadFile = async () => {
     const token = Session.get('token') || ''
     const url = props.fileUrl.startsWith('http')
       ? props.fileUrl
-      : `/yi${props.fileUrl}?satoken=${encodeURIComponent(token)}`
+      : props.fileUrl.startsWith('/static/') || props.fileUrl.startsWith('/public/')
+        ? props.fileUrl
+        : `/yi${props.fileUrl}?satoken=${encodeURIComponent(token)}`
 
     const response = await fetch(url)
     if (!response.ok) throw new Error(`HTTP ${response.status}`)

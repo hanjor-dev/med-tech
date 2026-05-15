@@ -1080,7 +1080,7 @@ const MOCK_QC_PRODUCTS: QCProduct[] = [
 
 // ── QC 弹窗 body 容器 ────────────────────────────────────────────
 .qc-dialog-body {
-  padding: 0;
+  padding: 8px;
 }
 .product-qc-dialog-body {
   display: flex; flex-direction: column; gap: 20px; padding: 4px 0;

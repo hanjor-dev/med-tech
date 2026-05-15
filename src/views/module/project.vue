@@ -15,7 +15,7 @@
   >
     <!-- Tree Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <span class="card-title">部位与重建项目</span>
@@ -37,10 +37,11 @@
             highlight-current-row
             @current-change="handleCurrentChange"
             v-loading="loading"
-            :header-cell-style="{ background: '#f9fafb' }"
+            :header-cell-style="{ background: '#f5f7fa', color: '#606266', fontWeight: 600 }"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
             default-expand-all
             height="100%"
+            stripe
           >
             <el-table-column label="名称" >
               <template #default="{ row }">
@@ -1130,7 +1131,7 @@ const projectRules: FormRules = {
 }
 
 .project-tree-code-tag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 4px;
@@ -1140,7 +1141,7 @@ const projectRules: FormRules = {
 }
 
 .project-level-tag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
@@ -1164,7 +1165,7 @@ const projectRules: FormRules = {
 }
 
 .project-categoryCode-tag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
@@ -1309,6 +1310,24 @@ const projectRules: FormRules = {
     object-fit: contain;
   }
 }
+// ── 表格容器滚动条 ──
+.roles-list-wrap {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d0d7de;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+}
+
 .dialog-shell {
   max-height: 600px;
   overflow: auto;

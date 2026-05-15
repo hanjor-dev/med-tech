@@ -30,7 +30,7 @@
 
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <div class="card-title">机构列表</div>
@@ -47,6 +47,7 @@
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             height="100%"
+            stripe
           >
             <el-table-column label="机构信息" min-width="220">
               <template #default="{ row }">
@@ -57,38 +58,38 @@
                   <div class="org-detail">
                     <div class="role-name">{{ row.orgName }}</div>
                     <div class="role-description">
-                      <span class="role-code-tag" style="font-size: 11px">{{ row.orgCode }}</span>
+                      <el-tag size="small" type="primary" effect="plain">{{ row.orgCode }}</el-tag>
                     </div>
                   </div>
                 </div>
               </template>
             </el-table-column>
 
-            <el-table-column label="机构类型" prop="orgTypeName" width="120">
+            <el-table-column label="机构类型" prop="orgTypeName" width="120" align="center">
               <template #default="{ row }">
-                <span class="role-code-tag">{{ row.orgTypeName || '-' }}</span>
+                <el-tag size="small" :type="row.orgType === '1.1' ? 'primary' : row.orgType === '1.2' ? 'warning' : row.orgType === '1.3' ? 'success' : 'primary'" effect="plain">{{ row.orgTypeName || '-' }}</el-tag>
               </template>
             </el-table-column>
 
             <el-table-column label="所属地区" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.areaName }}</span>
+                <span>{{ row.areaName || '-' }}</span>
               </template>
             </el-table-column>
 
             <el-table-column label="联系人" prop="contact" width="100">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.contact || '-' }}</span>
+                <span>{{ row.contact || '-' }}</span>
               </template>
             </el-table-column>
 
             <el-table-column label="联系电话" width="140">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ row.phone || '-' }}</span>
+                <span>{{ row.phone || '-' }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" width="100">
+            <el-table-column label="状态" width="90" align="center">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -96,9 +97,9 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="操作" width="60" fixed="right">
+            <el-table-column label="操作" width="60" align="center" fixed="right">
               <template #default="{ row }">
-                <el-dropdown trigger="click" @command="handleDropdownCommand">
+                <el-dropdown trigger="click" @command="(cmd: OrgCommand) => handleCommand(cmd, row)">
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
@@ -110,7 +111,7 @@
                         {{ row.status === 1 ? '停用机构' : '启用机构' }}
                       </el-dropdown-item>
                       <el-dropdown-item command="delete" divided>
-                        <span style="color: #e85a60">
+                        <span style="color: #e11d48">
                           <el-icon><Delete /></el-icon>删除机构
                         </span>
                       </el-dropdown-item>
@@ -149,21 +150,20 @@
           <div class="role-detail">
             <div class="detail-header">
               <div class="detail-role-name">{{ selectedOrg.orgName }}</div>
-              <span class="status-badge"
-                :class="selectedOrg.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+              <el-tag size="small" :type="selectedOrg.status === 1 ? 'success' : 'info'" effect="plain">
                 {{ selectedOrg.statusName }}
-              </span>
+              </el-tag>
             </div>
 
-            <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">
+            <el-tag size="small" effect="plain" type="primary" style="margin: 6px 0 12px;">
               {{ selectedOrg.orgCode }}
-            </span>
+            </el-tag>
 
             <div class="detail-stats">
               <div class="detail-stat">
                 <p class="detail-label">机构类型</p>
                 <p class="detail-value">
-                  <span class="org-type-badge">{{ selectedOrg.orgTypeName || '未分类' }}</span>
+                  <el-tag size="small" :type="selectedOrg.orgType === '1.1' ? 'primary' : selectedOrg.orgType === '1.2' ? 'warning' : selectedOrg.orgType === '1.3' ? 'success' : 'primary'" effect="plain">{{ selectedOrg.orgTypeName || '未分类' }}</el-tag>
                 </p>
               </div>
               <div class="detail-stat">
@@ -1183,17 +1183,22 @@ const orgRules: FormRules = {
   }
 }
 
-.org-type-badge {
-  display: inline-flex;
-  align-items: center;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  color: #64748b;
-  white-space: nowrap;
-  letter-spacing: 0.02em;
+// ── 表格容器滚动条 ──
+.roles-list-wrap {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d0d7de;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
 }
 
 // ── Detail Dialog ──

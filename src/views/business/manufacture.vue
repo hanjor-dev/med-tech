@@ -32,7 +32,19 @@
           <div class="card-header">
             <div class="card-title">工单列表</div>
             <div class="header-actions">
-              <span class="list-subtitle">共 {{ pageInfo.totalCount }} 条记录</span>
+              <!-- <span class="list-subtitle">共 {{ pageInfo.totalCount }} 条记录</span> -->
+              <el-input
+                v-model="scanCode"
+                placeholder="扫码或输入编号"
+                class="scan-input"
+                clearable
+                @keydown.enter="handleScanSearch"
+                @clear="scanCode = ''"
+              >
+                <template #prefix>
+                  <el-icon class="scan-icon"><Search /></el-icon>
+                </template>
+              </el-input>
             </div>
           </div>
         </template>
@@ -103,7 +115,7 @@
                   <el-tag size="small" :type="getProductionStatusTagType(row.status)" effect="light" round>
                     {{ getProductionStatusName(row.status) }}
                   </el-tag>
-                  <span v-if="row.currentProcessName" class="current-process">{{ row.currentProcessName }}</span>
+                  <!-- <span v-if="row.currentProcessName" class="current-process">{{ row.currentProcessName }}</span> -->
                 </div>
               </template>
             </el-table-column>
@@ -145,17 +157,14 @@
                       <el-dropdown-item command="preview">
                         <el-icon><View /></el-icon>预览
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 0" command="config">
-                        <el-icon><Setting /></el-icon>{{ row.assignedPrinterName ? '重新配置' : '设备配置' }}
+                      <el-dropdown-item v-if="row.status === 0 || (row.status === 1 && !row.assignedPrinterName)" command="config">
+                        <el-icon><Setting /></el-icon>设备配置
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 0 && row.assignedPrinterName" command="start">
-                        <el-icon><VideoPlay /></el-icon>开始生产
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="[1, 2, 4].includes(row.status)" command="flowcard">
+                      <el-dropdown-item v-if="row.status === 1 && row.assignedPrinterName" command="flowcard">
                         <el-icon><Guide /></el-icon>流转卡
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 1" command="print">
-                        <el-icon><Printer /></el-icon>标签打印
+                      <el-dropdown-item v-if="[2, 3, 5].includes(row.status)" command="flowcard">
+                        <el-icon><Guide /></el-icon>流转卡
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
@@ -287,7 +296,7 @@
           </div>
           <div class="fc-info">
             <span class="fc-name">{{ item.fileName }}</span>
-            <span class="fc-meta">{{ item.fileSize }} · {{ item.version }}</span>
+            <span class="fc-meta">{{ [item.fileSize, item.version].filter(Boolean).join(' · ') }}</span>
           </div>
           <div class="fc-actions">
             <el-button size="small" type="primary" plain @click="handlePreviewFile(item, 'instruction')">
@@ -315,7 +324,7 @@
           </div>
           <div class="fc-info">
             <span class="fc-name">{{ item.fileName }}</span>
-            <span class="fc-meta">{{ item.fileSize }} · {{ item.version }}</span>
+            <span class="fc-meta">{{ [item.fileSize, item.version].filter(Boolean).join(' · ') }}</span>
           </div>
           <div class="fc-actions">
             <el-button size="small" type="primary" plain @click="handlePreviewFile(item, 'drawing')">
@@ -355,8 +364,8 @@
     </div>
   </el-drawer>
 
-  <!-- ── 设备配置弹窗 ── -->
-  <el-dialog v-model="deviceDialogVisible" title="" width="560px" destroy-on-close class="device-dialog">
+  <!-- ── 设备配置弹窗（3步合并） ── -->
+  <el-dialog v-model="deviceDialogVisible" title="" width="600px" destroy-on-close class="device-dialog">
     <template #header>
       <div class="dialog-hero">
         <div class="dialog-icon" style="background: linear-gradient(135deg, #0d9488, #0f766e)">
@@ -368,79 +377,124 @@
           </svg>
         </div>
         <div>
-          <div class="dialog-title">{{ currentDeviceRow?.assignedPrinterName ? '重新配置设备' : '设备配置' }}</div>
-          <div class="dialog-sub">为工单分配各工序所需的生产设备</div>
+          <div class="dialog-title">设备配置</div>
+          <div class="dialog-sub">分配打印机并填写生产信息</div>
         </div>
       </div>
     </template>
 
+    <div style="padding: 16px; overflow: auto;">
     <!-- 工单基本信息 -->
     <div class="device-meta">
-      <div class="dm-row">
-        <span class="dm-label">数据包编号</span>
-        <span class="dm-value mono">{{ currentDeviceRow?.packageCode }}</span>
+      <div class="dm-row"><span class="dm-label">数据包编号</span><span class="dm-value mono">{{ currentDeviceRow?.packageCode }}</span></div>
+      <div class="dm-row"><span class="dm-label">产品</span><span class="dm-value">{{ currentDeviceRow?.productName }}</span></div>
+      <div class="dm-row"><span class="dm-label">材质</span><span class="dm-value">{{ currentDeviceRow?.materialName }}</span></div>
+      <div class="dm-row"><span class="dm-label">数量</span><span class="dm-value">{{ currentDeviceRow?.totalQuantity }} 件</span></div>
+    </div>
+
+    <!-- 步骤指示器 -->
+    <div class="start-steps" style="margin: 16px 0">
+      <div class="ss-item" :class="{ 'is-done': deviceStep > 1, 'is-active': deviceStep === 1 }">
+        <div class="ss-dot">1</div><span>打印机配置</span>
       </div>
-      <div class="dm-row">
-        <span class="dm-label">产品</span>
-        <span class="dm-value">{{ currentDeviceRow?.productName }}</span>
+      <div class="ss-line"></div>
+      <div class="ss-item" :class="{ 'is-done': deviceStep > 2, 'is-active': deviceStep === 2 }">
+        <div class="ss-dot">2</div><span>填写批号</span>
       </div>
-      <div class="dm-row">
-        <span class="dm-label">材质</span>
-        <span class="dm-value">{{ currentDeviceRow?.materialName }}</span>
-      </div>
-      <div class="dm-row">
-        <span class="dm-label">数量</span>
-        <span class="dm-value">{{ currentDeviceRow?.totalQuantity }} 件</span>
+      <div class="ss-line"></div>
+      <div class="ss-item" :class="{ 'is-active': deviceStep === 3 }">
+        <div class="ss-dot">3</div><span>确认分配</span>
       </div>
     </div>
 
-    <!-- 工序设备列表 -->
-    <div class="process-device-list">
-      <div class="pdl-header">
-        <span class="col-a">工序</span>
-        <span class="col-b">分配设备</span>
-        <span class="col-c">状态</span>
-      </div>
-      <div v-for="(proc, idx) in deviceProcessList" :key="proc.value"
-        class="pdl-row" :style="{ animationDelay: `${idx * 50}ms` }">
-        <div class="col-a">
-          <div class="proc-step">{{ idx + 1 }}</div>
-          <div class="proc-info">
-            <span class="proc-name">{{ proc.label }}</span>
-            <span class="proc-type">{{ proc.deviceTypeName }}</span>
+    <!-- 步骤1：打印机配置 -->
+    <div v-show="deviceStep === 1">
+      <div class="process-device-list">
+        <div class="pdl-header">
+          <span class="col-a">工序</span>
+          <span class="col-b">分配设备</span>
+          <span class="col-c">状态</span>
+        </div>
+        <div v-for="(proc, idx) in deviceProcessList" :key="proc.value"
+          class="pdl-row" :style="{ animationDelay: `${idx * 50}ms` }">
+          <div class="col-a">
+            <div class="proc-step">{{ idx + 1 }}</div>
+            <div class="proc-info">
+              <span class="proc-name">{{ proc.label }}</span>
+              <span class="proc-type">{{ proc.deviceTypeName }}</span>
+            </div>
+          </div>
+          <div class="col-b">
+            <el-select v-model="proc.deviceCode" placeholder="选择设备" filterable clearable size="default"
+              class="device-select" :disabled="proc.disabled">
+              <template #prefix><el-icon><Setting /></el-icon></template>
+              <el-option v-for="d in getDevicesByType(proc.deviceType)" :key="d.deviceCode"
+                :label="d.deviceName" :value="d.deviceCode" :disabled="d.status !== '1'">
+                <div class="device-opt">
+                  <span class="opt-name">{{ d.deviceName }}</span>
+                  <span class="opt-status" :class="`s-${d.status}`">{{ getDeviceStatusName(d.status) }}</span>
+                </div>
+              </el-option>
+            </el-select>
+          </div>
+          <div class="col-c">
+            <span class="proc-status" :class="getProcStatusClass(proc)">{{ getProcStatusText(proc) }}</span>
           </div>
         </div>
-        <div class="col-b">
-          <el-select v-model="proc.deviceCode" placeholder="选择设备" filterable clearable size="default"
-            class="device-select" :disabled="proc.disabled">
-            <template #prefix>
-              <el-icon><Setting /></el-icon>
-            </template>
-            <el-option v-for="d in getDevicesByType(proc.deviceType)" :key="d.deviceCode"
-              :label="d.deviceName" :value="d.deviceCode" :disabled="d.status !== '1'">
-              <div class="device-opt">
-                <span class="opt-name">{{ d.deviceName }}</span>
-                <span class="opt-status" :class="`s-${d.status}`">{{ getDeviceStatusName(d.status) }}</span>
-              </div>
-            </el-option>
-          </el-select>
-        </div>
-        <div class="col-c">
-          <span class="proc-status" :class="getProcStatusClass(proc)">
-            {{ getProcStatusText(proc) }}
-          </span>
-        </div>
+      </div>
+      <div class="step-footer">
+        <el-button @click="deviceDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleDeviceStep1Next">
+          下一步：填写批号 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+        </el-button>
       </div>
     </div>
 
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="deviceDialogVisible = false">取消</el-button>
+    <!-- 步骤2：填写批号 -->
+    <div v-show="deviceStep === 2" class="start-step-content">
+      <el-form label-position="top">
+        <el-form-item label="生产批号">
+          <div class="batch-input-row">
+            <el-input v-model="startForm.batchNo" placeholder="请输入生产批号，如 PC-20260513-001" clearable size="large" class="batch-input" />
+            <el-button size="large" @click="autoGenBatchNo">自动生成</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="原材料批号（选填）">
+          <el-input v-model="startForm.materialBatchNo" placeholder="请输入原材料批号" clearable />
+        </el-form-item>
+      </el-form>
+      <div class="step-footer">
+        <el-button @click="deviceStep = 1"><el-icon><ArrowLeft /></el-icon>返回</el-button>
+        <el-button type="primary" :disabled="!startForm.batchNo" @click="handleDeviceStep2Next">
+          下一步：确认分配 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+        </el-button>
+      </div>
+    </div>
+
+    <!-- 步骤3：确认分配 -->
+    <div v-show="deviceStep === 3" class="start-step-content">
+      <el-alert type="success" :closable="false" show-icon>
+        <template #title>
+          <span>确认后，工单状态将变更为 <strong>待打印</strong>，设备分配完成。</span>
+        </template>
+      </el-alert>
+      <div class="confirm-summary">
+        <div class="cs-item"><span class="cs-label">生产批号</span><span class="cs-value mono">{{ startForm.batchNo }}</span></div>
+        <div class="cs-item"><span class="cs-label">原材料批号</span><span class="cs-value mono">{{ startForm.materialBatchNo || '—' }}</span></div>
+        <div class="cs-item">
+          <span class="cs-label">打印机</span>
+          <span class="cs-value">{{ deviceProcessList.find(p => p.value === 'PRINT')?.deviceCode ? getDeviceDisplayName(deviceProcessList.find(p => p.value === 'PRINT')!.deviceCode) : '—' }}</span>
+        </div>
+        <div class="cs-item"><span class="cs-label">数量</span><span class="cs-value">{{ currentDeviceRow?.totalQuantity }} 件</span></div>
+      </div>
+      <div class="step-footer">
+        <el-button @click="deviceStep = 2"><el-icon><ArrowLeft /></el-icon>返回</el-button>
         <el-button type="primary" @click="handleConfirmDeviceConfig">
           <el-icon><Check /></el-icon>确认分配
         </el-button>
       </div>
-    </template>
+    </div>
+    </div>
   </el-dialog>
 
   <!-- ── 开始生产弹窗 ── -->
@@ -490,7 +544,7 @@
       <div class="ss-line"></div>
       <div class="ss-item" :class="{ 'is-active': startStep === 3 }">
         <div class="ss-dot">3</div>
-        <span>确认启动</span>
+        <span>确认分配</span>
       </div>
     </div>
 
@@ -541,12 +595,12 @@
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <el-button type="primary" size="large" @click="handleStep2Next">
-          下一步：确认启动 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+          下一步：确认分配 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
         </el-button>
       </div>
     </div>
 
-    <!-- 步骤3：确认启动 -->
+    <!-- 步骤3：确认分配 -->
     <div v-show="startStep === 3" class="start-step-content">
       <el-alert type="success" :closable="false" show-icon>
         <template #title>
@@ -588,7 +642,7 @@
           <el-icon><ArrowLeft /></el-icon>返回
         </el-button>
         <el-button type="success" size="large" @click="handleConfirmStartProduction">
-          <el-icon><Check /></el-icon>确认启动生产
+          <el-icon><Check /></el-icon>确认分配生产
         </el-button>
       </div>
     </div>
@@ -970,22 +1024,8 @@
     </template> -->
   </el-dialog>
 
-  <!-- ── 文件预览弹窗 ── -->
-  <el-dialog v-model="filePreviewVisible" :title="currentPreviewFile?.fileName || '文件预览'" width="800px"
-    destroy-on-close class="file-preview-dialog">
-    <div class="file-preview-area">
-      <div class="preview-loading-hint">
-        <el-icon size="32" class="is-loading"><Loading /></el-icon>
-        <span>正在加载预览...</span>
-      </div>
-      <div class="preview-file-info">
-        <span>{{ currentPreviewFile?.fileName }}</span>
-        <el-button type="primary" size="small" @click="handleDownloadItem(currentPreviewFile)">
-          <el-icon><Download /></el-icon>下载文件
-        </el-button>
-      </div>
-    </div>
-  </el-dialog>
+  <!-- ── xlsx 预览弹窗 ── -->
+  <xlsxPreviewDialog v-model="xlsxPreviewVisible" :file-url="xlsxPreviewUrl" :file-name="xlsxPreviewName" />
 
   <!-- ── 标签打印弹窗 ── -->
   <el-dialog v-model="printDialogVisible" title="" width="900px" destroy-on-close class="print-dialog"
@@ -1302,25 +1342,27 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="printDialogVisible = false">关闭</el-button>
-        <el-button v-if="printTab === 'product'" type="primary" @click="handlePrintAllProducts">
+        <!-- <el-button v-if="printTab === 'product'" type="primary" @click="handlePrintAllProducts">
           <el-icon><Printer /></el-icon>批量打印所有产品标签
-        </el-button>
+        </el-button> -->
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Check, Setting, ArrowRight, ArrowLeft, View, Download, Clock, WarningFilled,
-  CircleCheckFilled, VideoPlay, Guide, Document, Picture, Files, Loading, MoreFilled, Printer
+  CircleCheckFilled, VideoPlay, Guide, Document, Picture, Files, Loading, MoreFilled, Printer,
+  Search, Position
 } from "@element-plus/icons-vue";
 import { formatDateTime } from "@/utils/format";
 import { generateBarcodeSVG } from "@/utils/barcode";
 import listTemplate from "@/components/listTemplate.vue";
 import PageBox from "@/components/pageBox.vue";
+import xlsxPreviewDialog from "./designComponents/xlsxPreviewDialog.vue";
 import {
   MOCK_DEVICE_LIST,
   DEVICE_STATUS_MAP,
@@ -1338,13 +1380,36 @@ const loading = ref(false);
 const filterKeyword = ref("");
 const pageInfo = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 });
 const activeProductionStatus = ref<string | number>("");
+const scanCode = ref("");
 
-// 生产状态: 0=待生产, 1=生产中, 2=已完成, 4=已暂停
+// 扫码搜索：支持扫码枪或手动输入，支持生产编号/订单编号/数据包编号
+const handleScanSearch = () => {
+  const code = scanCode.value.trim();
+  if (!code) return;
+  // 支持多个编号匹配（扫码枪通常只扫一个码）
+  const found = filteredTableData.value.find((row: any) =>
+    row.productionCode === code ||
+    row.orderCode === code ||
+    row.packageCode === code
+  );
+  if (found) {
+    if (found.status === 1) {
+      handleFlowCard(found);
+    } else {
+      handlePreview(found);
+    }
+    scanCode.value = '';
+  } else {
+    ElMessage.warning(`未找到编号「${code}」对应的工单`);
+  }
+};
+
+// 生产状态: 0=设计完成, 1=待打印, 2=打印中, 3=打印完成, 5=后处理
 const PRODUCTION_STATUS_MAP: Record<number, string> = {
-  0: '待生产', 1: '生产中', 2: '已完成', 4: '已暂停'
+  0: '设计完成', 1: '待打印', 2: '打印中', 3: '打印完成', 5: '后处理'
 };
 const PRODUCTION_STATUS_TAG_MAP: Record<number, "" | "success" | "warning" | "info" | "danger" | "primary"> = {
-  0: 'warning', 1: 'primary', 2: 'success', 4: 'danger'
+  0: 'info', 1: 'warning', 2: 'primary', 3: 'success', 5: 'success'
 };
 const CURRENT_PROCESS_MAP: Record<number, string> = {
   0: '未开始', 1: '设计', 2: '3D打印', 3: '酒精初洗',
@@ -1370,10 +1435,11 @@ const filterDateRanges = computed(() => [
 
 const statusOptions = [
   { label: '全部状态', value: '' },
-  { label: '待生产', value: 0 },
-  { label: '生产中', value: 1 },
-  { label: '已完成', value: 2 },
-  { label: '已暂停', value: 4 },
+  { label: '设计完成', value: 0 },
+  { label: '待打印', value: 1 },
+  { label: '打印中', value: 2 },
+  { label: '打印完成', value: 3 },
+  { label: '后处理', value: 5 },
 ];
 const urgentOptions = [
   { label: '全部', value: '' },
@@ -1384,18 +1450,19 @@ const urgentOptions = [
 // 统计数据
 const stats = computed(() => [
   { label: '工单总数', value: MOCK_LIST.length, icon: 'List' as any, color: '#1e3a5f' },
-  { label: '待生产', value: MOCK_LIST.filter(d => d.status === 0).length, icon: 'Clock' as any, color: '#d97706' },
-  { label: '生产中', value: MOCK_LIST.filter(d => d.status === 1).length, icon: 'Guide' as any, color: '#0d9488' },
-  { label: '已完成', value: MOCK_LIST.filter(d => d.status === 2).length, icon: 'Check' as any, color: '#059669' },
+  { label: '设计完成', value: MOCK_LIST.filter(d => d.status === 0).length, icon: 'Clock' as any, color: '#64748b' },
+  { label: '待打印', value: MOCK_LIST.filter(d => d.status === 1).length, icon: 'Clock' as any, color: '#d97706' },
+  { label: '打印中', value: MOCK_LIST.filter(d => d.status === 2).length, icon: 'Guide' as any, color: '#0d9488' },
 ]);
 
 // Tab 状态统计
 const productionStatusSteps = computed(() => [
   { label: '全部', value: '', count: MOCK_LIST.length },
-  { label: '待生产', value: 0, count: MOCK_LIST.filter(d => d.status === 0).length },
-  { label: '生产中', value: 1, count: MOCK_LIST.filter(d => d.status === 1).length },
-  { label: '已完成', value: 2, count: MOCK_LIST.filter(d => d.status === 2).length },
-  { label: '已暂停', value: 4, count: MOCK_LIST.filter(d => d.status === 4).length },
+  { label: '设计完成', value: 0, count: MOCK_LIST.filter(d => d.status === 0).length },
+  { label: '待打印', value: 1, count: MOCK_LIST.filter(d => d.status === 1).length },
+  { label: '打印中', value: 2, count: MOCK_LIST.filter(d => d.status === 2).length },
+  { label: '打印完成', value: 3, count: MOCK_LIST.filter(d => d.status === 3).length },
+  { label: '后处理', value: 5, count: MOCK_LIST.filter(d => d.status === 5).length },
 ]);
 
 const switchProductionStatus = (status: string | number) => {
@@ -1492,19 +1559,13 @@ const previewTab = ref<'instruction' | 'drawing' | 'download'>('instruction');
 const currentPreviewRow = ref<any>(null);
 
 const instructionList = ref([
-  { id: 1, fileName: '种植导板打印指令单.pdf', fileSize: '856 KB', version: 'V1.0', url: '' },
-  { id: 2, fileName: '后处理作业指导书.pdf', fileSize: '1.1 MB', version: 'V1.0', url: '' },
-  { id: 3, fileName: '质检标准作业指导书.pdf', fileSize: '780 KB', version: 'V1.0', url: '' },
+  { id: 1, fileName: '生产指令单.xlsx', fileSize: '', version: '', url: '/static/生产指令单.xlsx' },
 ]);
 const drawingList = ref([
-  { id: 1, fileName: '种植导板-下颌-正面视图.pdf', fileSize: '2.4 MB', version: 'V1.0', url: '' },
-  { id: 2, fileName: '种植导板-下颌-侧面视图.pdf', fileSize: '1.8 MB', version: 'V1.0', url: '' },
-  { id: 3, fileName: '种植导板-下颌-咬合视图.pdf', fileSize: '1.6 MB', version: 'V1.0', url: '' },
+  { id: 1, fileName: '图纸.xlsx', fileSize: '', version: '', url: '/static/图纸.xlsx' },
 ]);
 const packageFileList = ref([
-  { id: 1, fileName: '导板模型_left.stl', fileSize: '4.2 MB', url: '' },
-  { id: 2, fileName: '导板模型_right.stl', fileSize: '3.8 MB', url: '' },
-  { id: 3, fileName: '牙冠修复体_upper.stl', fileSize: '5.1 MB', url: '' },
+  { id: 1, fileName: '数据包.stl.zip', fileSize: '', version: '', url: '/static/数据包.stl.zip' },
 ]);
 
 const handleDropdownCommand = (cmd: string, row: any) => {
@@ -1528,22 +1589,36 @@ const handlePreviewDrawerClose = () => {
   previewTab.value = 'instruction';
 };
 
-const filePreviewVisible = ref(false);
-const currentPreviewFile = ref<any>(null);
+const xlsxPreviewVisible = ref(false);
+const xlsxPreviewUrl = ref<string | null>(null);
+const xlsxPreviewName = ref<string>('');
 
 const handlePreviewFile = (file: any, _type: string) => {
-  currentPreviewFile.value = file;
-  filePreviewVisible.value = true;
+  xlsxPreviewUrl.value = file.url;
+  xlsxPreviewName.value = file.fileName;
+  xlsxPreviewVisible.value = true;
 };
 
 const handleDownloadItem = (file: any) => {
-  ElMessage.success(`开始下载: ${file.fileName}`);
+  if (file.url) {
+    window.open(file.url, '_blank');
+    if (previewTab.value === 'download' && currentPreviewRow.value && currentPreviewRow.value.status === 0) {
+      const row = MOCK_LIST.find(d => d.id === currentPreviewRow.value.id);
+      if (row) { row.status = 1; }
+      currentPreviewRow.value = { ...currentPreviewRow.value, status: 1 };
+      loadData();
+      ElMessage.success('数据包已下载，工单状态已更新为待打印');
+    }
+  } else {
+    ElMessage.warning('文件地址无效');
+  }
 };
 
 // ── 设备配置弹窗 ───────────────────────────────────────────────────
 
 const deviceDialogVisible = ref(false);
 const currentDeviceRow = ref<any>(null);
+const deviceStep = ref(1);
 
 const deviceProcessList = ref<any[]>([
   { value: 'PRINT', label: '3D打印成型', deviceType: 'PRINTER', deviceTypeName: '光固化3D打印机', deviceCode: '', disabled: false },
@@ -1564,7 +1639,23 @@ const getProcStatusText = (proc: any) => {
 const handleDeviceConfig = (row: any) => {
   currentDeviceRow.value = row;
   deviceProcessList.value.forEach(p => { p.deviceCode = ''; });
+  startForm.batchNo = '';
+  startForm.materialBatchNo = '';
+  deviceStep.value = 1;
   deviceDialogVisible.value = true;
+};
+
+const handleDeviceStep1Next = () => {
+  const unassigned = deviceProcessList.value.find(p => !p.deviceCode);
+  if (unassigned) {
+    ElMessage.warning(`请为「${unassigned.label}」分配设备`);
+    return;
+  }
+  deviceStep.value = 2;
+};
+
+const handleDeviceStep2Next = () => {
+  deviceStep.value = 3;
 };
 
 const handleConfirmDeviceConfig = () => {
@@ -1573,7 +1664,6 @@ const handleConfirmDeviceConfig = () => {
     ElMessage.warning(`请为「${unassigned.label}」分配设备`);
     return;
   }
-  // 更新工单设备分配
   if (currentDeviceRow.value) {
     const printer = deviceProcessList.value.find(p => p.value === 'PRINT');
     const printerDevice = printer ? MOCK_DEVICE_LIST.find((d: DeviceItem) => d.deviceCode === printer.deviceCode) : null;
@@ -1581,9 +1671,14 @@ const handleConfirmDeviceConfig = () => {
     if (row) {
       row.assignedPrinterName = printerDevice?.deviceName || '';
       row.assignedPrinterCode = printer?.deviceCode || '';
+      row.batchNo = startForm.batchNo;
+      row.materialBatchNo = startForm.materialBatchNo;
+      if (!row.productionCode) {
+        row.productionCode = `SC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
+      }
     }
   }
-  ElMessage.success('设备分配成功');
+  ElMessage.success('设备分配成功，可点击流转卡开始生产');
   deviceDialogVisible.value = false;
   loadData();
 };
@@ -1797,8 +1892,13 @@ const handleFlowCard = (row: any) => {
     { productCode: `P2605130002`, productName: '定制式3D打印模型', model: 'DZS-2026-A', stlFile: 'model_right.stl', qty: 1, layerThickness: '0.05', laserPower: '200', qcResult: '', handleType: '', qcReason: '' },
   ];
 
-  // 设置当前工序（根据工单状态）
+  // 待打印状态打开流转卡时推进为打印中
   if (row.status === 1) {
+    const mockRow = MOCK_LIST.find(d => d.id === row.id);
+    if (mockRow) { mockRow.status = 2; mockRow.currentProcessName = '3D打印'; }
+    currentFlowCardRow.value = { ...row, status: 2, currentProcessName: '3D打印' };
+    activeFlowStep.value = 'PRINT';
+  } else if (row.status === 2) {
     const stepMap: Record<string, string> = { '3D打印': 'PRINT', '酒精初洗': 'WASH', 'UV固化': 'CURING', '超声清洗': 'ULTRASONIC', '干燥': 'DRY', '包装': 'PACK' };
     activeFlowStep.value = stepMap[row.currentProcessName] || 'PRINT';
   }
@@ -2061,9 +2161,9 @@ if (!allQcHandled.value) {
   } else {
     if (currentFlowCardRow.value) {
       const row = MOCK_LIST.find(d => d.id === currentFlowCardRow.value.id);
-      if (row) { row.status = 2; row.actualFinishTime = new Date().toLocaleString('zh-CN'); }
+      if (row) { row.status = 5; row.actualFinishTime = new Date().toLocaleString('zh-CN'); }
     }
-    ElMessageBox.confirm('所有工序已完成，是否将工单标记为已完成？', '生产完成', {
+    ElMessageBox.confirm('所有工序已完成，工单将进入后处理阶段。', '流程完成', {
       confirmButtonText: '确认', cancelButtonText: '继续', type: 'success',
     }).then(() => { flowCardDialogVisible.value = false; loadData(); }).catch(() => {});
     return;
@@ -2115,7 +2215,7 @@ const MOCK_LIST = [
     createTime: '2026-05-12 14:00:00', materialBatchNo: '',
     assignedOperatorName: '',
   },
-  // ── 生产中（status=1）───────────────────────────────────────────────
+  // ── 待打印（status=1，已分配设备）───────────────────────────────────────────────
   {
     id: 5, productionCode: 'SC-20260513-0001', orderCode: 'ORD-20260512-001', packageCode: 'PKG-20260512-001-02',
     isUrgent: true, patientName: '张伟', hospitalName: '上海市第一人民医院', hospitalDeptName: '口腔科',
@@ -2130,7 +2230,7 @@ const MOCK_LIST = [
     id: 6, productionCode: 'SC-20260512-0002', orderCode: 'ORD-20260511-002', packageCode: 'PKG-20260511-002-01',
     isUrgent: false, patientName: '王芳', hospitalName: '复旦大学附属中山医院', hospitalDeptName: '骨科',
     productName: '骨科复位板（大腿）', materialName: 'PLA', totalQuantity: 2,
-    status: 1, currentProcessSeq: 3, currentProcessName: '酒精初洗',
+    status: 2, currentProcessSeq: 3, currentProcessName: '酒精初洗',
     assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
     actualStartTime: '2026-05-12 09:00:00', actualFinishTime: '', batchNo: 'PC-20260512-002',
     createTime: '2026-05-11 10:00:00', materialBatchNo: 'MAT-2026-002',
@@ -2140,7 +2240,7 @@ const MOCK_LIST = [
     id: 7, productionCode: 'SC-20260512-0003', orderCode: 'ORD-20260511-003', packageCode: 'PKG-20260511-003-01',
     isUrgent: false, patientName: '周婷', hospitalName: '四川大学华西医院', hospitalDeptName: '口腔科',
     productName: '牙列缺失修复体（上颌）', materialName: '光敏树脂', totalQuantity: 3,
-    status: 1, currentProcessSeq: 4, currentProcessName: 'UV固化',
+    status: 2, currentProcessSeq: 4, currentProcessName: 'UV固化',
     assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
     actualStartTime: '2026-05-12 10:00:00', actualFinishTime: '', batchNo: 'PC-20260512-003',
     createTime: '2026-05-11 15:00:00', materialBatchNo: 'MAT-2026-006',
@@ -2150,7 +2250,7 @@ const MOCK_LIST = [
     id: 8, productionCode: 'SC-20260511-0004', orderCode: 'ORD-20260510-003', packageCode: 'PKG-20260510-003-01',
     isUrgent: true, patientName: '钱进', hospitalName: '浙江大学医学院附属第二医院', hospitalDeptName: '骨科',
     productName: '脊柱矫形模型', materialName: '光敏树脂', totalQuantity: 1,
-    status: 1, currentProcessSeq: 5, currentProcessName: '超声清洗',
+    status: 2, currentProcessSeq: 5, currentProcessName: '超声清洗',
     assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
     actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: 'PC-20260511-004',
     createTime: '2026-05-10 09:00:00', materialBatchNo: 'MAT-2026-007',
@@ -2160,18 +2260,18 @@ const MOCK_LIST = [
     id: 9, productionCode: 'SC-20260513-0005', orderCode: 'ORD-20260513-005', packageCode: 'PKG-20260513-005-01',
     isUrgent: false, patientName: '吴霞', hospitalName: '天津医科大学总医院', hospitalDeptName: '口腔种植科',
     productName: '即刻负重临时义齿', materialName: '光敏树脂', totalQuantity: 1,
-    status: 1, currentProcessSeq: 6, currentProcessName: '干燥',
+    status: 2, currentProcessSeq: 6, currentProcessName: '干燥',
     assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
     actualStartTime: '2026-05-13 11:00:00', actualFinishTime: '', batchNo: 'PC-20260513-005',
     createTime: '2026-05-13 07:30:00', materialBatchNo: 'MAT-2026-008',
     assignedOperatorName: '张师傅',
   },
-  // ── 已完成（status=2）───────────────────────────────────────────────
+  // ── 后处理（status=5）───────────────────────────────────────────────
   {
     id: 10, productionCode: 'SC-20260510-0001', orderCode: 'ORD-20260509-001', packageCode: 'PKG-20260509-001-01',
     isUrgent: false, patientName: '李明', hospitalName: '北京协和医院', hospitalDeptName: '口腔科',
     productName: '牙冠修复体（上颌右侧第一磨牙）', materialName: '光敏树脂', totalQuantity: 1,
-    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
     assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
     actualStartTime: '2026-05-10 08:00:00', actualFinishTime: '2026-05-10 16:30:00', batchNo: 'PC-20260510-001',
     createTime: '2026-05-09 14:00:00', materialBatchNo: 'MAT-2026-003',
@@ -2181,7 +2281,7 @@ const MOCK_LIST = [
     id: 11, productionCode: 'SC-20260509-0001', orderCode: 'ORD-20260508-001', packageCode: 'PKG-20260508-001-01',
     isUrgent: false, patientName: '刘洋', hospitalName: '华中科技大学同济医院', hospitalDeptName: '口腔科',
     productName: '种植手术导板（下颌）', materialName: '光敏树脂', totalQuantity: 2,
-    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
     assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
     actualStartTime: '2026-05-09 09:00:00', actualFinishTime: '2026-05-09 17:00:00', batchNo: 'PC-20260509-001',
     createTime: '2026-05-08 11:00:00', materialBatchNo: 'MAT-2026-004',
@@ -2191,7 +2291,7 @@ const MOCK_LIST = [
     id: 12, productionCode: 'SC-20260508-0001', orderCode: 'ORD-20260507-001', packageCode: 'PKG-20260507-001-01',
     isUrgent: true, patientName: '陈刚', hospitalName: '南京鼓楼医院', hospitalDeptName: '骨科',
     productName: '膝关节置换导板', materialName: '光敏树脂', totalQuantity: 1,
-    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
     assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
     actualStartTime: '2026-05-08 08:30:00', actualFinishTime: '2026-05-08 15:00:00', batchNo: 'PC-20260508-001',
     createTime: '2026-05-07 16:00:00', materialBatchNo: 'MAT-2026-005',
@@ -2201,18 +2301,18 @@ const MOCK_LIST = [
     id: 13, productionCode: 'SC-20260507-0002', orderCode: 'ORD-20260506-002', packageCode: 'PKG-20260506-002-01',
     isUrgent: false, patientName: '黄敏', hospitalName: '西安交通大学第一附属医院', hospitalDeptName: '口腔修复科',
     productName: '可摘局部义齿支架', materialName: '光敏树脂', totalQuantity: 1,
-    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
     assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
     actualStartTime: '2026-05-07 09:30:00', actualFinishTime: '2026-05-07 16:30:00', batchNo: 'PC-20260507-002',
     createTime: '2026-05-06 13:00:00', materialBatchNo: 'MAT-2026-009',
     assignedOperatorName: '王师傅',
   },
-  // ── 已暂停（status=4）───────────────────────────────────────────────
+  // ── 打印中（status=2）───────────────────────────────────────────────
   {
     id: 14, productionCode: 'SC-20260511-0001', orderCode: 'ORD-20260510-001', packageCode: 'PKG-20260510-001-01',
     isUrgent: true, patientName: '陈强', hospitalName: '浙江大学医学院附属第二医院', hospitalDeptName: '骨科',
     productName: '骨折固定板（左小腿）', materialName: '钛合金粉末', totalQuantity: 1,
-    status: 4, currentProcessSeq: 3, currentProcessName: '酒精初洗',
+    status: 2, currentProcessSeq: 3, currentProcessName: '酒精初洗',
     assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
     actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: 'PC-20260511-001',
     createTime: '2026-05-10 16:00:00', materialBatchNo: 'MAT-2026-010',
@@ -2222,7 +2322,7 @@ const MOCK_LIST = [
     id: 15, productionCode: 'SC-20260512-0001', orderCode: 'ORD-20260511-001', packageCode: 'PKG-20260511-001-01',
     isUrgent: false, patientName: '杨雪', hospitalName: '青岛市市立医院', hospitalDeptName: '口腔科',
     productName: '正畸保持器模型', materialName: '光敏树脂', totalQuantity: 2,
-    status: 4, currentProcessSeq: 4, currentProcessName: 'UV固化',
+    status: 2, currentProcessSeq: 4, currentProcessName: 'UV固化',
     assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
     actualStartTime: '2026-05-12 13:00:00', actualFinishTime: '', batchNo: 'PC-20260512-001',
     createTime: '2026-05-11 11:00:00', materialBatchNo: 'MAT-2026-011',
@@ -2263,7 +2363,7 @@ const MOCK_LIST = [
     id: 19, productionCode: 'SC-20260510-0002', orderCode: 'ORD-20260509-002', packageCode: 'PKG-20260509-002-01',
     isUrgent: false, patientName: '韩梅梅', hospitalName: '山东大学齐鲁医院', hospitalDeptName: '口腔科',
     productName: '腭裂修复术前模型', materialName: '光敏树脂', totalQuantity: 1,
-    status: 1, currentProcessSeq: 2, currentProcessName: '3D打印',
+    status: 2, currentProcessSeq: 2, currentProcessName: '3D打印',
     assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
     actualStartTime: '2026-05-13 07:00:00', actualFinishTime: '', batchNo: 'PC-20260510-002',
     createTime: '2026-05-09 10:00:00', materialBatchNo: 'MAT-2026-012',
@@ -2273,7 +2373,7 @@ const MOCK_LIST = [
     id: 20, productionCode: 'SC-20260509-0002', orderCode: 'ORD-20260508-002', packageCode: 'PKG-20260508-002-01',
     isUrgent: false, patientName: '邓超', hospitalName: '重庆医科大学附属第一医院', hospitalDeptName: '骨科',
     productName: '骨盆骨折复位模型', materialName: 'PLA', totalQuantity: 1,
-    status: 2, currentProcessSeq: 7, currentProcessName: '包装',
+    status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
     assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
     actualStartTime: '2026-05-09 10:00:00', actualFinishTime: '2026-05-09 18:00:00', batchNo: 'PC-20260509-002',
     createTime: '2026-05-08 14:00:00', materialBatchNo: 'MAT-2026-013',
@@ -2301,6 +2401,29 @@ onMounted(() => loadData());
   --bg: #f8fafc;
   --radius: 12px;
   --radius-sm: 8px;
+}
+
+// ── 筛选栏操作区 ───────────────────────────────────────────────
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.scan-input {
+  width: 200px;
+
+  .scan-icon {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+}
+
+// ── 表头操作区 ───────────────────────────────────────────────
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 // ── el-dialog 全局覆盖（只在当前组件内生效）──────────────────────
@@ -2342,9 +2465,7 @@ onMounted(() => loadData());
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
 }
 .drawer-icon {
   width: 40px; height: 40px; border-radius: 10px;
@@ -2857,29 +2978,6 @@ onMounted(() => loadData());
 
 .code-text { font-family: "DM Mono", monospace; font-size: 12px; font-weight: 600; }
 .file-name-text { font-family: "DM Mono", monospace; font-size: 11px; color: var(--text-muted); }
-
-// ── 文件预览弹窗 ───────────────────────────────────────────────────
-.file-preview-dialog {
-  :deep(.el-dialog__body) { padding: 8px 8px; }
-}
-.file-preview-area {
-  min-height: 400px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 40px;
-}
-.preview-loading-hint {
-  display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-muted); font-size: 14px;
-}
-.preview-file-info {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 20px; background: var(--bg);
-  border-radius: var(--radius-sm); width: 100%;
-  font-size: 13px; font-weight: 600; color: var(--text);
-}
 
 // ── 分页 ───────────────────────────────────────────────────────────
 .pagination-wrap {

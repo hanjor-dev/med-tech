@@ -27,6 +27,10 @@
           <div class="card-header">
             <div class="card-title">产品列表</div>
             <span class="list-subtitle">共 {{ filteredProductData.length }} 条</span>
+            <el-input v-model="headerScanCode" placeholder="扫码枪扫描产品编号" size="small"
+              class="header-scan-input" clearable @keyup.enter="handleHeaderScan">
+              <template #prefix><el-icon><Aim /></el-icon></template>
+            </el-input>
           </div>
         </template>
         <el-table :data="pagedProductData" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }" stripe>
@@ -657,6 +661,20 @@ const onFilterChange = () => {
   productPagination.currentPage = 1;
 };
 
+// ── 表头扫码 ───────────────────────────────────────────────────
+const headerScanCode = ref('');
+
+const handleHeaderScan = () => {
+  const code = headerScanCode.value.trim().toUpperCase();
+  if (!code) return;
+  headerScanCode.value = '';
+  const prod = allProducts.value.find(p => p.productNo.toUpperCase() === code);
+  if (!prod) { ElMessage.error('未找到产品编号：' + code); return; }
+  if (prod.qcResult === 'qualified') { ElMessage.warning('该产品已质检合格'); return; }
+  if (prod.qcResult === 'unqualified') { ElMessage.warning('该产品已分离返工'); return; }
+  handleScanSingleProduct(prod);
+};
+
 const handleFilterReset = () => {
   filterInputsData.productionCode = '';
   filterInputsData.orderNo = '';
@@ -1160,6 +1178,8 @@ const MOCK_QC_PRODUCTS: QCProduct[] = [
   background: var(--bg); border-radius: var(--radius-sm); padding: 12px 16px;
   font-size: 13px; color: var(--text-muted); border-left: 3px solid var(--primary);
 }
+
+.header-scan-input { width: 220px; margin-left: auto; }
 
 // ── 通用样式 ────────────────────────────────────────────────────
 .mono { font-family: "DM Mono", monospace; }

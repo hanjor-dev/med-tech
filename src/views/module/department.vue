@@ -35,7 +35,7 @@
             height="100%"
           >
             <!-- 科室信息列 -->
-            <el-table-column label="科室信息" min-width="200">
+            <el-table-column label="科室信息" >
               <template #default="{ row }">
                 <div class="dept-info-cell">
                   <div class="dept-avatar" :style="{ background: getAvatarBg(row.hospitalDeptName) }">
@@ -52,14 +52,14 @@
             </el-table-column>
 
             <!-- 排序 -->
-            <el-table-column label="排序" width="80" align="center">
+            <!-- <el-table-column label="排序" width="80" align="center">
               <template #default="{ row }">
                 <span class="role-code-tag">{{ row.sort ?? 0 }}</span>
               </template>
-            </el-table-column>
+            </el-table-column> -->
 
             <!-- 状态 -->
-            <el-table-column label="状态" width="90">
+            <el-table-column label="状态" >
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -68,9 +68,9 @@
             </el-table-column>
 
             <!-- 创建时间 -->
-            <el-table-column label="创建时间" width="120">
+            <el-table-column label="创建时间">
               <template #default="{ row }">
-                <span class="data-scope-text">{{ formatDate(row.createTime) }}</span>
+                <span >{{ formatDate(row.createTime) }}</span>
               </template>
             </el-table-column>
 
@@ -81,9 +81,9 @@
                   <el-tooltip content="编辑" placement="top">
                     <el-button text :icon="Edit" @click="handleEdit(row)" />
                   </el-tooltip>
-                  <el-tooltip content="查看详情" placement="top">
+                  <!-- <el-tooltip content="查看详情" placement="top">
                     <el-button text :icon="View" @click="handleView(row)" />
-                  </el-tooltip>
+                  </el-tooltip> -->
                   <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
                     <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
                   </el-tooltip>
@@ -132,10 +132,10 @@
             </span>
 
             <div class="detail-stats">
-              <div class="detail-stat">
+              <!-- <div class="detail-stat">
                 <p class="detail-label">排序</p>
                 <p class="detail-value">{{ selectedDept.sort ?? 0 }}</p>
-              </div>
+              </div> -->
               <div class="detail-stat">
                 <p class="detail-label">创建时间</p>
                 <p class="detail-value">{{ formatDate(selectedDept.createTime) }}</p>
@@ -149,9 +149,9 @@
               <el-button style="flex: 1" @click="handleEdit(selectedDept)">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
-              <el-button style="flex: 1" @click="handleView(selectedDept)">
+              <!-- <el-button style="flex: 1" @click="handleView(selectedDept)">
                 <el-icon><View /></el-icon>查看详情
-              </el-button>
+              </el-button> -->
             </div>
           </div>
         </el-card>
@@ -176,7 +176,7 @@
               <el-input v-model="deptForm.hospitalDeptName" placeholder="请输入科室名称" maxlength="64" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <!-- <el-col :span="12">
             <el-form-item label="排序" prop="sort">
               <el-input-number
                 v-model="deptForm.sort"
@@ -186,15 +186,15 @@
                 style="width: 100%"
               />
             </el-form-item>
-          </el-col>
-          <el-col :span="12" v-if="editingDept">
+          </el-col> -->
+          <!-- <el-col :span="12" v-if="editingDept">
             <el-form-item label="状态">
               <el-select v-model="deptForm.status" placeholder="请选择状态" style="width: 100%">
                 <el-option label="正常" :value="1" />
                 <el-option label="停用" :value="0" />
               </el-select>
             </el-form-item>
-          </el-col>
+          </el-col> -->
           <el-col :span="24">
             <el-form-item label="备注">
               <el-input
