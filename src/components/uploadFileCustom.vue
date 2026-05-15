@@ -22,7 +22,7 @@
  -->
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { UploadRawFile } from 'element-plus'
 import type { FileTypeConfig, FileItem } from './uploadFileCustom'
@@ -68,7 +68,6 @@ const fileMap = ref<FileMap>({})
 const uploadRefs = ref<Record<string, any>>({})
 const uploadTimers = ref<Record<string, ReturnType<typeof setTimeout>>>({})
 const uploadPending = ref<Record<string, FileItem[]>>({})
-const initialized = ref(false)
 
 const initFileMap = () => {
   fileMap.value = {}
@@ -362,22 +361,25 @@ const handleConfirm = async () => {
 }
 
 // ─────────────────────────────────────────────────────────────────
-// Watch: load existing files on open (controlled by parent)
+// Watch: load existing files on open (controlled by parent).
+// Runs once on mount to fill in any type that has no files yet.
+// Uses `initDone` flag so it does NOT re-run when fileMap changes
+// (e.g. after a file upload), which would otherwise wipe other types'
+// loaded files by calling initExisting() again.
 // ─────────────────────────────────────────────────────────────────
-watch(() => fileMap, async (val) => {
-  console.log(val)
-  if (!initialized.value) {
-    initialized.value = true
-    for (const config of props.types) {
-      if (config.initExisting) {
-        try {
-          const existing = await config.initExisting(props.extra)
-          if (existing?.length) {
-            fileMap.value[config.type] = existing
-          }
-        } catch { /* ignore */ }
+const initDone = ref(false)
+watch(() => fileMap, async () => {
+  if (initDone.value) return
+  initDone.value = true
+  await nextTick()
+  for (const config of props.types) {
+    if (!config.initExisting) continue
+    try {
+      const existing = await config.initExisting(props.extra)
+      if (existing?.length) {
+        fileMap.value[config.type] = existing
       }
-    }
+    } catch { /* ignore */ }
   }
 }, { immediate: true })
 

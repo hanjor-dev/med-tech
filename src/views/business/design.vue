@@ -338,9 +338,9 @@
   <!-- 工单详情弹窗 -->
   <design-workorder-detail-dialog v-if="showDetailDialog" v-model="showDetailDialog" :workorder-id="detailWorkorderId"
     @close="showDetailDialog = false" @refresh="fetchList" />
-
+    
+  <!-- v-if="showFileUploadDialog" -->
   <design-file-upload-dialog
-    v-if="showFileUploadDialog"
     v-model="showFileUploadDialog"
     :order-id="fileUploadOrderId"
     :order-code="currentOrderCode || ''"
