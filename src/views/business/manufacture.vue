@@ -1393,7 +1393,7 @@ const handleScanSearch = () => {
     row.packageCode === code
   );
   if (found) {
-    if (found.status === 1) {
+    if (found.productionCode && [1, 2, 3, 5].includes(found.status)) {
       handleFlowCard(found);
     } else {
       handlePreview(found);
@@ -1674,7 +1674,7 @@ const handleConfirmDeviceConfig = () => {
       row.batchNo = startForm.batchNo;
       row.materialBatchNo = startForm.materialBatchNo;
       if (!row.productionCode) {
-        row.productionCode = `SC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
+        row.productionCode = `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}${String(Math.floor(Math.random() * 999999)).padStart(6, '0')}`;
       }
     }
   }
@@ -1703,8 +1703,8 @@ const generatedProducts = ref<any[]>([]);
 const autoGenBatchNo = () => {
   const now = new Date();
   const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-  const random = String(Math.floor(Math.random() * 9999)).padStart(4, '0');
-  startForm.batchNo = `PC-${dateStr}-${random}`;
+  const random = String(Math.floor(Math.random() * 999999)).padStart(6, '0');
+  startForm.batchNo = `${dateStr}${random}`;
 };
 
 const handleStartProduction = (row: any) => {
@@ -1728,11 +1728,11 @@ const handleStep1Next = () => {
     { fileName: `${currentStartRow.value?.productName || '产品'}-右侧.stl`, qty: Math.floor(totalQty / 2) || 1 },
   ];
   const now = new Date();
-  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '').slice(2);
+  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
   let seq = 1;
   generatedProducts.value = files.map(f => ({
     ...f,
-    codes: Array.from({ length: f.qty }, () => `P${dateStr}${String(seq++).padStart(4, '0')}`)
+    codes: Array.from({ length: f.qty }, () => `${dateStr}${String(seq++).padStart(6, '0')}`)
   }));
   startStep.value = 2;
 };
@@ -1749,7 +1749,7 @@ const handleConfirmStartProduction = () => {
     row.currentProcessSeq = 2;
     row.currentProcessName = '3D打印';
     row.actualStartTime = startForm.printStartTime || new Date().toLocaleString('zh-CN');
-    row.productionCode = `SC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
+    row.productionCode = `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}${String(Math.floor(Math.random() * 999999)).padStart(6, '0')}`;
     row.batchNo = startForm.batchNo;
   }
   ElMessage.success('生产已启动');
@@ -1888,8 +1888,8 @@ const handleFlowCard = (row: any) => {
   flowCardForm.printEndTime = row.actualFinishTime || '';
   flowCardForm.materialBatchNo = row.materialBatchNo || '';
   flowCardForm.products = [
-    { productCode: `P2605130001`, productName: '定制式3D打印模型', model: 'DZS-2026-A', stlFile: 'model_left.stl', qty: 1, layerThickness: '0.05', laserPower: '200', qcResult: '', handleType: '', qcReason: '' },
-    { productCode: `P2605130002`, productName: '定制式3D打印模型', model: 'DZS-2026-A', stlFile: 'model_right.stl', qty: 1, layerThickness: '0.05', laserPower: '200', qcResult: '', handleType: '', qcReason: '' },
+    { productCode: `20260513000001`, productName: '定制式3D打印模型', model: 'DZS-2026-A', stlFile: 'model_left.stl', qty: 1, layerThickness: '0.05', laserPower: '200', qcResult: '', handleType: '', qcReason: '' },
+    { productCode: `20260513000002`, productName: '定制式3D打印模型', model: 'DZS-2026-A', stlFile: 'model_right.stl', qty: 1, layerThickness: '0.05', laserPower: '200', qcResult: '', handleType: '', qcReason: '' },
   ];
 
   // 待打印状态打开流转卡时推进为打印中
@@ -1927,11 +1927,11 @@ const handlePrint = (row: any) => {
     { fileName: `${row.productName || '产品'}-右侧.stl`, qty: Math.floor(totalQty / 2) || 1 },
   ];
   const now = new Date();
-  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '').slice(2);
+  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
   let seq = 1;
   printProductList.value = files.map(f => ({
     productName: row.productName,
-    productCode: `P${dateStr}${String(seq++).padStart(4, '0')}`,
+    productCode: `${dateStr}${String(seq++).padStart(6, '0')}`,
     stlFile: f.fileName,
     qty: f.qty,
   }));
@@ -2176,7 +2176,7 @@ if (!allQcHandled.value) {
 const MOCK_LIST = [
   // ── 待生产（status=0）───────────────────────────────────────────────
   {
-    id: 1, productionCode: '', orderCode: 'ORD-20260513-001', packageCode: 'PKG-20260513-001-01',
+    id: 1, productionCode: '', orderCode: '20260513000001', packageCode: '20260513000002',
     isUrgent: true, patientName: '张伟', hospitalName: '上海市第一人民医院', hospitalDeptName: '口腔科',
     productName: '定制式3D打印种植导板', materialName: '光敏树脂', totalQuantity: 2,
     status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
@@ -2186,7 +2186,7 @@ const MOCK_LIST = [
     assignedOperatorName: '',
   },
   {
-    id: 2, productionCode: '', orderCode: 'ORD-20260513-002', packageCode: 'PKG-20260513-002-01',
+    id: 2, productionCode: '', orderCode: '20260513000003', packageCode: '20260513000004',
     isUrgent: false, patientName: '赵丽', hospitalName: '广州医科大学附属第一医院', hospitalDeptName: '口腔科',
     productName: '正畸托槽定位器', materialName: '光敏树脂', totalQuantity: 1,
     status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
@@ -2196,7 +2196,7 @@ const MOCK_LIST = [
     assignedOperatorName: '',
   },
   {
-    id: 3, productionCode: '', orderCode: 'ORD-20260513-003', packageCode: 'PKG-20260513-003-01',
+    id: 3, productionCode: '', orderCode: '20260513000005', packageCode: '20260513000006',
     isUrgent: true, patientName: '孙杰', hospitalName: '中山大学附属第一医院', hospitalDeptName: '骨科',
     productName: '骨折复位固定板', materialName: 'PLA', totalQuantity: 1,
     status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
@@ -2206,7 +2206,7 @@ const MOCK_LIST = [
     assignedOperatorName: '',
   },
   {
-    id: 4, productionCode: '', orderCode: 'ORD-20260512-004', packageCode: 'PKG-20260512-004-01',
+    id: 4, productionCode: '', orderCode: '20260512000001', packageCode: '20260512000002',
     isUrgent: false, patientName: '刘洋', hospitalName: '武汉大学口腔医院', hospitalDeptName: '口腔修复科',
     productName: '全口义齿蜡型', materialName: '光敏树脂', totalQuantity: 1,
     status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
@@ -2217,120 +2217,120 @@ const MOCK_LIST = [
   },
   // ── 待打印（status=1，已分配设备）───────────────────────────────────────────────
   {
-    id: 5, productionCode: 'SC-20260513-0001', orderCode: 'ORD-20260512-001', packageCode: 'PKG-20260512-001-02',
+    id: 5, productionCode: '20260513000007', orderCode: '20260512000003', packageCode: '20260512000004',
     isUrgent: true, patientName: '张伟', hospitalName: '上海市第一人民医院', hospitalDeptName: '口腔科',
     productName: '手术导板（右侧下颌）', materialName: '光敏树脂', totalQuantity: 1,
     status: 1, currentProcessSeq: 2, currentProcessName: '3D打印',
-    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
-    actualStartTime: '2026-05-13 08:30:00', actualFinishTime: '', batchNo: 'PC-20260513-001',
-    createTime: '2026-05-12 08:30:00', materialBatchNo: 'MAT-2026-001',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: '20260515000001',
+    actualStartTime: '2026-05-13 08:30:00', actualFinishTime: '', batchNo: '20260513000008',
+    createTime: '2026-05-12 08:30:00', materialBatchNo: '20260513000009',
     assignedOperatorName: '李师傅',
   },
   {
-    id: 6, productionCode: 'SC-20260512-0002', orderCode: 'ORD-20260511-002', packageCode: 'PKG-20260511-002-01',
+    id: 6, productionCode: '20260512000005', orderCode: '20260511000001', packageCode: '20260511000002',
     isUrgent: false, patientName: '王芳', hospitalName: '复旦大学附属中山医院', hospitalDeptName: '骨科',
     productName: '骨科复位板（大腿）', materialName: 'PLA', totalQuantity: 2,
     status: 2, currentProcessSeq: 3, currentProcessName: '酒精初洗',
-    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
-    actualStartTime: '2026-05-12 09:00:00', actualFinishTime: '', batchNo: 'PC-20260512-002',
-    createTime: '2026-05-11 10:00:00', materialBatchNo: 'MAT-2026-002',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: '20260515000001',
+    actualStartTime: '2026-05-12 09:00:00', actualFinishTime: '', batchNo: '20260512000006',
+    createTime: '2026-05-11 10:00:00', materialBatchNo: '20260512000007',
     assignedOperatorName: '张师傅',
   },
   {
-    id: 7, productionCode: 'SC-20260512-0003', orderCode: 'ORD-20260511-003', packageCode: 'PKG-20260511-003-01',
+    id: 7, productionCode: '20260512000008', orderCode: '20260511000003', packageCode: '20260511000004',
     isUrgent: false, patientName: '周婷', hospitalName: '四川大学华西医院', hospitalDeptName: '口腔科',
     productName: '牙列缺失修复体（上颌）', materialName: '光敏树脂', totalQuantity: 3,
     status: 2, currentProcessSeq: 4, currentProcessName: 'UV固化',
-    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
-    actualStartTime: '2026-05-12 10:00:00', actualFinishTime: '', batchNo: 'PC-20260512-003',
-    createTime: '2026-05-11 15:00:00', materialBatchNo: 'MAT-2026-006',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: '20260515000001',
+    actualStartTime: '2026-05-12 10:00:00', actualFinishTime: '', batchNo: '20260512000009',
+    createTime: '2026-05-11 15:00:00', materialBatchNo: '20260512000010',
     assignedOperatorName: '李师傅',
   },
   {
-    id: 8, productionCode: 'SC-20260511-0004', orderCode: 'ORD-20260510-003', packageCode: 'PKG-20260510-003-01',
+    id: 8, productionCode: '20260511000005', orderCode: '20260510000001', packageCode: '20260510000002',
     isUrgent: true, patientName: '钱进', hospitalName: '浙江大学医学院附属第二医院', hospitalDeptName: '骨科',
     productName: '脊柱矫形模型', materialName: '光敏树脂', totalQuantity: 1,
     status: 2, currentProcessSeq: 5, currentProcessName: '超声清洗',
-    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
-    actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: 'PC-20260511-004',
-    createTime: '2026-05-10 09:00:00', materialBatchNo: 'MAT-2026-007',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: '20260515000002',
+    actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: '20260511000006',
+    createTime: '2026-05-10 09:00:00', materialBatchNo: '20260511000007',
     assignedOperatorName: '王师傅',
   },
   {
-    id: 9, productionCode: 'SC-20260513-0005', orderCode: 'ORD-20260513-005', packageCode: 'PKG-20260513-005-01',
+    id: 9, productionCode: '20260513000010', orderCode: '20260513000011', packageCode: '20260513000012',
     isUrgent: false, patientName: '吴霞', hospitalName: '天津医科大学总医院', hospitalDeptName: '口腔种植科',
     productName: '即刻负重临时义齿', materialName: '光敏树脂', totalQuantity: 1,
     status: 2, currentProcessSeq: 6, currentProcessName: '干燥',
-    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
-    actualStartTime: '2026-05-13 11:00:00', actualFinishTime: '', batchNo: 'PC-20260513-005',
-    createTime: '2026-05-13 07:30:00', materialBatchNo: 'MAT-2026-008',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: '20260515000002',
+    actualStartTime: '2026-05-13 11:00:00', actualFinishTime: '', batchNo: '20260513000013',
+    createTime: '2026-05-13 07:30:00', materialBatchNo: '20260513000014',
     assignedOperatorName: '张师傅',
   },
   // ── 后处理（status=5）───────────────────────────────────────────────
   {
-    id: 10, productionCode: 'SC-20260510-0001', orderCode: 'ORD-20260509-001', packageCode: 'PKG-20260509-001-01',
+    id: 10, productionCode: '20260510000003', orderCode: '20260509000001', packageCode: '20260509000002',
     isUrgent: false, patientName: '李明', hospitalName: '北京协和医院', hospitalDeptName: '口腔科',
     productName: '牙冠修复体（上颌右侧第一磨牙）', materialName: '光敏树脂', totalQuantity: 1,
     status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
-    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
-    actualStartTime: '2026-05-10 08:00:00', actualFinishTime: '2026-05-10 16:30:00', batchNo: 'PC-20260510-001',
-    createTime: '2026-05-09 14:00:00', materialBatchNo: 'MAT-2026-003',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: '20260515000001',
+    actualStartTime: '2026-05-10 08:00:00', actualFinishTime: '2026-05-10 16:30:00', batchNo: '20260510000004',
+    createTime: '2026-05-09 14:00:00', materialBatchNo: '20260510000005',
     assignedOperatorName: '李师傅',
   },
   {
-    id: 11, productionCode: 'SC-20260509-0001', orderCode: 'ORD-20260508-001', packageCode: 'PKG-20260508-001-01',
+    id: 11, productionCode: '20260509000003', orderCode: '20260508000001', packageCode: '20260508000002',
     isUrgent: false, patientName: '刘洋', hospitalName: '华中科技大学同济医院', hospitalDeptName: '口腔科',
     productName: '种植手术导板（下颌）', materialName: '光敏树脂', totalQuantity: 2,
     status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
-    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
-    actualStartTime: '2026-05-09 09:00:00', actualFinishTime: '2026-05-09 17:00:00', batchNo: 'PC-20260509-001',
-    createTime: '2026-05-08 11:00:00', materialBatchNo: 'MAT-2026-004',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: '20260515000002',
+    actualStartTime: '2026-05-09 09:00:00', actualFinishTime: '2026-05-09 17:00:00', batchNo: '20260509000004',
+    createTime: '2026-05-08 11:00:00', materialBatchNo: '20260509000005',
     assignedOperatorName: '张师傅',
   },
   {
-    id: 12, productionCode: 'SC-20260508-0001', orderCode: 'ORD-20260507-001', packageCode: 'PKG-20260507-001-01',
+    id: 12, productionCode: '20260508000003', orderCode: '20260507000001', packageCode: '20260507000002',
     isUrgent: true, patientName: '陈刚', hospitalName: '南京鼓楼医院', hospitalDeptName: '骨科',
     productName: '膝关节置换导板', materialName: '光敏树脂', totalQuantity: 1,
     status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
-    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
-    actualStartTime: '2026-05-08 08:30:00', actualFinishTime: '2026-05-08 15:00:00', batchNo: 'PC-20260508-001',
-    createTime: '2026-05-07 16:00:00', materialBatchNo: 'MAT-2026-005',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: '20260515000001',
+    actualStartTime: '2026-05-08 08:30:00', actualFinishTime: '2026-05-08 15:00:00', batchNo: '20260508000004',
+    createTime: '2026-05-07 16:00:00', materialBatchNo: '20260508000005',
     assignedOperatorName: '李师傅',
   },
   {
-    id: 13, productionCode: 'SC-20260507-0002', orderCode: 'ORD-20260506-002', packageCode: 'PKG-20260506-002-01',
+    id: 13, productionCode: '20260507000003', orderCode: '20260506000001', packageCode: '20260506000002',
     isUrgent: false, patientName: '黄敏', hospitalName: '西安交通大学第一附属医院', hospitalDeptName: '口腔修复科',
     productName: '可摘局部义齿支架', materialName: '光敏树脂', totalQuantity: 1,
     status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
-    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
-    actualStartTime: '2026-05-07 09:30:00', actualFinishTime: '2026-05-07 16:30:00', batchNo: 'PC-20260507-002',
-    createTime: '2026-05-06 13:00:00', materialBatchNo: 'MAT-2026-009',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: '20260515000002',
+    actualStartTime: '2026-05-07 09:30:00', actualFinishTime: '2026-05-07 16:30:00', batchNo: '20260507000004',
+    createTime: '2026-05-06 13:00:00', materialBatchNo: '20260507000005',
     assignedOperatorName: '王师傅',
   },
   // ── 打印中（status=2）───────────────────────────────────────────────
   {
-    id: 14, productionCode: 'SC-20260511-0001', orderCode: 'ORD-20260510-001', packageCode: 'PKG-20260510-001-01',
+    id: 14, productionCode: '20260511000008', orderCode: '20260510000006', packageCode: '20260510000007',
     isUrgent: true, patientName: '陈强', hospitalName: '浙江大学医学院附属第二医院', hospitalDeptName: '骨科',
     productName: '骨折固定板（左小腿）', materialName: '钛合金粉末', totalQuantity: 1,
     status: 2, currentProcessSeq: 3, currentProcessName: '酒精初洗',
-    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
-    actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: 'PC-20260511-001',
-    createTime: '2026-05-10 16:00:00', materialBatchNo: 'MAT-2026-010',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: '20260515000001',
+    actualStartTime: '2026-05-11 08:00:00', actualFinishTime: '', batchNo: '20260511000009',
+    createTime: '2026-05-10 16:00:00', materialBatchNo: '20260511000010',
     assignedOperatorName: '王师傅',
   },
   {
-    id: 15, productionCode: 'SC-20260512-0001', orderCode: 'ORD-20260511-001', packageCode: 'PKG-20260511-001-01',
+    id: 15, productionCode: '20260512000011', orderCode: '20260511000011', packageCode: '20260511000012',
     isUrgent: false, patientName: '杨雪', hospitalName: '青岛市市立医院', hospitalDeptName: '口腔科',
     productName: '正畸保持器模型', materialName: '光敏树脂', totalQuantity: 2,
     status: 2, currentProcessSeq: 4, currentProcessName: 'UV固化',
-    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
-    actualStartTime: '2026-05-12 13:00:00', actualFinishTime: '', batchNo: 'PC-20260512-001',
-    createTime: '2026-05-11 11:00:00', materialBatchNo: 'MAT-2026-011',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: '20260515000002',
+    actualStartTime: '2026-05-12 13:00:00', actualFinishTime: '', batchNo: '20260512000012',
+    createTime: '2026-05-11 11:00:00', materialBatchNo: '20260512000013',
     assignedOperatorName: '张师傅',
   },
   // ── 更多待生产（补充）───────────────────────────────────────────────
   {
-    id: 16, productionCode: '', orderCode: 'ORD-20260513-006', packageCode: 'PKG-20260513-006-01',
+    id: 16, productionCode: '', orderCode: '20260513000015', packageCode: '20260513000016',
     isUrgent: false, patientName: '郑浩', hospitalName: '湖南省人民医院', hospitalDeptName: '骨科',
     productName: '踝关节骨折模型', materialName: 'PLA', totalQuantity: 1,
     status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
@@ -2340,7 +2340,7 @@ const MOCK_LIST = [
     assignedOperatorName: '',
   },
   {
-    id: 17, productionCode: '', orderCode: 'ORD-20260513-007', packageCode: 'PKG-20260513-007-01',
+    id: 17, productionCode: '', orderCode: '20260513000017', packageCode: '20260513000018',
     isUrgent: true, patientName: '林峰', hospitalName: '厦门大学附属第一医院', hospitalDeptName: '口腔种植科',
     productName: '穿颧种植导板', materialName: '光敏树脂', totalQuantity: 1,
     status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
@@ -2350,7 +2350,7 @@ const MOCK_LIST = [
     assignedOperatorName: '',
   },
   {
-    id: 18, productionCode: '', orderCode: 'ORD-20260512-005', packageCode: 'PKG-20260512-005-01',
+    id: 18, productionCode: '', orderCode: '20260512000014', packageCode: '20260512000015',
     isUrgent: false, patientName: '马丽', hospitalName: '郑州大学第一附属医院', hospitalDeptName: '口腔修复科',
     productName: '全瓷冠蜡型', materialName: '光敏树脂', totalQuantity: 3,
     status: 0, currentProcessSeq: 0, currentProcessName: '未开始',
@@ -2360,23 +2360,23 @@ const MOCK_LIST = [
     assignedOperatorName: '',
   },
   {
-    id: 19, productionCode: 'SC-20260510-0002', orderCode: 'ORD-20260509-002', packageCode: 'PKG-20260509-002-01',
+    id: 19, productionCode: '20260510000008', orderCode: '20260509000006', packageCode: '20260509000007',
     isUrgent: false, patientName: '韩梅梅', hospitalName: '山东大学齐鲁医院', hospitalDeptName: '口腔科',
     productName: '腭裂修复术前模型', materialName: '光敏树脂', totalQuantity: 1,
     status: 2, currentProcessSeq: 2, currentProcessName: '3D打印',
-    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: 'PRINTER-001',
-    actualStartTime: '2026-05-13 07:00:00', actualFinishTime: '', batchNo: 'PC-20260510-002',
-    createTime: '2026-05-09 10:00:00', materialBatchNo: 'MAT-2026-012',
+    assignedPrinterName: '固化3D打印机-01', assignedPrinterCode: '20260515000001',
+    actualStartTime: '2026-05-13 07:00:00', actualFinishTime: '', batchNo: '20260510000009',
+    createTime: '2026-05-09 10:00:00', materialBatchNo: '20260510000010',
     assignedOperatorName: '李师傅',
   },
   {
-    id: 20, productionCode: 'SC-20260509-0002', orderCode: 'ORD-20260508-002', packageCode: 'PKG-20260508-002-01',
+    id: 20, productionCode: '20260509000008', orderCode: '20260508000006', packageCode: '20260508000007',
     isUrgent: false, patientName: '邓超', hospitalName: '重庆医科大学附属第一医院', hospitalDeptName: '骨科',
     productName: '骨盆骨折复位模型', materialName: 'PLA', totalQuantity: 1,
     status: 5, currentProcessSeq: 7, currentProcessName: '后处理',
-    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: 'PRINTER-002',
-    actualStartTime: '2026-05-09 10:00:00', actualFinishTime: '2026-05-09 18:00:00', batchNo: 'PC-20260509-002',
-    createTime: '2026-05-08 14:00:00', materialBatchNo: 'MAT-2026-013',
+    assignedPrinterName: '固化3D打印机-02', assignedPrinterCode: '20260515000002',
+    actualStartTime: '2026-05-09 10:00:00', actualFinishTime: '2026-05-09 18:00:00', batchNo: '20260509000009',
+    createTime: '2026-05-08 14:00:00', materialBatchNo: '20260509000010',
     assignedOperatorName: '王师傅',
   },
 ];
