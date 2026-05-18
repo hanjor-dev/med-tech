@@ -29,7 +29,7 @@
             </div>
           </div>
         </template>
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+        <div class="roles-list-wrap">
           <el-table
             ref="tableRef"
             :data="bodyPartTableData"
@@ -37,10 +37,9 @@
             highlight-current-row
             @current-change="handleCurrentChange"
             v-loading="loading"
-            :header-cell-style="{ background: '#f5f7fa', color: '#606266', fontWeight: 600 }"
+            :header-cell-style="{ background: '#f9fafb' }"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
             default-expand-all
-            height="100%"
             stripe
           >
             <el-table-column label="名称" >
@@ -104,13 +103,28 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="操作" width="80" fixed="right">
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <div class="table-actions">
-                  <el-button v-if="row.entityType === 'bodyPart'" text :icon="Plus" title="新增子项" @click="handleCreateChild(row)" />
-                  <el-button v-if="row.entityType === 'rebuildProject'" text :icon="Edit" @click="handleEdit(row)" />
-                  <el-button v-if="row.entityType === 'rebuildProject'" text :icon="Delete" style="color: #f56c6c" @click="handleDelete(row)" />
-                </div>
+                <el-dropdown trigger="click" @command="(cmd: string) => handleTableCommand(cmd, row)">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <template v-if="row.entityType === 'bodyPart'">
+                        <el-dropdown-item command="addChild">
+                          <el-icon><Plus /></el-icon>新建重建项目
+                        </el-dropdown-item>
+                      </template>
+                      <template v-else>
+                        <el-dropdown-item command="edit">
+                          <el-icon><Edit /></el-icon>编辑项目
+                        </el-dropdown-item>
+                        <el-dropdown-item command="delete" divided>
+                          <span style="color: #e11d48"><el-icon><Delete /></el-icon>删除项目</span>
+                        </el-dropdown-item>
+                      </template>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
@@ -538,8 +552,8 @@ import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import {
   Edit,
   Delete,
-  View,
   Plus,
+  MoreFilled,
   OfficeBuilding,
   CircleCheck,
 } from '@element-plus/icons-vue'
@@ -547,11 +561,9 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import imageAreaPicker from '@/components/imageAreaPicker.vue'
-import humanBodyPartSelect from '@/components/humanBodyPartSelect.vue'
 import { stringifyPartImageLocation } from '@/utils/partImageLocation'
 import { bodyPartCreate, bodyPartUpdate, bodyPartDelete, bodyPartChangeStatus, bodyPartList, type BodyPartVO } from '@/api/bodyPart'
 import {
-  rebuildProjectFullTree,
   rebuildProjectCreate,
   rebuildProjectUpdate,
   rebuildProjectDelete,
@@ -819,6 +831,12 @@ onMounted(async () => {
 })
 
 // ========== 行选中 ==========
+const handleTableCommand = (cmd: string, row: any) => {
+  if (cmd === 'addChild') handleCreateChild(row)
+  else if (cmd === 'edit') handleEdit(row)
+  else if (cmd === 'delete') handleDelete(row)
+}
+
 const handleCurrentChange = (row: TreeNode | null) => {
   selectedItem.value = row
 }
@@ -1195,65 +1213,6 @@ const projectRules: FormRules = {
 
   &.urgent {
     color: #e6a23c;
-  }
-}
-
-// ── 详情弹窗内部样式 ──
-.detail-dialog-shell {
-  padding: 4px 0;
-}
-
-.detail-section {
-  margin-bottom: 20px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.detail-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.detail-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.detail-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #9ca3af;
-  letter-spacing: 0.02em;
-}
-
-.detail-value {
-  font-size: 13px;
-  color: #111827;
-  font-weight: 500;
-
-  &.strong {
-    font-weight: 700;
-  }
-
-  &.mono {
-    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-    font-size: 12px;
-    color: #6b7280;
   }
 }
 

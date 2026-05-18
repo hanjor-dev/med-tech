@@ -16,14 +16,14 @@
   >
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
-            <div class="card-title">产品列表</div>
+            <span class="card-title">产品列表</span>
           </div>
         </template>
 
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden; position: relative;">
+        <div class="roles-list-wrap">
           <el-table
             ref="tableRef"
             :data="productTreeData"
@@ -34,32 +34,36 @@
             :header-cell-style="{ background: '#f9fafb' }"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
             default-expand-all
-            height="100%"
+            stripe
           >
-            <el-table-column label="名称" min-width="160">
+            <el-table-column label="名称" >
               <template #default="{ row }">
                 <div class="product-tree-name-cell">
                   <i class="iconfont product-tree-icon" :class="getTreeIconClass(row)">&#xe641;</i>
                   <span class="product-tree-name-cell__label">{{ row.name }}</span>
+                  <el-tag v-if="row.code" size="small" effect="plain" class="product-tree-code-tag">{{ row.code }}</el-tag>
                   <span v-if="row.level === 1 && row.children?.length" class="product-tree-name-cell__count">{{ row.children.length }}</span>
                 </div>
               </template>
             </el-table-column>
 
-            <el-table-column label="分类" >
+            <el-table-column label="分类" width="100" align="center">
               <template #default="{ row }">
-                <span v-if="row.categoryName" class="product-category-tag">{{ row.categoryName }}</span>
-                <span v-else class="product-level-tag" :class="getLevelClass(row.level)">
+                <span v-if="row.categoryName" class="product-category-tag" :style="{ background: getCategoryColor(row.category).bg, color: getCategoryColor(row.category).color }">{{ row.categoryName }}</span>
+                <span v-else class="tree-level-tag" :class="getLevelClass(row.level)">
                   {{ getLevelLabel(row.level) }}
                 </span>
               </template>
             </el-table-column>
 
-            <el-table-column label="状态">
+            <el-table-column label="状态" align="center">
               <template #default="{ row }">
-                <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-                  {{ row.statusName }}
-                </span>
+                <div class="status-cell" style="justify-content: center;">
+                  <el-switch :model-value="row.status === 1" @change="handleToggleStatus(row)" />
+                  <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                    {{ row.statusName }}
+                  </span>
+                </div>
               </template>
             </el-table-column>
 
@@ -98,14 +102,11 @@
               </template>
             </el-table-column>
           </el-table>
-          <auth-pagination
-            v-if="pageInfo.totalCount"
-            :total-count="pageInfo.totalCount"
-            :current-page="pageInfo.currentPage"
-            :page-size="pageInfo.pageSize"
-            :page-sizes="[10, 20, 50]"
+          <page-box
+            :currentPage="pageInfo.currentPage"
+            :pageSize="pageInfo.pageSize"
+            :totalCount="pageInfo.totalCount"
             @current-change="currentChange"
-            @size-change="sizeChange"
           />
         </div>
       </el-card>
@@ -140,7 +141,8 @@
               <div class="detail-stat">
                 <p class="detail-label">产品分类</p>
                 <p class="detail-value">
-                  <span class="product-category-tag">{{ selectedItem.categoryName || selectedItem.category || '-' }}</span>
+                  <span v-if="selectedItem.categoryName" class="product-category-tag" :style="{ background: getCategoryColor(selectedItem.category).bg, color: getCategoryColor(selectedItem.category).color }">{{ selectedItem.categoryName }}</span>
+                  <span v-else>-</span>
                 </p>
               </div>
               <div class="detail-stat">
@@ -148,6 +150,9 @@
                 <p class="detail-value">{{ selectedItem.children?.length || 0 }} 个</p>
               </div>
             </div>
+            <span class="tree-level-tag" :class="getLevelClass(selectedItem.level)" style="margin: 6px 0 12px; display: inline-block;">
+              {{ getLevelLabel(selectedItem.level) }}
+            </span>
             <div class="detail-item" v-if="selectedItem.remark">
               <p class="detail-label">备注说明</p>
               <p class="detail-value">{{ selectedItem.remark }}</p>
@@ -382,10 +387,9 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import authPagination from '@/components/pageBox.vue'
 import { productPage, productDetail, productCreate, productUpdate, productDelete, type ProductVO, type ProductQuery, type CreateProductDTO, type UpdateProductDTO, type CreateProductSpecDTO, type UpdateProductSpecDTO, productSpecCreate, productSpecUpdate, productSpecDelete, productSpecList } from '@/api/product'
 import { certValidList, type RegistrationCertVO } from '@/api/registrationCert'
-import { getDictOptions, type DictOption } from '@/utils/dict'
+import { getDictOptions, getDictItems, type DictOption } from '@/utils/dict'
 
 export type ProductCommand = 'addSpec' | 'edit' | 'view' | 'toggle' | 'delete'
 export type SpecCommand = 'edit' | 'delete'
@@ -413,9 +417,33 @@ interface ProductTreeNode {
 
 // ========== 产品分类选项 ==========
 const categoryOptions = ref<DictOption[]>([])
+const categoryColorMap = ref<Record<string, { bg: string; color: string }>>({})
 
 const loadCategoryOptions = async () => {
   categoryOptions.value = await getDictOptions('17')
+  // 加载完整分类数据用于获取颜色
+  const items = await getDictItems('17')
+  const colors = [
+    { bg: '#dbeafe', color: '#1d4ed8' }, // 蓝
+    { bg: '#dcfce7', color: '#15803d' }, // 绿
+    { bg: '#fef3c7', color: '#b45309' }, // 黄/橙
+    { bg: '#fce7f3', color: '#be185d' }, // 粉
+    { bg: '#e0e7ff', color: '#4338ca' }, // 靛蓝
+    { bg: '#ccfbf1', color: '#0f766e' }, // 青
+    { bg: '#fee2e2', color: '#b91c1c' }, // 红
+    { bg: '#f3e8ff', color: '#7c3aed' }, // 紫
+    { bg: '#fed7aa', color: '#c2410c' }, // 橙
+    { bg: '#cffafe', color: '#0e7490' }, // 浅蓝
+  ]
+  items.forEach((item, idx) => {
+    const color = colors[idx % colors.length]
+    categoryColorMap.value[item.dictCode] = color
+  })
+}
+
+const getCategoryColor = (categoryCode: string | undefined) => {
+  if (!categoryCode) return { bg: '#f1f5f9', color: '#64748b' }
+  return categoryColorMap.value[categoryCode] || { bg: '#f1f5f9', color: '#64748b' }
 }
 
 // ========== 数据类型 ==========
@@ -672,12 +700,6 @@ const currentChange = (val: number) => {
   loadData()
 }
 
-const sizeChange = (val: number) => {
-  pageInfo.pageSize = val
-  pageInfo.currentPage = 1
-  loadData()
-}
-
 const handleCurrentChange = (row: ProductTreeNode | null) => {
   selectedItem.value = row
 }
@@ -918,43 +940,6 @@ const handleSaveSpec = async () => {
 @use '@/assets/style/authCommon.scss' as *;
 
 // ── Product 特有样式 ──
-.product-info-cell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  .product-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .product-detail {
-    min-width: 0;
-  }
-}
-
-.spec-material-cell {
-  font-size: 13px;
-  color: #606266;
-
-  .spec-text {
-    font-weight: 500;
-  }
-
-  .material-text {
-    font-size: 12px;
-    color: #909399;
-    margin-top: 2px;
-  }
-}
 
 .product-category-tag {
   display: inline-flex;
@@ -967,17 +952,6 @@ const handleSaveSpec = async () => {
   color: #64748b;
   white-space: nowrap;
   letter-spacing: 0.02em;
-}
-
-.cert-link {
-  color: #2f5bff;
-  cursor: pointer;
-  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-  font-size: 12px;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 .cert-select-option {
@@ -996,89 +970,6 @@ const handleSaveSpec = async () => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-}
-
-.color-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.price-text {
-  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-  font-size: 13px;
-  font-weight: 600;
-  color: #e6a23c;
-}
-
-// ── 详情弹窗内部样式 ──
-.product-detail-dialog-shell {
-  padding: 4px 0;
-}
-
-.detail-section {
-  margin-bottom: 20px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.detail-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.detail-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-
-  &.full-width {
-    grid-column: 1 / -1;
-  }
-}
-
-.detail-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #9ca3af;
-  letter-spacing: 0.02em;
-}
-
-.detail-value {
-  font-size: 13px;
-  color: #111827;
-  font-weight: 500;
-
-  &.strong {
-    font-weight: 700;
-  }
-
-  &.mono {
-    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-    font-size: 12px;
-    color: #6b7280;
-  }
-
-  &.price-text {
-    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-    font-size: 13px;
-    font-weight: 600;
-    color: #e6a23c;
   }
 }
 
@@ -1134,8 +1025,8 @@ const handleSaveSpec = async () => {
   letter-spacing: 0.02em;
 }
 
-.product-level-tag {
-  font-size: 10px;
+.tree-level-tag {
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
@@ -1153,7 +1044,4 @@ const handleSaveSpec = async () => {
   }
 }
 
-.product-dialog-shell {
-  padding: 8px 0;
-}
 </style>

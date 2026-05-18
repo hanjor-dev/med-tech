@@ -16,14 +16,14 @@
   >
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <div class="card-title">注册证列表</div>
           </div>
         </template>
 
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+        <div class="roles-list-wrap">
           <el-table
             ref="tableRef"
             :data="filteredCerts"
@@ -32,7 +32,6 @@
             :row-class-name="getRowClassName"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
-            height="100%"
           >
             <el-table-column label="注册证名称" >
               <template #default="{ row }">
@@ -72,7 +71,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="操作" >
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
                 <el-dropdown trigger="click" @command="(cmd: any) => handleCommand(cmd, row)">
                   <el-button text :icon="MoreFilled" />
@@ -96,13 +95,13 @@
               </template>
             </el-table-column>
           </el-table>
+          <page-box
+            :currentPage="pageInfo.currentPage"
+            :pageSize="pageInfo.pageSize"
+            :totalCount="pageInfo.totalCount"
+            @current-change="currentChange"
+          />
         </div>
-        <page-box
-          :currentPage="pageInfo.currentPage"
-          :pageSize="pageInfo.pageSize"
-          :totalCount="pageInfo.totalCount"
-          @current-change="currentChange"
-        />
       </el-card>
     </div>
 
@@ -319,13 +318,11 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import type { UploadFile } from 'element-plus'
 import {
-  Plus,
   Edit,
   Delete,
   MoreFilled,
   Switch,
   CircleCheck,
-  UploadFilled,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -721,72 +718,4 @@ const certRules: FormRules = {
   color: var(--el-color-danger) !important;
   text-decoration: line-through;
 }
-
-// ── 详情弹窗内部样式 ──
-.cert-detail-dialog-shell {
-  padding: 4px 0;
-}
-
-.detail-section {
-  margin-bottom: 20px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.detail-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.detail-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-
-  &.full-width {
-    grid-column: 1 / -1;
-  }
-}
-
-.detail-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #9ca3af;
-  letter-spacing: 0.02em;
-}
-
-.detail-value {
-  font-size: 13px;
-  color: #111827;
-  font-weight: 500;
-
-  &.strong {
-    font-weight: 700;
-  }
-
-  &.mono {
-    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-    font-size: 12px;
-    color: #6b7280;
-  }
-}
-
-.cert-dialog-shell {
-  padding: 8px 0;
-}
-
-// ── 详情弹窗内部样式 ──</style>
+</style>

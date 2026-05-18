@@ -16,14 +16,14 @@
   >
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <div class="card-title">科室列表</div>
           </div>
         </template>
 
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+        <div class="roles-list-wrap">
           <el-table
             ref="tableRef"
             :data="paginatedDepartments"
@@ -32,7 +32,6 @@
             :row-class-name="getRowClassName"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
-            height="100%"
           >
             <!-- 科室信息列 -->
             <el-table-column label="科室信息" >
@@ -75,32 +74,37 @@
             </el-table-column>
 
             <!-- 操作 -->
-            <el-table-column label="操作" width="160" fixed="right">
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <div class="action-btns">
-                  <el-tooltip content="编辑" placement="top">
-                    <el-button text :icon="Edit" @click="handleEdit(row)" />
-                  </el-tooltip>
-                  <!-- <el-tooltip content="查看详情" placement="top">
-                    <el-button text :icon="View" @click="handleView(row)" />
-                  </el-tooltip> -->
-                  <el-tooltip :content="row.status === 1 ? '停用' : '启用'" placement="top">
-                    <el-button text :icon="Switch" @click="handleToggleStatus(row)" />
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button text :icon="Delete" @click="handleDelete(row)" style="color: var(--el-color-danger)" />
-                  </el-tooltip>
-                </div>
+                <el-dropdown trigger="click" @command="(cmd: DeptCommand) => handleCommand(cmd, row)">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="edit">
+                        <el-icon><Edit /></el-icon>编辑科室
+                      </el-dropdown-item>
+                      <el-dropdown-item command="toggle" :divided="true">
+                        <el-icon><Switch /></el-icon>
+                        {{ row.status === 1 ? '停用科室' : '启用科室' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item command="delete" divided>
+                        <span style="color: #e11d48">
+                          <el-icon><Delete /></el-icon>删除科室
+                        </span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
+          <page-box
+            :currentPage="pageInfo.currentPage"
+            :pageSize="pageInfo.pageSize"
+            :totalCount="pageInfo.totalCount"
+            @current-change="currentChange"
+          />
         </div>
-        <page-box
-          :currentPage="pageInfo.currentPage"
-          :pageSize="pageInfo.pageSize"
-          :totalCount="pageInfo.totalCount"
-          @current-change="currentChange"
-        />
       </el-card>
     </div>
 
@@ -273,8 +277,8 @@ import {
   Edit,
   Delete,
   Switch,
-  View,
   Plus,
+  MoreFilled,
   OfficeBuilding,
   CircleCheck,
 } from '@element-plus/icons-vue'
@@ -445,10 +449,6 @@ const handleCommand = (command: DeptCommand, row: HospitalDeptVO) => {
   }
 }
 
-const handleDropdownCommand = (cmd: string, row: HospitalDeptVO) => {
-  handleCommand(cmd as DeptCommand, row)
-}
-
 const handleCreate = () => {
   editingDept.value = null
   deptForm.value = { hospitalDeptName: '', sort: 0, status: 1, remark: '' }
@@ -594,73 +594,4 @@ watch(() => pageInfo.currentPage, () => {
   }
 }
 
-.action-btns {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-// ── 详情弹窗内部 ──
-.dept-detail-dialog-shell {
-  padding: 4px 0;
-}
-
-.detail-section {
-  margin-bottom: 20px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.detail-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.detail-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.detail-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #9ca3af;
-  letter-spacing: 0.02em;
-}
-
-.detail-value {
-  font-size: 13px;
-  color: #111827;
-  font-weight: 500;
-
-  &.strong {
-    font-weight: 700;
-  }
-
-  &.mono {
-    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-    font-size: 12px;
-    color: #6b7280;
-  }
-}
-
-// ── 弹窗 ──
-.dept-dialog-shell {
-  padding: 8px 0;
-}
 </style>

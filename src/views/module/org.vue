@@ -37,7 +37,7 @@
           </div>
         </template>
 
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+        <div class="roles-list-wrap">
           <el-table
             ref="tableRef"
             :data="paginatedOrgs"
@@ -46,7 +46,6 @@
             :row-class-name="getRowClassName"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
-            height="100%"
             stripe
           >
             <el-table-column label="机构信息" min-width="220">
@@ -121,13 +120,13 @@
               </template>
             </el-table-column>
           </el-table>
+          <page-box
+            :currentPage="pageInfo.currentPage"
+            :pageSize="pageInfo.pageSize"
+            :totalCount="pageInfo.totalCount"
+            @current-change="currentChange"
+          />
         </div>
-        <page-box
-          :currentPage="pageInfo.currentPage"
-          :pageSize="pageInfo.pageSize"
-          :totalCount="pageInfo.totalCount"
-          @current-change="currentChange"
-        />
       </el-card>
     </div>
 
@@ -524,7 +523,6 @@ import {
   MoreFilled,
   OfficeBuilding,
   CircleCheck,
-  UploadFilled,
   Download,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
@@ -1201,69 +1199,6 @@ const orgRules: FormRules = {
   }
 }
 
-// ── Detail Dialog ──
-.org-detail-dialog-shell {
-  padding: 4px 0;
-}
-.dialog-shell {
-  max-height: 500px;
-  overflow: auto;
-}
-
-.detail-section {
-  margin-bottom: 20px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.detail-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.detail-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.detail-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #9ca3af;
-  letter-spacing: 0.02em;
-}
-
-.detail-value {
-  font-size: 13px;
-  color: #111827;
-  font-weight: 500;
-
-  &.strong {
-    font-weight: 700;
-  }
-
-  &.mono {
-    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-    font-size: 12px;
-    color: #6b7280;
-  }
-}
-
 // ── File Download ──
 .file-download-card {
   display: flex;
@@ -1325,8 +1260,5 @@ const orgRules: FormRules = {
   }
 }
 
-// ── Dialog Form ──
-.org-dialog-shell {
-  padding: 8px 0;
-}
+
 </style>
