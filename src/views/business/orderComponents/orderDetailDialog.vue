@@ -180,7 +180,8 @@
             <span class="form-section-line"></span>
             <span class="form-section-title">影像文件</span>
             <span class="form-section-count">
-              {{ (order.imageDataFiles?.length || 0) + (order.imageReportFiles?.length || 0) + (order.approvalFiles?.length || 0) }}
+              {{ (order.imageDataFiles?.length || 0) + (order.imageReportFiles?.length || 0) +
+                (order.approvalFiles?.length || 0) }}
             </span>
           </div>
 
@@ -266,7 +267,8 @@
               <div v-for="f in order.approvalFiles" :key="f.fileId" class="dwd-img-card">
                 <div class="dwd-img-card__thumb dwd-img-card__thumb--doc">
                   <div class="dwd-img-card__thumb-empty" style="color:#f59e0b">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5">
                       <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
                     </svg>
                   </div>
@@ -302,22 +304,18 @@
     </div>
     <template #footer-btn>
       <div class="dlr-actions">
-        <div v-if="(props.order as any).status === 1020" class="action-btn action-btn-approve"
-          :class="{ 'is-loading': loading && approveLoading }" @click="handleApprove((props.order as any).status)" v-permission="'order:Approve'">
+        <div v-if="(props.order as any).status === 1020" v-permission="'order:Approve'"
+          class="action-btn action-btn-approve" :class="{ 'is-loading': loading && approveLoading }"
+          @click="handleApprove((props.order as any).status)">
           <div class="action-content">
             <span class="action-label">审核通过</span>
           </div>
         </div>
-        <div v-if="(props.order as any).status === 1020" class="action-btn action-btn-reject"
-          :class="{ 'is-loading': loading && rejectLoading }" @click="handleReject((props.order as any).status)" v-permission="'order:Reject'">
+        <div v-if="(props.order as any).status === 1020" v-permission="'order:Reject'"
+          class="action-btn action-btn-reject" :class="{ 'is-loading': loading && rejectLoading }"
+          @click="handleReject((props.order as any).status)">
           <div class="action-content">
             <span class="action-label">审核驳回</span>
-          </div>
-        </div>
-        <div v-if="showModifyBtn && pendingModifyApplyStatus !== 'PENDING' && pendingModifyApplyStatus !== 'APPROVED'"
-          class="action-btn action-btn-modify" @click="handleApplyModify" v-permission="'order:ApplyModify'">
-          <div class="action-content">
-            <span class="action-label">申请修改</span>
           </div>
         </div>
         <el-button class="btn btn-ghost" @click="visible = false" :disabled="loading">
@@ -329,10 +327,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, ref } from 'vue'
+import { computed, ref } from 'vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { ElTag, ElButton, ElMessage, ElMessageBox } from 'element-plus'
-import { getApplicableTypes, orderAuditPass, orderAuditReject } from '@/api/order'
+import { orderAuditPass, orderAuditReject } from '@/api/order'
 import type { OrderVO, OrderDetailVO, DraftDetailVO } from '@/api/order'
 import { Session } from '@/utils/storage'
 import dayjs from 'dayjs'
@@ -349,7 +347,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'action', action: string, order: OrderVO): void
-  (e: 'apply-modify', order: OrderDetailVO): void
   (e: 'audit-success'): void
 }>()
 
@@ -363,47 +360,12 @@ const isDraft = computed(() => !props.order?.orderCode)
 const safeOperatorName = computed(() => (props.order as any)?.operatorName || '')
 const safeOperatorPhone = computed(() => (props.order as any)?.operatorPhone || '—')
 
-const pendingModifyApplyStatus = computed(() => (props.order as any)?.pendingModifyApplyStatus)
-const pendingModifyApplyId = computed(() => (props.order as any)?.pendingModifyApplyId)
-
-const allowedTypes = ref<string[]>([])
-const loadingAllowedTypes = ref(false)
-
-watch(() => props.modelValue, async (val) => {
-  if (val && props.order?.id && !isDraft.value) {
-    loadingAllowedTypes.value = true
-    try {
-      const res = await getApplicableTypes(props.order.id)
-      allowedTypes.value = res?.allowedTypes || []
-    } catch {
-      allowedTypes.value = []
-    } finally {
-      loadingAllowedTypes.value = false
-    }
-  } else {
-    allowedTypes.value = []
-  }
-})
-
-const showModifyBtn = computed(() => {
-  if (isDraft.value) return false
-  if (pendingModifyApplyStatus.value === 'APPROVED') return false
-  if (loadingAllowedTypes.value) return false
-  return allowedTypes.value.length > 0
-})
-
-const handleApplyModify = () => {
-  if (props.order && !isDraft.value) {
-    emit('apply-modify', props.order as OrderDetailVO)
-  }
-}
-
 const loading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 
 const handleApprove = async (status: number) => {
-  if (status !== 1020 || !props.order) return
+  if (status !== 1020 && status !== 1040 || !props.order) return
   try {
     await ElMessageBox.confirm(
       `确定审核通过订单「${props.order.orderCode}」？`,
@@ -855,6 +817,11 @@ const handleDownloadFile = (fileId: string, fileName: string) => {
   font-size: 11.5px;
   color: #475569;
   line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
 }
 
 .dwd-rebuild-card__footer {

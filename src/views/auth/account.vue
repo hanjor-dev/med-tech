@@ -483,6 +483,11 @@
                 </el-select>
               </el-form-item>
             </el-col> -->
+            <el-col :span="12" v-if="userForm.accountType === '6.1'">
+              <el-form-item label="资产编号" prop="assetNumber">
+                <el-input v-model="userForm.assetNumber" placeholder="资产编号（可选）" clearable />
+              </el-form-item>
+            </el-col>
             <el-col :span="12">
               <el-form-item label="备注信息" prop="remark">
                 <el-input v-model="userForm.remark" placeholder="备注信息（可选）" clearable />
@@ -701,7 +706,8 @@ import {
   Close,
   Check,
   ArrowRight,
-  WarningFilled
+  WarningFilled,
+  User,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -852,7 +858,8 @@ const userForm = ref<UserForm>({
   qualification: '',
   settlementType: undefined,
   hospitalIds: [],
-  remark: ''
+  remark: '',
+  assetNumber: ''
 })
 
 const resetPwdForm = reactive({
@@ -1551,7 +1558,8 @@ const handleCreate = async () => {
     qualification: '',
     settlementType: undefined,
     hospitalIds: [],
-    remark: ''
+    remark: '',
+    assetNumber: ''
   }
   selectedHospitalTemplateIds.value = []
   hospitalCards.value = []

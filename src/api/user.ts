@@ -52,6 +52,7 @@ export interface UserForm {
   settlementType?: number
   hospitalIds?: number[]
   remark?: string
+  assetNumber?: string
 }
 
 export interface UserQuery {

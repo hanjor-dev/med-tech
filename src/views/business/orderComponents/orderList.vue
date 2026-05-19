@@ -339,21 +339,26 @@
                 <el-button text :icon="MoreFilled" />
                 <template #dropdown>
                   <el-dropdown-menu>
+                    <el-dropdown-item @click.stop="handleView(row)">
+                      <span v-permission="'order:View'">
+                        <el-icon><View /></el-icon>查看详情
+                      </span>
+                    </el-dropdown-item>
                     <el-dropdown-item @click.stop="handleExecuteModify(row)"
-                      v-if="row.pendingModifyApplyStatus === 'APPROVED'" v-permission="'order:Modify'">
-                      <el-icon>
-                        <EditPen />
-                      </el-icon>修改
+                      v-if="row.phase === 10">
+                      <span v-permission="'order:Modify'">
+                        <el-icon><EditPen /></el-icon>修改订单
+                      </span>
                     </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleView(row)" v-permission="'order:View'">
-                      <el-icon>
-                        <View />
-                      </el-icon>查看详情
+                    <el-dropdown-item @click.stop="handleViewModifyLog(row)">
+                      <span v-permission="'order:ModifyHistory'">
+                        <el-icon><Edit /></el-icon>修改历史
+                      </span>
                     </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-permission="'order:ModifyHistory'">
-                      <el-icon>
-                        <Edit />
-                      </el-icon>修改历史
+                    <el-dropdown-item @click.stop="handleCancel(row)">
+                      <span v-permission="'order:Cancel'">
+                        <el-icon><Remove /></el-icon>订单取消
+                      </span>
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -401,52 +406,16 @@
   <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
     :draft="null" @success="onUploadSuccess" @prev="onUploadPrev" />
 
-  <!-- 执行修改弹窗（14.1/14.3 - 基础信息/重建项目） -->
-  <order-create-dialog v-model="showExecuteModifyDialog" :order-data="executeModifyOrder"
-    :apply-type-codes="executeApplyTypeCodes" @success="onExecuteModifySuccess" />
-
-  <!-- 执行修改弹窗（14.2 - 影像文件） -->
-  <FileUploadDialog v-model="showExecuteUploadDialog" :draft-id="null" :order-form-data="null" :draft="null"
-    :title="executeModifyDetail ? `上传影像 - ${executeModifyDetail.orderCode}` : '上传影像'"
-    :modify-apply-id="executeModifyDetail?.id ?? null" :order-id="executeModifyDetail?.orderId ?? null"
-    @success="onExecuteUploadSuccess" />
-
-  <!-- 申请修改弹窗 -->
-  <dialog-modal v-model="showModifyDialog" title="申请修改" :subtitle="`订单号：#${modifyOrder?.orderCode || ''}`" width="520px"
-    @modal-close="showModifyDialog = false">
-    <div class="dialog-shell">
-      <div class="modify-apply-tip">
-        <el-icon color="#e6a23c">
-          <InfoFilled />
-        </el-icon>
-        <span>请选择需要修改的内容类型，管理员审核通过后方可执行修改</span>
-      </div>
-      <el-form :model="modifyForm" label-position="top">
-        <el-form-item label="申请类型" required>
-          <el-select v-model="modifyForm.applyTypes" placeholder="请选择修改类型" style="width: 100%" multiple>
-            <el-option v-for="item in filteredApplyTypeOptions" :key="item.value" :label="item.label"
-              :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="申请原因">
-          <el-input v-model="modifyForm.applyReason" type="textarea" :rows="4" placeholder="请输入申请原因（建议填写，最长5000字）"
-            maxlength="5000" show-word-limit clearable />
-        </el-form-item>
-      </el-form>
-    </div>
-    <template #footer-btn>
-      <el-button class="btn btn-ghost" @click="showModifyDialog = false">取消</el-button>
-      <el-button class="btn btn-primary" :loading="modifySubmitting" @click="handleModifySubmit">提交申请</el-button>
-    </template>
-  </dialog-modal>
+  <!-- 执行修改弹窗 -->
+  <order-create-dialog v-model="showExecuteModifyDialog" :order-data="executeModifyOrder" />
 
   <!-- 订单详情弹窗 -->
   <order-detail-dialog v-model="showOrderDetail" :order="detailOrder" @action="handleOrderAction"
-    @apply-modify="handleDetailApplyModify" @audit-success="handleAuditSuccess" />
+    @audit-success="handleAuditSuccess" />
 
   <!-- 修改历史弹窗 -->
 
-  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：#${modifyLogOrder?.orderCode || ''}`" width="800px"
+  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：${modifyLogOrder?.orderCode || ''}`" width="800px"
     :show-footer="false" @modal-close="showModifyLogDialog = false">
     <div class="dialog-shell">
       <el-table :data="modifyLogList" v-loading="modifyLogLoading"
@@ -544,14 +513,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
-  Download, CircleCheckFilled, Sort, CaretTop, CaretBottom, InfoFilled,
-  MoreFilled, View, Edit, EditPen
+  Download, CircleCheckFilled, Sort, CaretTop, CaretBottom,
+  MoreFilled, View, Edit, EditPen, Remove
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
-import dialogModal from '@/components/dialogModal.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
 import FileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
+import dialogModal from '@/components/dialogModal.vue'
 import {
   orderPageQuery,
   orderDetail,
@@ -560,24 +529,20 @@ import {
   orderSubmit,
   orderWithdraw,
   orderDelete,
-  modifyApplyDetail,
   type OrderVO,
   type OrderPageQuery,
   type DraftDTO,
   columnConfigGet,
-  orderModifyApply,
-  getApplicableTypes,
   orderModifyLogs,
-  type ModifyApplyDetailVO,
+  orderCancel,
   type ModifyLogRecordVO,
   type ModifyLogQuery,
 } from '@/api/order'
-import { getDictOptions } from '@/utils/dict'
-import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildProject'
+import type { OrderListEmits } from './types'
+import { rebuildProjectByBodyPart } from '@/api/rebuildProject'
 import { userList } from '@/api/user'
 import { areaTree } from '@/data/area'
-import { bodyPartOptions, type BodyPartOptionVO } from '@/api/bodyPart'
-import type { OrderListEmits } from './types'
+import { bodyPartOptions } from '@/api/bodyPart'
 import dayjs from 'dayjs'
 
 defineOptions({ name: 'OrderList' })
@@ -676,7 +641,7 @@ const handleSelectionChange = (rows: OrderVO[]) => {
 const handleView = async (row: OrderVO) => {
   try {
     const res = await orderDetail(row.id)
-    detailOrder.value = { ...res, pendingModifyApplyId: row.pendingModifyApplyId, pendingModifyApplyStatus: row.pendingModifyApplyStatus }
+    detailOrder.value = res
     showOrderDetail.value = true
   } catch {
     ElMessage.error('加载订单详情失败')
@@ -890,55 +855,18 @@ const onUploadPrev = (payload: { formData: DraftDTO | null; draftId: number | nu
 // ── 执行修改（审核通过后） ───────────────────────────────────────────
 
 const showExecuteModifyDialog = ref(false)
-const showExecuteUploadDialog = ref(false)
-const executeModifyDetail = ref<ModifyApplyDetailVO | null>(null)
 const executeModifyOrder = ref<OrderVO | null>(null)
-const executeApplyTypeCodes = ref<string>('')
 
 const handleExecuteModify = async (row: OrderVO) => {
-  if (!row.pendingModifyApplyId) return
   try {
-    // 并行获取申请详情和订单详情
-    const [detail, orderInfo] = await Promise.all([
-      modifyApplyDetail(row.pendingModifyApplyId),
-      orderDetail(row.id),
-    ])
-    executeModifyDetail.value = detail
-    executeModifyOrder.value = { ...orderInfo, pendingModifyApplyId: row.pendingModifyApplyId }
-    executeApplyTypeCodes.value = detail.applyTypeCodes || ''
-    const codes = detail.applyTypeCodes || ''
-    // 14.1 或 14.3 -> OrderCreateDialog；14.2 -> FileUploadDialog
-    if (codes.includes('14.1') || codes.includes('14.3')) {
-      showExecuteModifyDialog.value = true
-    } else if (codes.includes('14.2')) {
-      showExecuteUploadDialog.value = true
-    } else {
-      ElMessage.warning('未知的修改类型')
-    }
+    const orderInfo = await orderDetail(row.id)
+    executeModifyOrder.value = orderInfo
+    showExecuteModifyDialog.value = true
   } catch {
-    ElMessage.error('加载修改申请详情失败')
+    ElMessage.error('加载订单详情失败')
   }
 }
 
-const onExecuteModifySuccess = () => {
-  showExecuteModifyDialog.value = false
-  executeModifyDetail.value = null
-  executeModifyOrder.value = null
-  executeApplyTypeCodes.value = ''
-  fetchList()
-}
-
-const onExecuteUploadSuccess = () => {
-  showExecuteUploadDialog.value = false
-  executeModifyDetail.value = null
-  fetchList()
-}
-
-// ── 申请修改 ─────────────────────────────────────────────────────────
-
-const showModifyDialog = ref(false)
-const modifyOrder = ref<OrderVO | null>(null)
-const modifySubmitting = ref(false)
 
 // ── 订单详情 ─────────────────────────────────────────────────────────
 
@@ -952,6 +880,30 @@ const modifyLogOrder = ref<OrderVO | null>(null)
 const modifyLogList = ref<ModifyLogRecordVO[]>([])
 const modifyLogLoading = ref(false)
 const modifyLogPager = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 })
+
+const handleCancel = async (row: OrderVO) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要取消订单「${row.orderCode}」吗？\n\n订单取消后将无法恢复，请确认操作。`,
+      '取消订单',
+      {
+        confirmButtonText: '确定取消',
+        cancelButtonText: '暂不取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger',
+      }
+    )
+  } catch {
+    return
+  }
+  try {
+    await orderCancel(row.id)
+    ElMessage.success('订单已取消')
+    fetchList()
+  } catch {
+    // error handled by interceptor
+  }
+}
 
 const handleViewModifyLog = async (row: OrderVO) => {
   modifyLogOrder.value = row
@@ -1006,96 +958,9 @@ const handleOrderAction = async (action: string, row: OrderVO) => {
   }
 }
 
-const handleDetailApplyModify = (order: OrderVO) => {
-  showOrderDetail.value = false
-  openModifyDialog(order)
-}
-
 // 审核成功后刷新列表
 const handleAuditSuccess = () => {
   fetchList()
-}
-
-const applyTypeOptions = ref<{ label: string; value: string }[]>([])
-
-// 申请类型描述映射（从字典动态加载）
-const applyTypeDescMap = ref<Record<string, { name: string; desc: string }>>({})
-
-// 根据允许类型过滤选项
-const filteredApplyTypeOptions = computed(() => {
-  if (modifyForm.allowedTypes.length === 0) return applyTypeOptions.value
-  return applyTypeOptions.value.filter(opt => modifyForm.allowedTypes.includes(opt.value))
-})
-
-// 选中类型的描述
-const selectedTypeDescs = computed(() => {
-  const types = Array.isArray(modifyForm.applyTypes) ? modifyForm.applyTypes : []
-  return types.map(t => applyTypeDescMap.value[t]).filter(Boolean)
-})
-
-const modifyForm = reactive({
-  applyTypes: '' as string | string[],
-  applyReason: '',
-  allowedTypes: [] as string[],
-})
-
-const openModifyDialog = async (row: OrderVO) => {
-  modifyOrder.value = row
-  modifyForm.applyTypes = []
-  modifyForm.applyReason = ''
-  showModifyDialog.value = true
-
-  if (applyTypeOptions.value.length === 0) {
-    const dicts = await getDictOptions('14')
-    applyTypeOptions.value = dicts
-    // 同时构建类型描述映射
-    const descMap: Record<string, { name: string; desc: string }> = {}
-    for (const d of dicts) {
-      descMap[d.value] = { name: d.label, desc: '' }
-    }
-    applyTypeDescMap.value = descMap
-  }
-
-  try {
-    const typesRes = await getApplicableTypes(row.id)
-    modifyForm.allowedTypes = typesRes.allowedTypes || []
-
-    if (typesRes.reason === 'PENDING_EXISTS') {
-      ElMessage.warning('已有待审核的修改申请，请等待审核完成')
-      showModifyDialog.value = false
-      return
-    }
-    if (typesRes.reason === 'PHASE_NOT_ALLOWED') {
-      ElMessage.warning('当前阶段不支持发起修改申请')
-      showModifyDialog.value = false
-      return
-    }
-  } catch {
-    ElMessage.warning('无法获取可修改类型，请稍后重试')
-  }
-}
-
-const handleModifySubmit = async () => {
-  const types = Array.isArray(modifyForm.applyTypes) ? modifyForm.applyTypes : []
-  if (types.length === 0) {
-    ElMessage.warning('请至少选择一种申请类型')
-    return
-  }
-  if (!modifyOrder.value) return
-  modifySubmitting.value = true
-  try {
-    await orderModifyApply(modifyOrder.value.id, {
-      applyTypes: types.join(','),
-      applyReason: modifyForm.applyReason,
-    })
-    ElMessage.success('修改申请已提交')
-    showModifyDialog.value = false
-    fetchList()
-  } catch (err: any) {
-    ElMessage.error(err.message || '提交申请失败')
-  } finally {
-    modifySubmitting.value = false
-  }
 }
 
 // ── 高级筛选 ─────────────────────────────────────────────────────────
@@ -1218,7 +1083,7 @@ const openAdvancedFilter = () => {
   showAdvancedFilter.value = true
 }
 
-defineExpose({ fetchList, loadColumnConfig, handleCreate, openAdvancedFilter, openModifyDialog, openDetail: handleView })
+defineExpose({ fetchList, loadColumnConfig, handleCreate, openAdvancedFilter, openDetail: handleView })
 
 onMounted(() => {
   loadColumnConfig()
@@ -1329,38 +1194,6 @@ onMounted(() => {
     opacity: 1;
   }
 }
-
-// ── 申请修改弹窗 ────────────────────────────────────────────────
-
-.modify-apply-tip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: #fef3cd;
-  border-radius: 6px;
-  margin-bottom: 16px;
-  font-size: 13px;
-  color: #856404;
-
-  .el-icon {
-    flex-shrink: 0;
-  }
-}
-
-.apply-type-desc {
-  margin-top: 8px;
-  padding: 8px 12px;
-  background: #f5f7fa;
-  border-radius: 6px;
-}
-
-.type-desc-item {
-  font-size: 12px;
-  color: #606266;
-  line-height: 1.6;
-}
-
 
 
 // 旗形角标样式

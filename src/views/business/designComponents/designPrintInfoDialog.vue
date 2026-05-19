@@ -159,14 +159,14 @@
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">产品分类<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.categoryId" placeholder="请选择分类" size="small" clearable
-                        @change="(val: any) => onCategoryChange(val, row)">
+                        >
                         <el-option v-for="p in categoryOptions" :key="p.id" :label="p.name" :value="p.id" />
                       </el-select>
                     </div>
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">产品名称<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.productId" placeholder="请选择产品" size="small" clearable
-                        :disabled="!row.categoryId" @change="(val: any) => onProductChange(val, row)">
+                        :disabled="!row.categoryId">
                         <el-option v-for="p in getProducts(row.categoryId)" :key="p.id" :label="p.productName"
                           :value="p.id" />
                       </el-select>
@@ -174,7 +174,7 @@
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">型号规格<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.specId" placeholder="先选产品" size="small" clearable
-                        :disabled="!row.productId" @change="(val: any) => onSpecChange(val, row)">
+                        :disabled="!row.productId">
                         <el-option v-for="s in getSpecs(row.productId)" :key="s.id" :label="s.specName" :value="s.id" />
                       </el-select>
                     </div>
@@ -185,7 +185,7 @@
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">材质<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.materialId" placeholder="请选择材质" size="small" clearable
-                        :disabled="!row.specId" @change="(val: any) => onMaterialChange(val, row)">
+                        :disabled="!row.specId">
                         <el-option v-for="m in materialOptions" :key="m.code" :label="m.name" :value="m.code" />
                       </el-select>
                     </div>
@@ -221,13 +221,6 @@
                       <el-option v-for="f in pkgFiles" :key="f.id" :label="stripExt(f.fileName)" :value="f.id" />
                     </el-select>
                   </div>
-
-                  <!-- Row: 备注（全宽） -->
-                  <div class="dpid2-field dpid2-field--full">
-                    <label class="dpid2-field__label">备注</label>
-                    <el-input v-model="row.remark" placeholder="选填，例如特殊工艺要求、后处理说明等" size="small" clearable
-                      type="textarea" :rows="2" />
-                  </div>
                 </div>
               </div>
 
@@ -253,6 +246,10 @@
                     <label class="dpid2-pkg-meta__label">包装数量</label>
                     <el-input-number v-model="packQuantity" :min="1" :max="999" size="small"
                       controls-position="right" />
+                  </div>
+                  <div class="dpid2-pkg-meta__field dpid2-pkg-meta__field--remark">
+                    <label class="dpid2-pkg-meta__label">备注</label>
+                    <el-input v-model="globalRemark" placeholder="选填，全局备注说明" size="small" clearable />
                   </div>
                 </div>
               </div>
@@ -399,9 +396,10 @@ const selectedPkg = computed(() => packages.value.find(p => p.id === selectedPkg
 const pkgFiles = ref<PackageFileItem[]>([])
 const pkgFilesLoading = ref(false)
 
-// 包级别：产品标识 & 包装数量
+// 包级别：产品标识 & 包装数量 & 全局备注
 const packageProductMark = ref('')
 const packQuantity = ref<number>(1)
+const globalRemark = ref('')
 
 // 打印信息选项
 const printInfoOptions = ref<PrintInfoOptionsVO | null>(null)
@@ -427,11 +425,10 @@ const getProducts = (categoryId?: string) => {
 }
 
 const materialOptions = computed(() => printInfoOptions.value?.materials || [])
-const printModelOptions = computed(() => printInfoOptions.value?.printModels || [])
 
 const getDefaultMaterialCode = () => {
   const defaultMaterial = materialOptions.value.find((m: any) => m.isDefault === true)
-  return defaultMaterial?.code || '树脂'
+  return defaultMaterial?.code
 }
 
 // ============================================================
@@ -444,6 +441,9 @@ const stripExt = (filename: string) => filename.replace(/\.[^.]+$/, '')
 
 const makeRow = (partial: Partial<ProductRow> = {}): ProductRow => {
   const defaultMaterial = materialOptions.value.find((m: any) => m.isDefault === true)
+  const defaultColor = printInfoOptions.value?.colorGroups
+    .flatMap((g: any) => g.colors)
+    .find((c: any) => c.isDefault === true)
   return {
     _uid: mkuid(),
     id: -1,
@@ -452,7 +452,7 @@ const makeRow = (partial: Partial<ProductRow> = {}): ProductRow => {
     productId: undefined,
     specId: undefined,
     materialId: defaultMaterial?.code || '树脂',
-    colorId: undefined,
+    colorId: defaultColor?.code || undefined,
     quantity: 1,
     deliveryDate: undefined,
     remark: undefined,
@@ -481,35 +481,6 @@ const getCertNo = (specId?: number) => {
     if (spec) return spec.certNo || ''
   }
   return ''
-}
-
-// 级联：选分类 → 清产品/规格/材质/颜色
-const onCategoryChange = (val: any, row: ProductRow) => {
-  row.productId = undefined
-  row.specId = undefined
-  row.materialId = undefined
-  row.colorId = undefined
-  row.printModelIds = []
-}
-
-// 级联：选产品 → 清规格/材质/颜色
-const onProductChange = (val: any, row: ProductRow) => {
-  row.specId = undefined
-  row.materialId = undefined
-  row.colorId = undefined
-  row.printModelIds = []
-}
-
-// 级联：选规格 → 清材质/颜色
-const onSpecChange = (val: any, row: ProductRow) => {
-  row.materialId = undefined
-  row.colorId = undefined
-  row.printModelIds = []
-}
-
-// 级联：选材质 → 清打印模型
-const onMaterialChange = (val: any, row: ProductRow) => {
-  row.printModelIds = []
 }
 
 // ============================================================
@@ -601,6 +572,7 @@ const applyPrintInfoToRows = (printData: any) => {
     productRows.value = [makeRow({ materialId: getDefaultMaterialCode() })]
     packageProductMark.value = ''
     packQuantity.value = 1
+    globalRemark.value = ''
     return
   }
   productRows.value = infos.map((info: any) => {
@@ -631,6 +603,7 @@ const applyPrintInfoToRows = (printData: any) => {
   // 包级别字段回填
   packageProductMark.value = printData?.productMark || ''
   packQuantity.value = printData?.packQuantity || 1
+  globalRemark.value = printData?.remark || ''
 }
 
 // ============================================================
@@ -659,7 +632,7 @@ const removeRow = async (idx: number) => {
   } catch {
     return
   }
-  if (row.id) {
+  if (row.id > 0) {
     try {
       await designPrintInfoDelete(props.orderId, selectedPkgId.value, row.id)
       ElMessage.success('删除成功')
@@ -716,6 +689,7 @@ const handleSave = async () => {
       items,
       productMark: packageProductMark.value,
       packQuantity: packQuantity.value,
+      remark: globalRemark.value,
     })
 
     ElMessage.success('打印信息保存成功')
@@ -746,6 +720,7 @@ watch(visible, async (val) => {
     packagePrintInfoMap.value = {}
     packageProductMark.value = ''
     packQuantity.value = 1
+    globalRemark.value = ''
 
     await Promise.all([loadOptions(), loadPackages()])
     if (productRows.value.length === 0) {
@@ -1176,6 +1151,10 @@ watch(visible, async (val) => {
   gap: 5px;
   flex: 1;
   min-width: 0;
+
+  &--remark {
+    flex: 2;
+  }
 }
 
 .dpid2-pkg-meta__label {

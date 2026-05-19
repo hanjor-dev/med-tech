@@ -163,10 +163,32 @@ const performLogin = async () => {
     if (isPassword && captchaToken.value) {
       params.captchaToken = captchaToken.value
     }
-    userInfoStore.login(params as any).then(() => {
-      ElMessage.success('登录成功，欢迎回来!')
+    await userInfoStore.login(params as any)
+    await userInfoStore.getUserInfo()
+    if (userInfoStore.menus.length > 0) {
+      const { registerDynamicRoutes } = await import('@/router')
+      registerDynamicRoutes(userInfoStore.menus)
+      const { useRoutes } = await import('@/stores/routes')
+      const pinia = (await import('@/stores/index')).default
+      const routesStore = useRoutes(pinia)
+
+      // 递归查找第一个叶子路由（有 component 的实际页面路由）
+      const findFirstLeaf = (routes: any[]): string | undefined => {
+        for (const r of routes) {
+          if (r.children?.length) {
+            const leaf = findFirstLeaf(r.children)
+            if (leaf) return leaf
+          }
+          if (r.component && r.path) return r.path
+        }
+      }
+
+      const targetPath = findFirstLeaf(routesStore.menuRoutes) ?? '/home'
+      router.replace(targetPath)
+    } else {
       router.replace('/home')
-    })
+    }
+    ElMessage.success('登录成功，欢迎回来!')
   } catch (err: any) {
     const msg = err?.response?.data?.message || err?.message
     if (msg && !msg.includes(' ')) {

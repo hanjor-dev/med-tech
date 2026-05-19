@@ -1132,7 +1132,7 @@
   :deep(.el-input__wrapper) {
     background: transparent;
     box-shadow: none;
-    padding: 0;
+    padding: 0 10px 0 0;
 
     .el-input__inner {
       border: none;

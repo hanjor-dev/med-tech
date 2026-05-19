@@ -16,7 +16,7 @@
               <el-form-item label="订单类型" prop="orderType">
                 <el-select v-model="form.orderType" placeholder="请选择订单类型" style="width: 100%"
                   :disabled="!canEditOrderType">
-                  <el-option v-if="!qualificationType || qualificationType === 1" label="医疗器械" :value="1" />
+                  <el-option v-if="qualificationType === 1" label="医疗器械" :value="1" />
                   <el-option label="非医疗器械" :value="2" />
                 </el-select>
               </el-form-item>
@@ -241,7 +241,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { ArrowRight } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
-import { draftSave, modifyExecute, type DraftDTO, type DraftDetailVO, type OrderVO } from '@/api/order'
+import { draftSave, orderUpdate, type DraftDTO, type DraftDetailVO, type OrderVO } from '@/api/order'
 import { orgDetail } from '@/api/org'
 import { doctorList, type DoctorVO } from '@/api/doctor'
 import { myHospitals, type HospitalOptionVO } from '@/api/hospital'
@@ -259,7 +259,6 @@ const props = defineProps<{
   modelValue: boolean
   draft?: DraftDetailVO | null
   orderData?: OrderVO | null
-  applyTypeCodes?: string
   /** 上一步返回时恢复的表单数据（优先级高于 draft / 新建） */
   restoredFormData?: DraftDTO | null
 }>()
@@ -294,28 +293,14 @@ const dialogSubtitle = computed(() => {
 // ============================================================
 // 修改模式 - 可编辑区域判断
 // ============================================================
-const canEditBasicInfo = computed(() => {
-  if (!isModifyMode.value) return true
-  const codes = props.applyTypeCodes || ''
-  return codes.includes('14.1')
-})
+const canEditBasicInfo = computed(() => true)
+const canEditPatientInfo = computed(() => true)
+const canEditRebuildItems = computed(() => true)
 
-const canEditPatientInfo = computed(() => {
-  if (!isModifyMode.value) return true
-  const codes = props.applyTypeCodes || ''
-  return codes.includes('14.1')
-})
-
-const canEditRebuildItems = computed(() => {
-  if (!isModifyMode.value) return true
-  const codes = props.applyTypeCodes || ''
-  return codes.includes('14.3')
-})
-
-// 新建订单时订单类型由机构资质决定，不可编辑；修改模式按 canEditBasicInfo 逻辑
-const canEditOrderType = computed(() => {
-  return isModifyMode.value && canEditBasicInfo.value
-})
+// 新建订单时订单类型由机构资质决定：
+// - qualificationType === 1：可选医疗器械或非医疗器械，允许编辑
+// - qualificationType === 2：只能选非医疗器械，不可编辑
+const canEditOrderType = computed(() => qualificationType.value === 1)
 
 // 当前机构资质类型：1=医疗器械，2=非医疗器械
 const qualificationType = ref<number | null>(null)
@@ -755,106 +740,84 @@ const handleSaveModified = async () => {
   if (!props.orderData) return
   saving.value = true
   try {
-    const applyId = (props.orderData as any).pendingModifyApplyId
-    const codes = props.applyTypeCodes || ''
-    const executeData: Record<string, any> = {}
+    const orderId = props.orderData.id
+    const orig = originalOrderData.value || {}
+    const updateData: Record<string, any> = {}
 
-    // 14.1 基础信息修改（差量比较）
-    if (codes.includes('14.1')) {
-      const infoFields: { field: string; value: any }[] = []
-      const orig = originalOrderData.value || {}
-
-      const compare = (field: string, current: any, original: any) => {
-        if (current !== original) {
-          infoFields.push({ field, value: current })
-        }
-      }
-
-      compare('hospitalId', form.hospitalId, orig.hospitalId)
-      compare('hospitalDeptId', form.hospitalDeptId, orig.deptId)
-      compare('doctorName', form.doctorName, orig.doctorName)
-      compare('doctorPhone', form.doctorPhone, orig.doctorPhone)
-      compare('patientName', form.patientName, orig.patientName)
-      compare('patientAge', form.patientAge, orig.patientAge)
-      compare('patientGender', form.patientGender, orig.patientGender)
-      compare('isUrgent', form.isUrgent, orig.isUrgent)
-      compare('isPostal', form.isPostal, orig.isPostal)
-      compare('postalAddress', form.postalAddress, orig.postalAddress)
-      compare('expectedDeliveryDate', form.expectedDeliveryDate, orig.expectedDeliveryDate)
-
-      if (infoFields.length > 0) {
-        executeData.infoFields = infoFields
+    // 基础信息差量比较
+    const compare = (field: string, current: any, original: any) => {
+      if (current !== original) {
+        updateData[field] = current
       }
     }
 
-    // 14.3 重建项目修改（差量比较）
-    if (codes.includes('14.3')) {
-      const origItems: any[] = originalOrderData.value?.items || []
+    compare('hospitalId', form.hospitalId, orig.hospitalId)
+    compare('hospitalDeptId', form.hospitalDeptId, orig.deptId)
+    compare('doctorName', form.doctorName, orig.doctorName)
+    compare('doctorPhone', form.doctorPhone, orig.doctorPhone)
+    compare('patientName', form.patientName, orig.patientName)
+    compare('patientAge', form.patientAge, orig.patientAge)
+    compare('patientGender', form.patientGender, orig.patientGender)
+    compare('isUrgent', form.isUrgent, orig.isUrgent)
+    compare('isPostal', form.isPostal, orig.isPostal)
+    compare('postalAddress', form.postalAddress, orig.postalAddress)
+    compare('expectedDeliveryDate', form.expectedDeliveryDate, orig.expectedDeliveryDate)
 
-      // 快速查找原始项
-      const origItemMap = new Map(origItems.map(i => [i.id, i]))
+    // 重建项目差量比较
+    const origItems: any[] = orig.items || []
+    const origItemMap = new Map(origItems.map(i => [i.id, i]))
+    const changedItems: any[] = []
 
-      // 收集需要提交的 items
-      const changedItems: any[] = []
+    for (const item of form.items) {
+      const origItem = item.id != null ? origItemMap.get(item.id) : null
 
-      for (const item of form.items) {
-        const origItem = item.id != null ? origItemMap.get(item.id) : null
-
-        if (origItem) {
-          // 已有关联订单项 → 只提交实际变化的字段
-          const itemFields: { field: string; value: any }[] = []
-
-          const cmp = (field: string, cur: any, ori: any) => {
-            if (cur !== ori) {
-              itemFields.push({ field, value: cur })
-            }
+      if (origItem) {
+        const itemFields: { field: string; value: any }[] = []
+        const cmp = (field: string, cur: any, ori: any) => {
+          if (cur !== ori) {
+            itemFields.push({ field, value: cur })
           }
-
-          cmp('bodyPartId', item.bodyPartId, origItem.bodyPartId)
-          cmp('projectId', item.projectId, origItem.projectId)
-          cmp('projectDesc', item.projectDesc, origItem.projectDesc)
-          cmp('formingRequirement', item.formingRequirement, origItem.formingRequirement)
-          cmp('otherRequirement', item.otherRequirement, origItem.otherRequirement)
-
-          // 有变化才提交
-          if (itemFields.length > 0) {
-            changedItems.push({ orderItemId: item.id, fields: itemFields })
-          }
-        } else {
-          // 新增项（无 id）→ orderItemId 传 null
-          changedItems.push({
-            orderItemId: null,
-            fields: [
-              { field: 'bodyPartId', value: item.bodyPartId },
-              { field: 'projectId', value: item.projectId },
-              ...(item.projectDesc ? [{ field: 'projectDesc', value: item.projectDesc }] : []),
-              ...(item.formingRequirement ? [{ field: 'formingRequirement', value: item.formingRequirement }] : []),
-              ...(item.otherRequirement ? [{ field: 'otherRequirement', value: item.otherRequirement }] : []),
-            ].filter(f => f.value !== undefined && f.value !== null),
-          })
         }
-      }
-
-      // 被删除的项（原始有但表单中已移除）
-      const formItemIds = new Set(form.items.filter(i => i.id != null).map(i => i.id))
-      for (const origItem of origItems) {
-        if (!formItemIds.has(origItem.id)) {
-          changedItems.push({ orderItemId: origItem.id, fields: [{ field: '__deleted', value: true }] })
+        cmp('bodyPartId', item.bodyPartId, origItem.bodyPartId)
+        cmp('projectId', item.projectId, origItem.projectId)
+        cmp('projectDesc', item.projectDesc, origItem.projectDesc)
+        cmp('formingRequirement', item.formingRequirement, origItem.formingRequirement)
+        cmp('otherRequirement', item.otherRequirement, origItem.otherRequirement)
+        if (itemFields.length > 0) {
+          changedItems.push({ orderItemId: item.id, fields: itemFields })
         }
-      }
-
-      if (changedItems.length > 0) {
-        executeData.items = changedItems
+      } else {
+        changedItems.push({
+          orderItemId: null,
+          fields: [
+            { field: 'bodyPartId', value: item.bodyPartId },
+            { field: 'projectId', value: item.projectId },
+            ...(item.projectDesc ? [{ field: 'projectDesc', value: item.projectDesc }] : []),
+            ...(item.formingRequirement ? [{ field: 'formingRequirement', value: item.formingRequirement }] : []),
+            ...(item.otherRequirement ? [{ field: 'otherRequirement', value: item.otherRequirement }] : []),
+          ].filter(f => f.value !== undefined && f.value !== null),
+        })
       }
     }
 
-    // 没有变化则不请求
-    if (Object.keys(executeData).length === 0) {
+    // 被删除的项
+    const formItemIds = new Set(form.items.filter(i => i.id != null).map(i => i.id))
+    for (const origItem of origItems) {
+      if (!formItemIds.has(origItem.id)) {
+        changedItems.push({ orderItemId: origItem.id, fields: [{ field: '__deleted', value: true }] })
+      }
+    }
+
+    if (changedItems.length > 0) {
+      updateData.items = changedItems
+    }
+
+    if (Object.keys(updateData).length === 0) {
       ElMessage.warning('没有检测到任何修改，无需提交')
       return
     }
 
-    await modifyExecute(applyId, executeData)
+    await orderUpdate(orderId, updateData)
     ElMessage.success('修改成功')
     emit('success')
     emit('update:modelValue', false)
@@ -999,6 +962,7 @@ watch(visible, async (val) => {
       // props.orderData 在修改模式下包含申请详情，需要获取完整订单数据
       // 这里我们假设 orderData 已经在父组件中处理好了完整的订单信息
       // 如果需要从申请详情中获取订单ID再调用 orderDetail，需要额外处理
+      qualificationType.value = (props.orderData as any).orderType ?? null
       initFormFromOrder(props.orderData as any)
     } else if (props.draft) {
       console.log(props.draft, 'props.draft')

@@ -68,7 +68,16 @@
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.operatorPhone }}</div>
 
           <div class="dwd-order-grid__label">设计师</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.designerName || '—' }}</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--inline-row">
+            <span class="dwd-order-grid__value--mono">{{ workorder.designerName || '—' }}</span>
+            <button class="dwd-history-btn" title="查看分配历史" @click="openHistory" v-permission="'design: AssignDesignerLog'">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              分配历史
+            </button>
+          </div>
 
           <div class="dwd-order-grid__label">开始设计</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.designStartTime ?
@@ -511,6 +520,56 @@
       </div>
     </template>
   </dialog-modal>
+
+  <!-- 分配历史弹窗 -->
+  <dialog-modal v-model="historyVisible" title="分配历史" width="680px" @modal-close="historyVisible = false">
+    <div class="dwd-history-body">
+      <!-- 加载态 -->
+      <div v-if="historyLoading" class="dwd-history-state">
+        <div class="dwd-history-spinner"></div>
+        <span>加载中…</span>
+      </div>
+
+      <!-- 空态 -->
+      <div v-else-if="!historyList.length" class="dwd-history-state dwd-history-state--empty">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+          <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+        </svg>
+        <p>暂无分配记录</p>
+      </div>
+
+      <!-- 时间线列表 -->
+      <div v-else class="dwd-history-timeline">
+        <div v-for="item in historyList" :key="item.id" class="dwd-history-item">
+          <div class="dwd-history-item__dot"></div>
+          <div class="dwd-history-item__card">
+            <div class="dwd-history-item__header">
+              <span class="dwd-history-item__time">{{ dayjs(item.assignTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
+              <span class="dwd-history-item__type">{{ item.assignType || '分配' }}</span>
+            </div>
+            <div class="dwd-history-item__body">
+              <span class="dwd-history-item__name dwd-history-item__name--out">
+                {{ item.oldDesignerName || '—' }}
+              </span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+              </svg>
+              <span class="dwd-history-item__name dwd-history-item__name--in">
+                {{ item.newDesignerName || '—' }}
+              </span>
+            </div>
+            <div class="dwd-history-item__footer">
+              <span v-if="item.operatorName">操作人：{{ item.operatorName }}</span>
+              <span v-if="item.remark" class="dwd-history-item__remark">{{ item.remark }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <template #footer-btn>
+      <el-button class="btn-ghost" @click="historyVisible = false">关闭</el-button>
+    </template>
+  </dialog-modal>
  
 </template>
 
@@ -522,7 +581,7 @@ import {
   CircleCheckFilled, Loading,
   Document, DocumentChecked,
 } from '@element-plus/icons-vue'
-import { designWorkorderDetail, designWorkorderStart, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, type DesignWorkorderDetailVO } from '@/api/design'
+import { designWorkorderDetail, designWorkorderStart, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, assignmentHistory, type DesignWorkorderDetailVO, type AssignmentHistoryItem } from '@/api/design'
 import { Session } from '@/utils/storage'
 import dayjs from 'dayjs'
 
@@ -549,6 +608,24 @@ const submitLoading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 const workorder = ref<DesignWorkorderDetailVO | null>(null)
+const historyVisible = ref(false)
+const historyLoading = ref(false)
+const historyList = ref<AssignmentHistoryItem[]>([])
+
+const openHistory = async () => {
+  if (!props.workorderId) return
+  historyVisible.value = true
+  historyList.value = []
+  historyLoading.value = true
+  try {
+    const res = await assignmentHistory(props.workorderId) as any
+    historyList.value = res?.data || res || []
+  } catch {
+    ElMessage.error('加载分配历史失败')
+  } finally {
+    historyLoading.value = false
+  }
+}
 
 watch(() => [props.modelValue, props.workorderId] as const, async ([val, id]) => {
   if (val && id) {
@@ -1239,6 +1316,11 @@ const getExt = (url: string): string => url.split('.').pop() || ''
   font-size: 11.5px;
   color: #475569;
   line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
 }
 
 // ── Image Files ────────────────────────────────────────────────────────────────
@@ -1713,5 +1795,239 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 
 .text-muted {
   color: #94a3b8;
+}
+
+// ─── Designer Row Inline History Button ────────────────────
+.dwd-order-grid__value--inline-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dwd-history-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(30, 111, 217, 0.25);
+  background: rgba(30, 111, 217, 0.06);
+  color: #1e6fd9;
+  font-size: 11px;
+  font-family: 'SF Mono', monospace;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: rgba(30, 111, 217, 0.12);
+    border-color: rgba(30, 111, 217, 0.4);
+    box-shadow: 0 2px 8px rgba(30, 111, 217, 0.12);
+  }
+}
+
+// ─── History Dialog ────────────────────────────────────────
+.dwd-history-body {
+  max-height: 520px;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #e2e8f0;
+    border-radius: 9999px;
+  }
+}
+
+.dwd-history-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 0;
+  color: #94a3b8;
+  font-size: 13px;
+  font-family: 'SF Mono', monospace;
+
+  &--empty {
+    svg {
+      opacity: 0.2;
+    }
+
+    p {
+      margin: 0;
+      color: #64748b;
+    }
+  }
+}
+
+.dwd-history-spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(30, 111, 217, 0.15);
+  border-top-color: #1e6fd9;
+  border-radius: 50%;
+  animation: dwd-spin 0.75s linear infinite;
+}
+
+@keyframes dwd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dwd-history-timeline {
+  padding: 8px 0;
+  position: relative;
+
+  // 竖线
+  &::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 20px;
+    bottom: 20px;
+    width: 1.5px;
+    background: linear-gradient(to bottom, #e2e8f0, #f1f5f9);
+  }
+}
+
+.dwd-history-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 0 0 20px;
+
+  &:last-child {
+    padding-bottom: 0;
+
+    .dwd-history-item__dot {
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+
+      &::after {
+        display: none;
+      }
+    }
+  }
+}
+
+.dwd-history-item__dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+  margin-top: 12px;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.15);
+  z-index: 1;
+
+  // 向下延伸线（除最后一个）
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    width: 1px;
+    height: calc(100% + 8px);
+    background: #e2e8f0;
+    transform: translateX(-50%);
+  }
+}
+
+.dwd-history-item__card {
+  flex: 1;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.dwd-history-item__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.dwd-history-item__time {
+  font-size: 11px;
+  font-family: 'SF Mono', monospace;
+  color: #64748b;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.dwd-history-item__type {
+  font-size: 10px;
+  font-family: 'SF Mono', monospace;
+  font-weight: 700;
+  color: #1e6fd9;
+  background: rgba(30, 111, 217, 0.08);
+  border: 1px solid rgba(30, 111, 217, 0.18);
+  border-radius: 4px;
+  padding: 1px 7px;
+}
+
+.dwd-history-item__body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  svg {
+    color: #94a3b8;
+    flex-shrink: 0;
+  }
+}
+
+.dwd-history-item__name {
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'SF Mono', monospace;
+
+  &--out {
+    color: #64748b;
+    text-decoration: line-through;
+    text-decoration-color: #cbd5e1;
+  }
+
+  &--in {
+    color: #1e293b;
+  }
+}
+
+.dwd-history-item__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  font-family: 'SF Mono', monospace;
+  color: #94a3b8;
+
+  span:first-child {
+    background: #f1f5f9;
+    border-radius: 4px;
+    padding: 1px 6px;
+  }
+}
+
+.dwd-history-item__remark {
+  color: #f59e0b;
+  font-style: italic;
 }
 </style>

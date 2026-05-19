@@ -6,6 +6,7 @@ import { useUserInfo } from '@/stores/userInfo';
 import ElementPlus from 'element-plus';
 import locale from 'element-plus/es/locale/lang/zh-cn'
 import axios from 'axios';
+import { nextTick } from 'vue';
 
 import '@/assets/icons/iconfont.css'
 import 'element-plus/dist/index.css'
@@ -25,13 +26,15 @@ if (userInfoStore.token && userInfoStore.menus.length > 0) {
 }
 
 app.directive('permission', {
-  beforeMount(el: any, binding){
-    const hasPermission = userInfoStore.permissions.some((item: any) => {
-      return binding.value === item
+  mounted(el: any, binding){
+    nextTick(() => {
+      const hasPermission = userInfoStore.permissions.some((item: any) => {
+        return binding.value === item
+      })
+      if (!hasPermission) {
+        el.style && (el.style.display = 'none')
+      }
     })
-    if (!hasPermission) {
-      el.style.display = 'none'
-    }
   }
 })
 

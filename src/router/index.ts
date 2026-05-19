@@ -167,6 +167,12 @@ const registerDynamicRoutes = (menus: MenuVO[]) => {
   routesStore.setMenuRoutes(rootRoute.children as RouteRecordRaw[]);
 };
 
+// ── 未匹配路由处理（放在最后，优先级最低） ───────────────────────────────────────
+router.addRoute(rootRoute.name as string, {
+  path: ":pathMatch(.*)*",
+  redirect: "/login",
+});
+
 // ── 路由守卫 ─────────────────────────────────────────────────────────────────
 router.beforeEach(async (to, _from, next) => {
   const { userInfos, token } = userInfoStore;

@@ -454,6 +454,14 @@ export async function orderCreate(data: CreateOrderDTO): Promise<number> {
 }
 
 /**
+ * 更新订单（修改模式直接提交）
+ * PUT /order/{id}
+ */
+export async function orderUpdate(id: number, data: Record<string, any>): Promise<void> {
+  await $axios(`/order/${id}`, { method: 'put', data })
+}
+
+/**
  * 提交订单
  * POST /order/{id}/submit
  */
@@ -500,6 +508,14 @@ export async function orderActions(id: number): Promise<string[]> {
  */
 export async function orderDelete(id: number): Promise<void> {
   await $axios(`/order/${id}`, { method: 'delete' })
+}
+
+/**
+ * 取消订单
+ * POST /order/{id}/cancel
+ */
+export async function orderCancel(id: number): Promise<void> {
+  await $axios(`/order/${id}/cancel`, { method: 'post' })
 }
 
 /**

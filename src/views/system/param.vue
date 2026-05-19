@@ -141,11 +141,10 @@
 						<el-table-column label="操作" width="100" fixed="right">
 							<template #default="{ row }">
 								<div class="table-actions">
-									<el-tooltip :content="row.isSystem === 1 ? '系统内置，不可编辑' : '编辑'" placement="top" :show-after="400">
-										<el-button text class="action-btn" :class="{ 'is-disabled': row.isSystem === 1 }"
-											:disabled="row.isSystem === 1" @click="handleEdit(row)"><span class="iconfont icon-bianji"></span></el-button>
+									<el-tooltip content="编辑" placement="top" :show-after="400">
+										<el-button text class="action-btn" @click="handleEdit(row)"><span class="iconfont icon-bianji"></span></el-button>
 									</el-tooltip>
-									<el-tooltip :content="row.isSystem === 1 ? '系统内置，不可删除' : '删除'" placement="top" :show-after="400">
+									<el-tooltip content="删除" placement="top" :show-after="400">
 										<el-button text class="action-btn action-btn--danger"
 											:class="{ 'is-disabled': row.isSystem === 1 }" :disabled="row.isSystem === 1"
 											@click="handleDelete(row)"><span class="iconfont icon-shanchu"></span></el-button>
@@ -214,12 +213,6 @@
 									inactive-text="禁用" />
 							</div>
 							<div v-if="valueHint" class="form-hint">{{ valueHint }}</div>
-						</el-form-item>
-					</el-col>
-					<el-col :span="12">
-						<el-form-item label="排序值">
-							<el-input-number v-model="form.sort" :min="0" :max="9999" controls-position="right" style="width: 100%" />
-							<div class="form-hint">升序排列，数值越小越靠前</div>
 						</el-form-item>
 					</el-col>
 					<el-col :span="12">
@@ -594,7 +587,6 @@ const handleCreate = () => {
 }
 
 const handleEdit = (row: ConfigRow) => {
-	if (row.isSystem === 1) return
 	editingConfig.value = row
 	form.value = {
 		configKey: row.configKey, configName: row.configName,

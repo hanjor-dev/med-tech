@@ -361,6 +361,10 @@
     background-color: var(--el-dropdown-menuItem-hover-fill);
     color: var(--el-dropdown-menuItem-hover-color);
   }
+  // When v-permission hides the inner span, hide the entire li to avoid blank item
+  &:has(> span[style*="display: none"]) {
+    display: none;
+  }
 }
 
 /* Steps 步骤条
@@ -552,7 +556,7 @@
             color: #15803d!important;
 
             &:hover {
-              background: #dcfce7;
+              background: #dcfce7!important;
               border-color: #86efac;
               box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
               transform: translateY(-1px);
@@ -569,7 +573,7 @@
             border-color: #fecdd3;
             color: #be123c!important;
             &:hover {
-              background: #ffe4e6;
+              background: #ffe4e6!important;
               border-color: #fda4af;
               box-shadow: 0 4px 12px rgba(244, 63, 94, 0.2);
               transform: translateY(-1px);
@@ -661,6 +665,9 @@
 /*修复Select 选择器高度问题*/
 .el-select-dropdown__wrap {
   max-height: 274px !important;
+}
+.el-select-dropdown__item{
+  max-width: 250px !important;
 }
 /*修复Cascader 级联选择器高度问题*/
 .el-cascader-menu__wrap.el-scrollbar__wrap {

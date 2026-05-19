@@ -94,6 +94,7 @@
               <template #default="{ row }">
                 <div class="table-actions">
                   <el-button text class="action-btn" @click="handleEdit(row)"><span class="iconfont icon-bianji"></span></el-button>
+                  <el-button text  class="action-btn" @click="handleToggleStatus(row)"><span class="iconfont icon-qiyong"></span></el-button>
                   <el-button text class="action-btn action-btn--danger" @click="handleDeleteData(row)"><span class="iconfont icon-shanchu"></span></el-button>
                 </div>
               </template>

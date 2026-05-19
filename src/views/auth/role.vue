@@ -13,7 +13,7 @@
         </template>
         <div class="roles-list-wrap">
           <el-table ref="tableRef" :data="filteredRoles" highlight-current-row @current-change="handleCurrentChange"
-            :row-class-name="getRowClassName"  v-loading="loading" :header-cell-style="{ background: '#f9fafb' }">
+            :row-class-name="getRowClassName" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column label="角色名称" min-width="180">
               <template #default="{ row }">
                 <div>
@@ -24,8 +24,8 @@
             </el-table-column>
             <el-table-column label="账户类型">
               <template #default="{ row }">
-                <el-tag :type="row.accountType === '6.1'  ? 'primary' : 'warning'" size="small" effect="plain">{{
-                 row.accountTypeName }}</el-tag>
+                <el-tag :type="row.accountType === '6.1' ? 'primary' : 'warning'" size="small" effect="plain">{{
+                  row.accountTypeName }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="数据权限">
@@ -83,7 +83,7 @@
 
           <!-- Pagination -->
           <page-box :current-page="currentPage" :page-size="pageSize" :total-count="totalCount"
-            @current-change="currentPage = $event" @size-change="pageSize = $event" />
+            @current-change="handlePageChange" @size-change="pageSize = $event" />
         </div>
       </el-card>
     </div>
@@ -109,7 +109,7 @@
               </span>
             </div>
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedRole.roleCode
-            }}</span>
+              }}</span>
             <div class="detail-item">
               <p class="detail-label">角色描述</p>
               <p class="detail-value">{{ selectedRole.roleDesc || '-' }}</p>
@@ -232,7 +232,8 @@
 
         <el-tree ref="permissionTreeRef" :data="filteredPermTree"
           :props="{ label: 'resourceName', children: 'children' }" node-key="id" show-checkbox
-          :default-expand-all="permTreeAllExpanded" @check="onPermCheckChange" style="height: 500px;overflow-y: auto;">
+          :default-expand-all="permTreeAllExpanded" check-strictly @check="onPermCheckChange"
+          style="height: 500px;overflow-y: auto;">
           <template #default="{ data }">
             <span class="perm-node-row">
               <el-tag size="small" :style="{
@@ -467,7 +468,10 @@ const roles = ref<Role[]>([])
 const currentPage = ref(1)
 const pageSize = ref(10)
 const totalCount = ref(0)
-
+const handlePageChange = (page: number) => {
+  currentPage.value = page
+  fetchRoleList()
+}
 // 标签页切换联动筛选状态
 watch(activeTab, (val) => {
   if (val === 'all') {
@@ -621,7 +625,7 @@ const fetchAccountTypeOptions = async () => {
     if (Array.isArray(res)) {
       accountTypeOptions.value = res.map((item: any) => ({
         label: item.dictName,
-        value: Number(item.dictValue),
+        value: item.dictCode,
       }))
     }
   } catch {
@@ -708,7 +712,6 @@ const fetchRoleList = async (): Promise<void> => {
     totalCount.value = total
     if (!selectedRole.value && records.length > 0) {
       selectedRole.value = records[0]
-      fetchRoleDetail(records[0].id)
       nextTick(() => tableRef.value?.setCurrentRow(records[0]))
     }
   } catch {
@@ -779,15 +782,11 @@ const handleDelete = async (row: Role) => {
       '删除确认',
       { type: 'error', confirmButtonText: '删除', cancelButtonText: '取消', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
     )
-    const res: any = await deleteRole(row.id)
-    if (res.code === 200) {
-      ElMessage.success('删除成功')
-      fetchRoleList()
-      if (selectedRole.value?.id === row.id) {
-        selectedRole.value = null
-      }
-    } else {
-      ElMessage.error(res.message || '删除失败')
+    await deleteRole(row.id)
+    ElMessage.success('删除成功')
+    fetchRoleList()
+    if (selectedRole.value?.id === row.id) {
+      selectedRole.value = null
     }
   } catch {
     // 用户取消
@@ -866,15 +865,66 @@ const handleConfigPermissions = async (row: Role) => {
     allResourceTree.value = treeRes || []
     permissionDialogVisible.value = true
     // 等弹框 DOM 渲染完成后回显选中状态
+    // menuMap 和 tree 遍历都用 filteredPermTree，因为 el-tree 实际渲染的是 filteredPermTree
+    const menuMap = flattenResourceTreeToMap(filteredPermTree.value)
+    const backendIds = new Set<number>(detailRes?.resourceIds || [])
+    const keysToSet: number[] = []
+
+    // 遍历 filteredPermTree 中的每个节点来决定是否勾选
+    const walkForKeys = (nodes: ResourceNode[]) => {
+      for (const node of nodes) {
+        if (!backendIds.has(node.id)) {
+          // 此节点不在 backendIds 中，不勾选；递归检查子节点
+          if (node.children?.length) walkForKeys(node.children)
+          continue
+        }
+        // 此节点在 backendIds 中
+        if (node.resourceType !== 1) {
+          // 叶子节点：直接勾选
+          keysToSet.push(node.id)
+        } else {
+          // 父菜单：如果有任意子节点在 backendIds 中则勾选（check-strictly 下独立显示）
+          const childIds = (node.children || []).map(c => c.id)
+          const anyChildInBackend = childIds.some(cid => backendIds.has(cid))
+          if (anyChildInBackend) {
+            keysToSet.push(node.id)
+          }
+          // 若无子节点在 backendIds 中，则该父菜单本身不在 backendIds（走到这里时 backendIds.has(node.id) 为 true，
+          // 说明后端直接返回了这个父菜单 ID，也应该勾选）
+          else {
+            keysToSet.push(node.id)
+          }
+        }
+        if (node.children?.length) walkForKeys(node.children)
+      }
+    }
+    walkForKeys(filteredPermTree.value)
+
     nextTick(() => {
       if (permissionTreeRef.value) {
-        permissionTreeRef.value.setCheckedKeys(currentRoleResourceIds.value)
+        permissionTreeRef.value.setCheckedKeys(keysToSet)
         onPermCheckChange()
       }
     })
   } catch {
 
   }
+}
+
+// 在资源树中查找指定节点的一级父节点（type===1 的父菜单）
+const findParentNode = (
+  nodes: ResourceNode[],
+  targetId: number,
+  parent: ResourceNode | null = null
+): ResourceNode | null => {
+  for (const node of nodes) {
+    if (node.id === targetId) return parent
+    if (node.children?.length) {
+      const found = findParentNode(node.children, targetId, node)
+      if (found !== null) return found
+    }
+  }
+  return null
 }
 
 // 保存权限配置
@@ -886,13 +936,31 @@ const handleSavePermissions = async () => {
   // 半选父节点 ID（子节点被勾选但父节点本身未被勾选）
   const halfCheckedIds = permissionTreeRef.value?.getHalfCheckedKeys() as number[]
 
-  // 补充父级菜单 ID：如果半选节点是一级菜单（type===1），说明有子菜单/按钮被选，需要把该菜单也提交
-  const menuMap = flattenResourceTreeToMap(allResourceTree.value)
+  // 补充父级菜单 ID
+  // 规则：如果勾选了子菜单/按钮，需要补上其对应的一级父菜单（type===1）
+  //      半选节点说明其子节点被勾选了，需要把该半选父菜单也提交
+  // menuMap 和 findParentNode 都用 filteredPermTree，与 el-tree 渲染数据保持一致
+  const menuMap = flattenResourceTreeToMap(filteredPermTree.value)
   const menuIdsToAdd: number[] = []
+  const allIds = new Set<number>(checkedIds)
+
+  // 遍历半选节点：子节点被勾选了，把该父菜单也提交
   for (const id of halfCheckedIds) {
     const node = menuMap.get(id)
-    if (node && node.resourceType === 1) {
+    if (node && !allIds.has(id)) {
       menuIdsToAdd.push(id)
+      allIds.add(id)
+    }
+  }
+
+  // 遍历直接勾选的子菜单/按钮，补上其一级父菜单
+  for (const id of checkedIds) {
+    const node = menuMap.get(id)
+    if (node && node.resourceType !== 1) {
+      const parent = findParentNode(filteredPermTree.value, id)
+      if (parent && parent.resourceType === 1 && !allIds.has(parent.id)) {
+        menuIdsToAdd.push(parent.id)
+      }
     }
   }
 

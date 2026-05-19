@@ -1,7 +1,7 @@
 <template>
   <list-template page-class="resource" hero-eyebrow="系统管理" hero-title="资源权限管理" hero-desc="管理系统菜单结构和功能权限，维护系统功能入口"
-    :stats="stats" :filter-inputs="filterInputs" :filter-selects="filterSelects"
-    @filter-input-change="onFilterInputChange" @filter-reset="handleReset" @filter-change="onFilterChange"
+    :stats="stats" filter-searchable filter-search-placeholder="搜索名称..." :filter-selects="filterSelects" @filter-search="menuName = $event"
+     @filter-reset="handleReset" @filter-change="onFilterChange"
     :showFilterCreate="false">
 
     <template #filter-bottom>
@@ -169,18 +169,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="排序号" prop="sort">
-              <el-input-number v-model="menuForm.sort" :min="1" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="显示状态">
               <el-switch v-model="menuForm.visible" active-text="显示" inactive-text="隐藏" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-switch v-model="menuForm.enabled" active-text="启用" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -217,18 +207,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="排序号" prop="sort">
-              <el-input-number v-model="functionForm.sort" :min="1" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="显示状态">
               <el-switch v-model="functionForm.visible" active-text="显示" inactive-text="隐藏" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-switch v-model="functionForm.enabled" active-text="启用" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -340,13 +320,8 @@ const leafMenus = computed(() => {
   return [...level1NoChildren, ...level2]
 })
 const activeTab = ref<'menu' | 'function'>('menu')
+const menuName = ref('')
 const loading = ref(false)
-
-const filterInputs = [
-  { modelKey: 'menuName', placeholder: '搜索菜单名称…' },
-  { modelKey: 'menuCode', placeholder: '搜索菜单编码…' },
-]
-const filterInputsData = ref<Record<string, string>>({ menuName: '', menuCode: '' })
 
 const expandedMenus = ref<string[]>(['1', '2', '3', '4'])
 const menuDialogVisible = ref(false)
@@ -389,9 +364,15 @@ const filterSelects = [
 
 const filterValues = ref<Record<string, string>>({})
 
+// 递归过滤：只保留 resourceType 为 1（一级菜单）和 2（二级菜单）的节点
+const filterMenuTree = (list: ResourceItem[]): ResourceItem[] =>
+  list
+    .filter(r => r.resourceType === 1 || r.resourceType === 2)
+    .map(r => ({ ...r, children: r.children ? filterMenuTree(r.children) : [] }))
+
 // 菜单数据（从 allResources 缓存计算得出：resourceType 1/2 的树形结构）
 const menus = computed<Menu[]>(() =>
-  allResources.value.map(r => mapResourceToMenu(r))
+  filterMenuTree(allResources.value).map(r => mapResourceToMenu(r))
 )
 
 /** 将后端 ResourceItem 映射为本地的 Menu */
@@ -472,26 +453,55 @@ const stats = computed(() => [
 ])
 
 const tableMenus = computed(() => {
-  console.log(menus.value, 'menus')
-  const name = filterInputsData.value.menuName?.toLowerCase() || ''
-  const code = filterInputsData.value.menuCode?.toLowerCase() || ''
-  if (!name && !code) return menus.value
-  const filter = (list: Menu[]): Menu[] =>
-    list
-      .filter(m => (!name || m.name.toLowerCase().includes(name)) && (!code || m.path.toLowerCase().includes(code)))
-      .map(m => ({ ...m, children: m.children ? filter(m.children) : undefined }))
-  return filter(menus.value)
+  const keyword = menuName.value.trim().toLowerCase()
+  let list = menus.value
+
+  if (keyword) {
+    const filterByName = (items: Menu[]): Menu[] =>
+      items
+        .filter(m => m.name.toLowerCase().includes(keyword))
+        .map(m => ({
+          ...m,
+          children: m.children ? filterByName(m.children) : undefined,
+        }))
+    list = filterByName(list)
+  }
+
+  const status = filterValues.value.status
+  if (status === '1' || status === '0') {
+    const wantEnabled = status === '1'
+    const filterByStatus = (items: Menu[]): Menu[] =>
+      items
+        .filter(m => m.enabled === wantEnabled)
+        .map(m => ({
+          ...m,
+          children: m.children ? filterByStatus(m.children) : undefined,
+        }))
+    list = filterByStatus(list)
+  }
+
+  return list
 })
 
 const filteredFunctions = computed(() => {
-  const name = filterInputsData.value.menuName?.toLowerCase() || ''
-  const code = filterInputsData.value.menuCode?.toLowerCase() || ''
-  if (!name && !code) return functionList.value
-  return functionList.value.filter(
-    func =>
-      (!name || func.name.toLowerCase().includes(name) || func.module.toLowerCase().includes(name)) &&
-      (!code || func.code.toLowerCase().includes(code))
-  )
+  const keyword = menuName.value.trim().toLowerCase()
+  let list = functionList.value
+
+  if (keyword) {
+    list = list.filter(
+      func =>
+        func.name.toLowerCase().includes(keyword) ||
+        func.module.toLowerCase().includes(keyword)
+    )
+  }
+
+  const status = filterValues.value.status
+  if (status === '1' || status === '0') {
+    const wantEnabled = status === '1'
+    list = list.filter(func => func.enabled === wantEnabled)
+  }
+
+  return list
 })
 const groupedFilteredFunctions = computed<FunctionPermissionTableRow[]>(() => {
   const moduleMap = new Map<string, FunctionItem[]>()
@@ -574,11 +584,6 @@ onMounted(() => {
   loadAllResources()
 })
 
-// 菜单搜索变化 → 功能列表联动重算（computed 自动响应 allResources）
-watch(filterInputsData, () => {
-  // menus 和 functions 都是 computed，allResources 不变时自动复用缓存
-}, { deep: true })
-
 // 上级菜单切换 → 同步 parentMenuName
 watch(() => menuForm.value.parentId, (newId) => {
   if (newId === '0') {
@@ -618,12 +623,8 @@ const handleCreateMenu = (parent?: Menu) => {
 }
 
 const handleReset = () => {
-  filterInputsData.value = { menuName: '', menuCode: '' }
+  menuName.value = ''
   filterValues.value = {}
-}
-
-const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
-  filterInputsData.value[modelKey] = value
 }
 
 const handleCreate = () => {

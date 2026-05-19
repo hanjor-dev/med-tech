@@ -70,11 +70,13 @@ const uploadTimers = ref<Record<string, ReturnType<typeof setTimeout>>>({})
 const uploadPending = ref<Record<string, FileItem[]>>({})
 
 const initFileMap = () => {
-  fileMap.value = {}
-  uploadPending.value = {}
   for (const t of props.types) {
-    fileMap.value[t.type] = []
-    uploadPending.value[t.type] = []
+    if (!fileMap.value[t.type]) {
+      fileMap.value[t.type] = []
+    }
+    if (!uploadPending.value[t.type]) {
+      uploadPending.value[t.type] = []
+    }
     uploadRefs.value[t.type] = undefined
     if (uploadTimers.value[t.type]) {
       clearTimeout(uploadTimers.value[t.type])
@@ -169,63 +171,126 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
   }
 }
 
-const uploadSingle = async (file: FileItem, config: FileTypeConfig) => {
+/** 根据 config 拼装完整的上传 URL */
+const buildUploadUrl = (config: FileTypeConfig): string => {
+  const api = config.uploadApi || '/yi/basic/file/upload-multiple'
+  const params: string[] = []
+
+  // 已有查询参数
+  const existingParams = api.includes('?') ? api.split('?')[1].split('&').filter(Boolean) : []
+  existingParams.forEach(p => {
+    const [k] = p.split('=')
+    if (k && !params.some(ex => ex.startsWith(k + '='))) params.push(p)
+  })
+
+  // bizType 参数（不在已有参数中时追加）
+  if (!existingParams.some(p => p.startsWith('bizType=')) && config.bizType) {
+    params.push(`bizType=${config.bizType}`)
+  }
+
+  // 额外的查询参数
+  if (config.uploadExtraParams) {
+    Object.entries(config.uploadExtraParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) {
+        params.push(`${k}=${encodeURIComponent(String(v))}`)
+      }
+    })
+  }
+
+  return params.length > 0 ? `${api.split('?')[0]}?${params.join('&')}` : api
+}
+
+const uploadSingle = (file: FileItem, config: FileTypeConfig) => {
   if (!file.raw) return
   const list = fileMap.value[config.type]
-  const idx = list.findIndex(f => f.uid === file.uid)
-  if (idx !== -1) {
-    list[idx] = { ...list[idx], status: 'uploading' }
+  const fileUid = file.uid
+
+  const updateFile = (patch: Partial<FileItem>) => {
+    const idx = list.findIndex(f => f.uid === fileUid)
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...patch }
+    }
   }
+  updateFile({ status: 'uploading', uploadProgress: 0 })
 
   const formData = new FormData()
   const fileField = config.uploadFileField || 'files'
   formData.append(fileField, file.raw)
-    const api = config.uploadApi || '/yi/basic/file/upload-multiple'
-    const hasQuery = api.includes('?')
-    const hasBizType = api.includes('bizType')
-    let url = api
-    if (!hasBizType && config.bizType) {
-      url = hasQuery ? `${api}&bizType=${config.bizType}` : `${api}?bizType=${config.bizType}`
-    }
 
-  try {
-    uploading.value = true
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: uploadHeaders.value,
-      body: formData,
-    })
-    const data = await res.json()
-    if (data.code === 200) {
-      if (idx !== -1) {
-        list[idx] = { ...list[idx], status: 'success', response: data }
-      }
-    } else {
-      if (idx !== -1) {
-        list[idx] = { ...list[idx], status: 'fail', response: data }
-      }
-      ElMessage.error(`${file.name} 上传失败: ${data.message || ''}`)
+  const url = buildUploadUrl(config)
+
+  const xhr = new XMLHttpRequest()
+
+  xhr.upload.addEventListener('progress', (e) => {
+    if (e.lengthComputable) {
+      updateFile({ uploadProgress: Math.min(99, Math.round((e.loaded / e.total) * 100)) })
     }
-    fileMap.value[config.type] = list.filter(f => f.uid !== file.uid)
-  } catch {
-    if (idx !== -1) {
-      list[idx] = { ...list[idx], status: 'fail' }
+  })
+
+  xhr.addEventListener('load', () => {
+    try {
+      const data = JSON.parse(xhr.responseText)
+      if (data.code === 200) {
+        const id = (data.data as any)?.id
+        updateFile({ status: 'success', response: data, fileId: id, uploadProgress: 100 })
+        onUploadDone()
+      } else {
+        const idx = list.findIndex(f => f.uid === fileUid)
+        if (idx !== -1) {
+          list[idx] = { ...list[idx], status: 'fail', response: data, uploadProgress: undefined }
+        }
+        ElMessage.error(`${file.name} 上传失败: ${data.message || ''}`)
+        onUploadDone()
+      }
+    } catch {
+      updateFile({ status: 'fail', uploadProgress: undefined })
+      ElMessage.error(`${file.name} 上传失败`)
+      onUploadDone()
     }
+  })
+
+  xhr.addEventListener('error', () => {
+    updateFile({ status: 'fail', uploadProgress: undefined })
     ElMessage.error(`${file.name} 上传失败`)
-    fileMap.value[config.type] = list.filter(f => f.uid !== file.uid)
-  } finally {
-    uploading.value = false
+    onUploadDone()
+  })
+
+  xhr.open('POST', url)
+  Object.entries(uploadHeaders.value).forEach(([k, v]) => xhr.setRequestHeader(k, v))
+  xhr.send(formData)
+
+  function onUploadDone() {
+    uploading.value = Object.values(fileMap.value).some(l => l.some(f => f.status === 'uploading'))
   }
 }
 
 const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
   if (files.length === 0) return
   const list = fileMap.value[config.type]
+  const fileUids = new Set(files.map(f => f.uid))
+
+  const markProgress = (pct: number) => {
+    for (const uid of fileUids) {
+      const idx = list.findIndex(f => f.uid === uid)
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], uploadProgress: pct }
+      }
+    }
+  }
+
+  const markStatus = (status: FileItem['status'], extra: Partial<FileItem> = {}) => {
+    for (const uid of fileUids) {
+      const idx = list.findIndex(f => f.uid === uid)
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], status, uploadProgress: undefined, ...extra }
+      }
+    }
+  }
 
   for (const f of files) {
     const idx = list.findIndex(p => p.uid === f.uid)
     if (idx !== -1) {
-      list[idx] = { ...list[idx], status: 'uploading' }
+      list[idx] = { ...list[idx], status: 'uploading', uploadProgress: 0 }
     }
   }
 
@@ -235,55 +300,58 @@ const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
     if (f.raw) formData.append(fileField, f.raw)
   }
 
-  const api = config.uploadApi || '/yi/basic/file/upload-multiple'
-  const hasQuery = api.includes('?')
-  const hasBizType = api.includes('bizType')
-  let url = api
-  if (!hasBizType && config.bizType) {
-    url = hasQuery ? `${api}&bizType=${config.bizType}` : `${api}?bizType=${config.bizType}`
-  }
+  const url = buildUploadUrl(config)
 
-  try {
-    uploading.value = true
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: uploadHeaders.value,
-      body: formData,
-    })
-    const data = await res.json()
-    if (data.code === 200) {
-      const fileItems: any[] = Array.isArray(data.data) ? data.data : []
-      for (const f of files) {
-        const idx = list.findIndex(p => p.uid === f.uid)
-        if (idx !== -1) {
-          list[idx] = {
-            ...list[idx],
-            status: 'success',
-            response: data,
-            fileId: fileItems[idx]?.id ?? fileItems[0]?.id,
+  const xhr = new XMLHttpRequest()
+
+  xhr.upload.addEventListener('progress', (e) => {
+    if (e.lengthComputable) {
+      markProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)))
+    }
+  })
+
+  xhr.addEventListener('load', async () => {
+    try {
+      const data = JSON.parse(xhr.responseText)
+      if (data.code === 200) {
+        const fileItems: any[] = Array.isArray(data.data) ? data.data : []
+        const fileIds: string[] = []
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i]
+          const idx = list.findIndex(p => p.uid === f.uid)
+          const id = fileItems[i]?.id ?? fileItems[0]?.id
+          if (id !== undefined) fileIds.push(String(id))
+          if (idx !== -1) {
+            list[idx] = {
+              ...list[idx],
+              status: 'success',
+              response: data,
+              fileId: id,
+              uploadProgress: 100,
+            }
           }
         }
-      }
-    } else {
-      for (const f of files) {
-        const idx = list.findIndex(p => p.uid === f.uid)
-        if (idx !== -1) {
-          list[idx] = { ...list[idx], status: 'fail' }
+        // 批量上传成功后调用钩子
+        if (config.onBatchUploadDone && fileIds.length > 0) {
+          await config.onBatchUploadDone(fileIds, props.extra)
         }
+      } else {
+        markStatus('fail')
       }
-      // ElMessage.error(`批量上传失败: ${data.message || ''}`)
+    } catch {
+      markStatus('fail')
     }
-  } catch {
-    for (const f of files) {
-      const idx = list.findIndex(p => p.uid === f.uid)
-      if (idx !== -1) {
-        list[idx] = { ...list[idx], status: 'fail' }
-      }
-    }
-    // ElMessage.error('批量上传失败')
-  } finally {
-    uploading.value = false
-  }
+    uploading.value = Object.values(fileMap.value).some(l => l.some(f => f.status === 'uploading'))
+  })
+
+  xhr.addEventListener('error', () => {
+    markStatus('fail')
+    uploading.value = Object.values(fileMap.value).some(l => l.some(f => f.status === 'uploading'))
+  })
+
+  xhr.open('POST', url)
+  Object.entries(uploadHeaders.value).forEach(([k, v]) => xhr.setRequestHeader(k, v))
+  xhr.send(formData)
 }
 
 const ensureInitialized = (type?: string) => {
@@ -293,9 +361,17 @@ const ensureInitialized = (type?: string) => {
   }
 }
 
-const handleRemove = (config: FileTypeConfig, file: FileItem) => {
+const handleRemove = async (config: FileTypeConfig, file: FileItem) => {
   ensureInitialized(config.type)
   const list = fileMap.value[config.type]
+  // 已有文件调用 onDelete 钩子
+  if (file.isExisting && config.onDelete) {
+    try {
+      await config.onDelete(file, props.extra)
+    } catch {
+      return // 用户取消则不删除
+    }
+  }
   fileMap.value[config.type] = list.filter(f => f.uid !== file.uid)
 }
 
@@ -442,14 +518,6 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
 </script>
 
 <template>
-  <!-- 上传中遮罩 -->
-  <div v-if="uploading" class="fup-overlay">
-    <div class="fup-overlay__content">
-      <div class="fup-overlay__spinner"></div>
-      <span class="fup-overlay__text">文件上传中，请勿关闭弹窗...</span>
-    </div>
-  </div>
-
   <div class="fup-root">
     <!-- 左侧统计面板 -->
     <aside class="fup-sidebar">
@@ -576,35 +644,52 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
                 class="fup-file-card"
                 :class="`fup-file-card--${config.iconColor}`"
               >
+                <!-- 上传进度遮罩 -->
+                <div class="fup-file-card__overlay" v-if="file.status === 'uploading'">
+                  <div class="fup-card-overlay__content">
+                    <div class="fup-card-overlay__bar-track">
+                      <div class="fup-card-overlay__bar-fill" :style="{ width: (file.uploadProgress ?? 0) + '%' }"></div>
+                    </div>
+                    <span class="fup-card-overlay__pct">{{ file.uploadProgress ?? 0 }}%</span>
+                  </div>
+                </div>
                 <div class="fup-file-card__icon-wrap" :class="`fup-file-card__icon-wrap--${config.iconColor}`">
                   <span v-html="fileCardIconSvg(config.iconColor)"></span>
                 </div>
-                <div class="fup-file-card__info">
-                  <span class="fup-file-card__name">{{ file.name || file.fileName }}</span>
-                  <div class="fup-file-card__meta">
-                    <span class="fup-file-card__size" v-if="file.size">{{ formatFileSize(file.size) }}</span>
-                    <span class="fup-file-card__size" v-else-if="file.fileSizeText">{{ file.fileSizeText }}</span>
+                  <div class="fup-file-card__info">
+                    <span class="fup-file-card__name">{{ file.name || file.fileName }}</span>
+                    <div class="fup-file-card__meta">
+                      <span class="fup-file-card__size" v-if="file.size">{{ formatFileSize(file.size) }}</span>
+                      <span class="fup-file-card__size" v-else-if="file.fileSizeText">{{ file.fileSizeText }}</span>
+                      <span class="fup-file-card__pkg-tag" v-if="file.packageNo">{{ file.packageNo }}</span>
+                    </div>
                   </div>
-                </div>
-                <div class="fup-file-card__status" v-if="file.status === 'uploading'">
-                  <div class="fup-spinner"></div>
-                </div>
-                <div class="fup-file-card__status fup-file-card__status--done"
-                  v-else-if="file.status === 'success' || file.response?.code === 200">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                    <polyline points="22 4 12 14.01 9 11.01"/>
-                  </svg>
-                </div>
-                <div class="fup-file-card__status fup-file-card__status--fail"
-                  v-else-if="file.status === 'fail' || (file.response?.code && file.response.code !== 200)">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="15" y1="9" x2="9" y2="15"/>
-                    <line x1="9" y1="9" x2="15" y2="15"/>
-                  </svg>
-                </div>
-                <button class="fup-file-card__action" @click="handleRemove(config, file)">
+                  <template v-if="file.status !== 'uploading'">
+                    <div class="fup-file-card__status fup-file-card__status--done"
+                      v-if="file.status === 'success' || file.response?.code === 200">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                      </svg>
+                    </div>
+                    <div class="fup-file-card__status fup-file-card__status--fail"
+                      v-else-if="file.status === 'fail' || (file.response?.code && file.response.code !== 200)">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" y1="9" x2="9" y2="15"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/>
+                      </svg>
+                    </div>
+                  </template>
+                  <a v-if="file.isExisting && file.url" :href="file.url" target="_blank" download
+                    class="fup-file-card__action" title="下载">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="7 10 12 15 17 10"/>
+                      <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                  </a>
+                  <button class="fup-file-card__action" @click="handleRemove(config, file)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
@@ -620,49 +705,63 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
 </template>
 
 <style scoped lang="scss">
-// ─── Overlay ──────────────────────────────────────────────────────
-.fup-overlay {
+// ─── Per-File Upload Overlay ─────────────────────────────────
+.fup-file-card__overlay {
   position: absolute;
   inset: 0;
   background: rgba(238, 243, 249, 0.88);
   backdrop-filter: blur(3px);
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
-  border-radius: 12px;
+  z-index: 10;
 }
 
-.fup-overlay__content {
+.fup-card-overlay__content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 32px 40px;
-  background: #ffffff;
-  border-radius: 14px;
-  box-shadow: 0 8px 32px rgba(30, 111, 217, 0.15);
-  border: 1px solid #d0dfe9;
+  gap: 8px;
+  width: 75%;
 }
 
-.fup-overlay__spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #dbeeff;
-  border-top-color: #1e6fd9;
-  border-radius: 50%;
-  animation: fup-spin 0.9s linear infinite;
+.fup-card-overlay__bar-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(200, 218, 238, 0.7);
+  border-radius: 9999px;
+  overflow: hidden;
 }
 
-.fup-overlay__text {
-  font-size: 13px;
-  font-weight: 600;
-  color: #4a6a8a;
+.fup-card-overlay__bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #1e6fd9, #60a5fa);
+  border-radius: 9999px;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+    animation: fup-shimmer 1.4s ease-in-out infinite;
+  }
 }
 
-@keyframes fup-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@keyframes fup-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.fup-card-overlay__pct {
+  font-family: 'DM Mono', 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e6fd9;
+  letter-spacing: 0.5px;
 }
 
 // ─── Root layout ─────────────────────────────────────────────────
@@ -1076,6 +1175,7 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
   gap: 12px;
   transition: all 0.2s ease;
   animation: fup-file-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  position: relative;
 
   &--pkg { border-left: 3px solid #1e6fd9; }
   &--report { border-left: 3px solid #d97706; }
@@ -1133,6 +1233,16 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
   color: #7a9ab8;
 }
 
+.fup-file-card__pkg-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1557b0;
+  background: #f0f8ff;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
 .fup-file-card__status {
   display: flex;
   align-items: center;
@@ -1154,14 +1264,6 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
   flex-shrink: 0;
 
   &:hover { background: #fee2e2; color: #dc2626; }
-}
-
-.fup-spinner {
-  width: 18px; height: 18px;
-  border: 2px solid #dbeeff;
-  border-top-color: #1e6fd9;
-  border-radius: 50%;
-  animation: fup-spin 0.8s linear infinite;
 }
 
 // ─── Element Plus overrides ─────────────────────────────────────

@@ -19,6 +19,8 @@ export interface FileItem extends UploadFile {
   isExisting?: boolean
   url?: string
   deleting?: boolean
+  /** 上传进度 0-100，上传完成后设为 100 */
+  uploadProgress?: number
 }
 
 export interface UploadConfig {
@@ -59,6 +61,10 @@ export interface FileTypeConfig {
   uploadDebounce?: number
   /** FormData 字段名（默认 'files'），非批量接口传 'file' */
   uploadFileField?: string
+  /** 上传 URL 额外查询参数（如 { orderId }），会自动拼入 URL */
+  uploadExtraParams?: Record<string, string | number | undefined>
+  /** 批量上传成功后自动调用的钩子（如关联操作） */
+  onBatchUploadDone?: (fileIds: string[], extra?: Record<string, any>) => Promise<void>
   /** 初始化已有文件（返回文件列表，自动标记 isExisting=true） */
   initExisting?: (extra?: Record<string, any>) => Promise<FileItem[]>
   /** 删除已有文件 */

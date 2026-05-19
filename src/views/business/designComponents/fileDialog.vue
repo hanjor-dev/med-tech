@@ -1,13 +1,6 @@
 <template>
   <dialog-modal v-model="visible" title="上传设计文件" :subtitle="subtitle" :width="width" :show-footer="true"
     @modal-close="handleClose">
-    <!-- 上传中全局 Loading 遮罩 -->
-    <div v-if="uploading" class="dfud-upload-overlay">
-      <div class="dfud-upload-overlay__content">
-        <div class="dfud-upload-overlay__spinner"></div>
-        <span class="dfud-upload-overlay__text">文件上传中，请勿关闭弹窗...</span>
-      </div>
-    </div>
     <!-- 主内容区 -->
     <div class="dfud-body">
       <!-- 左侧信息面板 -->
@@ -169,6 +162,16 @@
               <div v-for="file in printPackageFiles" :key="file.uid || file.fileId"
                 class="dfud-file-card dfud-file-card--pkg"
                 :class="{ 'dfud-file-card--uploading': file.status === 'uploading' }">
+                <div class="dfud-file-card__overlay" v-if="file.status === 'uploading'">
+                  <div class="dfud-card-overlay__content">
+                    <div class="dfud-card-overlay__bar-wrap">
+                      <div class="dfud-card-overlay__bar-track">
+                        <div class="dfud-card-overlay__bar-fill" :style="{ width: (file.uploadProgress ?? 0) + '%' }"></div>
+                      </div>
+                    </div>
+                    <span class="dfud-card-overlay__pct">{{ file.uploadProgress ?? 0 }}%</span>
+                  </div>
+                </div>
                 <div class="dfud-file-card__icon-wrap">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <path
@@ -290,6 +293,16 @@
               <div v-for="file in modelFiles" :key="file.uid || file.fileId"
                 class="dfud-file-card dfud-file-card--model"
                 :class="{ 'dfud-file-card--uploading': file.status === 'uploading' }">
+                <div class="dfud-file-card__overlay" v-if="file.status === 'uploading'">
+                  <div class="dfud-card-overlay__content">
+                    <div class="dfud-card-overlay__bar-wrap">
+                      <div class="dfud-card-overlay__bar-track">
+                        <div class="dfud-card-overlay__bar-fill" :style="{ width: (file.uploadProgress ?? 0) + '%' }"></div>
+                      </div>
+                    </div>
+                    <span class="dfud-card-overlay__pct">{{ file.uploadProgress ?? 0 }}%</span>
+                  </div>
+                </div>
                 <div class="dfud-file-card__icon-wrap dfud-file-card__icon-wrap--teal">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <path
@@ -408,6 +421,16 @@
               <div v-for="file in designReportFiles" :key="file.uid || file.fileId"
                 class="dfud-file-card dfud-file-card--report"
                 :class="{ 'dfud-file-card--uploading': file.status === 'uploading' }">
+                <div class="dfud-file-card__overlay" v-if="file.status === 'uploading'">
+                  <div class="dfud-card-overlay__content">
+                    <div class="dfud-card-overlay__bar-wrap">
+                      <div class="dfud-card-overlay__bar-track">
+                        <div class="dfud-card-overlay__bar-fill" :style="{ width: (file.uploadProgress ?? 0) + '%' }"></div>
+                      </div>
+                    </div>
+                    <span class="dfud-card-overlay__pct">{{ file.uploadProgress ?? 0 }}%</span>
+                  </div>
+                </div>
                 <div class="dfud-file-card__icon-wrap dfud-file-card__icon-wrap--amber">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -540,6 +563,8 @@ interface FileItem extends UploadFile {
   url?: string
   /** 标记为正在删除中 */
   deleting?: boolean
+  /** 上传进度 0-100 */
+  uploadProgress?: number
 }
 
 defineOptions({ name: 'DesignFileUploadDialog' })
@@ -664,7 +689,7 @@ const handleFileChange = (
 
   for (const f of validFiles) {
     uploadWithBizType(
-      { file: f.raw, onProgress: () => { }, onSuccess: () => { }, onError: () => { } },
+      { file: f, onProgress: () => { }, onSuccess: () => { }, onError: () => { } },
       type,
       type === 'printPackage' ? '20.1' : type === 'designReport' ? '10.5' : '10.6',
       props.orderId
@@ -672,71 +697,89 @@ const handleFileChange = (
   }
 }
 
-const uploadWithBizType = async (
+const uploadWithBizType = (
   options: any,
   type: 'printPackage' | 'designReport' | 'model',
   bizType: string,
   orderId?: number | null
 ) => {
   const { file, onSuccess, onError } = options
+  // file here is the FileItem (not file.raw), so we have the uid
+  const fileItem = file as FileItem
+  const fileUid = fileItem.uid
   const list = type === 'printPackage'
     ? printPackageFiles
     : type === 'designReport'
       ? designReportFiles
       : modelFiles
 
-  const idx = list.value.findIndex(
-    f => (f.raw as any)?.uid === file.uid || f.uid === (file as any).uid
-  )
-  if (idx !== -1) {
-    list.value[idx] = { ...list.value[idx], status: 'uploading' }
+  // 找到文件并标记为上传中，初始进度 0
+  const updateFile = (patch: Partial<FileItem>) => {
+    const idx = list.value.findIndex(f => f.uid === fileUid)
+    if (idx !== -1) {
+      list.value[idx] = { ...list.value[idx], ...patch }
+    }
   }
+
+  updateFile({ status: 'uploading', uploadProgress: 0 })
 
   const formData = new FormData()
+  // fileItem.raw is the native File object for the actual upload
+  formData.append('file', fileItem.raw!)
 
-  try {
-    uploading.value = true
-    let res: Response
-    if (type === 'printPackage' && orderId) {
-      formData.append('file', file)
-      res = await fetch(`/yi/design/package/upload?orderId=${orderId}`, {
-        method: 'POST',
-        headers: { satoken: uploadHeaders.value.satoken || '' },
-        body: formData,
-      })
-    } else {
-      // designReport：上传即关联，无需单独 link
-      formData.append('file', file)
-      formData.append('bizType', bizType)
-      formData.append('bizId', String(orderId ?? ''))
-      res = await fetch('/yi/basic/file/upload-and-link', {
-        method: 'POST',
-        headers: { ...uploadHeaders.value },
-        body: formData,
-      })
+  const xhr = new XMLHttpRequest()
+
+  xhr.upload.addEventListener('progress', (e) => {
+    if (e.lengthComputable) {
+      const pct = Math.min(99, Math.round((e.loaded / e.total) * 100))
+      updateFile({ uploadProgress: pct })
     }
-    const data = await res.json()
-    if (data.code === 200) {
-      if (idx !== -1) {
-        list.value[idx] = { ...list.value[idx], status: 'success', response: data }
+  })
+
+  xhr.addEventListener('load', () => {
+    try {
+      const data = JSON.parse(xhr.responseText)
+      if (data.code === 200) {
+        updateFile({ status: 'success', response: data, uploadProgress: 100 })
+        onSuccess(data, file, [])
+      } else {
+        removeFileFromList(list, fileUid)
+        ElMessage.error(`${fileItem.name || fileItem.fileName} 上传失败: ${data.message || '未知错误'}`)
+        onError(new Error(data.message), file)
       }
-      onSuccess(data, file as any, [])
-    } else {
-      removeFileFromList(list, (file as any).uid)
-      ElMessage.error(`${(file as any).name} 上传失败: ${data.message || '未知错误'}`)
-      onError(new Error(data.message), file as any)
+    } catch {
+      removeFileFromList(list, fileUid)
+      ElMessage.error(`${fileItem.name || fileItem.fileName} 上传失败`)
+      onError(new Error(), file)
     }
-  } catch (err: any) {
-    removeFileFromList(list, (file as any).uid)
-    ElMessage.error(`${(file as any).name} 上传失败`)
-    onError(err, file as any)
-  } finally {
-    uploading.value = false
+  })
+
+  xhr.addEventListener('error', () => {
+    removeFileFromList(list, fileUid)
+    ElMessage.error(`${fileItem.name || fileItem.fileName} 上传失败`)
+    onError(new Error(), file)
+  })
+
+  xhr.addEventListener('loadend', () => {
+    const stillUploading = list.value.some(f => f.status === 'uploading')
+    uploading.value = stillUploading
+  })
+
+  if (type === 'printPackage' && orderId) {
+    xhr.open('POST', `/yi/design/package/upload?orderId=${orderId}`)
+    xhr.setRequestHeader('satoken', uploadHeaders.value.satoken || '')
+  } else {
+    formData.append('bizType', bizType)
+    formData.append('bizId', String(orderId ?? ''))
+    xhr.open('POST', '/yi/basic/file/upload-and-link')
+    Object.entries(uploadHeaders.value).forEach(([k, v]) => xhr.setRequestHeader(k, v))
   }
+
+  xhr.send(formData)
 }
 
 /** 批量上传可视化模型文件（一次请求携带所有文件），成功后再关联到订单 */
-const uploadModelFilesBatch = async (
+const uploadModelFilesBatch = (
   files: FileItem[],
   bizType: string,
   orderId?: number | null
@@ -748,57 +791,89 @@ const uploadModelFilesBatch = async (
     if (f.raw) formData.append('files', f.raw)
   }
 
-  // 标记所有文件为上传中
-  for (const f of files) {
-    const idx = modelFiles.value.findIndex(
-      mf => (mf.raw as any)?.uid === (f.raw as any)?.uid || mf.uid === f.uid
-    )
-    if (idx !== -1) {
-      modelFiles.value[idx] = { ...modelFiles.value[idx], status: 'uploading' }
+  // 标记所有文件为上传中，初始进度 0
+  const markUploading = () => {
+    for (const f of files) {
+      const idx = modelFiles.value.findIndex(
+        mf => mf.uid === f.uid
+      )
+      if (idx !== -1) {
+        modelFiles.value[idx] = { ...modelFiles.value[idx], status: 'uploading', uploadProgress: 0 }
+      }
     }
   }
 
-  try {
-    uploading.value = true
-    const res = await fetch(`/yi/basic/file/upload-multiple?bizType=${bizType}`, {
-      method: 'POST',
-      headers: { ...uploadHeaders.value },
-      body: formData,
-    })
-    const data = await res.json()
-    if (data.code === 200) {
-      const fileItems: any[] = Array.isArray(data.data) ? data.data : []
-      const fileIds = fileItems.map(item => String(item.id))
+  const updateProgress = (pct: number) => {
+    for (const f of files) {
+      const idx = modelFiles.value.findIndex(mf => mf.uid === f.uid)
+      if (idx !== -1) {
+        modelFiles.value[idx] = { ...modelFiles.value[idx], uploadProgress: pct }
+      }
+    }
+  }
 
-      // 更新每个文件的成功状态，并保存对应的 fileId
-      for (const f of files) {
-        const idx = modelFiles.value.findIndex(
-          mf => (mf.raw as any)?.uid === (f.raw as any)?.uid || mf.uid === f.uid
-        )
-        if (idx !== -1) {
-          modelFiles.value[idx] = {
-            ...modelFiles.value[idx],
-            status: 'success',
-            response: data,
-            fileId: fileIds[idx] ?? fileIds[0],
-          }
+  const markSuccess = (data: any) => {
+    const fileItems: any[] = Array.isArray(data.data) ? data.data : []
+    const fileIds = fileItems.map((item: any) => String(item.id))
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i]
+      const idx = modelFiles.value.findIndex(mf => mf.uid === f.uid)
+      if (idx !== -1) {
+        modelFiles.value[idx] = {
+          ...modelFiles.value[idx],
+          status: 'success',
+          response: data,
+          fileId: fileIds[i] ?? fileIds[0],
+          uploadProgress: 100,
         }
       }
-    } else {
-      // 批量失败，全部移除
-      for (const f of files) {
-        removeFileFromList(modelFiles, (f.raw as any)?.uid)
-      }
-      ElMessage.error(`可视化模型上传失败: ${data.message || '未知错误'}`)
     }
-  } catch (err: any) {
-    for (const f of files) {
-      removeFileFromList(modelFiles, (f.raw as any)?.uid)
-    }
-    ElMessage.error('可视化模型上传失败')
-  } finally {
-    uploading.value = false
   }
+
+  const markFailed = () => {
+    for (const f of files) {
+      removeFileFromList(modelFiles, f.uid)
+    }
+  }
+
+  markUploading()
+
+  const xhr = new XMLHttpRequest()
+
+  xhr.upload.addEventListener('progress', (e) => {
+    if (e.lengthComputable) {
+      updateProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)))
+    }
+  })
+
+  xhr.addEventListener('load', () => {
+    try {
+      const data = JSON.parse(xhr.responseText)
+      if (data.code === 200) {
+        markSuccess(data)
+      } else {
+        markFailed()
+        ElMessage.error(`可视化模型上传失败: ${data.message || '未知错误'}`)
+      }
+    } catch {
+      markFailed()
+      ElMessage.error('可视化模型上传失败')
+    }
+  })
+
+  xhr.addEventListener('error', () => {
+    markFailed()
+    ElMessage.error('可视化模型上传失败')
+  })
+
+  xhr.addEventListener('loadend', () => {
+    const stillUploading = modelFiles.value.some(f => f.status === 'uploading')
+    uploading.value = stillUploading
+  })
+
+  xhr.open('POST', `/yi/basic/file/upload-multiple?bizType=${bizType}`)
+  Object.entries(uploadHeaders.value).forEach(([k, v]) => xhr.setRequestHeader(k, v))
+  xhr.send(formData)
 }
 
 const removeFileFromList = (list: typeof printPackageFiles, uid: number | string) => {
@@ -806,7 +881,6 @@ const removeFileFromList = (list: typeof printPackageFiles, uid: number | string
 }
 
 const handleRemoveFile = async (type: 'printPackage' | 'designReport' | 'model', file: FileItem) => {
-  console.log(file, 'file')
   if (file.isExisting && file.id) {
     const actionMap = {
       printPackage: { api: designPackageDelete, label: '数据包' },
@@ -961,15 +1035,6 @@ const resetFileLists = () => {
   modelUploadRef.value?.clearFiles()
 }
 
-watch(visible, async (val) => {
-  if (val) {
-    resetFileLists()
-    if (props.orderId) {
-      await fetchExistingFiles(props.orderId)
-    }
-  }
-}, { immediate: true })
-
 /** 从服务器拉取已上传的文件并注入到各列表 */
 const fetchExistingFiles = async (orderId: number) => {
   try {
@@ -978,7 +1043,7 @@ const fetchExistingFiles = async (orderId: number) => {
     printPackageFiles.value = packages.map((pkg: PackageListItem) => ({
       uid: -pkg.id,
       id: pkg.id,
-      name: pkg.fileName,
+        name: pkg.fileName,
       fileName: pkg.fileName,
       status: 'success' as const,
       size: pkg.fileSize,
@@ -995,7 +1060,7 @@ const fetchExistingFiles = async (orderId: number) => {
     modelFiles.value = models.map((m: ModelListItem) => ({
       uid: -m.id,
       id: m.id,
-      name: m.fileName,
+        name: m.fileName,
       fileName: m.fileName,
       status: 'success' as const,
       size: m.fileSize,
@@ -1028,6 +1093,15 @@ const fetchExistingFiles = async (orderId: number) => {
   }
 }
 
+watch(visible, async (val) => {
+  if (val) {
+    resetFileLists()
+    if (props.orderId) {
+      await fetchExistingFiles(props.orderId)
+    }
+  }
+}, { immediate: true })
+
 defineExpose({
   getPrintPackageFileIds: () => getUploadedFileIds(printPackageFiles.value),
   getDesignReportFileIds: () => getUploadedFileIds(designReportFiles.value),
@@ -1037,44 +1111,72 @@ defineExpose({
 
 <style scoped lang="scss">
 
-// ─── Loading Overlay ──────────────────────────────────────
-.dfud-upload-overlay {
+// ─── Per-File Card Overlay ────────────────────────────────
+.dfud-file-card__overlay {
   position: absolute;
   inset: 0;
   background: rgba(238, 243, 249, 0.88);
   backdrop-filter: blur(3px);
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
-  border-radius: 12px;
+  z-index: 10;
 }
 
-.dfud-upload-overlay__content {
+.dfud-card-overlay__content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 32px 40px;
-  background: #ffffff;
-  border-radius: 14px;
-  box-shadow: 0 8px 32px rgba(30, 111, 217, 0.15);
-  border: 1px solid #d0dfe9;
+  gap: 8px;
+  width: 75%;
 }
 
-.dfud-upload-overlay__spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #dbeeff;
-  border-top-color: #1e6fd9;
-  border-radius: 50%;
-  animation: dfud-spin 0.9s linear infinite;
+.dfud-card-overlay__bar-wrap {
+  width: 100%;
 }
 
-.dfud-upload-overlay__text {
+.dfud-card-overlay__bar-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(200, 218, 238, 0.7);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.dfud-card-overlay__bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #1e6fd9, #60a5fa);
+  border-radius: 9999px;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 100%
+    );
+    animation: dfud-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes dfud-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.dfud-card-overlay__pct {
+  font-family: 'DM Mono', 'Courier New', monospace;
   font-size: 13px;
-  font-weight: 600;
-  color: #4a6a8a;
+  font-weight: 700;
+  color: #1e6fd9;
+  letter-spacing: 0.5px;
 }
 
 // ─── Body ─────────────────────────────────────────────────

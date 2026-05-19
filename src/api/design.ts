@@ -402,6 +402,17 @@ export async function designModelLink(orderId: number, fileIds: string[]): Promi
 }
 
 /**
+ * 关联设计报告（上传后调用，将 fileIds 与 orderId 绑定）
+ * POST /api/design/report/link
+ */
+export async function designReportLink(orderId: number, fileIds: string[]): Promise<void> {
+  await $axios('/design/report/link', {
+    method: 'post',
+    data: { orderId, fileIds },
+  })
+}
+
+/**
  * 查询设计报告
  * GET /api/design/report?orderId={orderId}
  */
@@ -481,4 +492,40 @@ export async function designPrintInfoDelete(orderId: number, packageId: number, 
   await $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/${printInfoId}`, {
     method: 'delete',
   })
+}
+
+/**
+ * 查询可分配的设计师列表
+ * POST /api/order/designers/available
+ */
+export const availableDesigners = (orderId: number) =>
+  $axios.post('/order/designers/available', { orderId })
+
+/**
+ * 分配设计师
+ * POST /api/order/{orderId}/assign-designer
+ */
+export const assignDesigner = (orderId: number, designerUserId: number) =>
+  $axios.post(`/order/${orderId}/assign-designer`, { designerUserId })
+
+/**
+ * 查询设计师分配历史
+ * GET /api/design/workorder/{orderId}/assignment-history
+ */
+export const assignmentHistory = (orderId: number) =>
+  $axios.get<AssignmentHistoryItem[]>(`/design/workorder/${orderId}/assignment-history`)
+
+export interface AssignmentHistoryItem {
+  id: number
+  orderId: number
+  orderCode: string
+  oldDesignerId: number
+  oldDesignerName: string
+  newDesignerId: number
+  newDesignerName: string
+  assignType: string
+  assignTime: string
+  operatorId: number
+  operatorName: string
+  remark: string | null
 }
