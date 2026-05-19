@@ -219,7 +219,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="部门名称" prop="deptName">
-              <el-input v-model="deptForm.deptName" placeholder="请输入部门名称" maxlength="128" />
+              <el-input v-model="deptForm.deptName" placeholder="请输入部门名称" maxlength="25" show-word-limit />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -485,24 +485,14 @@ const stats = computed(() => [
     icon: OfficeBuilding,
   },
   {
-    label: '正常运营',
-    value: depts.value.filter(d => d.status === 1).length.toString(),
+    label: '企业部门数',
+    value: depts.value.filter(d => d.deptType === '6.1').length.toString(),
     icon: CircleCheck,
   },
   {
-    label: '已禁用',
-    value: depts.value.filter(d => d.status === 0).length.toString(),
-    icon: Delete,
-  },
-  {
-    label: '本月新增',
-    value: depts.value.filter(d => {
-      if (!d.createTime) return false
-      const cd = new Date(d.createTime)
-      const now = new Date()
-      return cd.getMonth() === now.getMonth() && cd.getFullYear() === now.getFullYear()
-    }).length.toString(),
-    icon: Plus,
+    label: '业务部门数',
+    value: depts.value.filter(d => d.deptType === '6.2').length.toString(),
+    icon: OfficeBuilding,
   },
 ])
 

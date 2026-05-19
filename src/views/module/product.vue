@@ -49,21 +49,20 @@
 
             <el-table-column label="分类" width="100" align="center">
               <template #default="{ row }">
-                <span v-if="row.categoryName" class="product-category-tag" :style="{ background: getCategoryColor(row.category).bg, color: getCategoryColor(row.category).color }">{{ row.categoryName }}</span>
-                <span v-else class="tree-level-tag" :class="getLevelClass(row.level)">
-                  {{ getLevelLabel(row.level) }}
-                </span>
+                <el-tag v-if="row.categoryName" size="small" effect="plain" type="warning">{{ row.categoryName }}</el-tag>
+                <el-tag v-else size="small" effect="plain" :type="row.level === 1 ? 'primary' : 'success'">{{ getLevelLabel(row.level) }}</el-tag>
               </template>
             </el-table-column>
 
             <el-table-column label="状态" align="center">
               <template #default="{ row }">
-                <div class="status-cell" style="justify-content: center;">
-                  <el-switch :model-value="row.status === 1" @change="handleToggleStatus(row)" />
-                  <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
-                    {{ row.statusName }}
-                  </span>
-                </div>
+                <template v-if="row.level === 1">
+                  <div class="status-cell" style="justify-content: center;">
+                    <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
+                      {{ row.statusName }}
+                    </span>
+                  </div>
+                </template>
               </template>
             </el-table-column>
 
@@ -141,8 +140,8 @@
               <div class="detail-stat">
                 <p class="detail-label">产品分类</p>
                 <p class="detail-value">
-                  <span v-if="selectedItem.categoryName" class="product-category-tag" :style="{ background: getCategoryColor(selectedItem.category).bg, color: getCategoryColor(selectedItem.category).color }">{{ selectedItem.categoryName }}</span>
-                  <span v-else>-</span>
+                  <el-tag v-if="selectedItem.categoryName" size="small" effect="plain" type="warning">{{ selectedItem.categoryName }}</el-tag>
+                  <el-tag v-else size="small" effect="plain" :type="selectedItem.level === 1 ? 'primary' : 'success'">{{ getLevelLabel(selectedItem.level) }}</el-tag>
                 </p>
               </div>
               <div class="detail-stat">
@@ -150,9 +149,9 @@
                 <p class="detail-value">{{ selectedItem.children?.length || 0 }} 个</p>
               </div>
             </div>
-            <span class="tree-level-tag" :class="getLevelClass(selectedItem.level)" style="margin: 6px 0 12px; display: inline-block;">
+            <!-- <el-tag size="small" effect="plain" :type="selectedItem.level === 1 ? 'primary' : 'success'" style="margin: 6px 0 12px;">
               {{ getLevelLabel(selectedItem.level) }}
-            </span>
+            </el-tag> -->
             <div class="detail-item" v-if="selectedItem.remark">
               <p class="detail-label">备注说明</p>
               <p class="detail-value">{{ selectedItem.remark }}</p>
@@ -240,7 +239,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="产品名称" prop="productName">
-              <el-input v-model="productForm.productName" placeholder="请输入产品名称" maxlength="128" />
+              <el-input v-model="productForm.productName" placeholder="请输入产品名称" maxlength="25" show-word-limit />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -279,7 +278,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="规格名称" prop="specName">
-              <el-input v-model="specForm.specName" placeholder="请输入规格名称" maxlength="128" />
+              <el-input v-model="specForm.specName" placeholder="请输入规格名称" maxlength="25" show-word-limit />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -517,19 +516,14 @@ const validCerts = ref<RegistrationCertVO[]>([])
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
   {
-    label: '产品总数',
+    label: '产品数量',
     value: products.value.length.toString(),
     icon: Goods,
   },
   {
-    label: '正常',
-    value: products.value.filter(p => p.status === 1).length.toString(),
+    label: '规格数量',
+    value: productTreeData.value.reduce((sum, p) => sum + (p.children?.length ?? 0), 0).toString(),
     icon: CircleCheck,
-  },
-  {
-    label: '已禁用',
-    value: products.value.filter(p => p.status === 0).length.toString(),
-    icon: Delete,
   },
 ])
 

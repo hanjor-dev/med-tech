@@ -236,7 +236,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="机构名称" prop="orgName">
-              <el-input v-model="orgForm.orgName" placeholder="请输入机构名称" maxlength="128" />
+              <el-input v-model="orgForm.orgName" placeholder="请输入机构名称" maxlength="30" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -275,7 +275,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="联系电话">
+            <el-form-item label="联系电话" prop="phone">
               <el-input v-model="orgForm.phone" placeholder="请输入联系电话" />
             </el-form-item>
           </el-col>
@@ -283,7 +283,7 @@
 
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="联系邮箱">
+            <el-form-item label="联系邮箱" prop="email">
               <el-input v-model="orgForm.email" placeholder="请输入联系邮箱" />
             </el-form-item>
           </el-col>
@@ -297,7 +297,7 @@
         <!-- 资质信息（经销商1.2 & 医疗机构1.3 & 其他1.4 可见） -->
         <el-row :gutter="16" v-if="orgForm.orgType && orgForm.orgType !== '1.1'">
           <el-col :span="12">
-            <el-form-item label="资质类型">
+            <el-form-item label="资质类型" prop="qualificationType">
               <el-select v-model="orgForm.qualificationType" placeholder="请选择资质类型" clearable style="width: 100%">
                 <el-option label="医疗器械" :value="1" />
                 <el-option label="非医疗器械" :value="2" />
@@ -344,7 +344,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="账号前缀">
+            <el-form-item label="账号前缀" prop="usernamePrefix">
               <el-input v-model="orgForm.usernamePrefix" placeholder="英文字母和数字，2-16位" maxlength="16" />
             </el-form-item>
           </el-col>
@@ -621,24 +621,14 @@ const stats = computed(() => [
     icon: OfficeBuilding,
   },
   {
-    label: '正常运营',
-    value: orgs.value.filter(o => o.status === 1).length.toString(),
+    label: '经销商',
+    value: orgs.value.filter(o => o.orgType === '1.2').length.toString(),
+    icon: OfficeBuilding,
+  },
+  {
+    label: '医疗机构',
+    value: orgs.value.filter(o => o.orgType === '1.3').length.toString(),
     icon: CircleCheck,
-  },
-  {
-    label: '已禁用',
-    value: orgs.value.filter(o => o.status === 0).length.toString(),
-    icon: Delete,
-  },
-  {
-    label: '本月新增',
-    value: orgs.value.filter(o => {
-      if (!o.createTime) return false
-      const cd = new Date(o.createTime)
-      const now = new Date()
-      return cd.getMonth() === now.getMonth() && cd.getFullYear() === now.getFullYear()
-    }).length.toString(),
-    icon: Plus,
   },
 ])
 
@@ -1141,15 +1131,53 @@ const handleDownloadFile = async (fileId: string, fileInfo?: { fileName: string;
 // ========== Validation ==========
 const validateQualificationFile = (_rule: any, value: string, callback: any) => {
   if (orgForm.value.qualificationType === 1 && !value) {
-    callback(new Error('资质类型为"医疗器械"时，资质文件ID不能为空'))
+    callback(new Error('资质类型为"医疗器械"时，资质文件不能为空'))
+  } else {
+    callback()
+  }
+}
+
+const validateUsernamePrefix = (_rule: any, _value: any, callback: any) => {
+  if (orgForm.value.orgType === '1.2' && !orgForm.value.usernamePrefix) {
+    callback(new Error('经销商账号前缀不能为空'))
+  } else {
+    callback()
+  }
+}
+
+const validateEmail = (_rule: any, value: string, callback: any) => {
+  if (value && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value)) {
+    callback(new Error('请输入正确的邮箱格式'))
+  } else {
+    callback()
+  }
+}
+
+const validatePhone = (_rule: any, value: string, callback: any) => {
+  if (!value) {
+    callback()
+    return
+  }
+  const mobile = /^1[3-9]\d{9}$/
+  const tel = /^0\d{2,3}-?\d{7,8}$/
+  if (!mobile.test(value) && !tel.test(value)) {
+    callback(new Error('请输入正确的手机号或座机号码'))
   } else {
     callback()
   }
 }
 
 const orgRules: FormRules = {
-  orgName: [{ required: true, message: '请输入机构名称', trigger: 'blur' }],
+  orgName: [
+    { required: true, message: '请输入机构名称', trigger: 'blur' },
+    { max: 30, message: '机构名称最多30个字符', trigger: 'blur' },
+  ],
   orgType: [{ required: true, message: '请选择机构类型', trigger: 'change' }],
+  areaId: [{ required: true, message: '请选择所属地区', trigger: 'change' }],
+  qualificationType: [{ required: true, message: '请选择资质类型', trigger: 'change' }],
+  phone: [{ validator: validatePhone, trigger: 'blur' }],
+  usernamePrefix: [{ validator: validateUsernamePrefix, trigger: 'blur' }],
+  email: [{ validator: validateEmail, trigger: 'blur' }],
   qualificationFile: [{ validator: validateQualificationFile, trigger: 'blur' }],
 }
 </script>
@@ -1260,5 +1288,9 @@ const orgRules: FormRules = {
   }
 }
 
+.dialog-shell {
+  height: 600px;
+  overflow: auto;
 
+}
 </style>

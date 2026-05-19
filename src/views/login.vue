@@ -207,7 +207,10 @@ const handleLogin = async () => {
     if (msg) { formError.value = msg; return }
     if (!isCaptchaVerified.value) {
       formError.value = '请先完成滑动验证'
-      captchaTrigger('login')
+      if(!pendingCaptchaAction.value) {
+        captchaTrigger('login')
+      }
+      
       return
     }
     performLogin()

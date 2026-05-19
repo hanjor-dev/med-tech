@@ -200,7 +200,7 @@
         <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="模板名称" prop="templateName">
-              <el-input v-model="templateForm.templateName" placeholder="请输入模板名称" maxlength="64" />
+              <el-input v-model="templateForm.templateName" placeholder="请输入模板名称" maxlength="30" show-word-limit />
             </el-form-item>
           </el-col>
         </el-row>

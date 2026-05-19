@@ -189,7 +189,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="注册证名称" prop="certName">
-              <el-input v-model="certForm.certName" placeholder="请输入注册证名称" maxlength="128" />
+              <el-input v-model="certForm.certName" placeholder="请输入注册证名称" maxlength="30" show-word-limit />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -199,6 +199,7 @@
                 type="date"
                 placeholder="选择开始日期"
                 value-format="YYYY-MM-DD"
+                :disabled-date="(d: Date) => certForm.validTo ? d > new Date(certForm.validTo) : false"
                 style="width: 100%"
               />
             </el-form-item>
@@ -210,6 +211,7 @@
                 type="date"
                 placeholder="选择结束日期"
                 value-format="YYYY-MM-DD"
+                :disabled-date="(d: Date) => certForm.validFrom ? d < new Date(certForm.validFrom) : false"
                 style="width: 100%"
               />
             </el-form-item>
@@ -384,19 +386,14 @@ const stats = computed(() => [
     icon: Edit,
   },
   {
-    label: '正常',
+    label: '可用数量',
     value: certs.value.filter(c => c.status === 1).length.toString(),
     icon: CircleCheck,
   },
   {
-    label: '已禁用',
+    label: '不可用数量',
     value: certs.value.filter(c => c.status === 0).length.toString(),
     icon: Delete,
-  },
-  {
-    label: '即将过期',
-    value: certs.value.filter(c => isExpiringSoon(c.validTo)).length.toString(),
-    icon: Switch,
   },
 ])
 

@@ -55,10 +55,8 @@
 
             <el-table-column label="分类" width="100">
               <template #default="{ row }">
-                <span v-if="row.categoryCodeName" class="project-categoryCode-tag">{{ row.categoryCodeName }}</span>
-                <span v-else class="project-level-tag" :class="getLevelClass(row.level)">
-                  {{ getLevelLabel(row.level) }}
-                </span>
+                <el-tag v-if="row.categoryCodeName" size="small" effect="plain" type="warning">{{ row.categoryCodeName }}</el-tag>
+                <el-tag v-else size="small" effect="plain" :type="getLevelTagType(row.level)">{{ getLevelLabel(row.level) }}</el-tag>
               </template>
             </el-table-column>
 
@@ -155,9 +153,9 @@
               </span>
             </div>
 
-            <span class="tree-level-tag" :class="getLevelClass(selectedItem.level)" style="margin: 6px 0 12px; display: inline-block;">
+            <el-tag size="small" effect="plain" :type="getLevelTagType(selectedItem.level)" style="margin: 6px 0 12px;">
               {{ getLevelLabel(selectedItem.level) }}
-            </span>
+            </el-tag>
 
             <!-- <div class="detail-stats" v-if="selectedItem.entityType === 'rebuildProject'">
               <div class="detail-stat">
@@ -228,7 +226,7 @@
         <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="部位名称" prop="name">
-              <el-input v-model="partForm.name" placeholder="请输入部位名称" maxlength="100" />
+              <el-input v-model="partForm.name" placeholder="请输入部位名称" maxlength="100" :disabled="!!editingPart" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -237,10 +235,10 @@
           <el-col :span="24">
             <el-form-item label="部位区域">
               <div class="scope-picker-row">
-                <el-button size="small" @click="scopePickerVisible = true">
-                  <el-icon><Edit /></el-icon>选取区域
+                <el-button size="small" @click="scopePickerVisible = true" :disabled="!!editingPart">
+                  <el-icon><Edit /></el-icon>{{ editingPart ? editingPart.name : '选取区域' }}
                 </el-button>
-                <el-tag v-if="partForm.scope" type="success" size="small" closable @close="partForm.scope = ''">
+                <el-tag v-if="partForm.scope || scopePickerInitialCode" type="success" size="small" :closable="!editingPart" @close="partForm.scope = ''">
                   已设置
                 </el-tag>
                 <el-tag v-else type="info" size="small">未设置</el-tag>
@@ -269,6 +267,7 @@
     v-model="scopePickerVisible"
     :image-src="humanImageSrc"
     :initial-rect="partForm.scope || null"
+    :initial-code="scopePickerInitialCode"
     @confirm="onScopeConfirm"
   />
 
@@ -295,7 +294,7 @@
           <el-col :span="12">
             <el-form-item label="关联部位" prop="bodyPartId">
               <div class="body-part-picker-btn-row">
-                <el-button size="default" @click="bodyPartPickerVisible = true">
+                <el-button size="default" @click="bodyPartPickerVisible = true" :disabled="!!editingProject">
                   <el-icon><Edit /></el-icon>
                   {{ projectForm.bodyPartId
                     ? (bodyPartSelectOptions.find(p => p.id === projectForm.bodyPartId)?.name ?? '已选择部位')
@@ -324,7 +323,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="项目名称" prop="name">
-              <el-input v-model="projectForm.name" placeholder="请输入重建项目名称" maxlength="100" />
+              <el-input v-model="projectForm.name" placeholder="请输入重建项目名称" maxlength="25" show-word-limit />
             </el-form-item> 
           </el-col>
         </el-row>
@@ -367,6 +366,7 @@
               <el-input-number
                 v-model="projectForm.estimatedHours"
                 :min="0"
+                :max="100"
                 :precision="1"
                 :step="0.5"
                 placeholder="0.0"
@@ -612,6 +612,7 @@ const detailDialogVisible = ref(false)
 const scopePickerVisible = ref(false)
 const bodyPartPickerVisible = ref(false)
 const bodyPartPickerInitialCode = ref<string | null>(null)
+const scopePickerInitialCode = ref<string | null>(null)
 const humanImageSrc = new URL('@/assets/image/human.png', import.meta.url).href
 const partFormRef = ref<FormInstance>()
 const projectFormRef = ref<FormInstance>()
@@ -660,18 +661,8 @@ const stats = computed(() => [
   },
   {
     label: '重建项目',
-    value: '-',
+    value: bodyPartTableData.value.reduce((sum: number, bp: any) => sum + (bp.children?.length ?? 0), 0).toString(),
     icon: CircleCheck,
-  },
-  {
-    label: '正常',
-    value: bodyPartTableData.value.filter((o: any) => o.status === 1).length.toString(),
-    icon: CircleCheck,
-  },
-  {
-    label: '已停用',
-    value: bodyPartTableData.value.filter((o: any) => o.status === 0).length.toString(),
-    icon: Delete,
   },
 ])
 
@@ -854,6 +845,7 @@ const handleEditPart = (part: BodyPartVO) => {
   editingPart.value = part
   pendingParentType = null
   pendingParentId = null
+  scopePickerInitialCode.value = part.code ?? null
   partForm.value = {
     name: part.name,
     scope: part.scope ?? '',
@@ -1063,6 +1055,10 @@ const handleDelete = async (row: any) => {
 }
 
 const handleToggleStatus = async (row: any) => {
+  if (row.entityType === 'bodyPart' && row.children?.length > 0) {
+    ElMessage.warning('该部位下存在重建项目，不允许修改状态')
+    return
+  }
   const newStatus = row.status === 1 ? 0 : 1
   try {
     await ElMessageBox.confirm(
@@ -1148,15 +1144,7 @@ const projectRules: FormRules = {
   }
 }
 
-.project-tree-code-tag {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  color: #64748b;
-  letter-spacing: 0.02em;
-}
+
 
 .project-level-tag {
   font-size: 12px;

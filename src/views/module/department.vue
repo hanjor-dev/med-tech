@@ -177,7 +177,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="科室名称" prop="hospitalDeptName">
-              <el-input v-model="deptForm.hospitalDeptName" placeholder="请输入科室名称" maxlength="64" />
+              <el-input v-model="deptForm.hospitalDeptName" placeholder="请输入科室名称" maxlength="25" show-word-limit />
             </el-form-item>
           </el-col>
           <!-- <el-col :span="12">
