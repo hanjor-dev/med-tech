@@ -34,7 +34,7 @@ const rootRoute: RouteRecordRaw = {
   path: "/",
   name: "/",
   component: () => import("@/layout/index.vue"),
-  redirect: "/login",
+  redirect: "/home",
   meta: { isKeepAlive: true,requiredLogin: true },
   children: [ 
     // { path: "/auth/role",
