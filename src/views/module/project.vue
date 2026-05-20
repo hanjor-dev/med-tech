@@ -39,7 +39,6 @@
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-            default-expand-all
             stripe
           >
             <el-table-column label="名称" >
@@ -103,7 +102,7 @@
 
             <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
-                <el-dropdown trigger="click" @command="(cmd: string) => handleTableCommand(cmd, row)">
+                <el-dropdown trigger="click" @command="(cmd) => handleTableCommand(cmd, row)">
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
@@ -548,7 +547,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, computed, onMounted, watch } from 'vue'
+import { ref, shallowRef, computed, onMounted, watch, nextTick } from 'vue'
 import {
   Edit,
   Delete,
@@ -806,6 +805,11 @@ const loadData = async () => {
     // error handled by interceptor
   } finally {
     loading.value = false
+    if (bodyPartTableData.value.length > 0) {
+      nextTick(() => {
+        tableRef.value?.toggleRowExpansion(bodyPartTableData.value[0], true)
+      })
+    }
   }
 }
 
@@ -1055,8 +1059,8 @@ const handleDelete = async (row: any) => {
 }
 
 const handleToggleStatus = async (row: any) => {
-  if (row.entityType === 'bodyPart' && row.children?.length > 0) {
-    ElMessage.warning('该部位下存在重建项目，不允许修改状态')
+  if (row.entityType === 'bodyPart' && row.status === 1 && row.children?.some((c: any) => c.status === 1)) {
+    ElMessage.warning('该部位下存在启用中的重建项目，请先全部禁用后再禁用部位')
     return
   }
   const newStatus = row.status === 1 ? 0 : 1

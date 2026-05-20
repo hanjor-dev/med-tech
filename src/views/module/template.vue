@@ -9,21 +9,21 @@
     filter-search-placeholder="搜索模板名称..."
     :filter-selects="filterSelects"
     filter-create-label="新建模板"
-    @filter-search="searchText = $event"
+    @filter-search="handleSearch"
     @filter-reset="handleReset"
     @filter-create="handleCreate"
     @filter-change="onFilterChange"
   >
     <!-- Table Panel -->
     <div class="page-body-panel panel-flex-2">
-      <el-card class="list-card">
+      <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <div class="card-title">模板列表</div>
           </div>
         </template>
 
-        <div class="roles-list-wrap list-table-wrap" style="flex: 1; min-height: 0; overflow: hidden;">
+        <div class="roles-list-wrap">
           <el-table
             ref="tableRef"
             :data="paginatedTemplates"
@@ -31,7 +31,6 @@
             @current-change="handleCurrentChange"
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
-            height="100%"
           >
             <!-- 模板信息列 -->
             <el-table-column label="模板信息" min-width="220">
@@ -110,14 +109,13 @@
               </template>
             </el-table-column>
           </el-table>
+          <page-box
+            :currentPage="pageInfo.currentPage"
+            :pageSize="pageInfo.pageSize"
+            :totalCount="pageInfo.totalCount"
+            @current-change="currentChange"
+          />
         </div>
-
-        <page-box
-          :currentPage="pageInfo.currentPage"
-          :pageSize="pageInfo.pageSize"
-          :totalCount="pageInfo.totalCount"
-          @current-change="currentChange"
-        />
       </el-card>
     </div>
 
@@ -463,7 +461,7 @@ const stats = computed(() => [
 ])
 
 // ========== 筛选项配置 ==========
-const filterSelects = [
+const filterSelects = computed(() => [
   {
     modelKey: 'status',
     placeholder: '状态',
@@ -472,10 +470,12 @@ const filterSelects = [
       { label: '禁用', value: 0 },
     ],
   },
-]
+])
 
 const onFilterChange = (key: string, value: any) => {
   if (key === 'status') filterStatus.value = value
+  pageInfo.currentPage = 1
+  loadData()
 }
 
 // ========== 计算属性 ==========
@@ -500,7 +500,7 @@ const getAvatarBg = (name: string): string => {
 
 const getAvatarText = (name: string): string => {
   if (!name) return '?'
-  return name.length >= 2 ? name.slice(0, 2) : name[0]
+  return name.length >= 2 ? name.slice(-2) : name[0]
 }
 
 // ========== 方法 ==========
@@ -599,10 +599,18 @@ const handleReset = () => {
   searchText.value = ''
   filterStatus.value = undefined
   pageInfo.currentPage = 1
+  loadData()
+}
+
+const handleSearch = (val: string) => {
+  searchText.value = val
+  pageInfo.currentPage = 1
+  loadData()
 }
 
 const currentChange = (val: number) => {
   pageInfo.currentPage = val
+  loadData()
 }
 
 const handleCurrentChange = async (row: HospitalGroupTemplateVO | null) => {
@@ -780,17 +788,7 @@ const templateRules: FormRules = {
   ],
 }
 
-// ========== 监听搜索和筛选变化 ==========
-watch([searchText, filterStatus], () => {
-  pageInfo.currentPage = 1
-  loadData()
-})
-
-watch(() => pageInfo.currentPage, () => {
-  loadData()
-})
-
-// ========== 监听医院取消分配 ==========
+// ========== 生命周期 ==========
 watch(
   () => templateForm.value.hospitalIds,
   (newIds, oldIds) => {

@@ -47,7 +47,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="分类" width="100" align="center">
+            <el-table-column label="分类"  align="center">
               <template #default="{ row }">
                 <el-tag v-if="row.categoryName" size="small" effect="plain" type="warning">{{ row.categoryName }}</el-tag>
                 <el-tag v-else size="small" effect="plain" :type="row.level === 1 ? 'primary' : 'success'">{{ getLevelLabel(row.level) }}</el-tag>
@@ -66,7 +66,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="操作"  fixed="right">
+            <el-table-column label="操作" width="60" fixed="right">
               <template #default="{ row }">
                 <template v-if="row.level === 1">
                   <el-dropdown trigger="click" @command="handleCommand($event, row)">
@@ -93,10 +93,21 @@
                   </el-dropdown>
                 </template>
                 <template v-else>
-                  <el-button text size="small" @click="handleEditSpec(row)" :icon="Edit">编辑</el-button>
-                  <el-button text size="small" @click="handleDeleteSpec(row)" style="color: #e11d48">
-                    <el-icon><Delete /></el-icon>删除
-                  </el-button>
+                  <el-dropdown trigger="click" @command="(cmd) => handleSpecCommand(cmd, row)">
+                    <el-button text :icon="MoreFilled" />
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="edit">
+                          <el-icon><Edit /></el-icon>编辑规格
+                        </el-dropdown-item>
+                        <el-dropdown-item command="delete" divided>
+                          <span style="color: #e11d48">
+                            <el-icon><Delete /></el-icon>删除规格
+                          </span>
+                        </el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
                 </template>
               </template>
             </el-table-column>
@@ -718,6 +729,17 @@ const handleCommand = (command: ProductCommand, row: ProductTreeNode) => {
       break
     case 'delete':
       handleDelete(row)
+      break
+  }
+}
+
+const handleSpecCommand = (command: SpecCommand, row: ProductTreeNode) => {
+  switch (command) {
+    case 'edit':
+      handleEditSpec(row)
+      break
+    case 'delete':
+      handleDeleteSpec(row)
       break
   }
 }

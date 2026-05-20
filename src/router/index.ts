@@ -34,7 +34,7 @@ const rootRoute: RouteRecordRaw = {
   path: "/",
   name: "/",
   component: () => import("@/layout/index.vue"),
-  redirect: "/home",
+  redirect: "/login",
   meta: { isKeepAlive: true,requiredLogin: true },
   children: [ 
     // { path: "/auth/role",
@@ -168,53 +168,55 @@ const registerDynamicRoutes = (menus: MenuVO[]) => {
 };
 
 // ── 未匹配路由处理（放在最后，优先级最低） ───────────────────────────────────────
-router.addRoute(rootRoute.name as string, {
-  path: ":pathMatch(.*)*",
-  redirect: "/login",
-});
+// router.addRoute(rootRoute.name as string, {
+//   path: ":pathMatch(.*)*",
+//   redirect: "/login",
+// });
 
 // ── 路由守卫 ─────────────────────────────────────────────────────────────────
-// router.beforeEach(async (to, _from, next) => {
-//   const { userInfos, token } = userInfoStore;
-//   const { redirectAlreadyLogin, requiredLogin } = to.meta;
-//   if (!userInfos.isLogin) {
-//     if (token) {
-//       axios.defaults.headers.common.Authorization = `Bearer ${token}`;
-//       try {
-//         await userInfoStore.getUserInfo();
-//         // getUserInfo 内部已调用 setInfos(isLogin=true)，this.menus 已更新
-//         // 注册动态路由后必须重跑 guard，此时 isLogin=true 直接放行
-//         if (userInfoStore.menus.length > 0) {
-//           registerDynamicRoutes(userInfoStore.menus);
-//         }else {
-//           ElMessage.info('暂无权限，请联系管理员');
-//           userInfoStore.clearUserInfo();
-//           next("/login");
-//         }
-//         if (redirectAlreadyLogin) {
-//           next("/");
-//         } else {
-//           next(to.fullPath); // 重跑 guard，让路由匹配生效
-//         }
-//       } catch {
-//         userInfoStore.clearUserInfo();
-//         next("/login");
-//       }
-//     } else {
-//       if (requiredLogin) {
-//         next("/login");
-//       } else {
-//         next();
-//       }
-//     }
-//   } else {
-//     if (redirectAlreadyLogin) {
-//       next("/");
-//     } else {
-//       next();
-//     }
-//   }
-// });
+router.beforeEach(async (to, _from, next) => {
+  const { userInfos, token } = userInfoStore;
+  const { redirectAlreadyLogin, requiredLogin } = to.meta;
+  if (!userInfos.isLogin) {
+    if (token) {
+      axios.defaults.headers.common.Authorization = `Bearer ${token}`;
+      try {
+        await userInfoStore.getUserInfo();
+        // getUserInfo 内部已调用 setInfos(isLogin=true)，this.menus 已更新
+        // 注册动态路由后必须重跑 guard，此时 isLogin=true 直接放行
+        if (userInfoStore.menus.length > 0) {
+          registerDynamicRoutes(userInfoStore.menus);
+        }else {
+          ElMessage.info('暂无权限，请联系管理员');
+          userInfoStore.clearUserInfo();
+          next("/login");
+        }
+        if (redirectAlreadyLogin) {
+          const firstRoute = routesStore.menuRoutes[0];
+          return next(firstRoute?.path ?? to.fullPath);
+        } else {
+          next(to.fullPath); // 重跑 guard，让路由匹配生效
+        }
+      } catch {
+        userInfoStore.clearUserInfo();
+        next("/login");
+      }
+    } else {
+      if (requiredLogin) {
+        next("/login");
+      } else {
+        next();
+      }
+    }
+  } else {
+    if (redirectAlreadyLogin) {
+      const firstRoute = routesStore.menuRoutes[0];
+      next(firstRoute?.path ?? "/");
+    } else {
+     next();
+    }
+  }
+});
 
 // ── 导出供外部调用 ────────────────────────────────────────────────────────────
 export { registerDynamicRoutes };

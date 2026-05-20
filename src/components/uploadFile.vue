@@ -175,16 +175,22 @@ const handleSuccess: UploadProps['onSuccess'] = (response, uploadFile, uploadFil
   isUploading.value = false
   uploadProgress.value = 100
   progressStatus.value = 'success'
-  
+
+  // 保留原始文件名（后端返回的 name 可能是文件 ID）
+  const originalFilename = response?.data?.originalFilename || response?.data?.fileName
+  if (originalFilename && uploadFile.raw) {
+    Object.defineProperty(uploadFile, 'name', { value: originalFilename, writable: false })
+  }
+
   // 更新文件列表
   fileList.value = [...uploadFiles as UploadFile[]]
-  
+
   // 延迟重置进度条
   setTimeout(() => {
     uploadProgress.value = 0
     progressStatus.value = ''
   }, 1000)
-  
+
   emit('success', uploadFile, response)
   emit('change', fileList.value)
 }
