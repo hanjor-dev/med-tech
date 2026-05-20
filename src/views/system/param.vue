@@ -124,7 +124,7 @@
 									<el-icon>
 										<component :is="row.isPublic === 1 ? Hide : View" />
 									</el-icon>
-									{{ row.isPublic === 1 ? '私密' : '公开' }}
+									{{ row.isPublic === 0 ? '私密' : '公开' }}
 								</span>
 							</template>
 						</el-table-column>
@@ -209,10 +209,9 @@
 							<el-input v-if="form.configType !== 'boolean'" v-model="form.configValue" :placeholder="valuePlaceholder"
 								clearable />
 							<div v-if="form.configType === 'boolean'">
-								<el-switch v-model="form.configValue" active-value="true" inactive-value="false" active-text="启用"
-									inactive-text="禁用" />
+								<el-switch v-model="form.configValue" active-value="true" inactive-value="false" />
 							</div>
-							<div v-if="valueHint" class="form-hint">{{ valueHint }}</div>
+							<div v-if="valueHint" class="form-hint">({{ valueHint }})</div>
 						</el-form-item>
 					</el-col>
 					<el-col :span="12">
@@ -393,7 +392,7 @@ const valuePlaceholder = computed(() => ({
 
 const valueHint = computed(() => ({
 	number: '数值类型，请输入整数或小数',
-	boolean: '布尔类型，通过下方开关选择 true / false',
+	boolean: '布尔类型，通过开关选择 true / false',
 	json: 'JSON 类型，请确保输入合法的 JSON 字符串',
 } as Record<string, string>)[form.value.configType] ?? '')
 

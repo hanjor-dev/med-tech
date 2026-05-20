@@ -325,7 +325,7 @@
                     </div>
                     <div class="dwd-pkg-ver__items">
                       <div v-if="pkg.latestInstruction.templateFileUrl" class="dwd-pkg-ver__item">
-                        <span>模板 v{{ pkg.latestInstruction.version }}</span>
+                        <span>版本 {{ pkg.latestInstruction.version }}</span>
                         <el-button link size="small"
                           @click="handleDownloadFile(pkg.latestInstruction!.templateFileId, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -367,7 +367,7 @@
                     </div>
                     <div class="dwd-pkg-ver__items">
                       <div v-if="pkg.latestDrawing.templateFileUrl" class="dwd-pkg-ver__item">
-                        <span>模板 v{{ pkg.latestDrawing.version }}</span>
+                        <span>版本 {{ pkg.latestDrawing.version }}</span>
                         <el-button link size="small"
                           @click="handleDownloadFile(pkg.latestDrawing!.templateFileId, `图纸模板_v${pkg.latestDrawing!.version}.${getExt(pkg.latestDrawing!.templateFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -663,7 +663,7 @@ const handleSubmitCheck = async () => {
   if (!workorder.value) return
   try {
     submitLoading.value = true
-    await designWorkorderSubmitDesign(workorder.value.id)
+    await designWorkorderSubmitDesign(workorder.value.id, workorder.value.version)
     ElMessage.success('已提交设计审核')
     emit('refresh')
     visible.value = false
@@ -689,7 +689,7 @@ const handleApprove = async () => {
     )
     approveLoading.value = true
     loading.value = true
-    await designWorkorderAuditPass(workorder.value.id, value || undefined)
+    await designWorkorderAuditPass(workorder.value.id, workorder.value.version, value || undefined)
     ElMessage.success('审核通过')
     emit('refresh')
     visible.value = false
@@ -720,7 +720,7 @@ const handleReject = async () => {
     )
     rejectLoading.value = true
     loading.value = true
-    await designWorkorderAuditReject(workorder.value.id, value)
+    await designWorkorderAuditReject(workorder.value.id, workorder.value.version, value)
     ElMessage.success('已驳回')
     emit('refresh')
     visible.value = false

@@ -19,8 +19,10 @@
             <el-table-column label="账户信息" min-width="180">
               <template #default="{ row }">
                 <div class="user-info-cell">
-                  <div class="user-avatar" :style="{ background: getAvatarBg(row.realName) }">
-                    {{ getAvatarText(row.realName) }}
+                  <div class="user-avatar"
+                    :style="row.avatar ? { background: 'transparent' } : { background: getAvatarBg(row.realName) }">
+                    <img v-if="row.avatar" :src="row.avatar" class="user-avatar-img" alt="" />
+                    <template v-else>{{ getAvatarText(row.realName) }}</template>
                   </div>
                   <div>
                     <div class="role-name">{{row.username}}</div>
@@ -924,12 +926,13 @@ const loadRoleOptions = async () => {
 
 // 加载部门选项（已有值则跳过）
 const loadDeptOptions = async () => {
-  if (deptOptionsList.value.length > 0) return
+  if (allDeptOptions.value.length > 0) return
   try {
     const res: any = await depAll()
-    deptOptionsList.value = ((res as any[]) || []).map((d: any) => ({
+    allDeptOptions.value = ((res as any[]) || []).map((d: any) => ({
       label: d.deptName,
       value: d.id,
+      deptType: d.deptType,
     }))
   } catch {
     // ignore
@@ -956,8 +959,13 @@ const handleOuterDeptChange = async (deptId: number | undefined) => {
   }
 }
 
-// 部门下拉选项
-const deptOptionsList = ref<{ label: string; value: number }[]>([])
+// 部门全量缓存（按 accountType / deptType 筛选展示）
+const allDeptOptions = ref<{ label: string; value: number; deptType: string }[]>([])
+const deptOptionsList = computed(() => {
+  const accountType = userForm.value.accountType
+  if (!accountType) return []
+  return allDeptOptions.value.filter((d) => d.deptType === accountType)
+})
 
 // 机构下拉选项（内部：角色配置自动带出；外部：部门带出）
 const orgOptionsList = ref<{ label: string; value: number }[]>([])
@@ -1566,7 +1574,7 @@ const handleCreate = async () => {
   hospitalSearchKeyword.value = ''
   qualificationFileList.value = []
   orgOptionsList.value = []
-  deptOptionsList.value = []
+  allDeptOptions.value = []
   showHospitalConfig.value = false
   await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
   userDialogVisible.value = true
@@ -1578,7 +1586,7 @@ const handleEdit = async (user: UserVO) => {
   hospitalCards.value = []
   hospitalSearchKeyword.value = ''
   orgOptionsList.value = []
-  deptOptionsList.value = []
+  allDeptOptions.value = []
   await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
   try {
     const detail = await userDetail(user.id) as any
@@ -1843,6 +1851,13 @@ onMounted(async () => {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
+
+    .user-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   }
 
 

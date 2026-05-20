@@ -23,15 +23,6 @@
         <el-table :data="orderList" v-loading="loading" @selection-change="handleSelectionChange"
           @sort-change="handleTableSortChange" stripe ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }"
           :row-class-name="tableRowClass">
-        <el-table-column width="40" align="center" fixed>
-          <template #default="{ row }">
-            <div class="row-mark" v-if="row.pendingModifyApplyStatus">
-              <i class="iconfont icon-jiaobiao"
-                :class="row.pendingModifyApplyStatus === 'PENDING' ? 'row-mark--pending' : 'row-mark--warning'" />
-              <span class="row-mark__text">{{ row.pendingModifyApplyStatus === 'PENDING' ? '待审核' : '待修改' }}</span>
-            </div>
-          </template>
-        </el-table-column>
         <el-table-column type="selection" width="42" align="center" fixed />
         <el-table-column type="index" label="序号" width="55" align="center" fixed />
         <!-- 动态列 -->
@@ -344,7 +335,7 @@
                         <el-icon><View /></el-icon>查看详情
                       </span>
                     </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleExecuteModify(row)"
+                    <el-dropdown-item @click.stop="handleModify(row)"
                       v-if="row.phase === 10">
                       <span v-permission="'order:Modify'">
                         <el-icon><EditPen /></el-icon>修改订单
@@ -402,12 +393,19 @@
   <order-create-dialog v-model="showCreateDialog" @success="handleCreateSuccess"
     @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" />
 
-  <!-- 文件上传弹窗 -->
+  <!-- 新建订单 - 文件上传 -->
   <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
     :draft="null" @success="onUploadSuccess" @prev="onUploadPrev" />
 
-  <!-- 执行修改弹窗 -->
-  <order-create-dialog v-model="showExecuteModifyDialog" :order-data="executeModifyOrder" />
+  <!-- 修改订单 -->
+  <order-create-dialog v-model="showModifyDialog" :order-data="modifyingOrder"
+    :modify-field-config="modifyFieldConfig" @success="onModifySuccess" @save-and-upload="onModifySaveAndUpload"
+    :restored-form-data="modifyRestoredFormData" />
+
+  <!-- 修改订单 - 影像文件 -->
+  <FileUploadDialog v-model="showModifyFileDialog" :modify-order-id="modifyingOrder?.id"
+    :order-id="modifyingOrder?.id" :order-form-data="modifyingFormData" :modify-field-config="modifyFieldConfig"
+    @success="onModifySuccess" @prev="onModifyFilePrev" />
 
   <!-- 订单详情弹窗 -->
   <order-detail-dialog v-model="showOrderDetail" :order="detailOrder" @action="handleOrderAction"
@@ -544,6 +542,14 @@ import { userList } from '@/api/user'
 import { areaTree } from '@/data/area'
 import { bodyPartOptions } from '@/api/bodyPart'
 import dayjs from 'dayjs'
+import { getConfigDetail } from '@/api/param'
+import type { ModifyFieldConfigMap } from './modifyFieldConfig'
+import {
+  parseModifyFieldConfig,
+  hasOnlyFileFields,
+  getEditableFieldSet,
+  orderToModifyFormData,
+} from './modifyFieldConfig'
 
 defineOptions({ name: 'OrderList' })
 
@@ -772,9 +778,7 @@ const orderStatusTagType = (status: number) => {
   return ''
 }
 
-const tableRowClass = ({ row }: { row: any }) => {
-  return row.pendingModifyApplyStatus ? 'row--has-bookmark' : ''
-}
+const tableRowClass = () => ''
 
 // ── 表格横向拖拽滚动 ──────────────────────────────────────────────
 
@@ -852,19 +856,72 @@ const onUploadPrev = (payload: { formData: DraftDTO | null; draftId: number | nu
   }
 }
 
-// ── 执行修改（审核通过后） ───────────────────────────────────────────
+// ── 修改订单（直接修改，无需审核） ─────────────────────────────────
 
-const showExecuteModifyDialog = ref(false)
-const executeModifyOrder = ref<OrderVO | null>(null)
+const showModifyDialog = ref(false)
+const showModifyFileDialog = ref(false)
+const modifyingOrder = ref<OrderVO | null>(null)
+const modifyingFormData = ref<DraftDTO | null>(null)
+const modifyRestoredFormData = ref<DraftDTO | null>(null)
+const modifyFieldConfig = ref<ModifyFieldConfigMap | null>(null)
 
-const handleExecuteModify = async (row: OrderVO) => {
+const loadModifyFieldConfig = async (): Promise<ModifyFieldConfigMap | null> => {
   try {
-    const orderInfo = await orderDetail(row.id)
-    executeModifyOrder.value = orderInfo
-    showExecuteModifyDialog.value = true
+    const res = await getConfigDetail(18) as any
+    return parseModifyFieldConfig(res?.configValue)
+  } catch {
+    return null
+  }
+}
+
+const handleModify = async (row: OrderVO) => {
+  try {
+    const [orderInfo, config] = await Promise.all([
+      orderDetail(row.id),
+      loadModifyFieldConfig(),
+    ])
+    modifyFieldConfig.value = config
+    modifyingOrder.value = orderInfo
+    modifyingFormData.value = null
+    modifyRestoredFormData.value = null
+
+    const editable = getEditableFieldSet(config)
+    if (editable.size === 0) {
+      ElMessage.warning('未配置可修改字段，请联系管理员')
+      return
+    }
+
+    if (hasOnlyFileFields(editable)) {
+      modifyingFormData.value = orderToModifyFormData(orderInfo) as DraftDTO
+      showModifyFileDialog.value = true
+    } else {
+      showModifyDialog.value = true
+    }
   } catch {
     ElMessage.error('加载订单详情失败')
   }
+}
+
+const onModifySuccess = () => {
+  showModifyDialog.value = false
+  showModifyFileDialog.value = false
+  modifyingOrder.value = null
+  modifyingFormData.value = null
+  modifyRestoredFormData.value = null
+  fetchList()
+}
+
+const onModifySaveAndUpload = (_orderId: number | null, formData: DraftDTO) => {
+  modifyingFormData.value = formData
+  showModifyDialog.value = false
+  showModifyFileDialog.value = true
+}
+
+const onModifyFilePrev = (payload: { formData: DraftDTO | null; draftId: number | null }) => {
+  showModifyFileDialog.value = false
+  modifyRestoredFormData.value = payload.formData
+  showModifyDialog.value = true
+  nextTick(() => { modifyRestoredFormData.value = null })
 }
 
 
@@ -1199,11 +1256,11 @@ onMounted(() => {
 // 旗形角标样式
 .row-mark {
   position: absolute;
-  top: 4px;
+  top: 8px;
   left: 0;
 
   i {
-    font-size: 50px;
+    font-size: 40px;
   }
 
   // 待审核 - 红色
@@ -1221,7 +1278,7 @@ onMounted(() => {
     font-weight: bold;
     color: #fff;
     position: absolute;
-    top: 0px;
+    top: -4px;
     left: -2px;
     transform: rotate(-45deg);
   }

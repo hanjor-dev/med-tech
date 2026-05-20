@@ -374,7 +374,7 @@ const handleApprove = async (status: number) => {
     )
     approveLoading.value = true
     loading.value = true
-    await orderAuditPass((props.order as any).id)
+    await orderAuditPass((props.order as any).id, (props.order as any).version)
     ElMessage.success('审核通过')
     emit('audit-success')
     visible.value = false
@@ -405,7 +405,7 @@ const handleReject = async (status: number) => {
     )
     rejectLoading.value = true
     loading.value = true
-    await orderAuditReject((props.order as any).id, value)
+    await orderAuditReject((props.order as any).id, (props.order as any).version, value)
     ElMessage.success('已驳回')
     emit('audit-success')
     visible.value = false

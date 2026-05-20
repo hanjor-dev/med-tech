@@ -33,6 +33,7 @@
                 <span>{{ row.dataScopeTypeName }}</span>
               </template>
             </el-table-column>
+            
             <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <span class="status-badge"
@@ -162,7 +163,7 @@
 
   <!-- Role Form Dialog -->
   <dialog-modal v-model="roleDialogVisible" :title="editingRole ? '编辑角色' : '新建角色'" subtitle="用于配置角色基本信息与数据权限范围"
-    width="600px" @modal-close="roleDialogVisible = false" @modal-confirm="handleSaveRole">
+    width="600px" :loading="roleDialogLoading" @modal-close="roleDialogVisible = false" @modal-confirm="handleSaveRole">
     <div class="dialog-shell">
       <el-form :model="roleForm" label-position="top" :rules="roleRules" ref="roleFormRef">
         <el-row :gutter="16">
@@ -360,7 +361,7 @@ export interface Role {
   roleName?: string
   roleCode?: string
   roleDesc?: string
-  accountType?: number
+  accountType?: number | string
   accountTypeName?: string
   dataScopeType?: string
   dataScopeTypeName?: string
@@ -483,6 +484,7 @@ watch(activeTab, (val) => {
 
 // ========== 弹框状态 ==========
 const roleDialogVisible = ref(false)
+const roleDialogLoading = ref(false)
 const permissionDialogVisible = ref(false)
 const editingRole = ref<Role | null>(null)
 const roleFormRef = ref<FormInstance>()
@@ -604,7 +606,7 @@ const roleForm = ref<Partial<Role>>({
   roleName: '',
   roleCode: '',
   roleDesc: '',
-  accountType: 1,
+  accountType: '6.1',
   dataScopeType: '',
   resourceIds: []
 })
@@ -751,7 +753,7 @@ const handleCreate = () => {
     roleName: '',
     roleCode: '',
     roleDesc: '',
-    accountType: 1,
+    accountType: '6.1',
     dataScopeType: '',
     resourceIds: []
   }
@@ -766,7 +768,7 @@ const handleEdit = async (id: number) => {
     roleCode: res?.roleCode ?? '',
     roleDesc: res?.roleDesc,
     remark: res?.remark,
-    accountType: res?.accountType ?? 1,
+    accountType: res?.accountType ?? undefined,
     dataScopeType: res?.dataScopeType ?? '',
     resourceIds: res?.resourceIds ?? [],
   }
@@ -804,15 +806,9 @@ const handleToggleStatus = async (row: Role) => {
       { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消', customClass: 'auth-confirm-dialog' }
     )
     // 真实接口
-    const res: any = await changeRoleStatus(row.id, newStatus)
-    if (res.code === 200) {
-      ElMessage.success(`${actionText}成功`)
-      row.status = newStatus
-      row.statusName = newStatus === 1 ? '正常' : '停用'
-    } else {
-      ElMessage.error(res.message || `${actionText}失败`)
-      row.status = newStatus === 1 ? 0 : 1
-    }
+    await changeRoleStatus(row.id, newStatus)
+    ElMessage.success('操作成功')
+    fetchRoleList()
   } catch {
     // 用户取消
   }
@@ -831,19 +827,21 @@ const handleSaveRole = async () => {
   if (!roleFormRef.value) return
   await roleFormRef.value.validate(async (valid) => {
     if (!valid) return
+    roleDialogLoading.value = true
     try {
-      let res: any
       if (editingRole.value) {
+        await updateRole(editingRole.value.id, roleForm.value)
         ElMessage.success('修改成功')
-        res = await updateRole(editingRole.value.id, roleForm.value)
       } else {
+        await createRole(roleForm.value)
         ElMessage.success('创建成功')
-        res = await createRole(roleForm.value)
       }
       roleDialogVisible.value = false
       fetchRoleList()
     } catch {
       // ElMessage.error('操作失败')
+    } finally {
+      roleDialogLoading.value = false
     }
   })
 }

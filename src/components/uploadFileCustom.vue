@@ -25,7 +25,8 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { UploadRawFile } from 'element-plus'
-import type { FileTypeConfig, FileItem } from './uploadFileCustom'
+import type { FileTypeConfig, FileItem, FileMap } from './uploadFileCustom'
+import { resolveUploadFileId } from './uploadFileCustom'
 
 // ─────────────────────────────────────────────────────────────────
 // Props / Emits
@@ -33,6 +34,8 @@ import type { FileTypeConfig, FileItem } from './uploadFileCustom'
 const props = defineProps<{
   types: FileTypeConfig[]
   extra?: Record<string, any>
+  /** 父组件缓存的上传列表（如返回上一步后再进入时恢复） */
+  initialFileMap?: FileMap
   onConfirm?: (fileMap: Record<string, FileItem[]>, extra?: Record<string, any>) => Promise<void>
 }>()
 
@@ -62,8 +65,6 @@ const initHeaders = () => {
 // ─────────────────────────────────────────────────────────────────
 // File lists: 一个 Map，key=type
 // ─────────────────────────────────────────────────────────────────
-type FileMap = Record<string, FileItem[]>
-
 const fileMap = ref<FileMap>({})
 const uploadRefs = ref<Record<string, any>>({})
 const uploadTimers = ref<Record<string, ReturnType<typeof setTimeout>>>({})
@@ -231,8 +232,8 @@ const uploadSingle = (file: FileItem, config: FileTypeConfig) => {
     try {
       const data = JSON.parse(xhr.responseText)
       if (data.code === 200) {
-        const id = (data.data as any)?.id
-        updateFile({ status: 'success', response: data, fileId: id, uploadProgress: 100 })
+        const id = resolveUploadFileId(data.data as any)
+        updateFile({ status: 'success', response: data, fileId: id ?? undefined, uploadProgress: 100 })
         onUploadDone()
       } else {
         const idx = list.findIndex(f => f.uid === fileUid)
@@ -314,19 +315,19 @@ const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
     try {
       const data = JSON.parse(xhr.responseText)
       if (data.code === 200) {
-        const fileItems: any[] = Array.isArray(data.data) ? data.data : []
+        const fileItems: any[] = Array.isArray(data.data) ? data.data : (data.data ? [data.data] : [])
         const fileIds: string[] = []
         for (let i = 0; i < files.length; i++) {
           const f = files[i]
           const idx = list.findIndex(p => p.uid === f.uid)
-          const id = fileItems[i]?.id ?? fileItems[0]?.id
-          if (id !== undefined) fileIds.push(String(id))
+          const resolvedId = resolveUploadFileId(fileItems[i]) ?? resolveUploadFileId(fileItems[0])
+          if (resolvedId) fileIds.push(resolvedId)
           if (idx !== -1) {
             list[idx] = {
               ...list[idx],
               status: 'success',
               response: data,
-              fileId: id,
+              fileId: resolvedId ?? undefined,
               uploadProgress: 100,
             }
           }
@@ -398,16 +399,26 @@ const formatFileSize = (bytes: number): string => {
 // ─────────────────────────────────────────────────────────────────
 const getFileIdsByType = (type: string): string[] => {
   const list = fileMap.value[type] || []
-  return list
-    .filter(f => f.status === 'success' || f.response?.code === 200)
-    .flatMap(f => {
-      if (f.fileId) return [String(f.fileId)]
-      if (Array.isArray(f.response?.data)) {
-        return (f.response.data as any[]).map(item => String(item.id))
+  const ids: string[] = []
+  for (const f of list) {
+    if (f.status !== 'success' && f.response?.code !== 200) continue
+    const fileId = resolveUploadFileId({ id: f.fileId, fileId: f.fileId })
+    if (fileId) {
+      ids.push(fileId)
+      continue
+    }
+    const data = f.response?.data
+    if (Array.isArray(data)) {
+      for (const item of data) {
+        const id = resolveUploadFileId(item)
+        if (id) ids.push(id)
       }
-      if (f.response?.data?.id) return [String(f.response.data.id)]
-      return [String(f.uid)]
-    })
+    } else {
+      const id = resolveUploadFileId(data as any)
+      if (id) ids.push(id)
+    }
+  }
+  return [...new Set(ids)]
 }
 
 const handleConfirm = async () => {
@@ -444,10 +455,22 @@ const handleConfirm = async () => {
 // loaded files by calling initExisting() again.
 // ─────────────────────────────────────────────────────────────────
 const initDone = ref(false)
-watch(() => fileMap, async () => {
+watch(() => [props.types, props.initialFileMap] as const, async () => {
   if (initDone.value) return
   initDone.value = true
+  initHeaders()
+  initFileMap()
   await nextTick()
+
+  const initial = props.initialFileMap
+  const hasInitial = initial && Object.values(initial).some((list) => (list?.length ?? 0) > 0)
+  if (hasInitial) {
+    for (const config of props.types) {
+      fileMap.value[config.type] = (initial![config.type] || []).map((f) => ({ ...f }))
+    }
+    return
+  }
+
   for (const config of props.types) {
     if (!config.initExisting) continue
     try {
@@ -650,7 +673,9 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
                     <div class="fup-card-overlay__bar-track">
                       <div class="fup-card-overlay__bar-fill" :style="{ width: (file.uploadProgress ?? 0) + '%' }"></div>
                     </div>
-                    <span class="fup-card-overlay__pct">{{ file.uploadProgress ?? 0 }}%</span>
+                    <span class="fup-card-overlay__pct">
+                      {{ (file.uploadProgress ?? 0) >= 99 ? '文件处理中...' : `${file.uploadProgress ?? 0}%` }}
+                    </span>
                   </div>
                 </div>
                 <div class="fup-file-card__icon-wrap" :class="`fup-file-card__icon-wrap--${config.iconColor}`">

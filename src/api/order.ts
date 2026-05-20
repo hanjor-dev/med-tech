@@ -481,16 +481,16 @@ export async function orderWithdraw(id: number): Promise<void> {
  * 审核通过
  * POST /order/{id}/audit-pass
  */
-export async function orderAuditPass(id: number, remark?: string): Promise<void> {
-  await $axios(`/order/${id}/audit-pass`, { method: 'post', data: { remark } })
+export async function orderAuditPass(id: number, version: number, remark?: string): Promise<void> {
+  await $axios(`/order/${id}/audit-pass`, { method: 'post', data: { version, remark } })
 }
 
 /**
  * 审核驳回
  * POST /order/{id}/audit-reject
  */
-export async function orderAuditReject(id: number, remark: string): Promise<void> {
-  await $axios(`/order/${id}/audit-reject`, { method: 'post', data: { remark } })
+export async function orderAuditReject(id: number, version: number, remark: string): Promise<void> {
+  await $axios(`/order/${id}/audit-reject`, { method: 'post', data: { version, remark } })
 }
 
 /**
@@ -715,4 +715,27 @@ export interface OrderModifyApplyVO {
 export async function orderModifyApply(orderId: number, dto: OrderModifyApplyDTO): Promise<OrderModifyApplyVO> {
   const res: any = await $axios(`/order/modify/${orderId}/apply`, { method: 'post', data: dto })
   return res as OrderModifyApplyVO
+}
+
+/** 直接修改订单（无需审核）—— 差量字段格式 */
+export interface OrderModifyDirectDTO {
+  /** 基本信息变更列表 */
+  infoFields?: Array<{ field: string; value: any }>
+  /** 重建项目变更列表 */
+  items?: Array<{
+    /** 订单明细ID */
+    orderItemId: number
+    /** 变更字段列表 */
+    fields: Array<{ field: string; value: any }>
+  }>
+  imageDataFileIds?: string[]
+  imageReportFileIds?: string[]
+}
+
+/**
+ * 直接修改订单
+ * PUT /order/modify/{orderId}/direct
+ */
+export async function orderModifyDirect(orderId: number, data: OrderModifyDirectDTO): Promise<void> {
+  await $axios(`/order/modify/${orderId}/direct`, { method: 'put', data })
 }

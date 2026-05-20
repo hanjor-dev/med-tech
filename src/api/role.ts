@@ -6,7 +6,7 @@ export interface RoleVO {
   roleName: string
   roleCode: string
   roleDesc?: string
-  accountType: number
+  accountType: number | string
   accountTypeName: string
   dataScopeType: string
   dataScopeTypeName: string
@@ -64,7 +64,7 @@ export function deleteRole(id: number) {
 
 /** 4.6 修改角色状态 */
 export function changeRoleStatus(id: number, status: number) {
-  return $axios(`/system/role/${id}/${status}`, { method: 'put' })
+  return $axios(`/system/role/${id}/status?status=${status}`, { method: 'put' })
 }
 
 /** 4.7 获取数据权限类型 */

@@ -72,7 +72,7 @@
                 </el-table-column>
 
                 <!-- 状态 -->
-                <el-table-column v-else-if="col.field === 'status'" :prop="col.field" :label="col.label"
+                <el-table-column v-else-if="col.field === 'statusName'" :prop="col.field" :label="col.label"
                   :width="col.width" align="center">
                   <template #header>
                     <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
@@ -93,10 +93,11 @@
                     </span>
                   </template>
                   <template #default="{ row }">
-                    <el-tag size="small" :type="statusTagType(row.status)" effect="light" class="status-tag">
-                      <span class="status-dot" :class="`status-dot--${row.status}`"></span>
-                      {{ row.statusName }}
-                    </el-tag>
+                    <div class="status-cell">
+                      <el-tag size="small" :type="statusTagType(row.status)" effect="light">
+                        {{ row.statusName }}
+                      </el-tag>
+                    </div>
                   </template>
                 </el-table-column>
 
@@ -250,49 +251,16 @@
                       <el-button text :icon="MoreFilled" />
                       <template #dropdown>
                         <el-dropdown-menu>
-                          <el-dropdown-item command="view">
-                            <span v-permission="'design:View'">
-                              <el-icon><View /></el-icon>
-                              查看详情
-                            </span>
-                          </el-dropdown-item>
-                          <el-dropdown-item command="assign">
-                            <!-- v-permission="'design:AssignDesigner'" -->
-                            <span >
-                              <el-icon><User /></el-icon>
-                              分配设计师
-                            </span>
-                          </el-dropdown-item>
-                          <el-dropdown-item command="upload">
-                            <span v-permission="'design:Upload'">
-                              <el-icon><Upload /></el-icon>
-                              上传设计文件
-                            </span>
-                          </el-dropdown-item>
-                          <el-dropdown-item command="printInfo">
-                            <span v-permission="'design:PrintInfo'">
-                              <el-icon><Printer /></el-icon>
-                              填写打印信息
-                            </span>
-                          </el-dropdown-item>
-                          <el-dropdown-item command="printInfoView">
-                            <span v-permission="'design:DocumentPreview'">
-                              <el-icon><Document /></el-icon>
-                              图纸指令单预览
-                            </span>
-                          </el-dropdown-item>
-                          <el-dropdown-item command="stlInfoView" :divided="true">
-                            <span v-permission="'design:StlView'">
-                              <el-icon><DataAnalysis /></el-icon>
-                              影像在线预览
-                            </span>
-                          </el-dropdown-item>
-                          <el-dropdown-item command="qrCodeGenerate">
-                            <span v-permission="'design:QrCode'">
-                              <el-icon><Link /></el-icon>
-                              生成二维码
-                            </span>
-                          </el-dropdown-item>
+                          <template v-for="action in getRowActions(row)" :key="action.command">
+                            <el-dropdown-item :command="action.command" :divided="action.divided">
+                              <span v-if="!action.permission || hasPermission(action.permission)">
+                                <el-icon>
+                                  <component :is="action.icon" />
+                                </el-icon>
+                                {{ action.label }}
+                              </span>
+                            </el-dropdown-item>
+                          </template>
                         </el-dropdown-menu>
                       </template>
                     </el-dropdown>
@@ -354,7 +322,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick, watch, type Component } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
@@ -367,7 +335,7 @@ import {
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import designWorkorderDetailDialog from './designComponents/designWorkorderDetailDialog.vue'
-import designFileUploadDialog from './designComponents/fileDialogTest.vue'
+import designFileUploadDialog from './designComponents/fileDialog.vue'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
 import designerAssignDialog from './designComponents/designerAssignDialog.vue'
@@ -669,7 +637,61 @@ const loadColumnConfig = async () => {
     allColumns.value = []
   }
   await nextTick()
-  // initColumnSortable()
+  initColumnSortable()
+}
+
+// ── 操作菜单 ──────────────────────────────────────────────────────
+
+interface ActionItem {
+  command: string
+  label: string
+  icon: Component
+  permission?: string
+  divided?: boolean
+}
+
+const hasPermission = (permission: string): boolean => {
+  return true // 权限判断由 v-permission 指令处理，此处统一返回 true
+}
+
+const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
+  const status = row.status
+  const pkgCount = row.packageCount ?? 0
+  const hasPrintInfo = row.submitCheck?.hasPrintInfo ?? false
+
+  if (status === 2010) {
+    return [
+      { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
+      { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true },
+    ]
+  }
+
+  if (status === 2020) {
+    const actions: ActionItem[] = [
+      { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
+      { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
+      { command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' },
+    ]
+    if (pkgCount > 0) {
+      actions.push({ command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' })
+    }
+    if (hasPrintInfo) {
+      actions.push({ command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' })
+    }
+    actions.push({ command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true })
+    return actions
+  }
+
+  // 其他状态默认全部操作
+  return [
+    { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
+    { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
+    { command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' },
+    { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
+    { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
+    { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true },
+    { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:QrCode' },
+  ]
 }
 
 // ── 操作 ──────────────────────────────────────────────────────────

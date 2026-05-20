@@ -193,7 +193,7 @@
                       <label class="dpid2-field__label">颜色<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.colorId" placeholder="请选择颜色" size="small" clearable
                         :disabled="!row.categoryId">
-                        <el-option v-for="c in getColors(row.categoryId)" :key="c.code" :label="c.name"
+                        <el-option v-for="c in colorOptions" :key="c.code" :label="c.name"
                           :value="c.code" />
                       </el-select>
                     </div>
@@ -426,6 +426,13 @@ const getProducts = (categoryId?: string) => {
 
 const materialOptions = computed(() => printInfoOptions.value?.materials || [])
 
+const colorOptions = computed(() => {
+  if (!printInfoOptions.value) return []
+  return printInfoOptions.value.colorGroups
+    .flatMap((g: any) => g.colors)
+    .map((c: any) => ({ ...c, code: String(c.code) }))
+})
+
 const getDefaultMaterialCode = () => {
   const defaultMaterial = materialOptions.value.find((m: any) => m.isDefault === true)
   return defaultMaterial?.code
@@ -441,9 +448,7 @@ const stripExt = (filename: string) => filename.replace(/\.[^.]+$/, '')
 
 const makeRow = (partial: Partial<ProductRow> = {}): ProductRow => {
   const defaultMaterial = materialOptions.value.find((m: any) => m.isDefault === true)
-  const defaultColor = printInfoOptions.value?.colorGroups
-    .flatMap((g: any) => g.colors)
-    .find((c: any) => c.isDefault === true)
+  const defaultColor = colorOptions.value.find((c: any) => c.isDefault === true)
   return {
     _uid: mkuid(),
     id: -1,
@@ -452,7 +457,7 @@ const makeRow = (partial: Partial<ProductRow> = {}): ProductRow => {
     productId: undefined,
     specId: undefined,
     materialId: defaultMaterial?.code || '树脂',
-    colorId: defaultColor?.code || undefined,
+    colorId: defaultColor ? String(defaultColor.code) : undefined,
     quantity: 1,
     deliveryDate: undefined,
     remark: undefined,
@@ -472,6 +477,7 @@ const getColors = (categoryId?: string) => {
   return printInfoOptions.value.colorGroups
     .filter(g => g.categoryCode === categoryId)
     .flatMap(g => g.colors)
+    .map(c => ({ ...c, code: String(c.code) }))
 }
 
 const getCertNo = (specId?: number) => {
@@ -668,7 +674,7 @@ const handleSave = async () => {
       const product = printInfoOptions.value?.products.find(p => p.id === row.productId)
       const spec = product?.specs.find(s => s.id === row.specId)
       const material = materialOptions.value.find(m => m.code === row.materialId)
-      const color = printInfoOptions.value?.colorGroups.flatMap(g => g.colors).find(c => c.code === row.colorId)
+      const color = colorOptions.value.find(c => c.code === row.colorId)
       return {
         packageFileIds: row.packageFileIds || [],
         categoryId: row.categoryId,

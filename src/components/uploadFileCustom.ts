@@ -7,8 +7,10 @@ import type { UploadFile } from 'element-plus'
 export interface FileUploadResponse {
   code?: number
   message?: string
-  data?: { id?: number | string }
+  data?: { id?: number | string; fileId?: number | string } | Array<{ id?: number | string; fileId?: number | string }>
 }
+
+export type FileMap = Record<string, FileItem[]>
 
 export interface FileItem extends UploadFile {
   fileId?: number | string
@@ -69,4 +71,11 @@ export interface FileTypeConfig {
   initExisting?: (extra?: Record<string, any>) => Promise<FileItem[]>
   /** 删除已有文件 */
   onDelete?: (file: FileItem, extra?: Record<string, any>) => Promise<void>
+}
+
+/** 从上传响应项中解析文件 ID */
+export function resolveUploadFileId(item: { id?: number | string; fileId?: number | string } | undefined): string | null {
+  if (!item) return null
+  const id = item.id ?? item.fileId
+  return id != null && id !== '' ? String(id) : null
 }

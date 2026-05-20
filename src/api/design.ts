@@ -259,6 +259,7 @@ export interface DesignWorkorderDetailVO {
   packageList: PackageListItem[]
   modelList: ModelListItem[]
   report: DesignReportVO | null
+  version: number
 }
 
 // ============================================================
@@ -293,16 +294,16 @@ export const designColumnConfigSave = (data: DesignColumnConfigSaveDTO) =>
  * 设计工单审核通过（可选填写审批意见）
  * POST /design/workorder/{id}/audit-pass
  */
-export async function designWorkorderAuditPass(id: number, remark?: string): Promise<void> {
-  await $axios(`/design/review/${id}/pass`, { method: 'post', data: { remark } })
+export async function designWorkorderAuditPass(id: number, version: number, remark?: string): Promise<void> {
+  await $axios(`/design/review/${id}/pass`, { method: 'post', data: { version, remark } })
 }
 
 /**
  * 设计工单审核驳回（必填驳回原因）
  * POST /design/workorder/{id}/audit-reject
  */
-export async function designWorkorderAuditReject(id: number, remark: string): Promise<void> {
-  await $axios(`/design/review/${id}/reject`, { method: 'post', data: { remark } })
+export async function designWorkorderAuditReject(id: number, version: number, remark: string): Promise<void> {
+  await $axios(`/design/review/${id}/reject`, { method: 'post', data: { version, remark } })
 }
 
 // ============================================================
@@ -470,9 +471,10 @@ export async function designInstructionConfirm(orderId: number, packageId: numbe
  * 提交设计审核
  * POST /api/design/workorder/{orderId}/submit-design
  */
-export async function designWorkorderSubmitDesign(orderId: number): Promise<void> {
+export async function designWorkorderSubmitDesign(orderId: number, version: number): Promise<void> {
   await $axios(`/design/workorder/${orderId}/submit-design`, {
     method: 'post',
+    data: { version },
   })
 }
 
