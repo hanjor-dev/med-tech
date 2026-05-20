@@ -176,10 +176,10 @@ const handleSuccess: UploadProps['onSuccess'] = (response, uploadFile, uploadFil
   uploadProgress.value = 100
   progressStatus.value = 'success'
 
-  // 保留原始文件名（后端返回的 name 可能是文件 ID）
-  const originalFilename = response?.data?.originalFilename || response?.data?.fileName
+  // 保留原始文件名：优先用后端返回的 originalFilename，其次用前端上传时的原始文件名
+  const originalFilename = response?.data?.originalFilename
   if (originalFilename && uploadFile.raw) {
-    Object.defineProperty(uploadFile, 'name', { value: originalFilename, writable: false })
+    uploadFile.name = originalFilename
   }
 
   // 更新文件列表
@@ -238,17 +238,17 @@ const handlePreview: UploadProps['onPreview'] = (uploadFile) => {
 // 自定义上传实现（可选）
 const customUpload: UploadProps['httpRequest'] = (options) => {
   const { action, file, onProgress, onSuccess, onError } = options
-  
+
   const formData = new FormData()
   formData.append(props.fileName, file)
-  
+
   // 添加额外数据
   Object.keys(props.uploadData).forEach(key => {
     formData.append(key, props.uploadData[key])
   })
-  
+
   const xhr = new XMLHttpRequest()
-  
+
   xhr.upload.onprogress = (e) => {
     if (e.lengthComputable) {
       onProgress({
@@ -260,29 +260,33 @@ const customUpload: UploadProps['httpRequest'] = (options) => {
       } as any)
     }
   }
-  
+
   xhr.onload = () => {
     if (xhr.status >= 200 && xhr.status < 300) {
       const response = JSON.parse(xhr.responseText)
+      // 将原始文件名注入到响应数据中，Element Plus 会用它设置 uploadFile.name
+      if (response?.data) {
+        response.data.originalFilename = (file as File).name
+      }
       onSuccess(response)
     } else {
       onError(new Error(`上传失败: ${xhr.status}`) as any)
     }
   }
-  
+
   xhr.onerror = () => {
     onError(new Error('网络错误') as any)
   }
-  
+
   xhr.open('POST', action, true)
-  
+
   // 添加请求头
   Object.keys(props.headers).forEach(key => {
     xhr.setRequestHeader(key, props.headers[key])
   })
-  
+
   xhr.send(formData)
-  
+
   return xhr
 }
 
