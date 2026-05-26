@@ -1174,7 +1174,7 @@ const orgRules: FormRules = {
   ],
   orgType: [{ required: true, message: '请选择机构类型', trigger: 'change' }],
   areaId: [{ required: true, message: '请选择所属地区', trigger: 'change' }],
-  qualificationType: [{ required: true, message: '请选择资质类型', trigger: 'change' }],
+  // qualificationType: [{ required: true, message: '请选择资质类型', trigger: 'change' }],
   phone: [{ validator: validatePhone, trigger: 'blur' }],
   usernamePrefix: [{ validator: validateUsernamePrefix, trigger: 'blur' }],
   email: [{ validator: validateEmail, trigger: 'blur' }],

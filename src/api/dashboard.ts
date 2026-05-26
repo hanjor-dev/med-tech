@@ -1,0 +1,41 @@
+import $axios from '@/utils/http'
+
+export interface DashboardQuery {
+  timeRange: 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom'
+  startTime?: string
+  endTime?: string
+}
+
+export interface CardVO {
+  key: string
+  title: string
+  value: number | string
+  change?: string
+  trend?: 'up' | 'down' | 'flat'
+  link?: string
+  unit?: string
+}
+
+export interface ChartVO {
+  key: string
+  title: string
+  type: 'line' | 'bar' | 'pie' | 'funnel' | 'ring'
+  data: any
+}
+
+export interface TodoVO {
+  id: number
+  title: string
+  count?: number
+  link?: string
+  urgent?: boolean
+}
+
+export interface DashboardVO {
+  cards: CardVO[]
+  charts: ChartVO[]
+  todos: TodoVO[]
+}
+
+export const getDashboard = (roleCode: string, params: DashboardQuery): Promise<DashboardVO> =>
+  $axios.get(`/dashboard/${roleCode}`, { params }).then((res: any) => res.data ?? res)

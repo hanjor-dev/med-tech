@@ -52,7 +52,7 @@
             :header-cell-style="{ background: '#f9fafb' }"
             stripe
           >
-            <el-table-column label="部门信息" min-width="180">
+            <el-table-column label="部门信息">
               <template #default="{ row }">
                 <div class="dept-info-cell">
                   <div class="dept-avatar" :style="{ background: getAvatarBg(row.deptName) }">
@@ -68,13 +68,13 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="部门类型" width="100" align="center">
+            <el-table-column label="部门类型" align="center">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.deptType === '6.1' ? 'primary' : row.deptType === '6.2' ? 'warning' : 'success'" effect="plain">{{ getDeptTypeName(row.deptType) }}</el-tag>
               </template>
             </el-table-column>
 
-            <el-table-column label="关联机构" min-width="200">
+            <el-table-column label="关联机构">
               <template #default="{ row }">
                 <template v-if="row.orgs && row.orgs.length > 0">
                   <div class="org-tags-wrap">
@@ -94,13 +94,13 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="部门负责人" width="120">
+            <el-table-column label="部门负责人">
               <template #default="{ row }">
                 <span>{{ row.leaderUser || '-' }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" width="90" align="center">
+            <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -244,7 +244,7 @@
                 <el-tag v-else type="danger">未配置默认生产企业（系统配置ID=34）</el-tag>
               </div>
               <!-- 外部部门：可选择经销商 -->
-              <el-select
+                <el-select
                 v-else-if="deptForm.deptType === '6.2'"
                 v-model="deptForm.orgIds"
                 multiple
@@ -259,7 +259,11 @@
                   :key="org.id"
                   :label="org.orgName"
                   :value="org.id"
-                />
+                  :disabled="org.isBound && !currentBoundOrgIds.has(org.id)"
+                >
+                  <span>{{ org.orgName }}</span>
+                  <span v-if="org.isBound && !currentBoundOrgIds.has(org.id)" style="color: #909399; font-size: 12px; margin-left: 6px">（已被其他部门绑定）</span>
+                </el-option>
               </el-select>
               <!-- 未选择类型 -->
               <span v-else class="data-scope-text">请先选择部门类型</span>
@@ -430,6 +434,7 @@ interface OrgOption {
   id: number
   orgName: string
   orgType: string
+  isBound?: boolean
 }
 const orgOptions = ref<OrgOption[]>([])
 
@@ -441,13 +446,23 @@ const getDeptTypeName = (typeCode: string | number | undefined) => {
   return deptTypeOptions.value.find(o => o.value === typeCode)?.label ?? String(typeCode)
 }
 
-// ========== 机构下拉筛选（按部门类型） ==========
+// ========== 机构下拉筛选（按部门类型、排除已绑定） ==========
+
+// 编辑时已选中的机构ID（这些机构即使是已绑定状态也要保留可选中）
+const currentBoundOrgIds = computed(() => {
+  if (!editingDept.value) return new Set<number>()
+  return new Set((editingDept.value.orgs || []).map(o => o.id))
+})
 
 const filteredOrgOptions = computed(() => {
   if (!deptForm.value.deptType) return []
-  // const targetType = deptForm.value.deptType === '6.1' ? '6.1' : '6.2'
-  const filtered = orgOptions.value.filter(org => org.orgType === '1.2')
-  return filtered.length > 0 ? filtered : orgOptions.value
+  const filtered = orgOptions.value.filter(org => {
+    if (org.orgType !== '1.2') return false
+    // 已绑定且不在当前部门的已有绑定中 → 过滤掉
+    if (org.isBound && !currentBoundOrgIds.value.has(org.id)) return false
+    return true
+  })
+  return filtered.length > 0 ? filtered : orgOptions.value.filter(o => currentBoundOrgIds.value.has(o.id))
 })
 
 // ========== 内部部门专用：默认生产企业 ==========
@@ -603,6 +618,7 @@ const loadOrgOptions = async () => {
       id: item.id,
       orgName: item.orgName,
       orgType: item.orgType,
+      isBound: item.isBound,
     }))
   } catch {
     // error handled by http interceptor

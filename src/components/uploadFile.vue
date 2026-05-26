@@ -177,6 +177,16 @@ const handleSuccess: UploadProps['onSuccess'] = (response, uploadFile, uploadFil
   progressStatus.value = 'success'
 
   // 保留原始文件名：优先用后端返回的 originalFilename，其次用前端上传时的原始文件名
+  if (response.code != 200) {
+    ElMessage.error(response.message)
+    progressStatus.value = 'exception'
+    const failedUid = uploadFile.uid
+    fileList.value = fileList.value.filter(f => f.uid !== failedUid)
+    setTimeout(() => {
+      progressStatus.value = ''
+    }, 3000)
+    return
+  }
   const originalFilename = response?.data?.originalFilename
   if (originalFilename && uploadFile.raw) {
     uploadFile.name = originalFilename

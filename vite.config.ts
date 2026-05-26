@@ -23,7 +23,7 @@ export default defineConfig({
     host: "0.0.0.0",
     proxy: {
       ["/yi"]: {
-        target: "http://yigongbao.hanjor.top/api",
+        target: "http://81.70.104.108:8081/api",
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/yi/, ""),
