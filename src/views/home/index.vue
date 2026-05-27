@@ -59,9 +59,6 @@
     <!-- 图表 + 待办区 -->
     <div class="charts-area">
       <ChartContainer v-for="chart in data.charts" :key="chart.key" :chart="chart" class="chart-cell" />
-      <div v-if="data.todos.length" class="chart-cell todo-cell">
-        <TodoList :todos="data.todos" />
-      </div>
     </div>
 
     <!-- 系统监控面板（仅 super_admin） -->

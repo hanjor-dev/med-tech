@@ -27,7 +27,7 @@ function series(base: number, len: number, noise = 0.3) {
   return Array.from({ length: len }, () => Math.max(0, Math.round(base * (1 + (Math.random() - 0.5) * noise))))
 }
 
-function r(base: number, s: number) { return Math.round(base * s) }
+function r(_base: number, _s: number) { return 0 }
 
 export function getMockDashboard(roleCode: string, timeRange = 'month'): DashboardVO {
   const s = SCALE[timeRange] ?? 1
