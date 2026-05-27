@@ -94,6 +94,7 @@ export interface DraftDetailVO {
   items: DraftItemVO[]
   imageDataFiles: ImageFileVO[]
   imageReportFiles: ImageFileVO[]
+  approvalFiles?: ImageFileVO[]
   createTime: string
   updateTime: string
 }

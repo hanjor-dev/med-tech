@@ -325,7 +325,10 @@ defineExpose({
   submitUpload,
   clearFiles,
   getFiles,
-  addFile
+  addFile,
+  setInitialFiles: (files: UploadFile[]) => {
+    fileList.value = files
+  }
 })
 
 // 监听初始文件变化

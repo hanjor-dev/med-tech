@@ -214,7 +214,22 @@
                 <el-table-column v-else-if="col.field === 'designStartTime'" :prop="col.field" :label="col.label"
                   :width="col.width" align="center">
                   <template #header>
-                    <span class="th-inner">{{ col.label }}</span>
+                    <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                      @click="handleColumnSort(col)">
+                      {{ col.label }}
+                      <span v-if="col.sortField" class="th-sort-icon"
+                        :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                        <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                          <CaretBottom />
+                        </el-icon>
+                        <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                          <CaretTop />
+                        </el-icon>
+                        <el-icon v-else class="th-sort-icon--inactive">
+                          <Sort />
+                        </el-icon>
+                      </span>
+                    </span>
                   </template>
                   <template #default="{ row }">
                     <span>{{ dayjs(row.designStartTime).format('YYYY-MM-DD HH:mm:ss') }} </span>
@@ -225,7 +240,22 @@
                 <el-table-column v-else-if="col.field === 'createTime'" :prop="col.field" :label="col.label"
                   :width="col.width" align="center">
                   <template #header>
-                    <span class="th-inner">{{ col.label }}</span>
+                    <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                      @click="handleColumnSort(col)">
+                      {{ col.label }}
+                      <span v-if="col.sortField" class="th-sort-icon"
+                        :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                        <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                          <CaretBottom />
+                        </el-icon>
+                        <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                          <CaretTop />
+                        </el-icon>
+                        <el-icon v-else class="th-sort-icon--inactive">
+                          <Sort />
+                        </el-icon>
+                      </span>
+                    </span>
                   </template>
                   <template #default="{ row }">
                     <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }} </span>
@@ -236,7 +266,22 @@
                 <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :prop="col.field" :label="col.label"
                   :width="col.width" align="center">
                   <template #header>
-                    <span class="th-inner">{{ col.label }}</span>
+                    <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                      @click="handleColumnSort(col)">
+                      {{ col.label }}
+                      <span v-if="col.sortField" class="th-sort-icon"
+                        :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                        <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                          <CaretBottom />
+                        </el-icon>
+                        <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                          <CaretTop />
+                        </el-icon>
+                        <el-icon v-else class="th-sort-icon--inactive">
+                          <Sort />
+                        </el-icon>
+                      </span>
+                    </span>
                   </template>
                   <template #default="{ row }">
                     <span>{{ dayjs(row.expectedDeliveryDate).format('YYYY-MM-DD HH:mm:ss') }} </span>
@@ -307,10 +352,10 @@
 
   <!-- v-if="showFileUploadDialog" -->
   <design-file-upload-dialog v-model="showFileUploadDialog" :order-id="fileUploadOrderId"
-    :order-code="currentOrderCode || ''" @refresh="fetchList" />
+    :order-code="currentOrderCode || ''" @refresh="fetchList" @success="fetchList" />
 
   <design-print-info-dialog v-if="showPrintInfoDialog" v-model="showPrintInfoDialog" :order-id="printInfoOrderId"
-    @refresh="fetchList" />
+    @refresh="fetchList" @success="fetchList" />
 
   <design-document-preview-dialog v-if="showDocumentPreviewDialog" v-model="showDocumentPreviewDialog"
     :order-id="documentPreviewOrderId" :order-code="documentPreviewOrderCode || undefined" @refresh="fetchList" />
@@ -452,7 +497,7 @@ const stats = computed(() => {
 // ── 筛选配置 ───────────────────────────────────────────────────────
 
 const filterInputs = computed(() => [
-  { modelKey: 'orderCode', placeholder: '搜索订单编号' },
+  { modelKey: 'orderCode', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' },
 ])
 
 const filterSelects = computed(() => [
@@ -605,6 +650,7 @@ const initColumnSortable = () => {
           sort: c.sort,
           width: c.width,
           fixed: c.fixed,
+          sortField: c.sortField,
         })),
       }).catch(() => ElMessage.error('列顺序保存失败'))
     },
@@ -628,7 +674,7 @@ const loadColumnConfig = async () => {
         sort: col.sort,
         width: col.width ?? undefined,
         fixed: col.fixed ?? undefined,
-        sortField: col.sortField ?? undefined,
+        sortField: col.sortField ?? col.field,
       }))
     } else {
       allColumns.value = []
@@ -657,11 +703,12 @@ const hasPermission = (permission: string): boolean => {
 const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
   const status = row.status
   const pkgCount = row.packageCount ?? 0
-  const hasPrintInfo = row.submitCheck?.hasPrintInfo ?? false
+  const hasPrintInfo = row.hasPrintInfo ?? 0
 
   if (status === 2010) {
     return [
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
+      { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
       { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true },
     ]
   }
@@ -669,7 +716,6 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
   if (status === 2020) {
     const actions: ActionItem[] = [
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
-      { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
       { command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' },
     ]
     if (pkgCount > 0) {
@@ -682,16 +728,20 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     return actions
   }
 
-  // 其他状态默认全部操作
-  return [
+  // 其他状态默认全部操作（但分配设计师仅在 status === 1030 或 2010 时显示）
+  const baseActions: ActionItem[] = [
     { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
-    { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
     { command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' },
     { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
     { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
     { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true },
     { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:QrCode' },
   ]
+  // 分配设计师：仅在 status === 1030 || status === 2010 时显示
+  if (status === 1030 || status === 2010) {
+    baseActions.splice(1, 0, { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' })
+  }
+  return baseActions
 }
 
 // ── 操作 ──────────────────────────────────────────────────────────

@@ -239,7 +239,7 @@
               <div class="dpid2-pkg-meta">
                 <div class="dpid2-pkg-meta__row">
                   <div class="dpid2-pkg-meta__field">
-                    <label class="dpid2-pkg-meta__label">产品标识</label>
+                    <label class="dpid2-pkg-meta__label">产品标识<span class="dpid2-pkg-meta__req">*</span></label>
                     <el-input v-model="packageProductMark" placeholder="用于追溯，同一数据包下所有产品共享" size="small" clearable />
                   </div>
                   <div class="dpid2-pkg-meta__field">
@@ -656,6 +656,10 @@ const removeRow = async (idx: number) => {
 const handleSave = async () => {
   if (!selectedPkgId.value) {
     ElMessage.warning('请先选择数据包')
+    return
+  }
+  if (!packageProductMark.value || !packageProductMark.value.trim()) {
+    ElMessage.warning('请填写产品标识')
     return
   }
   for (let i = 0; i < productRows.value.length; i++) {
@@ -1169,6 +1173,14 @@ watch(visible, async (val) => {
   font-weight: 500;
   letter-spacing: 0.2px;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dpid2-pkg-meta__req {
+  color: $danger;
+  font-size: 12px;
 }
 
 // ─── Loading ───────────────────────────────────────────────────────────────────

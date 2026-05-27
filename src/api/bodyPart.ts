@@ -84,10 +84,6 @@ export async function bodyPartTree(): Promise<BodyPartVO[]> {
 }
 
 /**
-<<<<<<< HEAD
- * 获取部位
- * POST /basic/body-part/list
-=======
  * 获取部位列表（平级）
  * POST /basic/body-part/list
  */
@@ -99,7 +95,6 @@ export async function bodyPartList(): Promise<BodyPartVO[]> {
 /**
  * 获取部位下拉选项
  * POST /basic/body-part/options
->>>>>>> pjj
  */
 export async function bodyPartOptions(): Promise<BodyPartOptionVO[]> {
   const res: any = await $axios('/basic/body-part/list', { method: 'post', data: {} })

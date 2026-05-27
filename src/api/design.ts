@@ -60,7 +60,7 @@ export interface DesignWorkorderVO {
   operatorName: string
   operatorPhone: string
   rejectReason: string | null
-  submitCheck?: DesignSubmitCheckVO
+  hasPrintInfo: number
 }
 
 /** 设计工单分页响应 */
@@ -80,6 +80,7 @@ export interface DesignColumnItem {
   sort: number
   width?: number | null
   fixed?: string | null
+  sortField?: string
 }
 
 /** 列配置响应 */
@@ -507,8 +508,8 @@ export const availableDesigners = (orderId: number) =>
  * 分配设计师
  * POST /api/order/{orderId}/assign-designer
  */
-export const assignDesigner = (orderId: number, designerUserId: number) =>
-  $axios.post(`/order/${orderId}/assign-designer`, { designerUserId })
+export const assignDesigner = (orderId: number, designerId: number) =>
+  $axios.post(`/order/${orderId}/assign-designer`, { designerId })
 
 /**
  * 查询设计师分配历史

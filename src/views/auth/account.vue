@@ -25,7 +25,7 @@
                     <template v-else>{{ getAvatarText(row.realName) }}</template>
                   </div>
                   <div>
-                    <div class="role-name">{{row.username}}</div>
+                    <div class="role-name">{{ row.username }}</div>
                     <div class="role-description">
                       <span>{{ row.realName }}</span>
                       <span class="role-code-tag" style="font-size: 11px">{{ row.roleName || '未分配角色' }}</span>
@@ -133,7 +133,7 @@
             </div>
 
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedUser.username
-            }}</span>
+              }}</span>
 
             <div class="detail-stats">
               <div class="detail-stat">
@@ -335,13 +335,14 @@
                 </el-select>
               </el-form-item>
             </el-col>
-          
+
             <!-- 内部用户：机构由角色决定（禁用），部门独立可选 -->
             <template v-if="userForm.accountType === '6.1'">
               <el-col :span="12">
                 <el-form-item label="关联企业（机构）">
                   <el-select v-model="userForm.orgId" placeholder="由角色关联配置自动带出" style="width: 100%" disabled>
-                    <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label" :value="item.value" />
+                    <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label"
+                      :value="item.value" />
                   </el-select>
                 </el-form-item>
               </el-col>
@@ -402,7 +403,7 @@
               </span>
               <span class="hospital-permission-header-title">医院权限分配</span>
               <el-button type="primary" link size="small" class="hospital-assign-btn"
-                @click="handleOpenUserFormHospitalDialog">
+                @click="handleOpenUserFormHospitalDialog" v-if="!editingUser">
                 {{ displayedHospitalNames.length ? '修改' : '去选择' }}
               </el-button>
             </div>
@@ -507,19 +508,6 @@
     subtitle="选择用户可操作的医院范围" width="820px" :loading="hospitalDialogLoading" @modal-close="hospitalDialogVisible = false"
     @modal-confirm="handleSaveHospital">
     <div class="dialog-shell">
-      <!-- 已选模板标签 -->
-      <div class="hospital-perm-template-tags" v-if="dialogSelectedTemplateTagList.length > 0">
-        <transition-group name="tag-slide" tag="div" class="hospital-template-tags-list">
-          <span class="perm-tag perm-tag--template" v-for="tpl in dialogSelectedTemplateTagList" :key="tpl.id">
-            <span class="perm-tag__dot perm-tag__dot--template"></span>
-            {{ tpl.templateName }}
-            <el-icon class="perm-tag__close" @click.stop="removeDialogTemplate(tpl.id)">
-              <Close />
-            </el-icon>
-          </span>
-        </transition-group>
-      </div>
-
       <!-- 两栏布局：7(模板+模板医院) | 3(已选医院) -->
       <div class="hospital-dialog-body hospital-dialog-body--triple">
 
@@ -569,9 +557,6 @@
                         </el-icon>
                         {{ tpl.hospitalCount }} 家
                       </span>
-                      <span class="template-card__selected-badge" v-if="getTemplateSelectedCount(tpl.id) > 0">
-                        已选 {{ getTemplateSelectedCount(tpl.id) }}
-                      </span>
                     </div>
                   </div>
                   <el-icon class="template-card__arrow">
@@ -617,12 +602,20 @@
             <div class="hospital-list" v-else>
               <div v-for="hospital in activeTemplateHospitals" :key="hospital.id" class="hospital-item" :class="{
                 'hospital-item--selected': selectedHospitalIds.includes(hospital.id),
-                'hospital-item--assigned': hospital.assigned
-              }" @click="toggleHospital(hospital.id)">
+                'hospital-item--assigned': hospital.assigned,
+                'hospital-item--disabled': hospital.isAvailable === false
+              }" @click="toggleHospital(hospital.id, hospital.isAvailable)">
                 <div class="hospital-item-inner">
                   <div class="hospital-info">
                     <span class="hospital-name">{{ hospital.hospitalName }}</span>
-                    <span v-if="hospital.assigned" class="hospital-assigned-tip">
+                    <span v-if="hospital.isAvailable === false"
+                      class="hospital-assigned-tip hospital-assigned-tip--unavailable">
+                      <el-icon>
+                        <Lock />
+                      </el-icon>
+                      不可选
+                    </span>
+                    <span v-else-if="hospital.assigned" class="hospital-assigned-tip">
                       <el-icon>
                         <WarningFilled />
                       </el-icon>
@@ -728,12 +721,13 @@ import {
   usernamePreview,
   type UserVO,
   type UserForm,
-  type UserQuery
+  type UserQuery,
+  userHospitalsByOrgId
 } from '@/api/user'
 import { orgAll, orgDetail } from '@/api/org'
 import { depAll, deptDetail } from '@/api/dept'
 import { roleAll } from '@/api/role'
-import { hospitalTemplateOptions as getHospitalTemplateOptions, type HospitalTemplateSimpleVO } from '@/api/hospital'
+import { hospitalTemplateOptions as getHospitalTemplateOptions, hospitalTemplateDetail, type HospitalTemplateSimpleVO } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
 import { getConfigDetail } from '@/api/param'
 import uploadFile from '@/components/uploadFile.vue'
@@ -806,10 +800,8 @@ const resetPwdTargetUser = ref<UserVO | null>(null)
 // hospital dialog 的打开来源：'userForm' | 'sidebar'
 const hospitalDialogSource = ref<'userForm' | 'sidebar' | null>(null)
 const selectedHospitalIds = ref<number[]>([])
-const dialogSelectedTemplateIds = ref<number[]>([])
-const dialogUserSelectedHospitals = ref<any[]>([])
+const dialogUserSelectedHospitals = ref<any[]>()
 const dialogHospitalSearchKeyword = ref('')
-const dialogHospitalCards = ref<any[]>([])
 const dialogHospitalLoading = ref(false)
 const dialogTemplateHospitalMap = ref<Map<number, any[]>>(new Map())
 // 当前激活的模板 ID（点击模板后激活，右侧显示该模板下医院）
@@ -1106,6 +1098,7 @@ const activateTemplate = async (template: HospitalTemplateSimpleVO) => {
       province: d.province,
       city: d.city,
       assigned: d.assigned ?? false,
+      isAvailable: d.isAvailable,
     }))
     dialogTemplateHospitalMap.value.set(template.id, hospitals)
     dialogTemplateHospitalMap.value = new Map(dialogTemplateHospitalMap.value)
@@ -1136,39 +1129,36 @@ const toggleTemplateAllHospitals = () => {
   }
 }
 
-// 弹窗：某个模板已选医院数量
-const getTemplateSelectedCount = (templateId: number) => {
-  const hospitals = dialogTemplateHospitalMap.value.get(templateId) || []
-  return hospitals.filter(h => selectedHospitalIds.value.includes(h.id)).length
-}
-
-// 弹窗：已选模板标签列表
-const dialogSelectedTemplateTagList = computed(() => {
-  return hospitalTemplateOptions.value.filter(t => dialogSelectedTemplateIds.value.includes(t.id))
-})
-
-// 弹窗：已选医院的展示列表（从所有已缓存的模板医院 + 原始医院列表中查找）
+// 弹窗：已选医院的展示列表（直接从 editingUser 详情获取）
 const dialogSelectedHospitalsDisplay = computed(() => {
-  const ids = new Set(selectedHospitalIds.value)
-  // 优先从模板缓存 + 原始医院列表中合并查找（避免点击模板后旧医院丢失）
-  const fromMap: any[] = []
-  dialogTemplateHospitalMap.value.forEach(hospitals => fromMap.push(...hospitals))
-  const fromRaw = dialogUserSelectedHospitals.value
+  const ids = editingUser.value?.hospitalIds || []
+  const namesRaw = editingUser.value?.hospitalNames
+  // hospitalNames 可能是逗号分隔的字符串，也可能是数组
+  const names = typeof namesRaw === 'string'
+    ? namesRaw.split(/[,，]/).map((s: string) => s.trim())
+    : (namesRaw || [])
 
-  // 去重：以 templateMap 为基准，补充 raw 中有但 map 中没有的医院（用户原来已选但不在任何模板内的）
-  const seenIds = new Set<number>()
-  const merged: any[] = []
-  for (const h of [...fromMap, ...fromRaw]) {
-    if (!seenIds.has(h.id)) {
-      seenIds.add(h.id)
-      merged.push(h)
-    }
+  if (dialogTemplateHospitalMap.value.size > 0) {
+    // 从模板医院缓存建立 id -> name 映射
+    const templateNameMap = new Map<number, string>()
+    dialogTemplateHospitalMap.value.forEach((hospitals: any[]) => {
+      hospitals.forEach((h: any) => templateNameMap.set(h.id, h.hospitalName))
+    })
+    return selectedHospitalIds.value.map((id: number, index: number) => ({
+      id,
+      hospitalName: templateNameMap.get(id) || names[index] || `医院 ${id}`,
+    }))
+  } else {
+    return ids.map((id: number, index: number) => ({
+      id,
+      hospitalName: names[index] || `医院 ${id}`,
+    }))
   }
-  return merged.filter(h => ids.has(h.id))
 })
 
 // 弹窗：切换医院选中状态
-const toggleHospital = (id: number) => {
+const toggleHospital = (id: number, isAvailable?: boolean) => {
+  if (isAvailable === false) return
   const idx = selectedHospitalIds.value.indexOf(id)
   if (idx > -1) {
     selectedHospitalIds.value.splice(idx, 1)
@@ -1178,77 +1168,6 @@ const toggleHospital = (id: number) => {
 }
 
 // 弹窗：模板变更（加载模板下医院，自动合并已选）
-const handleDialogTemplateChange = async (templateIds: number[]) => {
-  if (templateIds.length === 0) {
-    dialogHospitalCards.value = []
-    dialogTemplateHospitalMap.value = new Map()
-    return
-  }
-  dialogHospitalLoading.value = true
-  try {
-    const { hospitalTemplateDetail } = await import('@/api/hospital')
-    const results = await Promise.all(templateIds.map(id => hospitalTemplateDetail(id) as any))
-    const allHospitals: any[] = []
-    const seenIds = new Set<number>()
-    const hospitalMap = new Map<number, any[]>()
-    for (const res of results) {
-      const details = res?.details || []
-      for (const d of details) {
-        if (!seenIds.has(d.hospitalId)) {
-          seenIds.add(d.hospitalId)
-          const item = {
-            id: d.hospitalId,
-            hospitalName: d.hospitalName || d.name || `医院 ${d.hospitalId}`,
-            level: d.level,
-            levelText: d.levelText,
-            address: d.address,
-            province: d.province,
-            city: d.city,
-          }
-          allHospitals.push(item)
-        }
-        // 每个模板各自维护自己的医院列表（去重）
-        const tid = res?.id
-        if (tid) {
-          const existing = hospitalMap.get(tid) || []
-          const alreadyAdded = existing.some(h => h.id === d.hospitalId)
-          if (!alreadyAdded) {
-            existing.push({
-              id: d.hospitalId,
-              hospitalName: d.hospitalName || d.name || `医院 ${d.hospitalId}`,
-              level: d.level,
-              levelText: d.levelText,
-              address: d.address,
-              province: d.province,
-              city: d.city,
-            })
-            hospitalMap.set(tid, existing)
-          }
-        }
-      }
-    }
-    dialogHospitalCards.value = allHospitals
-    dialogTemplateHospitalMap.value = hospitalMap
-    // 自动勾选所有来自模板的医院（不丢失手动勾选）
-    const templateHospitalIds = allHospitals.map(h => h.id)
-    const merged = Array.from(new Set([...selectedHospitalIds.value, ...templateHospitalIds]))
-    selectedHospitalIds.value = merged
-  } catch {
-    dialogHospitalCards.value = []
-    dialogTemplateHospitalMap.value = new Map()
-  } finally {
-    dialogHospitalLoading.value = false
-  }
-}
-
-// 弹窗：移除单个模板
-const removeDialogTemplate = (templateId: number) => {
-  const ids = dialogSelectedTemplateIds.value.filter(id => id !== templateId)
-  dialogSelectedTemplateIds.value = ids
-  handleDialogTemplateChange(ids)
-  ''
-}
-
 const showHospitalConfig = ref(false)
 
 const displayedHospitalNames = computed(() => {
@@ -1341,7 +1260,6 @@ const loadDialogOptions = async () => {
       getConfigDetail(36) as any,
       getDictOptions('7'),
       getDictOptions('9'),
-      // getDictOptions('8'),
     ])
     hospitalTemplateOptions.value = (((templateRes as any[]) || []))
     if (configPasswordRes?.configValue) {
@@ -1444,55 +1362,6 @@ const handleInnerLoadDefaultOrg = async () => {
   } catch {
     // ignore
   }
-}
-
-// 多选模板变更：加载所有选中模板下的医院并合并去重
-const handleTemplateMultiChange = async (templateIds: number[]) => {
-  if (templateIds.length === 0) {
-    // 清空了模板选择，不清空已选医院列表
-    hospitalCards.value = []
-    return
-  }
-  hospitalLoading.value = true
-  try {
-    const { hospitalTemplateDetail } = await import('@/api/hospital')
-    const results = await Promise.all(templateIds.map(id => hospitalTemplateDetail(id) as any))
-    const allHospitals: any[] = []
-    const seenIds = new Set<number>()
-    for (const res of results) {
-      const details = res?.details || []
-      for (const d of details) {
-        if (!seenIds.has(d.hospitalId)) {
-          seenIds.add(d.hospitalId)
-          allHospitals.push({
-            id: d.hospitalId,
-            hospitalName: d.hospitalName || d.name || `医院 ${d.hospitalId}`,
-            level: d.level,
-            levelText: d.levelText,
-            address: d.address,
-            province: d.province,
-            city: d.city,
-          })
-        }
-      }
-    }
-    hospitalCards.value = allHospitals
-    // 自动勾选所有来自模板的医院（不丢失手动勾选）
-    const templateHospitalIds = allHospitals.map(h => h.id)
-    const merged = Array.from(new Set([...userForm.value.hospitalIds || [], ...templateHospitalIds]))
-    userForm.value.hospitalIds = merged
-  } catch {
-    hospitalCards.value = []
-  } finally {
-    hospitalLoading.value = false
-  }
-}
-
-// 移除单个模板
-const removeTemplate = (templateId: number) => {
-  const ids = selectedHospitalTemplateIds.value.filter(id => id !== templateId)
-  selectedHospitalTemplateIds.value = ids
-  handleTemplateMultiChange(ids)
 }
 
 const currentChange = (val: number) => {
@@ -1610,7 +1479,7 @@ const handleEdit = async (user: UserVO) => {
       } catch { /* ignore */ }
     }
     if (detail.roleId) {
-      loadUserHospitals(detail.id)
+      await loadUserHospitals(detail.id)
     }
     // 编辑模式：根据用户已有的医院权限决定是否显示医院区块
     showHospitalConfig.value = !!(detail.hospitalIds?.length > 0)
@@ -1625,10 +1494,12 @@ const loadUserHospitals = async (userId: number) => {
     const res = await userHospitals(userId) as any
     const hospitals = (res?.data || res) as any[]
     userForm.value.hospitalIds = hospitals.map((h: any) => h.id)
+    userForm.value.hospitalNames = hospitals.map((h: any) => h.hospitalName || h.orgName || h.name || `医院 ${h.id}`)
     // 同时填充医院卡片列表用于卡片展示
     hospitalCards.value = hospitals
   } catch {
     userForm.value.hospitalIds = []
+    userForm.value.hospitalNames = []
     hospitalCards.value = []
   }
 }
@@ -1640,7 +1511,6 @@ const handleSaveUser = async () => {
       userDialogLoading.value = true
       try {
         if (editingUser.value) {
-          console.log(userForm.value, '344')
           await userUpdate(editingUser.value.id, userForm.value)
           ElMessage.success('修改成功')
         } else {
@@ -1703,9 +1573,13 @@ const handleToggleStatus = async (user: UserVO) => {
 const handleOpenUserFormHospitalDialog = async () => {
   hospitalDialogSource.value = 'userForm'
   selectedHospitalIds.value = [...(userForm.value.hospitalIds || [])]
-  dialogSelectedTemplateIds.value = []
-  dialogUserSelectedHospitals.value = [...hospitalCards.value]
-  dialogHospitalCards.value = []
+  // 从用户表单的 hospitalIds + hospitalNames 初始化已选医院列表
+  const formHospitalIds = userForm.value.hospitalIds || []
+  const formHospitalNames = userForm.value.hospitalNames || []
+  dialogUserSelectedHospitals.value = formHospitalIds.map((id: number, index: number) => ({
+    id,
+    hospitalName: formHospitalNames[index] || `医院 ${id}`,
+  }))
   dialogHospitalSearchKeyword.value = ''
   dialogTemplateHospitalMap.value = new Map()
   activeTemplateId.value = null
@@ -1719,26 +1593,23 @@ const handleOpenUserFormHospitalDialog = async () => {
 const handleAssignHospital = async (user: UserVO) => {
   hospitalDialogSource.value = 'sidebar'
   hospitalTargetUser.value = user
-  selectedHospitalIds.value = []
-  dialogSelectedTemplateIds.value = []
+  // 从用户详情获取已分配的医院 ID
+  selectedHospitalIds.value = [...(user.hospitalIds || [])]
   dialogUserSelectedHospitals.value = []
-  dialogHospitalCards.value = []
   dialogHospitalSearchKeyword.value = ''
   dialogTemplateHospitalMap.value = new Map()
   activeTemplateId.value = null
-  // 加载模板选项和用户已分配的医院
-  const [templateRes, hospitalRes] = await Promise.all([
-    getHospitalTemplateOptions() as any,
-    userHospitals(user.id) as any,
-  ])
+  // 加载模板选项和可分配的医院列表
+  const templateRes = await getHospitalTemplateOptions() as any
   hospitalTemplateOptions.value = (templateRes || [])
-  const rawHospitals = hospitalRes?.data || hospitalRes || []
+  const hospitalRes = await userHospitalsByOrgId(templateRes[0].id, user.orgId) as any
+  const rawHospitals = hospitalRes.details || []
   dialogUserSelectedHospitals.value = rawHospitals.map((h: any) => ({
     id: h.id,
     hospitalName: h.orgName,
     province: h.areaName,
+    isAvailable: h.isAvailable,
   }))
-  selectedHospitalIds.value = dialogUserSelectedHospitals.value.map(h => h.id)
   hospitalDialogVisible.value = true
 }
 
@@ -1760,27 +1631,27 @@ const handleSaveHospital = async () => {
       }
       ElMessage.success('医院分配成功')
     } else {
-      // 用户表单来源：直接回写 userForm.hospitalIds，关闭弹窗
+      // 用户表单来源：直接回写 userForm.hospitalIds 和 hospitalNames，关闭弹窗
       userForm.value.hospitalIds = [...selectedHospitalIds.value]
-      // 更新 hospitalCards（用于右侧卡片展示），从弹窗缓存的医院数据中查找
-      hospitalCards.value = selectedHospitalIds.value.map(id => {
+      // 根据选中的医院 ID 同步更新 hospitalNames
+      const selectedHospitalNames: string[] = []
+      for (const id of selectedHospitalIds.value) {
         // 优先从模板医院缓存查找
+        let found: any = null
         for (const hospitals of dialogTemplateHospitalMap.value.values()) {
-          const found = hospitals.find(h => h.id === id)
-          if (found) return found
+          found = hospitals.find(h => h.id === id)
+          if (found) break
         }
-        // 再从弹窗加载的原始医院列表查找
-        const foundRaw = dialogUserSelectedHospitals.value.find(h => h.id === id)
-        if (foundRaw) return foundRaw
-        // 最后从穿梭框选项兜底
-        const foundTransfer = hospitalTransferOptions.value.find((h: any) => h.key === id)
-        if (foundTransfer) return { id, hospitalName: foundTransfer.label }
-        return { id, hospitalName: `医院 ${id}` }
-      })
+        if (!found) found = dialogUserSelectedHospitals.value?.find(h => h.id === id)
+        if (!found) {
+          const foundTransfer = hospitalTransferOptions.value.find((h: any) => h.key === id)
+          if (foundTransfer) found = { hospitalName: foundTransfer.label }
+        }
+        selectedHospitalNames.push(found?.hospitalName || `医院 ${id}`)
+      }
+      userForm.value.hospitalNames = selectedHospitalNames
     }
     hospitalDialogVisible.value = false
-    dialogSelectedTemplateIds.value = []
-    dialogHospitalCards.value = []
     dialogTemplateHospitalMap.value = new Map()
     activeTemplateId.value = null
   } finally {
@@ -2774,4 +2645,5 @@ onMounted(async () => {
   }
 }
 
-// ── 账户类型展示（只读，根据角色自动判定）──</style>
+// ── 账户类型展示（只读，根据角色自动判定）──
+</style>

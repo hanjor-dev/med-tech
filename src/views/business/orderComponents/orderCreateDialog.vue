@@ -241,7 +241,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, computed } from 'vue'
+import { ref, reactive, watch, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ArrowRight } from '@element-plus/icons-vue'
@@ -988,6 +988,18 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
       item.id,
     )
   )
+
+  // 回显审批文件
+  const approvalFiles: any[] = (draft as any).approvalFiles || []
+  uploadedApprovalFileIds.value = approvalFiles.map(f => String(f.fileId))
+  nextTick(() => {
+    const initialFiles = approvalFiles.map((f: any) => ({
+      name: f.fileName || 'file',
+      url: f.fileUrl || '',
+      fileId: f.fileId,
+    }))
+    approvalUploadRef.value?.setInitialFiles(initialFiles)
+  })
 }
 
 const initFormFromDraftDTO = (data: DraftDTO) => {
@@ -1056,6 +1068,18 @@ const initFormFromOrder = (order: any) => {
       item.id,
     )
   )
+
+  // 回显审批文件
+  const approvalFiles: any[] = order.approvalFiles || []
+  uploadedApprovalFileIds.value = approvalFiles.map(f => String(f.fileId))
+  nextTick(() => {
+    const initialFiles = approvalFiles.map((f: any) => ({
+      name: f.fileName || 'file',
+      url: f.fileUrl || '',
+      fileId: f.fileId,
+    }))
+    approvalUploadRef.value?.setInitialFiles(initialFiles)
+  })
 
   // 科室已通过 loadDeptOptions() 在弹框打开时统一加载，无需单独请求
 }

@@ -51,6 +51,7 @@ export interface UserForm {
   qualification?: string
   settlementType?: number
   hospitalIds?: number[]
+  hospitalNames?: string[]
   remark?: string
   assetNumber?: string
 }
@@ -112,6 +113,10 @@ export function userResetPassword(id: number, newPassword: string) {
 /** 查询用户关联的医院列表 */
 export function userHospitals(userId: number) {
   return $axios(`/system/user/${userId}/hospitals`, { method: 'get' })
+}
+
+export function userHospitalsByOrgId(id: number, orgId: number){
+  return $axios(`/system/hospital-group-template/${id}?orgId=${orgId}`, { method: 'get' })
 }
 
 /** 分配用户医院范围 */

@@ -91,7 +91,7 @@ const stats = computed(() => [
 // ── 筛选条件（按 Tab 返回不同配置） ─────────────────────────────────
 const filterInputs = computed(() => {
   if (activeTab.value === 'order') {
-    return [{ modelKey: 'orderCode', placeholder: '搜索订单编号...' }]
+    return [{ modelKey: 'orderCode', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' }]
   }
   return []
 })

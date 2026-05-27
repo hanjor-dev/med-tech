@@ -32,22 +32,20 @@
 							<template #default="{ row }">
 								<div class="expand-detail-panel">
 									<div class="expand-detail-grid">
-										<div class="expand-detail-item">
-											<div class="expand-detail-label">请求方法</div>
-											<div class="expand-detail-val" :class="getMethodClass(row.requestMethod)">
-												{{ row.requestMethod }}
-											</div>
-										</div>
-										<div class="expand-detail-item">
-											<div class="expand-detail-label">请求 URL</div>
-											<div class="expand-detail-val">{{ row.requestUrl }}</div>
-										</div>
 										<div class="expand-detail-item expand-detail-item--full">
 											<div class="expand-detail-label">请求参数</div>
 											<div class="expand-detail-val expand-detail-val--code">
 												{{ row.requestParams || '—' }}
 											</div>
 										</div>
+										<template v-if="row.status !== 1">
+											<div class="expand-detail-item expand-detail-item--full">
+												<div class="expand-detail-label">错误信息</div>
+												<div class="expand-detail-val expand-detail-val--error">
+													{{ row.errorMessage || '—' }}
+												</div>
+											</div>
+										</template>
 									</div>
 								</div>
 							</template>
@@ -66,18 +64,6 @@
 										</span>
 										<span class="role-description">{{ row.description }}</span>
 									</div>
-								</div>
-							</template>
-						</el-table-column>
-
-						<!-- 请求地址 -->
-						<el-table-column label="请求地址" min-width="10%">
-							<template #default="{ row }">
-								<div class="log-op-row">
-									<span class="method-tag" :class="getMethodClass(row.requestMethod)">
-										{{ row.requestMethod }}
-									</span>
-									<code class="url-tag">{{ row.requestUrl }}</code>
 								</div>
 							</template>
 						</el-table-column>
@@ -117,7 +103,7 @@
 						<!-- 耗时 -->
 						<el-table-column label="耗时" min-width="6%">
 							<template #default="{ row }">
-								<span class="duration-val" :class="getDurationClass(row.duration)">
+								<span>
 									{{ row.duration }}<span class="duration-unit">ms</span>
 								</span>
 							</template>
@@ -591,6 +577,13 @@ onMounted(() => {
 	&--delete {
 		color: #e11d48;
 		font-weight: 700;
+	}
+
+	&--error {
+		color: #e11d48;
+		font-weight: 500;
+		background: rgba(225, 29, 72, 0.05);
+		border-color: rgba(225, 29, 72, 0.2);
 	}
 }
 

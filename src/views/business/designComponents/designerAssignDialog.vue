@@ -110,7 +110,7 @@
           <path d="M20 6L9 17l-5-5" />
         </svg>
         <span v-if="selectedUserId === props.currentDesignerId">目前就是该设计师</span>
-        <span v-else>已指派 <strong>{{designers.find(d => d.userId === selectedUserId)?.realName}}</strong></span>
+        <span v-else>指派给 <strong>{{designers.find(d => d.userId === selectedUserId)?.realName}}</strong></span>
       </div>
     </div>
 
