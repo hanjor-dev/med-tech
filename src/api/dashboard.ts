@@ -31,10 +31,18 @@ export interface TodoVO {
   urgent?: boolean
 }
 
+export interface SystemVO {
+  healthStatus: 'healthy' | 'warning' | 'error'
+  avgResponseTime: string
+  onlineUsers: number
+  avgOrderCycle: string
+}
+
 export interface DashboardVO {
   cards: CardVO[]
   charts: ChartVO[]
   todos: TodoVO[]
+  system?: SystemVO
 }
 
 export const getDashboard = (roleCode: string, params: DashboardQuery): Promise<DashboardVO> =>

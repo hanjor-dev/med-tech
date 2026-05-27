@@ -16,6 +16,19 @@
         <div class="title-deco right" />
       </div>
       <div class="header-side header-right">
+        <el-select v-model="roleCode" size="small" style="width:130px" @change="load">
+          <el-option value="salesman" label="业务员" />
+          <el-option value="area_manager" label="区域管理员" />
+          <el-option value="designer" label="设计师" />
+          <el-option value="design_manager" label="设计管理员" />
+          <el-option value="production" label="生产员" />
+          <el-option value="production_manager" label="生产管理员" />
+          <el-option value="quality" label="质管" />
+          <el-option value="warehouse" label="库管" />
+          <el-option value="finance" label="财务" />
+          <el-option value="company_admin" label="公司管理员" />
+          <el-option value="super_admin" label="超级管理员" />
+        </el-select>
         <el-radio-group v-model="timeRange" size="small" @change="load">
           <el-radio-button value="today">今日</el-radio-button>
           <el-radio-button value="week">本周</el-radio-button>
@@ -46,15 +59,37 @@
     <!-- 图表 + 待办区 -->
     <div class="charts-area">
       <ChartContainer v-for="chart in data.charts" :key="chart.key" :chart="chart" class="chart-cell" />
-      <div class="chart-cell todo-cell">
+      <div v-if="data.todos.length" class="chart-cell todo-cell">
         <TodoList :todos="data.todos" />
+      </div>
+    </div>
+
+    <!-- 系统监控面板（仅 super_admin） -->
+    <div v-if="data.system" class="system-panel">
+      <span class="system-title">系统监控</span>
+      <div class="system-item">
+        <span class="system-label">健康状态</span>
+        <span class="system-dot" :class="data.system.healthStatus" />
+        <span class="system-val">{{ data.system.healthStatus === 'healthy' ? '正常' : data.system.healthStatus === 'warning' ? '警告' : '异常' }}</span>
+      </div>
+      <div class="system-item">
+        <span class="system-label">平均响应时间</span>
+        <span class="system-val">{{ data.system.avgResponseTime }}</span>
+      </div>
+      <div class="system-item">
+        <span class="system-label">在线用户数</span>
+        <span class="system-val">{{ data.system.onlineUsers }}</span>
+      </div>
+      <div class="system-item">
+        <span class="system-label">平均订单周期</span>
+        <span class="system-val">{{ data.system.avgOrderCycle }}</span>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { Refresh, CaretTop, CaretBottom, FullScreen, Aim } from '@element-plus/icons-vue'
 import { useUserInfo } from '@/stores/userInfo'
 import { type DashboardVO, type DashboardQuery } from '@/api/dashboard'
@@ -63,7 +98,7 @@ import ChartContainer from './components/ChartContainer.vue'
 import TodoList from './components/TodoList.vue'
 
 const userStore = useUserInfo()
-const roleCode = computed(() => 'super_admin')
+const roleCode = ref('super_admin')
 const timeRange = ref<DashboardQuery['timeRange']>('month')
 const loading = ref(false)
 const data = ref<DashboardVO>({ cards: [], charts: [], todos: [] })
@@ -211,6 +246,25 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 }
 .chart-cell { min-height: 0; }
 .todo-cell { overflow: hidden; }
+
+/* ── 系统监控面板 ── */
+.system-panel {
+  display: flex; align-items: center; gap: 24px;
+  flex-shrink: 0; margin-top: 10px;
+  background: #ffffff; border: 1px solid #ebeef5;
+  border-radius: 8px; padding: 10px 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+}
+.system-title { font-size: 12px; font-weight: 600; color: #303133; white-space: nowrap; }
+.system-item { display: flex; align-items: center; gap: 6px; }
+.system-label { font-size: 12px; color: #909399; }
+.system-val { font-size: 13px; font-weight: 600; color: #303133; }
+.system-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.system-dot.healthy { background: #67c23a; box-shadow: 0 0 6px #67c23a; }
+.system-dot.warning { background: #e6a23c; box-shadow: 0 0 6px #e6a23c; }
+.system-dot.error   { background: #f56c6c; box-shadow: 0 0 6px #f56c6c; }
 
 /* ── Element Plus 覆盖 ── */
 :deep(.el-radio-button__inner) {

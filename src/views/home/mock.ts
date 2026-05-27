@@ -54,8 +54,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待审核修改申请', count: r(3,s)||1, link: '/order', urgent: true },
-        { id: 2, title: '被驳回需重新提交', count: r(2,s)||1, link: '/order' },
+        { id: 1, title: '待审核修改申请', count: r(3,s)||1, urgent: true },
+        { id: 2, title: '被驳回需重新提交', count: r(2,s)||1 },
       ],
     }),
 
@@ -79,8 +79,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '加急工单待处理', count: r(2,s)||1, link: '/design', urgent: true },
-        { id: 2, title: '待开始工单',     count: r(4,s)||1, link: '/design' },
+        { id: 1, title: '加急工单待处理', count: r(2,s)||1, urgent: true },
+        { id: 2, title: '待开始工单',     count: r(4,s)||1 },
       ],
     }),
 
@@ -104,8 +104,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '加急任务待处理', count: r(3,s)||1, link: '/manufacture', urgent: true },
-        { id: 2, title: '待开始任务',     count: r(8,s)||1, link: '/manufacture' },
+        { id: 1, title: '加急任务待处理', count: r(3,s)||1, urgent: true },
+        { id: 2, title: '待开始任务',     count: r(8,s)||1 },
       ],
     }),
 
@@ -128,8 +128,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         }},
       ],
       todos: [
-        { id: 1, title: '待质检任务', count: r(14,s)||1, link: '/quality', urgent: true },
-        { id: 2, title: '返工任务跟进', count: r(3,s)||1, link: '/quality' },
+        { id: 1, title: '待质检任务', count: r(14,s)||1, urgent: true },
+        { id: 2, title: '返工任务跟进', count: r(3,s)||1 },
       ],
     }),
 
@@ -159,8 +159,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
           }},
         ],
         todos: [
-          { id: 1, title: '逾期未收款订单', count: r(5,s)||1, link: '/finance', urgent: true },
-          { id: 2, title: '本周到期应收款', count: r(8,s)||1, link: '/finance' },
+          { id: 1, title: '逾期未收款订单', count: r(5,s)||1, urgent: true },
+          { id: 2, title: '本周到期应收款', count: r(8,s)||1 },
         ],
       }
     },
@@ -193,8 +193,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待审核订单', count: r(15,s)||1, link: '/order?status=pending_review' },
-        { id: 2, title: '超时未处理订单', count: r(2,s)||1, link: '/order?status=overtime', urgent: true },
+        { id: 1, title: '待审核订单', count: r(15,s)||1 },
+        { id: 2, title: '超时未处理订单', count: r(2,s)||1, urgent: true },
       ],
     }),
 
@@ -224,8 +224,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待分配工单', count: r(18,s)||1, link: '/production/workorder?status=unassigned' },
-        { id: 2, title: '超时未完成工单', count: r(3,s)||1, link: '/production/workorder?status=overtime', urgent: true },
+        { id: 1, title: '待分配工单', count: r(18,s)||1 },
+        { id: 2, title: '超时未完成工单', count: r(3,s)||1, urgent: true },
       ],
     }),
 
@@ -253,8 +253,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待质检任务', count: r(45,s)||1, link: '/production/task?status=pending_qc' },
-        { id: 2, title: '超时未完成任务', count: r(4,s)||1, link: '/production/task?status=overtime', urgent: true },
+        { id: 1, title: '待质检任务', count: r(45,s)||1 },
+        { id: 2, title: '超时未完成任务', count: r(4,s)||1, urgent: true },
       ],
     }),
 
@@ -277,9 +277,9 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待入库任务', count: r(38,s)||1, link: '/warehouse/inbound?status=pending' },
-        { id: 2, title: '待出库任务', count: r(52,s)||1, link: '/warehouse/outbound?status=pending' },
-        { id: 3, title: '库存预警（超30天未出库）', count: r(5,s)||1, link: '/warehouse/inventory?alert=overdue', urgent: true },
+        { id: 1, title: '待入库任务', count: r(38,s)||1 },
+        { id: 2, title: '待出库任务', count: r(52,s)||1 },
+        { id: 3, title: '库存预警（超30天未出库）', count: r(5,s)||1, urgent: true },
       ],
     }),
 
@@ -288,6 +288,7 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { key: 'total',      title: '订单总量',     value: r(1842,s), change: '+15.3%', trend: 'up' },
         { key: 'doneRate',   title: '订单完成率',   value: `${(66+s*0.5).toFixed(1)}%`, change: '+2.1%', trend: 'up' },
         { key: 'avgCycle',   title: '平均订单周期', value: 12, unit: '天' },
+        { key: 'activeOrders', title: '各阶段订单', value: r(412,s), change: '进行中订单数' },
         { key: 'abnormal',   title: '异常订单数',   value: r(23,s), change: '异常率 1.2%', trend: 'down' },
         { key: 'efficiency', title: '人均完成订单', value: r(18,s), unit: '单/人' },
       ],
@@ -308,9 +309,9 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         }},
       ],
       todos: [
-        { id: 1, title: '当前异常订单',     count: r(23,s)||1, link: '/order', urgent: true },
-        { id: 2, title: '今日新增订单',     count: r(42,s)||1, link: '/order' },
-        { id: 3, title: '各阶段待处理任务', count: r(586,s)||1, link: '/order' },
+        { id: 1, title: '当前异常订单',     count: r(23,s)||1, urgent: true },
+        { id: 2, title: '今日新增订单',     count: r(42,s)||1 },
+        { id: 3, title: '各阶段待处理任务', count: r(586,s)||1 },
       ],
     }),
 
@@ -357,11 +358,13 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
           ],
         }},
       ],
-      todos: [
-        { id: 1, title: '待审核订单', count: r(65,s)||1, link: '/order?status=pending_review' },
-        { id: 2, title: '异常订单需处理', count: r(38,s)||1, link: '/order?status=abnormal', urgent: true },
-        { id: 3, title: '系统响应时间异常', link: '/system/monitor', urgent: true },
-      ],
+      todos: [],
+      system: {
+        healthStatus: 'healthy' as const,
+        avgResponseTime: '120ms',
+        onlineUsers: r(156, s),
+        avgOrderCycle: '432h',
+      },
     }),
   }
 
@@ -384,6 +387,6 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { name: '进行中', value: r(32,s) }, { name: '已完成', value: r(54,s) },
       ]}},
     ],
-    todos: [{ id: 1, title: '待处理订单', count: r(5,s)||1, link: '/order' }],
+    todos: [{ id: 1, title: '待处理订单', count: r(5,s)||1 }],
   }
 }
