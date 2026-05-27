@@ -19,46 +19,46 @@ defineProps<{ todos: TodoVO[] }>()
 
 <style scoped>
 .todo-wrap {
-  background: linear-gradient(135deg, rgba(0,40,80,.8), rgba(0,20,50,.9));
-  border: 1px solid rgba(0,180,255,.2);
-  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
   padding: 14px;
   flex: 1; min-height: 0; overflow-y: auto;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
 }
 .panel-title {
-  font-size: 12px; letter-spacing: 2px; color: #00c8ff;
+  font-size: 13px; font-weight: 500; color: #303133;
   margin-bottom: 10px; padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0,180,255,.15);
+  border-bottom: 1px solid #f0f0f0;
   display: flex; align-items: center; gap: 8px;
 }
 .title-bar {
   display: inline-block; width: 3px; height: 13px;
-  background: linear-gradient(180deg, #00c8ff, #0050a0);
+  background: #2f5bff;
   border-radius: 1px;
 }
-.empty { font-size: 12px; color: #2a4060; text-align: center; padding: 20px 0; }
+.empty { font-size: 12px; color: #c0c4cc; text-align: center; padding: 20px 0; }
 .todo-item {
   display: flex; align-items: center; gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid rgba(0,180,255,.07);
+  border-bottom: 1px solid #f5f7fa;
   cursor: pointer; transition: padding-left .15s;
 }
 .todo-item:last-child { border-bottom: none; }
 .todo-item:hover { padding-left: 4px; }
-.todo-item:hover .todo-name { color: #e0f4ff; }
-.dot { width: 5px; height: 5px; border-radius: 50%; background: #00c8ff; box-shadow: 0 0 6px rgba(0,200,255,.6); flex-shrink: 0; }
-.dot.urgent { background: #ff6b6b; box-shadow: 0 0 6px rgba(255,107,107,.6); }
-.todo-name { flex: 1; font-size: 12px; color: #5a8ab0; letter-spacing: .5px; }
-.todo-name.urgent { color: #ff9f9f; }
+.todo-item:hover .todo-name { color: #2f5bff; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: #2f5bff; flex-shrink: 0; }
+.dot.urgent { background: #f56c6c; }
+.todo-name { flex: 1; font-size: 12px; color: #606266; }
+.todo-name.urgent { color: #f56c6b; }
 .todo-count {
-  font-size: 11px; font-family: 'Courier New', monospace;
-  background: rgba(0,180,255,.12);
-  color: #00c8ff;
-  border: 1px solid rgba(0,180,255,.25);
+  font-size: 11px;
+  background: #f5f7fa;
+  color: #909399;
+  border: 1px solid #e4e7ed;
   border-radius: 2px;
   padding: 0 7px; min-width: 24px; text-align: center;
 }
-.todo-count.urgent { background: rgba(255,107,107,.12); color: #ff9f9f; border-color: rgba(255,107,107,.25); }
-.arrow { font-size: 10px; color: #2a4060; }
+.todo-count.urgent { background: #fef0f0; color: #f56c6b; border-color: #fde2e2; }
+.arrow { font-size: 10px; color: #c0c4cc; }
 </style>

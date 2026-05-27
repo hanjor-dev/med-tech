@@ -19,7 +19,7 @@ export interface CardVO {
 export interface ChartVO {
   key: string
   title: string
-  type: 'line' | 'bar' | 'pie' | 'funnel' | 'ring'
+  type: 'line' | 'bar' | 'pie' | 'funnel' | 'ring' | 'heatmap'
   data: any
 }
 

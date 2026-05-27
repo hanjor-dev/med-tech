@@ -41,7 +41,7 @@
           <el-table-column label="产品名称" min-width="120" align="center">
             <template #default="{ row }">{{ row.productName || '—' }}</template>
           </el-table-column>
-          <el-table-column label="所属流转卡" min-width="160" align="center">
+          <el-table-column label="生产批号" min-width="160" align="center">
             <template #default="{ row }"><span class="code-text">{{ row.productionCode || '—' }}</span></template>
           </el-table-column>
           <el-table-column label="订单号" min-width="140" align="center">

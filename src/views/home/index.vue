@@ -31,7 +31,6 @@
     <!-- 数据卡片行 -->
     <div class="cards-row">
       <div v-for="card in data.cards" :key="card.key" class="stat-card" @click="card.link && $router.push(card.link)">
-        <div class="corner tl" /><div class="corner tr" /><div class="corner bl" /><div class="corner br" />
         <div class="stat-label">{{ card.title }}</div>
         <div class="stat-value">
           {{ card.value }}<span v-if="card.unit" class="stat-unit">{{ card.unit }}</span>
@@ -41,23 +40,14 @@
           <el-icon v-else-if="card.trend === 'down'"><CaretBottom /></el-icon>
           {{ card.change }}
         </div>
-        <div class="card-shine" />
       </div>
     </div>
 
     <!-- 图表 + 待办区 -->
-    <div class="main-grid">
+    <div class="charts-area">
       <ChartContainer v-for="chart in data.charts" :key="chart.key" :chart="chart" class="chart-cell" />
-      <div class="side-panel">
+      <div class="chart-cell todo-cell">
         <TodoList :todos="data.todos" />
-        <div class="quick-panel">
-          <div class="panel-title"><span class="title-icon">▶</span> 快捷操作</div>
-          <div class="quick-btns">
-            <button v-for="btn in quickActions" :key="btn.label" class="quick-btn" @click="btn.link && $router.push(btn.link)">
-              {{ btn.label }}
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -73,7 +63,7 @@ import ChartContainer from './components/ChartContainer.vue'
 import TodoList from './components/TodoList.vue'
 
 const userStore = useUserInfo()
-const roleCode = computed(() => userStore.userInfos.roleCode ?? 'generic')
+const roleCode = computed(() => 'super_admin')
 const timeRange = ref<DashboardQuery['timeRange']>('month')
 const loading = ref(false)
 const data = ref<DashboardVO>({ cards: [], charts: [], todos: [] })
@@ -82,21 +72,6 @@ const currentTime = ref('')
 function updateTime() {
   currentTime.value = new Date().toLocaleString('zh-CN', { hour12: false })
 }
-
-const QUICK_ACTIONS: Record<string, { label: string; link?: string }[]> = {
-  salesman:          [{ label: '新建订单', link: '/order/create' }, { label: '我的草稿', link: '/order/draft' }],
-  area_manager:      [{ label: '审核订单', link: '/order/review' }, { label: '团队报表', link: '/report/team' }],
-  designer:          [{ label: '开始设计', link: '/design' }, { label: '提交审核', link: '/design/submit' }],
-  design_manager:    [{ label: '分配设计师', link: '/design/assign' }, { label: '审核工单', link: '/design/review' }],
-  production:        [{ label: '开始生产', link: '/manufacture' }, { label: '提交质检', link: '/manufacture/submit' }],
-  production_manager:[{ label: '分配生产员', link: '/manufacture/assign' }, { label: '质检审核', link: '/quality' }],
-  quality:           [{ label: '开始质检', link: '/quality' }, { label: '质量报表', link: '/report/quality' }],
-  warehouse:         [{ label: '入库登记', link: '/warehouse/in' }, { label: '出库登记', link: '/warehouse/out' }],
-  finance:           [{ label: '收款登记', link: '/finance/payment' }, { label: '财务报表', link: '/report/finance' }],
-  company_admin:     [{ label: '综合报表', link: '/report' }, { label: '异常订单', link: '/order/abnormal' }],
-  super_admin:       [{ label: '系统配置', link: '/system/config' }, { label: '用户管理', link: '/system/user' }],
-}
-const quickActions = computed(() => QUICK_ACTIONS[roleCode.value] ?? [])
 
 const isFullscreen = ref(false)
 
@@ -134,35 +109,27 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 .screen {
   position: relative;
   width: 100%; height: 100%;
-  background: #060d1f;
+  background: #f5f7fa;
   display: flex; flex-direction: column;
   padding: 0 16px 14px;
   box-sizing: border-box;
   overflow: hidden;
-  color: #c0d4f0;
-  font-family: 'Courier New', monospace, sans-serif;
+  color: #303133;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
-/* ── 背景网格 ── */
+/* ── 背景网格（浅色版本） ── */
 .bg-grid {
   position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background-image:
-    linear-gradient(rgba(0,180,255,.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,180,255,.04) 1px, transparent 1px);
+    linear-gradient(rgba(64,158,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(64,158,255,.03) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
-/* ── 扫描线动画 ── */
+/* ── 扫描线（隐藏，浅色主题不需要） ── */
 .scan-line {
-  position: absolute; left: 0; right: 0; height: 2px; z-index: 1; pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(0,200,255,.6), transparent);
-  animation: scan 6s linear infinite;
-}
-@keyframes scan {
-  0%   { top: 0; opacity: 0; }
-  5%   { opacity: 1; }
-  95%  { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
+  display: none;
 }
 
 /* ── 所有内容在网格之上 ── */
@@ -172,23 +139,19 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 .screen-header {
   display: flex; align-items: center; justify-content: space-between;
   height: 56px; flex-shrink: 0;
-  border-bottom: 1px solid rgba(0,180,255,.2);
+  border-bottom: 1px solid #ebeef5;
   margin-bottom: 14px;
 }
 .header-center { display: flex; align-items: center; gap: 12px; }
 .header-title {
-  font-size: 20px; font-weight: 700; letter-spacing: 6px;
-  background: linear-gradient(90deg, #00c8ff, #e0f0ff 40%, #00c8ff);
-  background-size: 200%;
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  animation: shimmer 4s linear infinite;
+  font-size: 18px; font-weight: 600; letter-spacing: 4px;
+  color: #303133;
   white-space: nowrap;
 }
-@keyframes shimmer { 0% { background-position: 0% } 100% { background-position: 200% } }
 
 .title-deco {
   width: 40px; height: 2px;
-  background: linear-gradient(90deg, transparent, #00c8ff);
+  background: linear-gradient(90deg, transparent, #2f5bff);
 }
 .title-deco.right { transform: scaleX(-1); }
 
@@ -196,13 +159,13 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 .header-right { justify-content: flex-end; gap: 10px; }
 .status-dot {
   width: 7px; height: 7px; border-radius: 50%;
-  background: #00ff88;
-  box-shadow: 0 0 8px #00ff88;
+  background: #67c23a;
+  box-shadow: 0 0 8px #67c23a;
   animation: pulse 2s ease-in-out infinite;
 }
 @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
-.header-time { font-size: 12px; color: #00c8ff; letter-spacing: 1px; }
-.refresh-btn { background: transparent !important; border-color: rgba(0,200,255,.4) !important; color: #00c8ff !important; }
+.header-time { font-size: 12px; color: #909399; letter-spacing: 1px; }
+.refresh-btn { background: transparent !important; border-color: #dcdfe6 !important; color: #909399 !important; }
 
 /* ── 数据卡片 ── */
 .cards-row {
@@ -212,98 +175,85 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 }
 .stat-card {
   position: relative;
-  background: linear-gradient(135deg, rgba(0,40,80,.8), rgba(0,20,50,.9));
-  border: 1px solid rgba(0,180,255,.2);
-  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
   padding: 14px 16px;
   cursor: pointer; overflow: hidden;
   transition: border-color .25s, box-shadow .25s;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
 }
 .stat-card:hover {
-  border-color: rgba(0,200,255,.6);
-  box-shadow: 0 0 20px rgba(0,180,255,.2), inset 0 0 20px rgba(0,180,255,.05);
+  border-color: #2f5bff;
+  box-shadow: 0 4px 16px rgba(47,91,255,.12);
 }
 
-/* 四角装饰 */
-.corner {
-  position: absolute; width: 8px; height: 8px;
-  border-color: #00c8ff; border-style: solid; opacity: .8;
-}
-.corner.tl { top: 3px; left: 3px; border-width: 1px 0 0 1px; }
-.corner.tr { top: 3px; right: 3px; border-width: 1px 1px 0 0; }
-.corner.bl { bottom: 3px; left: 3px; border-width: 0 0 1px 1px; }
-.corner.br { bottom: 3px; right: 3px; border-width: 0 1px 1px 0; }
+/* 四角装饰（浅色主题改为简洁圆角） */
+.corner { display: none; }
 
-.stat-label { font-size: 11px; color: #5a8ab0; margin-bottom: 8px; letter-spacing: 1px; text-transform: uppercase; }
-.stat-value { font-size: 28px; font-weight: 700; color: #e0f4ff; line-height: 1; font-family: 'Courier New', monospace; }
-.stat-unit { font-size: 13px; font-weight: 400; margin-left: 3px; color: #5a8ab0; }
-.stat-change { font-size: 11px; margin-top: 6px; color: #5a8ab0; display: flex; align-items: center; gap: 2px; }
-.stat-change.up { color: #ff6b6b; text-shadow: 0 0 8px rgba(255,107,107,.5); }
-.stat-change.down { color: #00ff88; text-shadow: 0 0 8px rgba(0,255,136,.5); }
+.stat-label { font-size: 12px; color: #909399; margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 700; color: #303133; line-height: 1; }
+.stat-unit { font-size: 13px; font-weight: 400; margin-left: 3px; color: #909399; }
+.stat-change { font-size: 11px; margin-top: 6px; color: #909399; display: flex; align-items: center; gap: 2px; }
+.stat-change.up { color: #f56c6c; }
+.stat-change.down { color: #67c23a; }
 
-/* 卡片光晕扫过效果 */
-.card-shine {
-  position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(0,200,255,.06), transparent);
-  animation: card-scan 4s ease-in-out infinite;
-}
-@keyframes card-scan { 0%,100% { left: -100% } 50% { left: 150% } }
+/* 卡片光晕扫过效果（浅色主题去掉） */
+.card-shine { display: none; }
 
 /* ── 主内容网格 ── */
-.main-grid {
+.charts-area {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: 1fr 1fr;
   grid-auto-rows: 1fr;
   gap: 10px; min-height: 0;
 }
 .chart-cell { min-height: 0; }
+.todo-cell { overflow: hidden; }
 
 /* ── 右侧面板 ── */
 .side-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .quick-panel {
-  background: linear-gradient(135deg, rgba(0,40,80,.8), rgba(0,20,50,.9));
-  border: 1px solid rgba(0,180,255,.2);
-  border-radius: 4px; padding: 14px;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  background: #ffffff;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
 }
 .panel-title {
-  font-size: 12px; color: #00c8ff; letter-spacing: 2px;
+  font-size: 12px; color: #606266;
   margin-bottom: 10px; padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0,180,255,.15);
+  border-bottom: 1px solid #f0f0f0;
   display: flex; align-items: center; gap: 6px;
+  font-weight: 500;
 }
-.title-icon { font-size: 8px; color: #00c8ff; }
+.title-icon { font-size: 8px; color: #2f5bff; }
 .quick-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .quick-btn {
-  padding: 5px 14px; font-size: 11px; letter-spacing: 1px;
-  color: #00c8ff;
-  background: rgba(0,180,255,.08);
-  border: 1px solid rgba(0,180,255,.3);
-  border-radius: 2px; cursor: pointer; transition: all .2s;
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  padding: 5px 14px; font-size: 12px;
+  color: #606266;
+  background: #f5f7fa;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px; cursor: pointer; transition: all .2s;
 }
 .quick-btn:hover {
-  background: rgba(0,180,255,.2);
-  color: #e0f4ff;
-  border-color: rgba(0,200,255,.7);
-  box-shadow: 0 0 10px rgba(0,180,255,.3);
+  background: #ecf5ff;
+  color: #2f5bff;
+  border-color: #c0d7ff;
 }
 
 /* ── Element Plus 覆盖 ── */
 :deep(.el-radio-button__inner) {
-  background: transparent !important;
-  border-color: rgba(0,180,255,.25) !important;
-  color: #5a8ab0 !important;
+  background: #ffffff !important;
+  border-color: #e4e7ed !important;
+  color: #606266 !important;
   padding: 4px 10px;
   font-size: 12px;
-  letter-spacing: 1px;
 }
 :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
-  background: rgba(0,180,255,.2) !important;
-  color: #00c8ff !important;
-  box-shadow: 0 0 10px rgba(0,180,255,.3) !important;
-  border-color: rgba(0,200,255,.5) !important;
+  background: #ecf5ff !important;
+  color: #2f5bff !important;
+  border-color: #2f5bff !important;
 }
 </style>

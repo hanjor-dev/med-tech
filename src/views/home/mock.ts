@@ -165,6 +165,124 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
       }
     },
 
+    area_manager: () => ({
+      cards: [
+        { key: 'deptTotalOrders',    title: '部门订单总数', value: r(428,s),  change: '+8.3%', trend: 'up' as const },
+        { key: 'pendingReviewOrders',title: '待审核订单',   value: r(15,s),   link: '/order?status=pending_review' },
+        { key: 'inProgressOrders',   title: '进行中订单',   value: r(126,s) },
+        { key: 'completedOrders',    title: '已完成订单',   value: r(287,s),  change: '完成率 67%' },
+        { key: 'rejectedOrders',     title: '驳回订单数',   value: r(12,s),   change: '驳回率 2.8%', trend: 'down' as const },
+        { key: 'avgOrdersPerPerson', title: '人均订单量',   value: r(71,s),   unit: '单/人' },
+      ],
+      charts: [
+        { key: 'deptOrderTrend', title: '部门订单趋势', type: 'line' as const, data: { xAxis: ax, series: [
+          { name: '新建', data: series(r(50,s)||1, n) },
+          { name: '完成', data: series(r(40,s)||1, n) },
+          { name: '驳回', data: series(r(3,s)||1, n, .5) },
+        ]}},
+        { key: 'salesmanPerformance', title: '业务员业绩对比', type: 'bar' as const, data: {
+          xAxis: ['张三','李四','王五','赵六','钱七','孙八'],
+          series: [
+            { name: '完成订单', data: [r(52,s),r(48,s),r(45,s),r(42,s),r(38,s),r(35,s)] },
+            { name: '进行中',   data: [r(18,s),r(22,s),r(20,s),r(25,s),r(28,s),r(24,s)] },
+          ],
+        }},
+        { key: 'phaseDistribution', title: '订单阶段分布', type: 'ring' as const, data: { items: [
+          { name: '待审核', value: r(15,s) }, { name: '设计中', value: r(42,s) },
+          { name: '生产中', value: r(38,s) }, { name: '质检中', value: r(28,s) }, { name: '已完成', value: r(287,s) },
+        ]}},
+      ],
+      todos: [
+        { id: 1, title: '待审核订单', count: r(15,s)||1, link: '/order?status=pending_review' },
+        { id: 2, title: '超时未处理订单', count: r(2,s)||1, link: '/order?status=overtime', urgent: true },
+      ],
+    }),
+
+    design_manager: () => ({
+      cards: [
+        { key: 'teamTotalOrders',    title: '团队工单总数', value: r(342,s),  change: '+7.8%', trend: 'up' as const },
+        { key: 'unassignedOrders',   title: '待分配工单',   value: r(18,s),   link: '/production/workorder?status=unassigned' },
+        { key: 'inDesignOrders',     title: '设计中工单',   value: r(95,s) },
+        { key: 'pendingReviewOrders',title: '待审核工单',   value: r(32,s) },
+        { key: 'reviewPassRate',     title: '审核通过率',   value: `${(89+Math.random()*4).toFixed(1)}%`, change: '+2.5%', trend: 'up' as const },
+        { key: 'avgCompleteDuration',title: '平均完成时长', value: 22.5, unit: '小时' },
+      ],
+      charts: [
+        { key: 'designerWorkload', title: '设计师工作负载', type: 'bar' as const, data: {
+          xAxis: ['张三','李四','王五','赵六','钱七','孙八'],
+          series: [
+            { name: '设计中', data: [r(8,s),r(10,s),r(12,s),r(14,s),r(11,s),r(13,s)] },
+            { name: '已完成', data: [r(42,s),r(38,s),r(45,s),r(40,s),r(43,s),r(41,s)] },
+          ],
+        }},
+        { key: 'reviewPassRateTrend', title: '审核通过率趋势', type: 'line' as const, data: { xAxis: ax, series: [
+          { name: '通过率', data: series(90, n, .05) },
+        ]}},
+        { key: 'orderFlowFunnel', title: '工单流转漏斗', type: 'funnel' as const, data: { items: [
+          { name: '待分配', value: r(18,s) }, { name: '设计中', value: r(95,s) },
+          { name: '待审核', value: r(32,s) }, { name: '已完成', value: r(197,s) },
+        ]}},
+      ],
+      todos: [
+        { id: 1, title: '待分配工单', count: r(18,s)||1, link: '/production/workorder?status=unassigned' },
+        { id: 2, title: '超时未完成工单', count: r(3,s)||1, link: '/production/workorder?status=overtime', urgent: true },
+      ],
+    }),
+
+    production_manager: () => ({
+      cards: [
+        { key: 'teamTotalTasks',       title: '团队任务总数', value: r(385,s),  change: '+8.5%', trend: 'up' as const },
+        { key: 'inProductionTasks',    title: '生产中任务',   value: r(118,s) },
+        { key: 'pendingQcTasks',       title: '待质检任务',   value: r(45,s) },
+        { key: 'qcPassRate',           title: '质检通过率',   value: `${(92+Math.random()*4).toFixed(1)}%`, change: '+1.8%', trend: 'up' as const },
+        { key: 'avgProductionDuration',title: '平均生产时长', value: 28.5, unit: '小时' },
+      ],
+      charts: [
+        { key: 'workerWorkload', title: '生产员工作负载', type: 'bar' as const, data: {
+          xAxis: ['张三','李四','王五','赵六','钱七','孙八'],
+          series: [
+            { name: '生产中', data: [r(10,s),r(12,s),r(11,s),r(13,s),r(9,s),r(11,s)] },
+            { name: '已完成', data: [r(32,s),r(28,s),r(35,s),r(30,s),r(33,s),r(31,s)] },
+          ],
+        }},
+        { key: 'qcPassRateTrend', title: '质检通过率趋势', type: 'line' as const, data: { xAxis: ax, series: [
+          { name: '通过率', data: series(93, n, .04) },
+        ]}},
+        { key: 'productionFlowFunnel', title: '生产流转漏斗', type: 'funnel' as const, data: { items: [
+          { name: '生产中', value: r(118,s) }, { name: '待质检', value: r(45,s) }, { name: '已完成', value: r(200,s) },
+        ]}},
+      ],
+      todos: [
+        { id: 1, title: '待质检任务', count: r(45,s)||1, link: '/production/task?status=pending_qc' },
+        { id: 2, title: '超时未完成任务', count: r(4,s)||1, link: '/production/task?status=overtime', urgent: true },
+      ],
+    }),
+
+    warehouse: () => ({
+      cards: [
+        { key: 'pendingInboundTasks', title: '待入库任务', value: r(38,s),  link: '/warehouse/inbound?status=pending' },
+        { key: 'todayInbound',        title: '今日入库数', value: r(26,s),  change: '+4.2%', trend: 'up' as const },
+        { key: 'currentStock',        title: '当前库存总量',value: r(142,s), unit: '单' },
+        { key: 'pendingOutboundTasks',title: '待出库任务', value: r(52,s),  link: '/warehouse/outbound?status=pending' },
+        { key: 'todayOutbound',       title: '今日出库数', value: r(31,s),  change: '+6.8%', trend: 'up' as const },
+      ],
+      charts: [
+        { key: 'inOutboundTrend', title: '出入库趋势', type: 'line' as const, data: { xAxis: ax, series: [
+          { name: '入库数量', data: series(r(25,s)||1, n) },
+          { name: '出库数量', data: series(r(28,s)||1, n) },
+        ]}},
+        { key: 'stockDistribution', title: '库存产品分布', type: 'pie' as const, data: { items: [
+          { name: '膝关节假体', value: r(45,s) }, { name: '髋关节假体', value: r(38,s) },
+          { name: '脊柱植入物', value: r(32,s) }, { name: '其他产品',   value: r(27,s) },
+        ]}},
+      ],
+      todos: [
+        { id: 1, title: '待入库任务', count: r(38,s)||1, link: '/warehouse/inbound?status=pending' },
+        { id: 2, title: '待出库任务', count: r(52,s)||1, link: '/warehouse/outbound?status=pending' },
+        { id: 3, title: '库存预警（超30天未出库）', count: r(5,s)||1, link: '/warehouse/inventory?alert=overdue', urgent: true },
+      ],
+    }),
+
     company_admin: () => ({
       cards: [
         { key: 'total',      title: '订单总量',     value: r(1842,s), change: '+15.3%', trend: 'up' },
@@ -193,6 +311,56 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { id: 1, title: '当前异常订单',     count: r(23,s)||1, link: '/order', urgent: true },
         { id: 2, title: '今日新增订单',     count: r(42,s)||1, link: '/order' },
         { id: 3, title: '各阶段待处理任务', count: r(586,s)||1, link: '/order' },
+      ],
+    }),
+
+    super_admin: () => ({
+      cards: [
+        { key: 'totalOrders',    title: '订单总量',     value: r(1842,s), change: '+15.3%', trend: 'up' as const },
+        { key: 'completionRate', title: '订单完成率',   value: `${(66+s*0.5).toFixed(1)}%`, change: '+2.1%', trend: 'up' as const },
+        { key: 'avgOrderCycle',  title: '平均订单周期', value: 12, unit: '天' },
+        { key: 'abnormalOrders', title: '异常订单数',   value: r(23,s), change: '异常率 1.2%', trend: 'down' as const },
+        { key: 'teamEfficiency', title: '人均完成订单', value: r(18,s), unit: '单/人' },
+        { key: 'activeUsers',    title: '系统活跃用户', value: r(156,s), unit: '人', change: '+5.8%', trend: 'up' as const },
+        { key: 'dataGrowth',     title: '数据增长',     value: `${(10+Math.random()*5).toFixed(1)}%`, change: '本月新增数据', trend: 'up' as const },
+      ],
+      charts: [
+        { key: 'orderFunnel', title: '订单全流程漏斗', type: 'funnel' as const, data: { items: [
+          { name: '创建', value: r(1842,s) }, { name: '审核通过', value: r(1720,s) },
+          { name: '设计完成', value: r(1580,s) }, { name: '生产完成', value: r(1490,s) },
+          { name: '质检通过', value: r(1420,s) }, { name: '已出库', value: r(1380,s) }, { name: '已完成', value: r(1260,s) },
+        ]}},
+        { key: 'orderTrend', title: '订单趋势分析', type: 'line' as const, data: { xAxis: ax, series: [
+          { name: '新建', data: series(r(350,s)||1, n, .15) },
+          { name: '完成', data: series(r(300,s)||1, n, .15) },
+          { name: '取消', data: series(r(15,s)||1, n, .4) },
+        ]}},
+        { key: 'deptMatrix', title: '部门业绩对比', type: 'bar' as const, data: {
+          xAxis: ['华南区','华东区','华北区','西南区','华中区'],
+          series: [{ name: '订单数', data: [r(428,s),r(385,s),r(342,s),r(298,s),r(256,s)] }],
+        }},
+        { key: 'phaseDuration', title: '各阶段平均耗时', type: 'bar' as const, data: {
+          xAxis: ['审核','设计','生产','质检','出库'],
+          series: [{ name: '平均耗时（小时）', data: [24, 96, 192, 72, 48] }],
+        }},
+        { key: 'userActivityHeatmap', title: '用户活跃度分析', type: 'heatmap' as const, data: {
+          xAxis: ['00:00','04:00','08:00','12:00','16:00','20:00'],
+          yAxis: ['周日','周六','周五','周四','周三','周二','周一'],
+          items: [
+            [0,0,15],[1,0,22],[2,0,45],[3,0,68],[4,0,52],[5,0,28],
+            [0,1,12],[1,1,18],[2,1,38],[3,1,55],[4,1,45],[5,1,22],
+            [0,2,18],[1,2,28],[2,2,52],[3,2,78],[4,2,62],[5,2,35],
+            [0,3,22],[1,3,32],[2,3,58],[3,3,85],[4,3,68],[5,3,38],
+            [0,4,20],[1,4,30],[2,4,55],[3,4,82],[4,4,65],[5,4,36],
+            [0,5,16],[1,5,25],[2,5,48],[3,5,72],[4,5,58],[5,5,32],
+            [0,6,10],[1,6,15],[2,6,32],[3,6,48],[4,6,38],[5,6,20],
+          ],
+        }},
+      ],
+      todos: [
+        { id: 1, title: '待审核订单', count: r(65,s)||1, link: '/order?status=pending_review' },
+        { id: 2, title: '异常订单需处理', count: r(38,s)||1, link: '/order?status=abnormal', urgent: true },
+        { id: 3, title: '系统响应时间异常', link: '/system/monitor', urgent: true },
       ],
     }),
   }
