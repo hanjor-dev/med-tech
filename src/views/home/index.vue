@@ -212,37 +212,6 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 .chart-cell { min-height: 0; }
 .todo-cell { overflow: hidden; }
 
-/* ── 右侧面板 ── */
-.side-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.quick-panel {
-  background: #ffffff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-  padding: 14px;
-  box-shadow: 0 1px 4px rgba(0,0,0,.04);
-}
-.panel-title {
-  font-size: 12px; color: #606266;
-  margin-bottom: 10px; padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
-  display: flex; align-items: center; gap: 6px;
-  font-weight: 500;
-}
-.title-icon { font-size: 8px; color: #2f5bff; }
-.quick-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.quick-btn {
-  padding: 5px 14px; font-size: 12px;
-  color: #606266;
-  background: #f5f7fa;
-  border: 1px solid #e4e7ed;
-  border-radius: 4px; cursor: pointer; transition: all .2s;
-}
-.quick-btn:hover {
-  background: #ecf5ff;
-  color: #2f5bff;
-  border-color: #c0d7ff;
-}
-
 /* ── Element Plus 覆盖 ── */
 :deep(.el-radio-button__inner) {
   background: #ffffff !important;
