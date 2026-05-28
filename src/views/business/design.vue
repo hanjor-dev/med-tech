@@ -735,7 +735,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
     { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
     { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true },
-    { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:QrCode' },
+    // { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:QrCode' },
   ]
   // 分配设计师：仅在 status === 1030 || status === 2010 时显示
   if (status === 1030 || status === 2010) {

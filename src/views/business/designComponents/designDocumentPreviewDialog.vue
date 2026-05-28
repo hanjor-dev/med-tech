@@ -331,7 +331,7 @@
                         <circle cx="12" cy="12" r="10" />
                         <polyline points="12 6 12 12 16 14" />
                       </svg>
-                      {{ item.generateTime || item.revisedUploadTime || '—' }}
+                      {{ dayjs(item.generateTime || item.revisedUploadTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}
                     </div>
                     <div class="ddpd-history-item__actions">
                       <button class="ddpd-history-item__btn" @click="handleHistoryPreview(item)" title="预览">
@@ -394,6 +394,8 @@ import {
   designDrawingPreviewUrl,
   designInstructionVersions,
   designDrawingVersions,
+  designInstructionDownload,
+  designDrawingDownload,
   type PackageListItem,
 } from '@/api/design'
 import { Session } from '@/utils/storage'
@@ -665,12 +667,29 @@ const handlePreview = () => {
 }
 
 const handleDownload = async () => {
-  const url = previewUrl.value
-  if (!url) {
-    ElMessage.warning('预览地址不可用')
+  if (!selectedPackage.value || !props.orderId) {
+    ElMessage.warning('数据包或订单信息不可用')
     return
   }
-  window.open(url, '_blank', 'noopener,noreferrer')
+  downloading.value = true
+  try {
+    const result = activeTab.value === 'instruction'
+      ? await designInstructionDownload(props.orderId, selectedPackage.value.id)
+      : await designDrawingDownload(props.orderId, selectedPackage.value.id)
+    const url = URL.createObjectURL(result.blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = result.fileName
+    a.target = '_blank'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch {
+    ElMessage.error('下载失败')
+  } finally {
+    downloading.value = false
+  }
 }
 
 const handleHistoryPreview = (item: DocVersionItem) => {

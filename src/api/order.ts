@@ -212,6 +212,7 @@ export interface OrderVO {
   expectedDeliveryDate: string
   createTime: string
   rebuildProjectList: RebuildProjectVO[]
+  items?: OrderItemVO[]
   /** 角标状态：null=无申请，PENDING=待审核，APPROVED=已同意待执行 */
   pendingModifyApplyStatus?: string | null
   /** 有申请时的申请ID */
@@ -734,9 +735,40 @@ export interface OrderModifyDirectDTO {
 }
 
 /**
- * 直接修改订单
- * PUT /order/modify/{orderId}/direct
+ * 全部字段修改订单
+ * PUT /order/modify/{orderId}/full
  */
-export async function orderModifyDirect(orderId: number, data: OrderModifyDirectDTO): Promise<void> {
-  await $axios(`/order/modify/${orderId}/direct`, { method: 'put', data })
+export interface OrderModifyFullDTO {
+  orderType?: number
+  needsPhysicalDelivery?: number
+  businessType?: string
+  hospitalId?: number
+  hospitalDeptId?: number
+  doctorId?: number
+  doctorName?: string
+  doctorPhone?: string
+  patientName?: string
+  patientAge?: number
+  patientGender?: string
+  isUrgent?: number
+  isPostal?: number
+  postalAddress?: string
+  expectedDeliveryDate?: string
+  items?: Array<{
+    id?: number
+    bodyPartId?: number
+    bodyPartName?: string
+    projectId?: number
+    projectName?: string
+    projectDesc?: string
+    formingRequirement?: string
+    otherRequirement?: string
+  }>
+  imageDataFileIds?: string[]
+  imageReportFileIds?: string[]
+  approvalFileIds?: string[]
+}
+
+export async function orderModifyFull(orderId: number, data: OrderModifyFullDTO): Promise<void> {
+  await $axios(`/order/modify/${orderId}/full`, { method: 'put', data })
 }

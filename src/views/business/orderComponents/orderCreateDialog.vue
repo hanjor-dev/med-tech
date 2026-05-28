@@ -4,7 +4,7 @@
     <el-form ref="orderFormRef" :model="form" class="dlr-root" label-position="top" :rules="orderRules">
       <main class="dlr-main">
         <!-- 01 基础信息 -->
-        <section v-if="showBasicSection" class="form-section" :class="{ 'form-section--disabled': !canEditBasicInfo }">
+        <section class="form-section" :class="{ 'form-section--disabled': !canEditBasicInfo }">
           <div class="form-section-header">
             <span class="form-section-num">01</span>
             <span class="form-section-line"></span>
@@ -59,7 +59,7 @@
             <el-col :span="8">
               <el-form-item label="医院" prop="hospitalId">
                 <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
-                  :disabled="!isFieldEditable('hospitalId')">
+                  :disabled="!canEditBasicInfo">
                   <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.orgName" :value="item.id" />
                 </el-select>
               </el-form-item>
@@ -67,7 +67,7 @@
             <el-col :span="8">
               <el-form-item label="科室">
                 <el-select v-model="form.hospitalDeptId" placeholder="请选择科室" filterable clearable style="width: 100%"
-                  :disabled="!isFieldEditable('hospitalDeptId')">
+                  :disabled="!canEditBasicInfo">
                   <el-option v-for="item in deptOptions" :key="item.id" :label="item.hospitalDeptName"
                     :value="item.id" />
                 </el-select>
@@ -76,7 +76,7 @@
             <el-col :span="8">
               <el-form-item label="是否邮寄">
                 <el-select v-model="form.isPostal" placeholder="是否邮寄" style="width: 100%" @change="onPostalChange"
-                  :disabled="!isFieldEditable('isPostal')">
+                  :disabled="!canEditBasicInfo">
                   <el-option label="否" :value="0" />
                   <el-option label="是" :value="1" />
                 </el-select>
@@ -84,13 +84,13 @@
             </el-col>
             <el-col :span="8" v-if="form.isPostal === 1">
               <el-form-item label="邮寄地址">
-                <el-input v-model="form.postalAddress" placeholder="请输入邮寄地址" clearable :disabled="!isFieldEditable('postalAddress')" />
+                <el-input v-model="form.postalAddress" placeholder="请输入邮寄地址" clearable :disabled="!canEditBasicInfo" />
               </el-form-item>
             </el-col>
             <el-col :span="8">
               <el-form-item label="医生姓名">
                 <el-autocomplete v-model="form.doctorName" :fetch-suggestions="queryDoctorSuggestions"
-                  placeholder="支持智能联想" clearable :disabled="!isFieldEditable('doctorName')" :debounce="300" value-key="doctorName"
+                  placeholder="支持智能联想" clearable :disabled="!canEditBasicInfo" :debounce="300" value-key="doctorName"
                   @select="onDoctorSelect"
                   @change="(val: string) => { if (!val) { form.doctorId = undefined; form.doctorPhone = ''; form.hospitalDeptId = undefined; form.hospitalDeptName = '' } }">
                   <template #default="{ item }">
@@ -104,19 +104,19 @@
             </el-col>
             <el-col :span="8">
               <el-form-item label="医生电话">
-                <el-input v-model="form.doctorPhone" placeholder="请输入医生电话" clearable :disabled="!isFieldEditable('doctorPhone')" />
+                <el-input v-model="form.doctorPhone" placeholder="请输入医生电话" clearable :disabled="!canEditBasicInfo" />
               </el-form-item>
             </el-col>
             <el-col :span="8">
               <el-form-item label="期望交付时间">
                 <el-date-picker v-model="form.expectedDeliveryDate" type="datetime" placeholder="选择期望交付时间"
                   format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%"
-                  :disabled="!isFieldEditable('expectedDeliveryDate')" />
+                  :disabled="!canEditBasicInfo" />
               </el-form-item>
             </el-col>
             <el-col :span="8">
               <el-form-item label="是否加急">
-                <el-select v-model="form.isUrgent" placeholder="是否加急" style="width: 100%" :disabled="!isFieldEditable('isUrgent')">
+                <el-select v-model="form.isUrgent" placeholder="是否加急" style="width: 100%" :disabled="!canEditBasicInfo">
                   <el-option label="否" :value="0" />
                   <el-option label="是（加急处理）" :value="1" />
                 </el-select>
@@ -126,7 +126,7 @@
         </section>
 
         <!-- 02 患者信息 -->
-        <section v-if="showPatientSection" class="form-section" :class="{ 'form-section--disabled': !canEditPatientInfo }">
+        <section class="form-section" :class="{ 'form-section--disabled': !canEditPatientInfo }">
           <div class="form-section-header">
             <span class="form-section-num">02</span>
             <span class="form-section-line"></span>
@@ -136,13 +136,13 @@
           <el-row :gutter="24">
             <el-col :span="8">
               <el-form-item label="患者姓名" prop="patientName">
-                <el-input v-model="form.patientName" placeholder="请输入患者姓名" clearable :disabled="!isFieldEditable('patientName')" />
+                <el-input v-model="form.patientName" placeholder="请输入患者姓名" clearable :disabled="!canEditPatientInfo" />
               </el-form-item>
             </el-col>
             <el-col :span="8">
               <el-form-item label="患者性别">
                 <el-select v-model="form.patientGender" placeholder="请选择性别" clearable style="width: 100%"
-                  :disabled="!isFieldEditable('patientGender')">
+                  :disabled="!canEditPatientInfo">
                   <el-option v-for="item in genderOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
               </el-form-item>
@@ -150,14 +150,14 @@
             <el-col :span="8">
               <el-form-item label="患者年龄">
                 <el-input-number v-model="form.patientAge" :min="0" :max="150" placeholder="年龄" style="width: 100%"
-                  controls-position="right" :disabled="!isFieldEditable('patientAge')" />
+                  controls-position="right" :disabled="!canEditPatientInfo" />
               </el-form-item>
             </el-col>
           </el-row>
         </section>
 
         <!-- 03 重建项目 -->
-        <section v-if="showRebuildSection" class="form-section" :class="{ 'form-section--disabled': !canEditRebuildItems }">
+        <section class="form-section" :class="{ 'form-section--disabled': !canEditRebuildItems }">
           <div class="form-section-header">
             <span class="form-section-num">03</span>
             <span class="form-section-line"></span>
@@ -249,20 +249,14 @@ import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
 import {
   draftSave,
-  orderModifyDirect,
+  orderModifyFull,
   type DraftDTO,
   type DraftDetailVO,
-  type OrderModifyDirectDTO,
+  type OrderModifyFullDTO,
   type OrderVO,
 } from '@/api/order'
-import type { ModifyFieldConfigMap } from './modifyFieldConfig'
 import {
-  getEditableFieldSet,
-  hasEditableBasicFields,
-  hasEditablePatientFields,
-  hasEditableItems,
   hasEditableFiles,
-  isFieldRequired,
 } from './modifyFieldConfig'
 import { orgDetail } from '@/api/org'
 import { doctorList, type DoctorVO } from '@/api/doctor'
@@ -281,8 +275,6 @@ const props = defineProps<{
   modelValue: boolean
   draft?: DraftDetailVO | null
   orderData?: OrderVO | null
-  /** 可修改字段配置（getConfigDetail(18)） */
-  modifyFieldConfig?: ModifyFieldConfigMap | null
   /** 上一步返回时恢复的表单数据（优先级高于 draft / 新建） */
   restoredFormData?: DraftDTO | null
 }>()
@@ -315,33 +307,26 @@ const dialogSubtitle = computed(() => {
 })
 
 // ============================================================
-// 修改模式 - 可编辑区域判断（由 order.modify.field.config 控制）
-// ============================================================
-const editableFieldsSet = computed(() => getEditableFieldSet(props.modifyFieldConfig ?? null))
-
-const isFieldEditable = (field: string): boolean => {
-  if (!isModifyMode.value) return true
-  return editableFieldsSet.value.has(field)
-}
-
-// 修改模式下仍展示全部区块，不可编辑字段单独 disabled
-const showBasicSection = computed(() => true)
-const showPatientSection = computed(() => true)
-const showRebuildSection = computed(() => true)
-const canEditFiles = computed(() => isModifyMode.value && hasEditableFiles(editableFieldsSet.value))
+// 修改模式 - 可编辑区域判断（由订单阶段决定）
+// ====================================
+// 订单阶段（phase === 10）：可编辑全部区域
+// 设计阶段（phase === 20）：只能编辑重建项目内容
+const isPhaseOrder = computed(() => isModifyMode.value && (props.orderData as any)?.phase === 10)
+const isPhaseDesign = computed(() => isModifyMode.value && (props.orderData as any)?.phase === 20)
 
 const canEditBasicInfo = computed(() => {
-  if (isModifyMode.value) return hasEditableBasicFields(editableFieldsSet.value)
-  return true
+  if (!isModifyMode.value) return true
+  return isPhaseOrder.value
 })
 const canEditPatientInfo = computed(() => {
-  if (isModifyMode.value) return hasEditablePatientFields(editableFieldsSet.value)
-  return true
+  if (!isModifyMode.value) return true
+  return isPhaseOrder.value
 })
 const canEditRebuildItems = computed(() => {
-  if (isModifyMode.value) return hasEditableItems(editableFieldsSet.value)
-  return true
+  if (!isModifyMode.value) return true
+  return isPhaseOrder.value || isPhaseDesign.value
 })
+const canEditFiles = computed(() => isModifyMode.value)
 
 // 新建订单时订单类型由机构资质决定：
 // - qualificationType === 1：可选医疗器械或非医疗器械，允许编辑
@@ -530,7 +515,11 @@ const onBodyPartConfirm = (part: { id: number; name: string; code: string }) => 
   imageAreaPickerVisible.value = false
   addForm.bodyPartId = part.id
   addForm.bodyPartName = part.name
-  // 重置项目和分类
+  // 重置项目和分类，同时清除旧缓存（防止部位关联的项目变化后缓存未刷新）
+  const oldCategory = addForm.categoryCode
+  if (oldCategory) {
+    delete projectOptionsMap.value[`${oldCategory}-${part.id}`]
+  }
   addForm.categoryCode = ''
   addForm.projectId = undefined
   addForm.projectName = ''
@@ -716,7 +705,10 @@ const loadDeptOptions = async () => {
 
 const loadProjects = async (categoryCode: string, bodyPartId: number) => {
   const key = `${categoryCode}-${bodyPartId}`
-  if (projectOptionsMap.value[key]) return
+  if (projectOptionsMap.value[key]) {
+    // 缓存存在但强制刷新（应对后端新增了项目的情况）
+    delete projectOptionsMap.value[key]
+  }
   try {
     const res = await rebuildProjectByBodyPart(bodyPartId, categoryCode)
     projectOptionsMap.value[key] = res || []
@@ -780,146 +772,52 @@ const handleSaveAndUpload = async () => {
   saving.value = false
 }
 
-// 修改模式：组装 direct 接口请求体（差量字段格式）
-const buildModifyDirectPayload = (): OrderModifyDirectDTO => {
-  const payload: OrderModifyDirectDTO = {}
-  const set = editableFieldsSet.value
-  const original = originalOrderData.value
-
-  const isChanged = (field: string, current: any): boolean => {
-    if (!original) return true
-    const prev = (original as any)[field]
-    return prev !== current
-  }
-
-  // infoFields：收集发生变化的字段
-  const infoFields: OrderModifyDirectDTO['infoFields'] = []
-
-  if (set.has('hospitalId') && isChanged('hospitalId', form.hospitalId)) {
-    infoFields.push({ field: 'hospitalId', value: form.hospitalId })
-    infoFields.push({ field: 'hospitalName', value: form.hospitalName })
-  }
-  if (set.has('hospitalDeptId') && isChanged('hospitalDeptId', form.hospitalDeptId)) {
-    infoFields.push({ field: 'hospitalDeptId', value: form.hospitalDeptId })
-    infoFields.push({ field: 'hospitalDeptName', value: form.hospitalDeptName })
-  }
-  if (set.has('doctorId') && isChanged('doctorId', form.doctorId)) {
-    infoFields.push({ field: 'doctorId', value: form.doctorId })
-  }
-  if (set.has('doctorName') && isChanged('doctorName', form.doctorName)) {
-    infoFields.push({ field: 'doctorName', value: form.doctorName })
-  }
-  if (set.has('doctorPhone') && isChanged('doctorPhone', form.doctorPhone)) {
-    infoFields.push({ field: 'doctorPhone', value: form.doctorPhone })
-  }
-  if (set.has('patientName') && isChanged('patientName', form.patientName)) {
-    infoFields.push({ field: 'patientName', value: form.patientName })
-  }
-  if (set.has('patientAge') && isChanged('patientAge', form.patientAge)) {
-    infoFields.push({ field: 'patientAge', value: form.patientAge })
-  }
-  if (set.has('patientGender') && isChanged('patientGender', form.patientGender)) {
-    infoFields.push({ field: 'patientGender', value: form.patientGender })
-  }
-  if (set.has('isUrgent') && isChanged('isUrgent', form.isUrgent)) {
-    infoFields.push({ field: 'isUrgent', value: form.isUrgent })
-  }
-  if (set.has('isPostal') && isChanged('isPostal', form.isPostal)) {
-    infoFields.push({ field: 'isPostal', value: form.isPostal })
-  }
-  if (set.has('postalAddress') && isChanged('postalAddress', form.postalAddress)) {
-    infoFields.push({ field: 'postalAddress', value: form.postalAddress })
-  }
-  if (set.has('expectedDeliveryDate') && isChanged('expectedDeliveryDate', form.expectedDeliveryDate)) {
-    infoFields.push({ field: 'expectedDeliveryDate', value: form.expectedDeliveryDate })
-  }
-
-  if (infoFields.length > 0) {
-    payload.infoFields = infoFields
-  }
-
-  // items：比较每个项目是否发生变化
-  if (set.has('items')) {
-    const origItems = original?.items || []
-    const changedItems: NonNullable<OrderModifyDirectDTO['items']> = []
-
-    form.items.forEach((item, idx) => {
-      const orig = origItems[idx]
-      const fields: Array<{ field: string; value: any }> = []
-
-      if (!orig || orig.bodyPartId !== item.bodyPartId) {
-        fields.push({ field: 'bodyPartId', value: item.bodyPartId })
-      }
-      if (!orig || orig.projectId !== item.projectId) {
-        fields.push({ field: 'projectId', value: item.projectId })
-      }
-      if (!orig || orig.projectDesc !== item.projectDesc) {
-        fields.push({ field: 'projectDesc', value: item.projectDesc })
-      }
-      if (!orig || orig.formingRequirement !== item.formingRequirement) {
-        fields.push({ field: 'formingRequirement', value: item.formingRequirement })
-      }
-      if (!orig || orig.otherRequirement !== item.otherRequirement) {
-        fields.push({ field: 'otherRequirement', value: item.otherRequirement })
-      }
-
-      if (fields.length > 0) {
-        changedItems.push({
-          orderItemId: item.id ?? 0,
-          fields,
-        })
-      }
-    })
-
-    if (changedItems.length > 0) {
-      payload.items = changedItems
-    }
-  }
-
-  return payload
-}
-
-/** 修改模式下一步：携带表单数据进入附件上传（差量格式） */
-const buildModifyFormDraft = (): any => {
-  const payload = buildModifyDirectPayload()
-  return {
-    ...buildSubmitData(),
-    infoFields: payload.infoFields,
-    items: payload.items,
-  }
-}
-
 const validateModifyForm = (): boolean => {
-  const config = props.modifyFieldConfig ?? null
-
-  if (isFieldEditable('hospitalId') && isFieldRequired(config, 'hospitalId') && !form.hospitalId) {
-    ElMessage.warning('请选择医院')
-    return false
-  }
-  if (isFieldEditable('patientName') && isFieldRequired(config, 'patientName') && !form.patientName?.trim()) {
-    ElMessage.warning('请输入患者姓名')
-    return false
-  }
-  if (isFieldEditable('items') && form.items.length === 0) {
+  if (form.items.length === 0) {
     ElMessage.warning('请至少添加一个重建项目')
     return false
   }
   return true
 }
 
+const buildModifyFullPayload = (): OrderModifyFullDTO => {
+  return {
+    orderType: form.orderType,
+    needsPhysicalDelivery: form.needsPhysicalDelivery,
+    businessType: form.businessType,
+    hospitalId: form.hospitalId,
+    hospitalDeptId: form.hospitalDeptId,
+    doctorId: form.doctorId,
+    doctorName: form.doctorName,
+    doctorPhone: form.doctorPhone,
+    patientName: form.patientName,
+    patientAge: form.patientAge,
+    patientGender: form.patientGender,
+    isUrgent: form.isUrgent,
+    isPostal: form.isPostal,
+    postalAddress: form.postalAddress,
+    expectedDeliveryDate: form.expectedDeliveryDate,
+    items: form.items.map(item => ({
+      id: item.id,
+      bodyPartId: item.bodyPartId,
+      bodyPartName: item.bodyPartName,
+      projectId: item.projectId,
+      projectName: item.projectName,
+      projectDesc: item.projectDesc,
+      formingRequirement: item.formingRequirement,
+      otherRequirement: item.otherRequirement,
+    })),
+    approvalFileIds: uploadedApprovalFileIds.value,
+  }
+}
+
 const handleSaveModified = async () => {
   if (!validateModifyForm()) return
   if (!props.orderData) return
 
-  const payload = buildModifyDirectPayload()
-  if (Object.keys(payload).length === 0) {
-    ElMessage.warning('当前配置下没有可提交的修改内容')
-    return
-  }
-
   saving.value = true
   try {
-    await orderModifyDirect(props.orderData.id, payload)
+    await orderModifyFull(props.orderData.id, buildModifyFullPayload())
     ElMessage.success('修改成功')
     emit('success')
     emit('update:modelValue', false)
@@ -935,7 +833,7 @@ const handleModifyNext = async () => {
   if (!props.orderData) return
   saving.value = true
   try {
-    emit('saveAndUpload', props.orderData.id, buildModifyFormDraft())
+    emit('saveAndUpload', props.orderData.id, buildModifyFullPayload() as any)
     emit('update:modelValue', false)
   } finally {
     saving.value = false
@@ -1038,8 +936,6 @@ const initFormFromDraftDTO = (data: DraftDTO) => {
 
 // 修改模式：从订单详情初始化
 const initFormFromOrder = (order: any) => {
-  // 保存原始数据快照用于差量比较
-  originalOrderData.value = JSON.parse(JSON.stringify(order))
   const deptId = order.hospitalDeptId ?? order.deptId
   Object.assign(form, getDefaultForm(), {
     ...order,
@@ -1053,7 +949,7 @@ const initFormFromOrder = (order: any) => {
     postalAddress: order.postalAddress || '',
     expectedDeliveryDate: order.expectedDeliveryDate || '',
   })
-  form.items = (order.items || []).map((item: any) =>
+  form.items = ((order.items as any) || []).map((item: any) =>
     newOrderItem(
       item.bodyPartId,
       item.bodyPartName,
@@ -1103,8 +999,8 @@ watch(visible, async (val) => {
     } else if (isModifyMode.value && props.orderData) {
       // 修改模式：先加载字典和医院，再初始化表单
       await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
-      qualificationType.value = (props.orderData as any).orderType ?? null
-      initFormFromOrder(props.orderData as any)
+      qualificationType.value = props.orderData.orderType ?? null
+      initFormFromOrder(props.orderData)
     } else if (props.draft) {
       console.log(props.draft, 'props.draft')
       initFormFromDraft(props.draft)

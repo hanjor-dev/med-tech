@@ -76,6 +76,10 @@ export function getConfigDetail(id: number) {
   return $axios<ConfigVO>(`/system/config/${id}`, { method: 'get' })
 }
 
+export function getConfigDetailByKey(key: string) {
+  return $axios<ConfigVO>(`/system/config/key?key=${key}`, { method: 'get' })
+}
+
 /** 9.3 创建配置 */
 export function createConfig(data: CreateConfigDTO) {
   return $axios('/system/config', { method: 'post', data })

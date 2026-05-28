@@ -16,6 +16,10 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.icon-a-440402073:before {
+  content: "\e606";
+}
+
 .icon-qiyong:before {
   content: "\e635";
 }

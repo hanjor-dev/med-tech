@@ -546,42 +546,22 @@ onUnmounted(() => {
         <div class="brand-corner br" aria-hidden="true" />
 
         <div class="brand-inner">
-          <div class="logo-icon" aria-hidden="true">
-            <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-              <polygon points="26,2 50,15 50,37 26,50 2,37 2,15" stroke="#60a5fa" stroke-width="1.2"
-                fill="rgba(167,139,250,0.04)" />
-              <polygon points="26,10 42,19 42,33 26,42 10,33 10,19" stroke="#60a5fa" stroke-width="0.6"
-                fill="rgba(167,139,250,0.06)" opacity="0.6" />
-              <circle cx="26" cy="26" r="5" fill="#60a5fa" opacity="0.9" />
-              <circle cx="26" cy="26" r="8" stroke="#60a5fa" stroke-width="0.8" fill="none" opacity="0.35" />
-              <line x1="26" y1="2" x2="26" y2="10" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
-              <line x1="26" y1="42" x2="26" y2="50" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
-              <line x1="2" y1="15" x2="10" y2="19" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
-              <line x1="42" y1="33" x2="50" y2="37" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
-              <line x1="50" y1="15" x2="42" y2="19" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
-              <line x1="10" y1="33" x2="2" y2="37" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" />
-            </svg>
+          <!-- <i class="iconfont">&#xe606;</i> -->
+          <img src="@/assets/logo.png" alt="logo" width="120">
+          <div class="brand-divider" aria-hidden="true">
+            <span class="divider-line" />
+            <span class="divider-dot" />
+            <span class="divider-line" />
           </div>
 
-          <h1 class="brand-title">医工宝</h1>
-          <p class="brand-sub">MED · TECH PLATFORM</p>
-          <p class="brand-desc">精准医疗 · 智慧制造 · 全链协同</p>
-
-          <div class="brand-stats">
-            <div class="stat">
-              <span class="stat-num">10+</span>
-              <span class="stat-lbl">核心模块</span>
+          <div class="brand-identity">
+            <div class="brand-system-name">CTSS</div>
+            <div class="brand-fullname">
+              <span class="brand-fullname-cn">个性化诊疗辅助系统</span>
+              <span class="brand-fullname-en">Customized Treatment Support System</span>
             </div>
-            <div class="stat-sep" />
-            <div class="stat">
-              <span class="stat-num">500+</span>
-              <span class="stat-lbl">医疗机构</span>
-            </div>
-            <div class="stat-sep" />
-            <div class="stat">
-              <span class="stat-num">99.9%</span>
-              <span class="stat-lbl">服务可用</span>
-            </div>
+            <div class="brand-tagline-cn">数据工程赋能临床诊疗 &middot; 医工交叉实现多维导引</div>
+            <div class="brand-tagline-en">Data engineering empowers clinical diagnosis &amp; treatment<br>Medical-engineering fusion achieves multi-dimensional guidance</div>
           </div>
 
           <div class="brand-barcode" aria-hidden="true">
@@ -972,6 +952,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
 }
 
 .logo-icon {
@@ -1003,7 +984,7 @@ onUnmounted(() => {
 }
 
 .brand-sub {
-  margin: 0 0 18px;
+  margin: 18px 0;
   font-family: var(--font-d);
   font-size: 10px;
   font-weight: 600;
@@ -1023,7 +1004,7 @@ onUnmounted(() => {
 .brand-stats {
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: 20px;
   padding: 20px 0 28px;
   border-top: 1px solid rgba(96, 165, 250, 0.08);
   border-bottom: 1px solid rgba(96, 165, 250, 0.08);
@@ -1058,12 +1039,91 @@ onUnmounted(() => {
   background: linear-gradient(to bottom, transparent, var(--c-border), transparent);
 }
 
+/* Brand identity block */
+.brand-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Logo ↔ identity divider */
+.brand-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 80%;
+  margin-top: 16px;
+}
+
+.divider-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(96, 165, 250, 0.3), transparent);
+}
+
+.divider-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(96, 165, 250, 0.45);
+  box-shadow: 0 0 6px rgba(96, 165, 250, 0.4);
+}
+
+.brand-system-name {
+  font-family: var(--font-d);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: rgba(130, 175, 220, 0.65);
+  text-shadow: 0 0 10px rgba(80, 140, 210, 0.2);
+}
+
+.brand-fullname {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.brand-fullname-cn {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: rgba(215, 232, 248, 0.9);
+}
+
+.brand-fullname-en {
+  font-family: var(--font-d);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: rgba(96, 165, 250, 0.55);
+  text-transform: uppercase;
+}
+
+.brand-tagline-cn {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(180, 210, 238, 0.6);
+  text-align: center;
+}
+
+.brand-tagline-en {
+  font-family: var(--font-d);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: rgba(96, 165, 250, 0.45);
+  text-align: center;
+  line-height: 1.8;
+}
+
 /* Barcode decoration */
 .brand-barcode {
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  margin-top: 24px;
+  margin-top: 40px;
   opacity: 0.35;
 }
 

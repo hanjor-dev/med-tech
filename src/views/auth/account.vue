@@ -645,7 +645,7 @@
               <span class="hospital-panel-header__count" v-if="selectedHospitalIds.length > 0">{{
                 selectedHospitalIds.length }}</span>
             </span>
-            <el-button link type="primary" size="small" @click="selectedHospitalIds = []"
+            <el-button link type="primary" size="small" @click="clearSelectedHospitals"
               v-if="selectedHospitalIds.length > 0">清空</el-button>
           </div>
           <div class="hospital-tags" v-if="dialogSelectedHospitalsDisplay.length > 0">
@@ -729,7 +729,7 @@ import { depAll, deptDetail } from '@/api/dept'
 import { roleAll } from '@/api/role'
 import { hospitalTemplateOptions as getHospitalTemplateOptions, hospitalTemplateDetail, type HospitalTemplateSimpleVO } from '@/api/hospital'
 import { getDictOptions } from '@/utils/dict'
-import { getConfigDetail } from '@/api/param'
+import { getConfigDetailByKey } from '@/api/param'
 import uploadFile from '@/components/uploadFile.vue'
 import dayjs from 'dayjs'
 
@@ -1071,17 +1071,7 @@ const activateTemplate = async (template: HospitalTemplateSimpleVO) => {
   activeTemplateId.value = template.id
 
   const isCached = dialogTemplateHospitalMap.value.has(template.id)
-
-  // 命中缓存则跳过网络请求，但仍然同步已选医院
-  if (isCached) {
-    const hospitals = dialogTemplateHospitalMap.value.get(template.id) || []
-    hospitals.forEach(h => {
-      if (h.assigned && !selectedHospitalIds.value.includes(h.id)) {
-        selectedHospitalIds.value.push(h.id)
-      }
-    })
-    return
-  }
+  if (isCached) return
 
   activeTemplateLoading.value = true
   try {
@@ -1102,13 +1092,6 @@ const activateTemplate = async (template: HospitalTemplateSimpleVO) => {
     }))
     dialogTemplateHospitalMap.value.set(template.id, hospitals)
     dialogTemplateHospitalMap.value = new Map(dialogTemplateHospitalMap.value)
-
-    // 自动把该模板中已分配给当前用户的医院加入选中列表
-    hospitals.forEach((h: any) => {
-      if (h.assigned && !selectedHospitalIds.value.includes(h.id)) {
-        selectedHospitalIds.value.push(h.id)
-      }
-    })
   } catch (e) {
     dialogTemplateHospitalMap.value.set(template.id, [])
     dialogTemplateHospitalMap.value = new Map(dialogTemplateHospitalMap.value)
@@ -1122,15 +1105,32 @@ const toggleTemplateAllHospitals = () => {
   const hospitals = activeTemplateHospitals.value
   if (hospitals.length === 0) return
   if (isActiveTemplateAllSelected.value) {
-    selectedHospitalIds.value = selectedHospitalIds.value.filter(id => !hospitals.map(h => h.id).includes(id))
+    // 取消全选：移除该模板所有医院
+    const idsToRemove = new Set(hospitals.map(h => h.id))
+    selectedHospitalIds.value = selectedHospitalIds.value.filter(id => !idsToRemove.has(id))
+    if (hospitalDialogSource.value === 'userForm' && dialogUserSelectedHospitals.value) {
+      dialogUserSelectedHospitals.value = dialogUserSelectedHospitals.value.filter(h => !idsToRemove.has(h.id))
+    }
   } else {
+    // 全选：添加该模板所有医院
     const newIds = [...selectedHospitalIds.value, ...hospitals.map(h => h.id)]
     selectedHospitalIds.value = Array.from(new Set(newIds))
+    if (hospitalDialogSource.value === 'userForm' && dialogUserSelectedHospitals.value) {
+      hospitals.forEach(h => {
+        if (!dialogUserSelectedHospitals.value!.find(d => d.id === h.id)) {
+          dialogUserSelectedHospitals.value!.push({ id: h.id, hospitalName: h.hospitalName })
+        }
+      })
+    }
   }
 }
 
-// 弹窗：已选医院的展示列表（直接从 editingUser 详情获取）
+// 弹窗：已选医院的展示列表
 const dialogSelectedHospitalsDisplay = computed(() => {
+  if (hospitalDialogSource.value === 'userForm') {
+    return dialogUserSelectedHospitals.value || []
+  }
+  // editingUser 逻辑（侧边栏来源）
   const ids = editingUser.value?.hospitalIds || []
   const namesRaw = editingUser.value?.hospitalNames
   // hospitalNames 可能是逗号分隔的字符串，也可能是数组
@@ -1162,8 +1162,31 @@ const toggleHospital = (id: number, isAvailable?: boolean) => {
   const idx = selectedHospitalIds.value.indexOf(id)
   if (idx > -1) {
     selectedHospitalIds.value.splice(idx, 1)
+    // 同步移除 dialogUserSelectedHospitals 中的记录
+    if (hospitalDialogSource.value === 'userForm' && dialogUserSelectedHospitals.value) {
+      dialogUserSelectedHospitals.value = dialogUserSelectedHospitals.value.filter(h => h.id !== id)
+    }
   } else {
     selectedHospitalIds.value.push(id)
+    // 同步添加记录到 dialogUserSelectedHospitals（用于 userForm 来源的右侧展示）
+    if (hospitalDialogSource.value === 'userForm' && dialogUserSelectedHospitals.value) {
+      const existing = dialogUserSelectedHospitals.value.find(h => h.id === id)
+      if (!existing) {
+        const fromTemplate = activeTemplateHospitals.value.find(h => h.id === id)
+        dialogUserSelectedHospitals.value.push({
+          id,
+          hospitalName: fromTemplate?.hospitalName || `医院 ${id}`,
+        })
+      }
+    }
+  }
+}
+
+// 弹窗：清空已选医院
+const clearSelectedHospitals = () => {
+  selectedHospitalIds.value = []
+  if (hospitalDialogSource.value === 'userForm') {
+    dialogUserSelectedHospitals.value = []
   }
 }
 
@@ -1256,8 +1279,8 @@ const loadDialogOptions = async () => {
   try {
     const [templateRes, configPasswordRes, configUsernameRes, specialtyData, sexData] = await Promise.all([
       getHospitalTemplateOptions() as any,
-      getConfigDetail(1) as any,
-      getConfigDetail(36) as any,
+      getConfigDetailByKey('default.password') as any,
+      getConfigDetailByKey('user.username.auto.generate') as any,
       getDictOptions('7'),
       getDictOptions('9'),
     ])
@@ -1352,7 +1375,7 @@ const handleRoleChange = async (value: number | undefined) => {
 // 内部用户：根据全局配置查询默认机构并自动带出
 const handleInnerLoadDefaultOrg = async () => {
   try {
-    const configRes: any = await getConfigDetail(34)
+    const configRes: any = await getConfigDetailByKey('manufacturer.org.id')
     const defaultOrgId = configRes?.configValue
     if (!defaultOrgId) return
     const orgRes: any = await orgDetail(Number(defaultOrgId))
@@ -1633,8 +1656,9 @@ const handleSaveHospital = async () => {
     } else {
       // 用户表单来源：直接回写 userForm.hospitalIds 和 hospitalNames，关闭弹窗
       userForm.value.hospitalIds = [...selectedHospitalIds.value]
-      // 根据选中的医院 ID 同步更新 hospitalNames
+      // 根据选中的医院 ID 同步更新 hospitalNames 和 hospitalCards
       const selectedHospitalNames: string[] = []
+      const cards: any[] = []
       for (const id of selectedHospitalIds.value) {
         // 优先从模板医院缓存查找
         let found: any = null
@@ -1648,8 +1672,14 @@ const handleSaveHospital = async () => {
           if (foundTransfer) found = { hospitalName: foundTransfer.label }
         }
         selectedHospitalNames.push(found?.hospitalName || `医院 ${id}`)
+        if (found) {
+          cards.push({ id, hospitalName: found.hospitalName || found.orgName || found.label })
+        } else {
+          cards.push({ id, hospitalName: `医院 ${id}` })
+        }
       }
       userForm.value.hospitalNames = selectedHospitalNames
+      hospitalCards.value = cards
     }
     hospitalDialogVisible.value = false
     dialogTemplateHospitalMap.value = new Map()

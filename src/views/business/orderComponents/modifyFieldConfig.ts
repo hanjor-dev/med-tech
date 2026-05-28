@@ -1,4 +1,3 @@
-/** 订单修改字段配置（order.modify.field.config / getConfigDetail(18)） */
 
 export interface ModifyFieldDef {
   field: string

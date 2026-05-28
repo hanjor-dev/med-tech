@@ -37,22 +37,15 @@ import {
   draftSave,
   orderDetail,
   orderCreate,
-  orderModifyDirect,
+  orderModifyFull,
   type DraftDTO,
   type CreateOrderDTO,
   type CreateOrderItemDTO,
-  type OrderModifyDirectDTO,
   type ImageFileVO,
-} from '@/api/order'
-import { getConfigDetail } from '@/api/param'
+  type OrderModifyFullDTO,
+} from '@/api/order'  
+import { getConfigDetailByKey } from '@/api/param'
 import { useUserInfo } from '@/stores/userInfo'
-import type { ModifyFieldConfigMap } from './modifyFieldConfig'
-import {
-  getEditableFieldSet,
-  canEditImageData,
-  canEditImageReport,
-  isFieldRequired,
-} from './modifyFieldConfig'
 
 defineOptions({ name: 'FileUploadDialog' })
 
@@ -65,10 +58,8 @@ const props = defineProps<{
   draft?: DraftDTO | null
   orderFormData?: DraftDTO | null
   title?: string
-  /** 修改订单 ID（直接修改，走 orderModifyDirect） */
+  /** 修改订单 ID（走 orderModifyFull） */
   modifyOrderId?: number | null
-  /** 可修改字段配置 */
-  modifyFieldConfig?: ModifyFieldConfigMap | null
   /** 订单ID（修改模式需回显已有文件） */
   orderId?: number | null
 }>()
@@ -104,8 +95,6 @@ const dialogSubtitle = computed(() => {
   return props.draftId ? `草稿 #${props.draftId}` : ''
 })
 
-const editableFieldsSet = computed(() => getEditableFieldSet(props.modifyFieldConfig ?? null))
-
 // ─────────────────────────────────────────────────────────────────
 // Upload ref
 // ─────────────────────────────────────────────────────────────────
@@ -125,7 +114,7 @@ const parseConfigBoolean = (val: unknown): boolean => {
 
 const loadImageRequiredConfig = async () => {
   try {
-    const config: any = await getConfigDetail(9)
+    const config: any = await getConfigDetailByKey('order.image.required')
     imageDataRequired.value = parseConfigBoolean(config?.configValue)
   } catch {
     imageDataRequired.value = true
@@ -153,24 +142,18 @@ const clearFileMapCache = () => {
 }
 
 // ─────────────────────────────────────────────────────────────────
-// File type config (mirrors original imageData / imageReport behavior)
+// File type config
 // ─────────────────────────────────────────────────────────────────
 const fileTypes = computed<FileTypeConfig[]>(() => {
   const types: FileTypeConfig[] = []
-  const set = editableFieldsSet.value
-  const showImageData = !isModifyMode.value || canEditImageData(set)
-  const showImageReport = !isModifyMode.value || canEditImageReport(set)
 
-  if (showImageData) {
-    types.push({
+  types.push({
     type: 'imageData',
     label: '影像数据文件',
     num: '01',
     bizType: '10.1',
     accept: '.dcm,.DCM,.nii,.nii.gz,.nrrd,.mhd,.raw,.stl,.stlb,.obj,.dicom,.dicomdir,.zip,.rar,.7z,.tar',
-    required: isModifyMode.value
-      ? isFieldRequired(props.modifyFieldConfig ?? null, 'imageDataFileIds')
-      : imageDataRequired.value,
+    required: isModifyMode.value ? true : imageDataRequired.value,
     dropText: '影像数据文件',
     dropSub: 'CT/MRI等医学影像文件',
     formats: ['DCM', 'NII', 'NRRD', 'MHD', 'RAW', 'STL', 'OBJ', 'DICOM', 'ZIP', 'RAR', '7Z', 'TAR'],
@@ -184,19 +167,15 @@ const fileTypes = computed<FileTypeConfig[]>(() => {
       const detail = await orderDetail(props.orderId)
       return (detail.imageDataFiles || []).map(mapImageFileToFileItem)
     },
-    })
-  }
+  })
 
-  if (showImageReport) {
-    types.push({
+  types.push({
     type: 'imageReport',
     label: '影像报告文件',
     num: '02',
     bizType: '10.2',
     accept: '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.gif,.bmp,.tiff,.tif',
-    required: isModifyMode.value
-      ? isFieldRequired(props.modifyFieldConfig ?? null, 'imageReportFileIds')
-      : false,
+    required: false,
     dropText: '影像报告文件',
     dropSub: '诊断报告、检查单等',
     formats: ['PDF', 'JPG', 'PNG', 'DOC', 'DOCX', 'XLS', 'XLSX', 'PPT', 'PPTX', 'GIF', 'BMP', 'TIFF'],
@@ -210,8 +189,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => {
       const detail = await orderDetail(props.orderId)
       return (detail.imageReportFiles || []).map(mapImageFileToFileItem)
     },
-    })
-  }
+  })
 
   return types
 })
@@ -312,18 +290,14 @@ const handleSaveDraftNoSubmit = async () => {
 // ─────────────────────────────────────────────────────────────────
 // Submit order
 // ─────────────────────────────────────────────────────────────────
-const buildModifyDirectPayload = (): OrderModifyDirectDTO => {
-  const payload: OrderModifyDirectDTO = { ...(props.orderFormData as OrderModifyDirectDTO) }
-  const set = editableFieldsSet.value
+const buildModifyFullPayload = (): OrderModifyFullDTO => {
+  const base = (props.orderFormData || {}) as OrderModifyFullDTO
   const { imageDataFileIds, imageReportFileIds } = getUploadedFileIds()
-
-  if (!isModifyMode.value || canEditImageData(set)) {
-    payload.imageDataFileIds = imageDataFileIds
+  return {
+    ...base,
+    imageDataFileIds,
+    imageReportFileIds,
   }
-  if (!isModifyMode.value || canEditImageReport(set)) {
-    payload.imageReportFileIds = imageReportFileIds
-  }
-  return payload
 }
 
 const handleSubmit = async () => {
@@ -332,22 +306,11 @@ const handleSubmit = async () => {
     return
   }
 
-  const { imageDataFileIds, imageReportFileIds } = getUploadedFileIds()
-  const set = editableFieldsSet.value
+  const { imageDataFileIds } = getUploadedFileIds()
 
-  const needImageData = !isModifyMode.value
-    ? imageDataRequired.value
-    : canEditImageData(set) && isFieldRequired(props.modifyFieldConfig ?? null, 'imageDataFileIds')
-  if (needImageData && imageDataFileIds.length === 0) {
+  // 新建订单：影像数据必填
+  if (!isModifyMode.value && imageDataRequired.value && imageDataFileIds.length === 0) {
     ElMessage.warning('请上传至少一个影像数据文件')
-    return
-  }
-
-  const needImageReport = isModifyMode.value
-    && canEditImageReport(set)
-    && isFieldRequired(props.modifyFieldConfig ?? null, 'imageReportFileIds')
-  if (needImageReport && imageReportFileIds.length === 0) {
-    ElMessage.warning('请上传至少一个影像报告文件')
     return
   }
 
@@ -355,16 +318,17 @@ const handleSubmit = async () => {
     submitting.value = true
 
     if (isModifyMode.value && props.modifyOrderId) {
-      const payload = buildModifyDirectPayload()
-      await orderModifyDirect(props.modifyOrderId, payload)
+      const payload = buildModifyFullPayload()
+      await orderModifyFull(props.modifyOrderId, payload)
       ElMessage.success('修改成功')
       emit('success', props.modifyOrderId)
     } else {
       const baseData = buildDraftData()
+      const { imageDataFileIds: ids, imageReportFileIds: reportIds } = getUploadedFileIds()
       const orderData: CreateOrderDTO = {
         ...baseData,
-        imageDataFileIds,
-        imageReportFileIds,
+        imageDataFileIds: ids,
+        imageReportFileIds: reportIds,
         items: (baseData.items ?? []).filter((item): item is CreateOrderItemDTO =>
           item.bodyPartId != null && item.projectId != null,
         ),

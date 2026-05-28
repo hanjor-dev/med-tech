@@ -3,16 +3,13 @@
 	<div class="layout-logo-wrap">
 		<!-- Logo 图标 + 文字 -->
 		<div class="layout-logo">
-			<div class="logo-icon">
-				<!-- <img src="@/assets/images/logo.png" alt="logo" /> -->
-				<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-					<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-					<polyline points="9 22 9 12 15 12 15 22"/>
-				</svg>
+			<div class="logo-icon-wrap">
+				<img src="@/assets/logo.png" alt="logo" width="60">
+				<div class="logo-glow" aria-hidden="true" />
 			</div>
 			<div class="logo-text">
-				<span class="logo-name">医工宝</span>
-				<span class="logo-sub">MedTech Platform</span>
+				<!-- <span class="logo-name">医工宝</span> -->
+				<span class="logo-tag">CTSS · MedTech Platform</span>
 			</div>
 		</div>
 		<!-- 用户卡片 -->
@@ -80,21 +77,27 @@ const handleUserClick = () => {
 }
 
 /* Logo 图标 */
-.logo-icon {
-	width: 36px;
-	height: 36px;
-	border-radius: 10px;
-	background: linear-gradient(135deg, #1e3a8a 0%, #2f5bff 50%, #93c5fd 100%);
+.logo-icon-wrap {
+	position: relative;
+	flex-shrink: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	flex-shrink: 0;
-	box-shadow: 0 4px 12px rgba(47, 91, 255, 0.3);
+}
 
-	svg {
-		width: 18px;
-		height: 18px;
-	}
+.logo-icon-wrap img {
+	display: block;
+	border-radius: 6px;
+	transition: opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+.logo-glow {
+	position: absolute;
+	inset: -6px;
+	border-radius: 14px;
+	background: radial-gradient(ellipse at center, rgba(47, 91, 255, 0.3) 0%, transparent 70%);
+	pointer-events: none;
+	z-index: -1;
 }
 
 .logo-text {
@@ -113,12 +116,12 @@ const handleUserClick = () => {
 	transition: color 0.18s ease;
 }
 
-.logo-sub {
+.logo-tag {
 	display: block;
 	font-size: 9.5px;
 	color: #9ca3af;
 	font-weight: 500;
-	letter-spacing: 0.8px;
+	letter-spacing: 0.5px;
 	margin-top: 2px;
 }
 

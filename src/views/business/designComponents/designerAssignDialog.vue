@@ -222,7 +222,6 @@ const handleSubmit = async () => {
     visible.value = false
     emit('success')
   } catch {
-    ElMessage.error('分配失败，请重试')
   } finally {
     submitting.value = false
   }

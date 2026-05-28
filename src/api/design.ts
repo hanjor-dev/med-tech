@@ -1,5 +1,6 @@
 import $axios from '@/utils/http'
 import { ImageFileVO } from './order'
+import { Session } from '@/utils/storage'
 
 // ============================================================
 // 类型定义
@@ -364,6 +365,48 @@ export async function designInstructionPreviewUrl(orderId: number, packageId: nu
  */
 export async function designDrawingPreviewUrl(orderId: number, packageId: number): Promise<any> {
   return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/preview-url`)
+}
+
+/**
+ * 下载指令单（流式返回）
+ * GET /design/workorder/{orderId}/package/{packageId}/instruction/download
+ */
+export async function designInstructionDownload(orderId: number, packageId: number): Promise<{ blob: Blob; fileName: string }> {
+  const token = Session.get('token') || ''
+  const res = await fetch(`/yi/design/workorder/${orderId}/package/${packageId}/instruction/download`, {
+    headers: { satoken: token },
+  })
+  if (!res.ok) throw new Error(`下载失败: ${res.status}`)
+  const blob = await res.clone().blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  let fileName = '指令单'
+  const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/i)
+  if (m) {
+    const raw = m[2] || m[3] || ''
+    try { fileName = decodeURIComponent(raw) } catch { fileName = raw }
+  }
+  return { blob, fileName }
+}
+
+/**
+ * 下载图纸（流式返回）
+ * GET /design/workorder/{orderId}/package/{packageId}/drawing/download
+ */
+export async function designDrawingDownload(orderId: number, packageId: number): Promise<{ blob: Blob; fileName: string }> {
+  const token = Session.get('token') || ''
+  const res = await fetch(`/yi/design/workorder/${orderId}/package/${packageId}/drawing/download`, {
+    headers: { satoken: token },
+  })
+  if (!res.ok) throw new Error(`下载失败: ${res.status}`)
+  const blob = await res.clone().blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  let fileName = '图纸'
+  const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/i)
+  if (m) {
+    const raw = m[2] || m[3] || ''
+    try { fileName = decodeURIComponent(raw) } catch { fileName = raw }
+  }
+  return { blob, fileName }
 }
 
 /**

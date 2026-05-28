@@ -52,13 +52,13 @@
 							</template>
 						</el-table-column>
 
-						<el-table-column label="配置键" min-width="15%">
+						<el-table-column label="配置键" min-width="20%">
 							<template #default="{ row }">
 								<code class="role-code-tag">{{ row.configKey }}</code>
 							</template>
 						</el-table-column>
 
-						<el-table-column label="配置值" min-width="10%">
+						<el-table-column label="配置值" min-width="15%">
 							<template #default="{ row }">
 								<!-- JSON 类型 -->
 								<div v-if="row.configType === 'json'" class="config-value-preview" style="position:relative;">

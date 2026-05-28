@@ -336,7 +336,7 @@
                       </span>
                     </el-dropdown-item>
                     <el-dropdown-item @click.stop="handleModify(row)"
-                      v-if="row.phase === 10">
+                      v-if="row.phase === 10 && (canModifyOrder || row.status === 1020)">
                       <span v-permission="'order:Modify'">
                         <el-icon><EditPen /></el-icon>修改订单
                       </span>
@@ -399,12 +399,12 @@
 
   <!-- 修改订单 -->
   <order-create-dialog v-model="showModifyDialog" :order-data="modifyingOrder"
-    :modify-field-config="modifyFieldConfig" @success="onModifySuccess" @save-and-upload="onModifySaveAndUpload"
+    @success="onModifySuccess" @save-and-upload="onModifySaveAndUpload"
     :restored-form-data="modifyRestoredFormData" />
 
   <!-- 修改订单 - 影像文件 -->
   <FileUploadDialog v-model="showModifyFileDialog" :modify-order-id="modifyingOrder?.id"
-    :order-id="modifyingOrder?.id" :order-form-data="modifyingFormData" :modify-field-config="modifyFieldConfig"
+    :order-id="modifyingOrder?.id" :order-form-data="modifyingFormData"
     @success="onModifySuccess" @prev="onModifyFilePrev" />
 
   <!-- 订单详情弹窗 -->
@@ -413,7 +413,7 @@
 
   <!-- 修改历史弹窗 -->
 
-  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：${modifyLogOrder?.orderCode || ''}`" width="800px"
+  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：${modifyLogOrder?.orderCode || ''}`" width="900px"
     :show-footer="false" @modal-close="showModifyLogDialog = false">
     <div class="dialog-shell">
       <el-table :data="modifyLogList" v-loading="modifyLogLoading"
@@ -427,7 +427,7 @@
         <el-table-column prop="oldValue" label="修改前" show-overflow-tooltip />
         <el-table-column prop="newValue" label="修改后" show-overflow-tooltip />
         <el-table-column prop="modifierName" label="修改人" align="center" />
-        <el-table-column prop="createTime" label="修改时间" align="center" width="160">
+        <el-table-column prop="createTime" label="修改时间" align="center" width="220">
           <template #default="{ row }">
             <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
           </template>
@@ -519,6 +519,7 @@ import orderCreateDialog from './orderCreateDialog.vue'
 import FileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import dialogModal from '@/components/dialogModal.vue'
+import { useUserInfo } from '@/stores/userInfo'
 import {
   orderPageQuery,
   orderDetail,
@@ -542,16 +543,12 @@ import { userList } from '@/api/user'
 import { areaTree } from '@/data/area'
 import { bodyPartOptions } from '@/api/bodyPart'
 import dayjs from 'dayjs'
-import { getConfigDetail } from '@/api/param'
-import type { ModifyFieldConfigMap } from './modifyFieldConfig'
-import {
-  parseModifyFieldConfig,
-  hasOnlyFileFields,
-  getEditableFieldSet,
-  orderToModifyFormData,
-} from './modifyFieldConfig'
 
 defineOptions({ name: 'OrderList' })
+
+const userInfo = useUserInfo()
+
+const canModifyOrder = computed(() => userInfo.hasPermission('order:Modify'))
 
 const emit = defineEmits<OrderListEmits>()
 
@@ -863,40 +860,14 @@ const showModifyFileDialog = ref(false)
 const modifyingOrder = ref<OrderVO | null>(null)
 const modifyingFormData = ref<DraftDTO | null>(null)
 const modifyRestoredFormData = ref<DraftDTO | null>(null)
-const modifyFieldConfig = ref<ModifyFieldConfigMap | null>(null)
-
-const loadModifyFieldConfig = async (): Promise<ModifyFieldConfigMap | null> => {
-  try {
-    const res = await getConfigDetail(18) as any
-    return parseModifyFieldConfig(res?.configValue)
-  } catch {
-    return null
-  }
-}
 
 const handleModify = async (row: OrderVO) => {
   try {
-    const [orderInfo, config] = await Promise.all([
-      orderDetail(row.id),
-      loadModifyFieldConfig(),
-    ])
-    modifyFieldConfig.value = config
+    const orderInfo = await orderDetail(row.id) as OrderVO
     modifyingOrder.value = orderInfo
     modifyingFormData.value = null
     modifyRestoredFormData.value = null
-
-    const editable = getEditableFieldSet(config)
-    if (editable.size === 0) {
-      ElMessage.warning('未配置可修改字段，请联系管理员')
-      return
-    }
-
-    if (hasOnlyFileFields(editable)) {
-      modifyingFormData.value = orderToModifyFormData(orderInfo) as DraftDTO
-      showModifyFileDialog.value = true
-    } else {
-      showModifyDialog.value = true
-    }
+    showModifyDialog.value = true
   } catch {
     ElMessage.error('加载订单详情失败')
   }
@@ -911,7 +882,7 @@ const onModifySuccess = () => {
   fetchList()
 }
 
-const onModifySaveAndUpload = (_orderId: number | null, formData: DraftDTO) => {
+const onModifySaveAndUpload = (_orderId: number | null, formData: any) => {
   modifyingFormData.value = formData
   showModifyDialog.value = false
   showModifyFileDialog.value = true
