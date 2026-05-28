@@ -320,7 +320,6 @@
                 <span>数量</span>
                 <span>质检结果</span>
                 <span>不合格原因</span>
-                <span>处理方式</span>
               </div>
               <div
                 v-for="prod in qcProducts"
@@ -345,17 +344,6 @@
                     style="width: 130px" />
                   <span v-else class="text-gray">—</span>
                 </span>
-                <span>
-                  <el-select
-                    v-if="prod.qcResult === 0"
-                    v-model="prod.handleType"
-                    size="small"
-                    style="width: 120px">
-                    <el-option label="重做当前工序" value="REDO_CURRENT" />
-                    <el-option label="返工到打印" value="REWORK_TO_PRINT" />
-                  </el-select>
-                  <span v-else class="text-gray">—</span>
-                </span>
               </div>
             </div>
             <div class="qc-summary">
@@ -368,8 +356,8 @@
             <el-button
               type="success"
               size="large"
-              @click="handleQCSubmit"
-              :disabled="!allQcHandled">
+              :loading="qcSubmitting"
+              @click="handleQCSubmit">
               <el-icon><Check /></el-icon>确认流转
             </el-button>
           </div>
@@ -487,6 +475,7 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Check, VideoPlay, Monitor, Clock, Setting, WarningFilled, CloseBold } from '@element-plus/icons-vue'
+import { getProductionRecordDetail, getProcessList, submitProcessQc } from '@/api/production'
 
 // ─────────────────────────────────────────────────────────────────
 // 标准工序步骤定义（文档 5.3 第 4.9 节）
@@ -539,6 +528,7 @@ interface ProcessVO {
   processName: string
   processSeq: number
   status: ProcessStatus
+  processId?: number
   configId?: number
   primaryDeviceId?: number
   primaryDeviceName?: string
@@ -932,28 +922,91 @@ const MOCK_PRODUCTS: Record<number, ProductVO[]> = {
   ],
 }
 
+// 接口工序类型 → 组件工序类型映射
+const API_TO_STEP: Record<string, string> = {
+  print: 'PRINT', wash: 'WASH', cure: 'CURING', clean_dry: 'ULTRASONIC', pack: 'PACK',
+}
+// 接口工序状态 → 组件状态映射
+const API_STATUS_TO_NUM: Record<string, ProcessStatus> = {
+  pending: 0, in_progress: 1, completed: 2,
+}
+
 // ─────────────────────────────────────────────────────────────────
 // 加载数据
 // ─────────────────────────────────────────────────────────────────
-const loadData = () => {
+const loadData = async () => {
   if (!props.id) return
-
   const id = props.id
-  const base = MOCK_FLOW_CARD[id] ?? MOCK_FLOW_CARD[1]
+
+  const [detailRes, processRes] = await Promise.all([
+    getProductionRecordDetail(id),
+    getProcessList(id),
+  ])
+
+  const detail = (detailRes as any).data ?? detailRes
+  const processes: any[] = (processRes as any).data ?? processRes
 
   // 基本信息
   Object.assign(flowCardData, {
-    ...base,
-    productList: JSON.parse(JSON.stringify(MOCK_PRODUCTS[id] ?? MOCK_PRODUCTS[1])),
+    orderId: detail.orderId,
+    packageCode: detail.designPackageCode,
+    productionNo: detail.productionBatchNo,
+    packQuantity: detail.totalProductCount,
+    productMark: detail.patientName || '',
+    printStartTime: detail.printStartTime || '',
+    printFinishTime: detail.printFinishTime || '',
+    materialBatchNo: detail.materialBatchNo || '',
+    operatorName: detail.producerName || '',
+    orderStatus: detail.status,
+    productList: (detail.products || []).map((p: any) => ({
+      id: p.id,
+      productId: p.id,
+      productName: p.productName,
+      specName: p.specName,
+      certNo: p.certNo,
+      materialName: p.materialName,
+      quantity: 1,
+      productCode: p.productNo,
+      udiCode: p.udiCode,
+      qcResult: p.qcResult === 'pass' ? 1 : 0,
+      failReason: '',
+      handleType: '',
+    })),
   })
 
-  // 工序配置
-  const processes = JSON.parse(JSON.stringify(MOCK_PROCESSES[id] ?? MOCK_PROCESSES[1]))
-  processes.forEach((p: ProcessVO) => {
-    // 给每个工序补充 processParams 字段结构
-    if (!p.processParams) p.processParams = {}
-    processMap[p.processType] = p
+  // 初始化所有工序为待执行
+  PROCESS_STEPS.forEach(s => {
+    processMap[s.processType] = {
+      processType: s.processType, processName: s.processName, processSeq: s.processSeq,
+      status: 0, qcRecords: [], processParams: {},
+    }
   })
+
+  // 用接口数据覆盖
+  processes.forEach((p: any) => {
+    const stepType = API_TO_STEP[p.processType]
+    if (!stepType) return
+    const stepDef = PROCESS_STEPS.find(s => s.processType === stepType)
+    processMap[stepType] = {
+      processId: p.id,
+      processType: stepType,
+      processName: stepDef?.processName || p.processName,
+      processSeq: stepDef?.processSeq || p.processOrder,
+      status: API_STATUS_TO_NUM[p.status] ?? 0,
+      primaryDeviceId: p.deviceId,
+      primaryDeviceName: p.deviceName,
+      startTime: p.startTime,
+      finishTime: p.endTime,
+      operatorName: p.operatorName,
+      processParams: p.processParams ? JSON.parse(p.processParams) : {},
+      qcRecords: [],
+    }
+  })
+
+  // 打印完成状态：PRINT 工序进入待质检
+  if (detail.status === 3030 && processMap['PRINT']) {
+    processMap['PRINT'].status = 4
+  }
 
   // 默认激活第一个未完成的工序
   const firstNonDone = PROCESS_STEPS.find(s => !isStepDone(s.processType))
@@ -1000,90 +1053,51 @@ const handleProcessFinish = () => {
 }
 
 // ─────────────────────────────────────────────────────────────────
-// 操作：提交质检（文档 5.3 第 4.13 节）
+// 操作：提交质检（23.14）
 // ─────────────────────────────────────────────────────────────────
-const handleQCSubmit = () => {
-  if (!allQcHandled.value) {
-    ElMessage.warning('请为所有不合格产品填写原因和处理方式')
+const qcSubmitting = ref(false)
+
+const handleQCSubmit = async () => {
+  const allHandled = qcProducts.value.every(p =>
+    p.qcResult === 1 || (p.qcResult === 0 && p.failReason)
+  )
+  if (!allHandled) {
+    ElMessage.warning('请为所有不合格产品填写原因')
     return
   }
 
   const cfg = processMap[activeStep.value]
-  if (!cfg) return
+  if (!cfg?.processId) return
 
-  const hasReprint = qcProducts.value.some(p => p.handleType === 'REWORK_TO_PRINT')
-  const hasRedo    = qcProducts.value.some(p => p.handleType === 'REDO_CURRENT')
+  const productResults = qcProducts.value.map(p => ({
+    productId: p.id,
+    result: p.qcResult === 1 ? 'pass' as const : 'redo' as const,
+    remark: p.failReason || undefined,
+  }))
 
-  if (hasReprint) {
-    // 返工到打印：当前工序及之前所有工序重置为待执行
-    const currentIdx = PROCESS_STEPS.findIndex(s => s.processType === activeStep.value)
-    for (let i = 0; i <= currentIdx; i++) {
-      const step = PROCESS_STEPS[i]
-      processMap[step.processType].status = 0
-      processMap[step.processType].startTime = ''
-      processMap[step.processType].finishTime = ''
-      processMap[step.processType].primaryDeviceId = undefined
-      processMap[step.processType].primaryDeviceName = undefined
-      processMap[step.processType].secondaryDeviceId = undefined
-      processMap[step.processType].secondaryDeviceName = undefined
-      processMap[step.processType].processParams = {}
+  qcSubmitting.value = true
+  try {
+    await submitProcessQc(cfg.processId, { productResults })
+    const allPassed = productResults.every(r => r.result === 'pass')
+    if (allPassed) {
+      const currentIdx = PROCESS_STEPS.findIndex(s => s.processType === activeStep.value)
+      cfg.status = 2
+      if (currentIdx < PROCESS_STEPS.length - 1) {
+        const next = PROCESS_STEPS[currentIdx + 1]
+        activeStep.value = next.processType
+        ElMessage.success(`质检通过，已流转到${next.processName}`)
+      } else {
+        ElMessage.success('所有工序已完成')
+        emit('success')
+      }
+    } else {
+      ElMessage.warning('存在不合格产品，请重新处理')
+      await loadData()
     }
-    qcProducts.value.forEach(p => {
-      if (p.handleType === 'REWORK_TO_PRINT') {
-        p.qcResult = 0; p.failReason = ''; p.handleType = ''
-      }
-    })
-    activeStep.value = 'PRINT'
-    ElMessage.warning('已返工到3D打印工序，请重新开始')
-    return
-  }
-
-  if (hasRedo) {
-    // 重做当前工序
-    cfg.status = 0
-    cfg.startTime = ''
-    cfg.finishTime = ''
-    cfg.primaryDeviceId = undefined
-    cfg.primaryDeviceName = undefined
-    cfg.secondaryDeviceId = undefined
-    cfg.secondaryDeviceName = undefined
-    cfg.processParams = {}
-    qcProducts.value.forEach(p => {
-      if (p.handleType === 'REDO_CURRENT') {
-        p.qcResult = 0; p.failReason = ''; p.handleType = ''
-      }
-    })
-    ElMessage.warning('请重新执行当前工序')
-    return
-  }
-
-  // 全部合格：工序完成
-  cfg.status = 2
-
-  const currentIdx = PROCESS_STEPS.findIndex(s => s.processType === activeStep.value)
-  if (currentIdx < PROCESS_STEPS.length - 1) {
-    // 流转到下一工序，清空产品质检状态
-    qcProducts.value.forEach(p => { p.qcResult = 0; p.failReason = ''; p.handleType = '' })
-    activeStep.value = PROCESS_STEPS[currentIdx + 1].processType
-    ElMessage.success(`${PROCESS_STEPS[currentIdx].processName} 完成，已流转到下一工序`)
-  } else {
-    // 最后一道完成：包装工序
-    qcProducts.value.forEach(p => {
-      p.qcResult = 1
-      // 医疗器械（order_type=1）生成 UDI
-      if (flowCardData.orderStatus === 1 || flowCardData.orderStatus >= 3010) {
-        if (!p.udiCode) {
-          p.udiCode = `M4630123456789${String(p.id).padStart(4, '0')}YU${new Date().toLocaleDateString('zh-CN').replace(/-/g, '')}01`
-        }
-      }
-    })
-    ElMessageBox.confirm('所有工序已完成，产品将入库！', '流程完成', {
-      confirmButtonText: '确认', cancelButtonText: '继续', type: 'success',
-    }).then(() => {
-      emit('success')
-      visible.value = false
-    }).catch(() => {})
-    emit('success')
+  } catch {
+    ElMessage.error('提交失败')
+  } finally {
+    qcSubmitting.value = false
   }
 }
 
@@ -1096,7 +1110,7 @@ const handleFlowCardClose = () => {
 }
 
 watch(() => props.modelValue, (val) => {
-  if (val) loadData()
+  if (val) loadData().catch(() => ElMessage.error('加载流程卡失败'))
 })
 watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 </script>
@@ -1479,7 +1493,7 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 
 .qc-prod-header {
   display: grid;
-  grid-template-columns: 160px 140px 80px 70px 100px 140px 120px;
+  grid-template-columns: 160px 140px 80px 70px 100px 140px;
   gap: 8px;
   padding: 8px 12px;
   background: #f8fafc;
@@ -1494,7 +1508,7 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 
 .qc-prod-row {
   display: grid;
-  grid-template-columns: 160px 140px 80px 70px 100px 140px 120px;
+  grid-template-columns: 160px 140px 80px 70px 100px 140px;
   gap: 8px;
   padding: 8px 12px;
   border-bottom: 1px solid #f1f5f9;

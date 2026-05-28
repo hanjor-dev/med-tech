@@ -158,7 +158,7 @@
               <span class="dwd-file-card__name">{{ detail.designPackageCode }}</span>
             </div>
             <div class="dwd-file-card__actions">
-              <el-button size="small" type="primary" :loading="downloading" :disabled="!detail.designPackageId" @click="handleDownloadPackage">
+              <el-button size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">
                 下载
               </el-button>
             </div>
@@ -261,7 +261,10 @@ watch(() => props.modelValue, async (val) => {
 watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 
 const handleDownloadPackage = async () => {
-  if (!detail.value?.designPackageId) return
+  if (!detail.value?.designPackageId) {
+    ElMessage.warning('暂无设计数据包ID，请联系管理员')
+    return
+  }
   downloading.value = true
   try {
     await downloadDesignPackage(detail.value.designPackageId)

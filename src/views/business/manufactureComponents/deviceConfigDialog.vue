@@ -2,7 +2,7 @@
   <dialog-modal
     v-model="visible"
     title="设备配置"
-    :subtitle="config?.productionNo || config?.packageCode || ''"
+    :subtitle="config?.recordNo || ''"
     width="640px"
     :loading="loading"
     :show-footer="false"
@@ -13,29 +13,20 @@
       <div class="dcfg-meta" v-if="config">
         <div class="dcfg-meta__grid">
           <div class="dcfg-meta__item">
-            <span class="dcfg-meta__label">订单编号</span>
-            <span class="dcfg-meta__value mono">{{ config.orderCode || '—' }}</span>
+            <span class="dcfg-meta__label">流转卡编号</span>
+            <span class="dcfg-meta__value mono">{{ config.recordNo || '—' }}</span>
           </div>
           <div class="dcfg-meta__item">
             <span class="dcfg-meta__label">数据包编号</span>
-            <span class="dcfg-meta__value mono">{{ config.packageCode || '—' }}</span>
+            <span class="dcfg-meta__value mono">{{ config.designPackageCode || '—' }}</span>
           </div>
           <div class="dcfg-meta__item">
             <span class="dcfg-meta__label">生产批号</span>
-            <span class="dcfg-meta__value mono">{{ config.productionNo || '—' }}</span>
+            <span class="dcfg-meta__value mono">{{ config.productionBatchNo || '—' }}</span>
           </div>
           <div class="dcfg-meta__item">
-            <span class="dcfg-meta__label">是否加急</span>
-            <el-tag v-if="config.isUrgent" size="small" type="danger" effect="plain">加急</el-tag>
-            <span v-else class="dcfg-meta__value">普通</span>
-          </div>
-          <div class="dcfg-meta__item">
-            <span class="dcfg-meta__label">产品标识</span>
-            <span class="dcfg-meta__value">{{ config.productMark || '—' }}</span>
-          </div>
-          <div class="dcfg-meta__item">
-            <span class="dcfg-meta__label">产品数量</span>
-            <span class="dcfg-meta__value">{{ config.packQuantity }} 件</span>
+            <span class="dcfg-meta__label">当前打印机</span>
+            <span class="dcfg-meta__value mono">{{ config.printDeviceName || '未分配' }}</span>
           </div>
         </div>
       </div>
@@ -147,6 +138,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
+import { getDeviceConfig, getPrinterList, generateBatchNo, assignDevice, submitBatchNo } from '@/api/production'
 import type { DeviceConfigVO, PrinterVO } from '@/api/production'
 
 const props = defineProps<{ modelValue: boolean; id: number | null }>()
@@ -178,69 +170,57 @@ const config = ref<DeviceConfigVO | null>(null)
 const printerList = ref<PrinterVO[]>([])
 const selectedPrinterId = ref<number | null>(null)
 
-const selectedPrinter = computed(() =>
-  printerList.value.find(p => p.id === selectedPrinterId.value) ?? null
-)
-
 const form = reactive({
   productionNo: '',
   materialBatchNo: '',
 })
 
-const delay = (ms = 400) => new Promise<void>(r => setTimeout(r, ms))
-
-const MOCK_CONFIG: Record<number, DeviceConfigVO> = {
-  1: { id: 1, productionNo: '20260513000001-1', orderCode: '20260513000001', packageCode: '20260513000001-PKG-1', packageSeq: 1, patientName: '张伟', doctorName: '王医生', hospitalName: '上海市第一人民医院', productMark: '定制式3D打印种植导板', packQuantity: 2, isUrgent: 1, status: 3010, statusName: '设计完成', deviceId: null, deviceNo: null, deviceName: null, productionNo2: null, materialBatchNo: null, productList: [{ productName: '定制式3D打印种植导板', specName: 'L号', materialName: '光敏树脂', quantity: 2 }] },
-  2: { id: 2, productionNo: '20260513000002-1', orderCode: '20260513000002', packageCode: '20260513000002-PKG-1', packageSeq: 1, patientName: '赵丽', doctorName: '李医生', hospitalName: '广州医科大学附属第一医院', productMark: '正畸托槽定位器', packQuantity: 1, isUrgent: 0, status: 3020, statusName: '待打印', deviceId: null, deviceNo: null, deviceName: null, productionNo2: '20260513000002-1', materialBatchNo: null, productList: [{ productName: '正畸托槽定位器', specName: 'M号', materialName: '光敏树脂', quantity: 1 }] },
-  3: { id: 3, productionNo: '20260513000003-1', orderCode: '20260513000003', packageCode: '20260513000003-PKG-1', packageSeq: 1, patientName: '孙杰', doctorName: '张医生', hospitalName: '中山大学附属第一医院', productMark: '骨折复位固定板', packQuantity: 1, isUrgent: 1, status: 3030, statusName: '打印中', deviceId: 1, deviceNo: 'PRINTER-001', deviceName: '3D打印机A', productionNo2: '20260513000003-1', materialBatchNo: 'MAT-202605-003', productList: [{ productName: '骨折复位固定板', specName: 'S号', materialName: 'PLA', quantity: 1 }] },
-  4: { id: 4, productionNo: '20260512000001-1', orderCode: '20260512000001', packageCode: '20260512000001-PKG-1', packageSeq: 1, patientName: '刘洋', doctorName: '赵医生', hospitalName: '武汉大学口腔医院', productMark: '全口义齿蜡型', packQuantity: 1, isUrgent: 0, status: 3040, statusName: '打印完成', deviceId: 2, deviceNo: 'PRINTER-002', deviceName: '3D打印机B', productionNo2: '20260512000001-1', materialBatchNo: null, productList: [{ productName: '全口义齿蜡型', specName: '标准', materialName: '光敏树脂', quantity: 1 }] },
-  5: { id: 5, productionNo: '20260511000001-1', orderCode: '20260511000001', packageCode: '20260511000001-PKG-1', packageSeq: 1, patientName: '王芳', doctorName: '陈医生', hospitalName: '复旦大学附属中山医院', productMark: '骨科复位板', packQuantity: 2, isUrgent: 0, status: 3050, statusName: '后处理', deviceId: 1, deviceNo: 'PRINTER-001', deviceName: '3D打印机A', productionNo2: '20260511000001-1', materialBatchNo: 'MAT-202605-005', productList: [{ productName: '骨科复位板（大腿）', specName: 'L号', materialName: 'PLA', quantity: 2 }] },
-  6: { id: 6, productionNo: '20260510000001-1', orderCode: '20260510000001', packageCode: '20260510000001-PKG-1', packageSeq: 1, patientName: '李明', doctorName: '周医生', hospitalName: '北京协和医院', productMark: '牙冠修复体', packQuantity: 1, isUrgent: 0, status: 3060, statusName: '打包', deviceId: 3, deviceNo: 'PRINTER-003', deviceName: '3D打印机C', productionNo2: '20260510000001-1', materialBatchNo: null, productList: [{ productName: '牙冠修复体', specName: '标准', materialName: '光敏树脂', quantity: 1 }] },
-  7: { id: 7, productionNo: '20260509000001-1', orderCode: '20260509000001', packageCode: '20260509000001-PKG-1', packageSeq: 1, patientName: '陈刚', doctorName: '吴医生', hospitalName: '南京鼓楼医院', productMark: '膝关节置换导板', packQuantity: 1, isUrgent: 1, status: 3070, statusName: '入库', deviceId: 2, deviceNo: 'PRINTER-002', deviceName: '3D打印机B', productionNo2: '20260509000001-1', materialBatchNo: 'MAT-202605-007', productList: [{ productName: '膝关节置换导板', specName: 'M号', materialName: '光敏树脂', quantity: 1 }] },
-}
-
-const MOCK_PRINTERS: PrinterVO[] = [
-  { id: 1, deviceNo: 'PRINTER-001', deviceName: '3D打印机A', status: 1, statusName: '可使用' },
-  { id: 2, deviceNo: 'PRINTER-002', deviceName: '3D打印机B', status: 2, statusName: '使用中' },
-  { id: 3, deviceNo: 'PRINTER-003', deviceName: '3D打印机C', status: 0, statusName: '离线' },
-  { id: 4, deviceNo: 'PRINTER-004', deviceName: '3D打印机D', status: 1, statusName: '可使用' },
-]
-
 const loadData = async () => {
   if (!props.id) return
   loading.value = true
-  await delay()
-  config.value = MOCK_CONFIG[props.id] ?? MOCK_CONFIG[1]
-  printerList.value = MOCK_PRINTERS
-  if (config.value?.deviceId) {
-    selectedPrinterId.value = config.value.deviceId
+  try {
+    const [cfgRes, printerRes] = await Promise.all([
+      getDeviceConfig(props.id),
+      getPrinterList(),
+    ])
+    config.value = (cfgRes as any).data ?? cfgRes
+    const groups = (printerRes as any).data ?? printerRes
+    printerList.value = Array.isArray(groups)
+      ? groups.flatMap((g: any) => g.printers ?? [])
+      : []
+    if (config.value?.printDeviceId) selectedPrinterId.value = config.value.printDeviceId
+    if (config.value?.productionBatchNo) form.productionNo = config.value.productionBatchNo
+  } finally {
+    loading.value = false
   }
-  if (config.value?.productionNo2) {
-    form.productionNo = config.value.productionNo2
-  }
-  if (config.value?.materialBatchNo) {
-    form.materialBatchNo = config.value.materialBatchNo
-  }
-  loading.value = false
 }
 
 const handleAutoGen = async () => {
+  if (!props.id) return
   autoGenLoading.value = true
-  await delay(600)
-  const prefix = config.value?.productionNo?.split('-').slice(0, -1).join('-') || `MOCK-${Date.now()}`
-  const ts = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12)
-  form.productionNo = `${prefix}-${ts}`
-  autoGenLoading.value = false
+  try {
+    const res = await generateBatchNo(props.id)
+    form.productionNo = (res as any).data ?? res
+  } finally {
+    autoGenLoading.value = false
+  }
 }
 
 const handleSubmit = async () => {
-  if (!selectedPrinterId.value || !form.productionNo) return
+  if (!props.id || !selectedPrinterId.value || !form.productionNo) return
   submitLoading.value = true
-  await delay(800)
-  ElMessage.success('设备配置成功')
-  emit('success')
-  visible.value = false
-  submitLoading.value = false
+  try {
+    await assignDevice(props.id, { deviceId: selectedPrinterId.value })
+    await submitBatchNo(props.id, {
+      productionBatchNo: form.productionNo,
+      materialBatchNo: form.materialBatchNo || undefined,
+    })
+    ElMessage.success('设备配置成功')
+    emit('success')
+    visible.value = false
+  } finally {
+    submitLoading.value = false
+  }
 }
 
 const handleConfirm = () => {

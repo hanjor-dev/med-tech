@@ -99,7 +99,7 @@
                       <el-dropdown-item v-if="[3010, 3020].includes(row.status)" command="config">
                         <el-icon><Setting /></el-icon>设备配置
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="[3030, 4010, 5010, 5050].includes(row.status)" command="flowcard">
+                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard">
                         <el-icon><Setting /></el-icon>流程卡
                       </el-dropdown-item>
                     </el-dropdown-menu>

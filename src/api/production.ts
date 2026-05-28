@@ -75,30 +75,25 @@ export const getProductionQrCode = (id: number) =>
   $axios.get<string>(`/production/record/qr-code/${id}`)
 
 export const downloadDesignPackage = (designPackageId: number) =>
-  $axios.post(`/production/record/download-package?designPackageId=${designPackageId}`)
+  $axios.post(`/production/record/${designPackageId}/download-package`)
 
 // ── 设备配置 ──────────────────────────────────────────────────────────────
 
 export interface DeviceConfigVO {
   id: number
-  productionNo: string
-  orderCode: string
-  packageCode: string
-  packageSeq: number
-  patientName: string
-  doctorName: string
-  hospitalName: string
-  productMark: string
-  packQuantity: number
-  isUrgent: number | null
+  recordNo: string
+  productionBatchNo: string | null
+  designPackageCode: string
   status: number
-  statusName: string
-  deviceId: number | null
-  deviceNo: string | null
-  deviceName: string | null
-  productionNo2: string | null  // 实际填写的生产批号（字段名按后端来）
-  materialBatchNo: string | null
-  productList: ProductListItem[]
+  printDeviceId: number | null
+  printDeviceCode: string | null
+  printDeviceName: string | null
+}
+
+export interface PrinterGroupVO {
+  centerId: number
+  centerName: string
+  printers: PrinterVO[]
 }
 
 export interface PrinterVO {
@@ -110,16 +105,19 @@ export interface PrinterVO {
 }
 
 export const getDeviceConfig = (id: number) =>
-  $axios.get<DeviceConfigVO>(`/production/order/${id}/device-config`)
+  $axios.get<DeviceConfigVO>(`/production/record/${id}/device-config`)
 
 export const getPrinterList = () =>
-  $axios.get<PrinterVO[]>('/production/device/printer/list')
+  $axios.get<PrinterGroupVO[]>('/production/record/printers')
 
 export const generateBatchNo = (id: number) =>
-  $axios.get<{ data: string }>(`/production/order/${id}/generate-batch-no`).then((res: any) => res.data)
+  $axios.get<string>(`/production/record/${id}/generate-batch-no`)
 
-export const assignDevice = (id: number, data: { deviceId: number; productionNo: string; materialBatchNo?: string }) =>
-  $axios.post(`/production/order/${id}/assign-device`, data)
+export const assignDevice = (id: number, data: { deviceId: number; material?: string }) =>
+  $axios.post(`/production/record/${id}/assign-device`, data)
+
+export const submitBatchNo = (id: number, data: { productionBatchNo: string; materialBatchNo?: string }) =>
+  $axios.post(`/production/record/${id}/submit-batch-no`, data)
 
 // ── 流程卡 ────────────────────────────────────────────────────────────────
 
@@ -175,3 +173,110 @@ export interface FlowCardVO {
 
 export const getFlowCard = (id: number) =>
   $axios.get<FlowCardVO>(`/production/order/${id}/flow-card`)
+
+// ── 流转卡详情（真实接口） ────────────────────────────────────────────────────
+
+export const scanRecord = (recordNo: string) =>
+  $axios.get<ProductionRecordDetailVO>('/production/record/scan', { params: { recordNo } })
+
+export const getProcessList = (recordId: number) =>
+  $axios.get<ProcessStepVO[]>(`/production/process/${recordId}/list`)
+
+// 23.13 填写工序信息（后处理工序完成时调用）
+export const fillProcess = (processId: number, data: {
+  deviceId: number
+  processParams?: string
+  hasRedo?: number
+  redoRemark?: string
+}) => $axios.post(`/production/process/${processId}/fill`, data)
+
+// 23.15 打印失败处理
+export const printFailure = (recordId: number, params: { failureReason: string; recreate: boolean }) =>
+  $axios.post<number | null>(`/production/process/${recordId}/print-failure`, null, { params })
+
+// 23.16 打印检验不合格处理
+export const printInspectionFail = (recordId: number, params: { failureReason: string; recreate: boolean }) =>
+  $axios.post<number | null>(`/production/process/${recordId}/print-inspection-fail`, null, { params })
+
+// 23.18 开始工序
+export const startProcess = (recordId: number, data: {
+  processType: string
+  primaryDeviceId: number
+  secondaryDeviceId?: number
+  processParams?: string
+}) => $axios.post(`/production/process/${recordId}/start`, data)
+
+// 23.19 完成工序
+export const finishProcess = (recordId: number, processType: string) =>
+  $axios.post(`/production/process/${recordId}/finish`, null, { params: { processType } })
+
+// 23.20 获取工序步骤定义
+export interface ProcessStepDef { code: string; name: string; order: number }
+export const getProcessSteps = () =>
+  $axios.get<ProcessStepDef[]>('/production/process-config/steps')
+
+// 23.21 获取工序参数配置
+export const getProcessParamsConfig = () =>
+  $axios.get<Record<string, any>>('/production/process-config/params')
+
+// 23.9 提交到质检
+export const submitToQc = (recordId: number) =>
+  $axios.post(`/production/record/submit-to-qc/${recordId}`)
+
+// 23.23 获取待质检产品列表
+export interface QcProductVO {
+  id: number
+  productNo: string
+  productName: string
+  status: string
+  qcResult: string | null
+  udiCode: string | null
+  statusName: string
+}
+export const getQcProducts = (recordId: number) =>
+  $axios.get<QcProductVO[]>(`/production/qc/${recordId}/products`)
+
+// 23.24 标记产品质检合格
+export const markProductPass = (productId: number) =>
+  $axios.post(`/production/qc/product/${productId}/pass`)
+
+// 23.25 标记产品质检不合格
+export const markProductRedo = (productId: number, params: { reason: string; handleType: string }) =>
+  $axios.post(`/production/qc/product/${productId}/redo`, null, { params })
+
+// 23.26 质检完成流转到包装
+export const transferToPack = (recordId: number) =>
+  $axios.post(`/production/qc/${recordId}/transfer-to-pack`)
+
+// 23.22 质检列表
+export interface QcRecordVO {
+  id: number
+  recordNo: string
+  orderType: number
+  designPackageCode: string
+  productionBatchNo: string
+  totalProductCount: number
+  qualifiedCount: number
+  unqualifiedCount: number
+  hasRedoProduct: number
+  status: number
+  createTime: string
+}
+export interface QcRecordPageVO {
+  records: QcRecordVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+export const getQcList = (data: { pageNum?: number; pageSize?: number; status?: number }) =>
+  $axios.post<QcRecordPageVO>('/production/qc/list', data)
+
+// 23.28 指定redo重做工序
+export const assignRedoProcess = (productId: number, processType: string) =>
+  $axios.post(`/production/qc/redo/${productId}/assign`, null, { params: { processType } })
+
+// 23.14 提交工序质检结果
+export const submitProcessQc = (processId: number, data: {
+  productResults: { productId: number; result: 'pass' | 'redo'; remark?: string }[]
+}) => $axios.post(`/production/process/${processId}/submit-qc`, data)

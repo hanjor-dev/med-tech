@@ -42,7 +42,7 @@
             <template #default="{ row }">{{ row.productName || '—' }}</template>
           </el-table-column>
           <el-table-column label="生产批号" min-width="160" align="center">
-            <template #default="{ row }"><span class="code-text">{{ row.productionCode || '—' }}</span></template>
+            <template #default="{ row }"><span class="code-text">{{ row.productionBatchNo || '—' }}</span></template>
           </el-table-column>
           <el-table-column label="订单号" min-width="140" align="center">
             <template #default="{ row }"><span class="order-code">{{ row.orderNo || '—' }}</span></template>
@@ -56,8 +56,8 @@
           </el-table-column>
           <el-table-column label="质检状态" width="90" align="center">
             <template #default="{ row }">
-              <el-tag v-if="row.qcResult === 'qualified'" size="small" type="success" effect="light">合格</el-tag>
-              <el-tag v-else-if="row.qcResult === 'unqualified'" size="small" type="danger" effect="light">已分离</el-tag>
+              <el-tag v-if="row.qcResult === 'pass'" size="small" type="success" effect="light">合格</el-tag>
+              <el-tag v-else-if="row.qcResult === 'redo'" size="small" type="danger" effect="light">已分离</el-tag>
               <el-tag v-else size="small" type="info" effect="plain">待检</el-tag>
             </template>
           </el-table-column>
@@ -101,7 +101,7 @@
         </div>
         <div>
           <div class="dialog-title">扫码检验</div>
-          <div class="dialog-sub">{{ currentBatchRow?.productionCode }}</div>
+          <div class="dialog-sub">{{ currentBatchRow?.recordNo }}</div>
         </div>
       </div>
     </template>
@@ -115,23 +115,23 @@
         </div>
         <div class="bib-item">
           <span class="bib-label">数据包</span>
-          <span class="bib-value mono">{{ currentBatchRow?.packageCode || '—' }}</span>
+          <span class="bib-value mono">{{ currentBatchRow?.designPackageCode || '—' }}</span>
         </div>
         <div class="bib-item">
           <span class="bib-label">生产批号</span>
-          <span class="bib-value mono">{{ currentBatchRow?.batchNo || '—' }}</span>
+          <span class="bib-value mono">{{ currentBatchRow?.productionBatchNo || '—' }}</span>
         </div>
         <div class="bib-item">
           <span class="bib-label">产品总数</span>
-          <span class="bib-value">{{ currentBatchRow?.totalCount || 0 }}</span>
+          <span class="bib-value">{{ currentBatchRow?.totalProductCount || 0 }}</span>
         </div>
         <div class="bib-item">
           <span class="bib-label">已检</span>
-          <span class="bib-value text-success">{{ currentBatchRow?.qualifiedCount + currentBatchRow?.unqualifiedCount }}</span>
+          <span class="bib-value text-success">{{ (currentBatchRow?.qualifiedCount || 0) + (currentBatchRow?.unqualifiedCount || 0) }}</span>
         </div>
         <div class="bib-item">
           <span class="bib-label">待检</span>
-          <span class="bib-value text-warning">{{ (currentBatchRow?.totalCount || 0) - (currentBatchRow?.qualifiedCount || 0) - (currentBatchRow?.unqualifiedCount || 0) }}</span>
+          <span class="bib-value text-warning">{{ (currentBatchRow?.totalProductCount || 0) - (currentBatchRow?.qualifiedCount || 0) - (currentBatchRow?.unqualifiedCount || 0) }}</span>
         </div>
       </div>
 
@@ -165,18 +165,18 @@
             <span class="pql-col-code mono">{{ prod.productNo }}</span>
             <span class="pql-col-name">{{ prod.productName || '—' }}</span>
             <span class="pql-col-status">
-              <el-tag v-if="prod.qcResult === 'qualified'" size="small" type="success" effect="light">合格</el-tag>
-              <el-tag v-else-if="prod.qcResult === 'unqualified'" size="small" type="danger" effect="light">已分离</el-tag>
+              <el-tag v-if="prod.qcResult === 'pass'" size="small" type="success" effect="light">合格</el-tag>
+              <el-tag v-else-if="prod.qcResult === 'redo'" size="small" type="danger" effect="light">已分离</el-tag>
               <el-tag v-else size="small" type="info" effect="plain">待检</el-tag>
             </span>
             <span class="pql-col-time">{{ prod.qcTime || '—' }}</span>
             <span class="pql-col-action">
-              <template v-if="prod.qcResult === 'qualified'">
+              <template v-if="prod.qcResult === 'pass'">
                 <el-button v-if="prod.udiCode" link size="small" type="primary" @click="handleViewUDI(prod)">
                   <el-icon><View /></el-icon>UDI
                 </el-button>
               </template>
-              <template v-else-if="prod.qcResult === 'unqualified'">
+              <template v-else-if="prod.qcResult === 'redo'">
                 <el-button link size="small" type="warning" @click="handleViewRework(prod)">
                   <el-icon><WarningFilled /></el-icon>返工单
                 </el-button>
@@ -204,14 +204,14 @@
         <div class="qs-stat qs-pending">
           <el-icon><MoreFilled /></el-icon>
           <span>待检</span>
-          <strong>{{ (currentBatchRow?.totalCount || 0) - (currentBatchRow?.qualifiedCount || 0) - (currentBatchRow?.unqualifiedCount || 0) }}</strong>
+          <strong>{{ (currentBatchRow?.totalProductCount || 0) - (currentBatchRow?.qualifiedCount || 0) - (currentBatchRow?.unqualifiedCount || 0) }}</strong>
         </div>
         <div class="qs-remark">
           <el-input v-model="qcRemark" placeholder="质检备注（选填）" size="default" clearable />
         </div>
         <div class="qs-actions">
           <el-button type="success" size="large" :disabled="!canTransfer" @click="handleTransferToStorage">
-            <el-icon><DArrowRight /></el-icon>流转到入库
+            <el-icon><DArrowRight /></el-icon>流转到包装
           </el-button>
         </div>
       </div>
@@ -551,6 +551,10 @@ import {
   MoreFilled, DArrowRight, InfoFilled, Printer, DataLine, Aim, WarningFilled
 } from "@element-plus/icons-vue";
 import listTemplate from "@/components/listTemplate.vue";
+import {
+  getQcList, getQcProducts, markProductPass, markProductRedo, transferToPack, assignRedoProcess,
+  type QcRecordVO, type QcProductVO
+} from "@/api/production";
 
 // ── 状态映射 ──────────────────────────────────────────────────
 const QC_STATUS_MAP: Record<number, string> = {
@@ -575,24 +579,23 @@ const filterInputsData = reactive({ productionCode: '', orderNo: '' });
 const filterDateRangesData = reactive({ qcStartTime: [] as string[] });
 
 // 列表数据
-const tableData = ref<any[]>([]);
-const allProducts = ref<any[]>([]);
+const tableData = ref<QcRecordVO[]>([]);
+const allProducts = ref<(QcProductVO & { recordId: number; recordNo: string; productionBatchNo: string; isMedical: boolean })[]>([]);
 
 // 统计
 const stats = computed(() => [
-  { label: '待质检批次', value: tableData.value.filter(r => r.qcStatus === 0).length, icon: MoreFilled, color: '#94a3b8' },
-  { label: '质检中批次', value: tableData.value.filter(r => r.qcStatus === 1).length, icon: DataLine, color: '#0d9488' },
-  { label: '已完成批次', value: tableData.value.filter(r => r.qcStatus === 2).length, icon: CircleCheckFilled, color: '#059669' },
-  { label: '已分离产品', value: allProducts.value.filter(p => p.qcResult === 'unqualified').length, icon: WarningFilled, color: '#dc2626' },
+  { label: '质检中批次', value: tableData.value.length, icon: DataLine, color: '#0d9488' },
+  { label: '合格产品', value: allProducts.value.filter(p => p.qcResult === 'pass').length, icon: CircleCheckFilled, color: '#059669' },
+  { label: 'Redo产品', value: allProducts.value.filter(p => p.qcResult === 'redo').length, icon: WarningFilled, color: '#dc2626' },
+  { label: '待检产品', value: allProducts.value.filter(p => !p.qcResult).length, icon: MoreFilled, color: '#94a3b8' },
 ]);
 
 // Tab 定义
 const statusTabs = computed(() => [
   { label: '全部', value: 'all', count: allProducts.value.length },
   { label: '待质检', value: 'pending', count: allProducts.value.filter(p => !p.qcResult).length },
-  { label: '已合格', value: 'qualified', count: allProducts.value.filter(p => p.qcResult === 'qualified').length },
-  { label: '已分离', value: 'unqualified', count: allProducts.value.filter(p => p.qcResult === 'unqualified').length },
-  { label: '已完成', value: 'done', count: tableData.value.filter(r => r.qcStatus === 2).length },
+  { label: '已合格', value: 'qualified', count: allProducts.value.filter(p => p.qcResult === 'pass').length },
+  { label: '已分离', value: 'unqualified', count: allProducts.value.filter(p => p.qcResult === 'redo').length },
 ]);
 
 // 筛选配置
@@ -606,12 +609,7 @@ const filterDateRanges = computed(() => [
 ]);
 
 const applyTextFilter = (p: any) => {
-  if (filterInputsData.productionCode && !p.productionCode?.toLowerCase().includes(filterInputsData.productionCode.toLowerCase())) return false;
-  if (filterInputsData.orderNo && !p.orderNo?.toLowerCase().includes(filterInputsData.orderNo.toLowerCase())) return false;
-  if (filterDateRangesData.qcStartTime?.length === 2) {
-    const [start, end] = filterDateRangesData.qcStartTime;
-    if (p.qcStartTime && (p.qcStartTime < start || p.qcStartTime > end)) return false;
-  }
+  if (filterInputsData.productionCode && !p.recordNo?.toLowerCase().includes(filterInputsData.productionCode.toLowerCase())) return false;
   return true;
 };
 
@@ -619,12 +617,8 @@ const applyTextFilter = (p: any) => {
 const filteredProductData = computed(() => {
   return allProducts.value.filter(p => {
     if (activeStatus.value === 'pending' && p.qcResult) return false;
-    if (activeStatus.value === 'qualified' && p.qcResult !== 'qualified') return false;
-    if (activeStatus.value === 'unqualified' && p.qcResult !== 'unqualified') return false;
-    if (activeStatus.value === 'done') {
-      const batch = tableData.value.find(r => r.id === p.qcRecordId);
-      if (!batch || batch.qcStatus !== 2) return false;
-    }
+    if (activeStatus.value === 'qualified' && p.qcResult !== 'pass') return false;
+    if (activeStatus.value === 'unqualified' && p.qcResult !== 'redo') return false;
     return applyTextFilter(p);
   });
 });
@@ -635,16 +629,24 @@ const pagedProductData = computed(() => {
 });
 
 // ── 方法 ──────────────────────────────────────────────────────
-const loadData = () => {
+const loadData = async () => {
   loading.value = true;
-  setTimeout(() => {
-    tableData.value = MOCK_QC_LIST;
-    allProducts.value = MOCK_QC_PRODUCTS.map(p => {
-      const batch = MOCK_QC_LIST.find(r => r.id === p.qcRecordId);
-      return { ...p, productionCode: batch?.productionCode, orderNo: batch?.orderNo, qcStartTime: batch?.qcStartTime };
-    });
+  try {
+    const res = await getQcList({ pageNum: 1, pageSize: 100 });
+    tableData.value = res.data.records;
+    const productResults = await Promise.all(
+      res.data.records.map(r => getQcProducts(r.id).then(p => p.data.map(prod => ({
+        ...prod,
+        recordId: r.id,
+        recordNo: r.recordNo,
+        productionBatchNo: r.productionBatchNo,
+        isMedical: r.orderType === 1,
+      }))))
+    );
+    allProducts.value = productResults.flat();
+  } finally {
     loading.value = false;
-  }, 300);
+  }
 };
 
 const switchStatus = (val: string) => {
@@ -670,8 +672,8 @@ const handleHeaderScan = () => {
   headerScanCode.value = '';
   const prod = allProducts.value.find(p => p.productNo.toUpperCase() === code);
   if (!prod) { ElMessage.error('未找到产品编号：' + code); return; }
-  if (prod.qcResult === 'qualified') { ElMessage.warning('该产品已质检合格'); return; }
-  if (prod.qcResult === 'unqualified') { ElMessage.warning('该产品已分离返工'); return; }
+  if (prod.qcResult === 'pass') { ElMessage.warning('该产品已质检合格'); return; }
+  if (prod.qcResult === 'redo') { ElMessage.warning('该产品已分离返工'); return; }
   handleScanSingleProduct(prod);
 };
 
@@ -693,34 +695,34 @@ const qcRemark = ref('');
 
 const canTransfer = computed(() => {
   if (!currentBatchRow.value) return false;
-  const total = currentBatchRow.value.totalCount || 0;
+  const total = currentBatchRow.value.totalProductCount || 0;
   const qualified = currentBatchRow.value.qualifiedCount || 0;
   const unqualified = currentBatchRow.value.unqualifiedCount || 0;
   return total > 0 && (qualified + unqualified) === total;
 });
 
-const handleScan = (row: any) => {
-  if (row.qcStatus === 2) {
-    ElMessage.warning('该批次已完成质检，不可再操作');
-    return;
-  }
+const handleScan = async (row: any) => {
   currentBatchRow.value = { ...row };
-  currentBatchProducts.value = allProducts.value.filter(p => p.qcRecordId === row.id);
-  qcRemark.value = row.qcRemark || '';
+  qcRemark.value = '';
   qcDialogVisible.value = true;
-  nextTick(() => scanInputRef.value?.focus());
+  loading.value = true;
+  try {
+    const res = await getQcProducts(row.id);
+    currentBatchProducts.value = res.data;
+  } finally {
+    loading.value = false;
+    nextTick(() => scanInputRef.value?.focus());
+  }
 };
 
-const handleScanSingleProduct = (prod: any) => {
-  const batch = tableData.value.find(r => r.id === prod.qcRecordId);
+const handleScanSingleProduct = async (prod: any) => {
+  const batch = tableData.value.find(r => r.id === prod.recordId);
   if (!batch) return;
-  handleScan(batch);
-  nextTick(() => {
-    scannedProduct.value = { ...prod };
-    qcResult.value = '';
-    unqualifiedReason.value = '';
-    productQcDialogVisible.value = true;
-  });
+  await handleScan(batch);
+  scannedProduct.value = { ...prod };
+  qcResult.value = '';
+  unqualifiedReason.value = '';
+  productQcDialogVisible.value = true;
 };
 
 const handleViewDetail = (row: any) => {
@@ -738,12 +740,12 @@ const handleScanConfirm = () => {
     scanInputCode.value = '';
     return;
   }
-  if (product.qcResult === 'qualified') {
+  if (product.qcResult === 'pass') {
     ElMessage.warning('该产品已质检合格，不允许重复操作');
     scanInputCode.value = '';
     return;
   }
-  if (product.qcResult === 'unqualified') {
+  if (product.qcResult === 'redo') {
     ElMessage.warning('该产品已分离返工，不允许重复操作');
     scanInputCode.value = '';
     return;
@@ -757,20 +759,16 @@ const handleScanConfirm = () => {
   scanInputCode.value = '';
 };
 
-const handleTransferToStorage = () => {
+const handleTransferToStorage = async () => {
   if (!canTransfer.value) return;
-  ElMessageBox.confirm(
-    `确认将批次 ${currentBatchRow.value.productionCode} 流转到入库？\n合格数量：${currentBatchRow.value.qualifiedCount}，已分离：${currentBatchRow.value.unqualifiedCount}`,
-    '流转到入库', { confirmButtonText: '确认流转', cancelButtonText: '取消', type: 'success' }
-  ).then(() => {
-    // 实际项目中调用 API
-    currentBatchRow.value.qcStatus = 2;
-    currentBatchRow.value.qcEndTime = new Date().toLocaleString('zh-CN');
-    currentBatchRow.value.qcRemark = qcRemark.value;
-    ElMessage.success('批次已流转到入库');
-    qcDialogVisible.value = false;
-    loadData();
-  }).catch(() => {});
+  await ElMessageBox.confirm(
+    `确认将流转卡 ${currentBatchRow.value.recordNo} 流转到包装？`,
+    '流转到包装', { confirmButtonText: '确认流转', cancelButtonText: '取消', type: 'success' }
+  );
+  await transferToPack(currentBatchRow.value.id);
+  ElMessage.success('已流转到包装');
+  qcDialogVisible.value = false;
+  loadData();
 };
 
 // ── 单产品质检弹窗 ─────────────────────────────────────────────
@@ -785,26 +783,24 @@ const canSubmitQcResult = computed(() => {
   return true;
 });
 
-const handleQcResultConfirm = () => {
+const handleQcResultConfirm = async () => {
   if (!canSubmitQcResult.value) return;
 
   if (qcResult.value === 'qualified') {
-    const product = currentBatchProducts.value.find(p => p.id === scannedProduct.value.id);
-    if (product) {
-      product.qcResult = 'qualified';
-      product.qcTime = new Date().toLocaleString('zh-CN');
-      if (product.isMedical) {
-        product.udiCode = 'UDI' + Date.now();
-        product.udiGenerateTime = new Date().toLocaleString('zh-CN');
-      }
+    await markProductPass(scannedProduct.value.id);
+    // 刷新当前批次产品列表和计数
+    const res = await getQcProducts(currentBatchRow.value.id);
+    currentBatchProducts.value = res.data;
+    const record = tableData.value.find(r => r.id === currentBatchRow.value.id);
+    if (record) {
+      const passed = res.data.filter(p => p.qcResult === 'pass').length;
+      record.qualifiedCount = passed;
+      currentBatchRow.value.qualifiedCount = passed;
     }
-    if (currentBatchRow.value) {
-      currentBatchRow.value.qualifiedCount = (currentBatchRow.value.qualifiedCount || 0) + 1;
-      const orig = tableData.value.find(r => r.id === currentBatchRow.value.id);
-      if (orig) orig.qualifiedCount = currentBatchRow.value.qualifiedCount;
-    }
-    const msg = product?.isMedical ? '产品质检合格，UDI码已生成' : '产品质检合格';
-    ElMessage.success(msg);
+    // 更新 allProducts 中对应产品
+    const idx = allProducts.value.findIndex(p => p.id === scannedProduct.value.id);
+    if (idx !== -1) allProducts.value[idx] = { ...allProducts.value[idx], ...res.data.find(p => p.id === scannedProduct.value.id)! };
+    ElMessage.success('产品质检合格');
     productQcDialogVisible.value = false;
     return;
   }
@@ -831,10 +827,9 @@ const reworkType = ref('');
 const reworkProcess = ref('');
 
 const postProcessOptions = [
-  { value: 'alcohol_wash', label: '酒精初洗' },
-  { value: 'uv_curing', label: 'UV固化' },
-  { value: 'ultrasonic_clean', label: '超声清洗' },
-  { value: 'drying', label: '干燥' },
+  { value: 'wash', label: '酒精初洗' },
+  { value: 'cure', label: 'UV固化' },
+  { value: 'clean_dry', label: '超声清洗+干燥' },
 ];
 
 const canSubmitRework = computed(() => {
@@ -843,23 +838,25 @@ const canSubmitRework = computed(() => {
   return true;
 });
 
-const handleReworkConfirm = () => {
+const handleReworkConfirm = async () => {
   if (!canSubmitRework.value) return;
-  const product = currentBatchProducts.value.find(p => p.id === scannedProduct.value.id);
-  if (product) {
-    product.qcResult = 'unqualified';
-    product.qcTime = new Date().toLocaleString('zh-CN');
-    product.unqualifiedReason = unqualifiedReason.value;
-    product.reworkType = reworkType.value;
-    product.reworkProcess = reworkProcess.value;
+  const handleType = reworkType.value === 'to_print' ? 'REWORK_TO_PRINT' : 'ASSIGN_PROCESS';
+  await markProductRedo(scannedProduct.value.id, { reason: unqualifiedReason.value, handleType });
+  if (handleType === 'ASSIGN_PROCESS' && reworkProcess.value) {
+    await assignRedoProcess(scannedProduct.value.id, reworkProcess.value);
   }
-  if (currentBatchRow.value) {
-    currentBatchRow.value.unqualifiedCount = (currentBatchRow.value.unqualifiedCount || 0) + 1;
-    // 同步回 tableData 原始数据
-    const orig = tableData.value.find(r => r.id === currentBatchRow.value.id);
-    if (orig) orig.unqualifiedCount = currentBatchRow.value.unqualifiedCount;
+  // 刷新当前批次产品列表和计数
+  const res = await getQcProducts(currentBatchRow.value.id);
+  currentBatchProducts.value = res.data;
+  const record = tableData.value.find(r => r.id === currentBatchRow.value.id);
+  if (record) {
+    const redoCount = res.data.filter(p => p.qcResult === 'redo').length;
+    record.unqualifiedCount = redoCount;
+    currentBatchRow.value.unqualifiedCount = redoCount;
   }
-  ElMessage.success('产品已分离，正在创建返工流转卡...');
+  const idx = allProducts.value.findIndex(p => p.id === scannedProduct.value.id);
+  if (idx !== -1) allProducts.value[idx] = { ...allProducts.value[idx], ...res.data.find(p => p.id === scannedProduct.value.id)! };
+  ElMessage.success('产品已标记为redo');
   reworkDialogVisible.value = false;
   unqualifiedReason.value = '';
   scannedProduct.value = null;
@@ -891,86 +888,6 @@ const handleScanFromDetail = () => {
 // ── 生命周期 ────────────────────────────────────────────────────
 onMounted(() => loadData());
 
-// ── Mock 数据 ──────────────────────────────────────────────────
-interface QCRecord {
-  id: number;
-  productionCode: string;
-  orderNo: string;
-  packageCode: string;
-  batchNo: string;
-  totalCount: number;
-  qualifiedCount: number;
-  unqualifiedCount: number;
-  qcStatus: number;
-  qcUserName?: string;
-  qcStartTime: string;
-  qcEndTime?: string;
-  qcRemark?: string;
-}
-
-const MOCK_QC_LIST: QCRecord[] = [
-  {
-    id: 1, productionCode: 'PC-20260513-001', orderNo: 'ORD-2026-0513-001', packageCode: 'PKG-20260513-001',
-    batchNo: 'B20260513001', totalCount: 8, qualifiedCount: 3, unqualifiedCount: 1,
-    qcStatus: 1, qcUserName: '李质检', qcStartTime: '2026-05-13 09:00:00',
-  },
-  {
-    id: 2, productionCode: 'PC-20260513-002', orderNo: 'ORD-2026-0513-002', packageCode: 'PKG-20260513-002',
-    batchNo: 'B20260513002', totalCount: 5, qualifiedCount: 0, unqualifiedCount: 0,
-    qcStatus: 1, qcUserName: '李质检', qcStartTime: '2026-05-13 10:30:00',
-  },
-  {
-    id: 3, productionCode: 'PC-20260512-001', orderNo: 'ORD-2026-0512-001', packageCode: 'PKG-20260512-001',
-    batchNo: 'B20260512001', totalCount: 12, qualifiedCount: 10, unqualifiedCount: 2,
-    qcStatus: 2, qcUserName: '王质检', qcStartTime: '2026-05-12 08:00:00', qcEndTime: '2026-05-12 16:30:00',
-    qcRemark: '2件分离返工，其余正常入库',
-  },
-  {
-    id: 4, productionCode: 'PC-20260511-001', orderNo: 'ORD-2026-0511-001', packageCode: 'PKG-20260511-001',
-    batchNo: 'B20260511001', totalCount: 6, qualifiedCount: 6, unqualifiedCount: 0,
-    qcStatus: 2, qcUserName: '李质检', qcStartTime: '2026-05-11 09:00:00', qcEndTime: '2026-05-11 14:00:00',
-  },
-  {
-    id: 5, productionCode: 'PC-20260510-001', orderNo: 'ORD-2026-0510-001', packageCode: 'PKG-20260510-001',
-    batchNo: 'B20260510001', totalCount: 10, qualifiedCount: 0, unqualifiedCount: 0,
-    qcStatus: 0, qcStartTime: '',
-  },
-];
-
-interface QCProduct {
-  id: number;
-  qcRecordId: number;
-  productNo: string;
-  productName: string;
-  fileName: string;
-  batchNo: string;
-  isMedical: boolean;
-  qcResult: '' | 'qualified' | 'unqualified';
-  qcTime?: string;
-  unqualifiedReason?: string;
-  reworkType?: string;
-  reworkProcess?: string;
-  udiCode?: string;
-  udiGenerateTime?: string;
-  qcUserName?: string;
-}
-
-const MOCK_QC_PRODUCTS: QCProduct[] = [
-  { id: 101, qcRecordId: 1, productNo: 'P2026051300101', productName: '左侧导板', fileName: '左侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'qualified', qcTime: '2026-05-13 09:15:00', udiCode: 'UDI202605130101', udiGenerateTime: '2026-05-13 09:15:05', qcUserName: '李质检' },
-  { id: 102, qcRecordId: 1, productNo: 'P2026051300102', productName: '左侧导板', fileName: '左侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'qualified', qcTime: '2026-05-13 09:20:00', udiCode: 'UDI202605130102', udiGenerateTime: '2026-05-13 09:20:05', qcUserName: '李质检' },
-  { id: 103, qcRecordId: 1, productNo: 'P2026051300103', productName: '右侧导板', fileName: '右侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'qualified', qcTime: '2026-05-13 09:25:00', udiCode: 'UDI202605130103', udiGenerateTime: '2026-05-13 09:25:05', qcUserName: '李质检' },
-  { id: 104, qcRecordId: 1, productNo: 'P2026051300104', productName: '右侧导板', fileName: '右侧导板.stl', batchNo: 'B20260513001', isMedical: true, qcResult: 'unqualified', qcTime: '2026-05-13 09:30:00', unqualifiedReason: '尺寸偏差超公差', reworkType: 'to_print', qcUserName: '李质检' },
-  { id: 105, qcRecordId: 1, productNo: 'P2026051300105', productName: '固定块A', fileName: '固定块A.stl', batchNo: 'B20260513001', isMedical: true, qcResult: '' },
-  { id: 106, qcRecordId: 1, productNo: 'P2026051300106', productName: '固定块A', fileName: '固定块A.stl', batchNo: 'B20260513001', isMedical: true, qcResult: '' },
-  { id: 107, qcRecordId: 1, productNo: 'P2026051300107', productName: '支撑架', fileName: '支撑架.stl', batchNo: 'B20260513001', isMedical: false, qcResult: '' },
-  { id: 108, qcRecordId: 1, productNo: 'P2026051300108', productName: '支撑架', fileName: '支撑架.stl', batchNo: 'B20260513001', isMedical: false, qcResult: '' },
-
-  { id: 201, qcRecordId: 2, productNo: 'P2026051300201', productName: '导向套筒', fileName: '导向套筒.stl', batchNo: 'B20260513002', isMedical: true, qcResult: '' },
-  { id: 202, qcRecordId: 2, productNo: 'P2026051300202', productName: '导向套筒', fileName: '导向套筒.stl', batchNo: 'B20260513002', isMedical: true, qcResult: '' },
-  { id: 203, qcRecordId: 2, productNo: 'P2026051300203', productName: '连接杆', fileName: '连接杆.stl', batchNo: 'B20260513002', isMedical: false, qcResult: '' },
-  { id: 204, qcRecordId: 2, productNo: 'P2026051300204', productName: '连接杆', fileName: '连接杆.stl', batchNo: 'B20260513002', isMedical: false, qcResult: '' },
-  { id: 205, qcRecordId: 2, productNo: 'P2026051300205', productName: '底座', fileName: '底座.stl', batchNo: 'B20260513002', isMedical: false, qcResult: '' },
-];
 </script>
 
 <style lang="scss" scoped>
