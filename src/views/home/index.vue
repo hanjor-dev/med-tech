@@ -16,19 +16,6 @@
         <div class="title-deco right" />
       </div>
       <div class="header-side header-right">
-        <el-select v-model="roleCode" size="small" style="width:130px" @change="load">
-          <el-option value="salesman" label="业务员" />
-          <el-option value="area_manager" label="区域管理员" />
-          <el-option value="designer" label="设计师" />
-          <el-option value="design_manager" label="设计管理员" />
-          <el-option value="production" label="生产员" />
-          <el-option value="production_manager" label="生产管理员" />
-          <el-option value="quality" label="质管" />
-          <el-option value="warehouse" label="库管" />
-          <el-option value="finance" label="财务" />
-          <el-option value="company_admin" label="公司管理员" />
-          <el-option value="super_admin" label="超级管理员" />
-        </el-select>
         <el-radio-group v-model="timeRange" size="small" @change="load">
           <el-radio-button value="today">今日</el-radio-button>
           <el-radio-button value="week">本周</el-radio-button>
@@ -95,10 +82,28 @@ import ChartContainer from './components/ChartContainer.vue'
 import TodoList from './components/TodoList.vue'
 
 const userStore = useUserInfo()
-const roleCode = ref('super_admin')
+
+const ROLE_MAP: Record<string, string> = {
+  admin: 'super_admin',
+  salesman: 'salesman',
+  'regional-manager': 'area_manager',
+  designer: 'designer',
+  'designer-manager': 'design_manager',
+  'production-worker': 'production',
+  'qc-inspector': 'quality',
+  'warehouse-manager': 'warehouse',
+  finance: 'finance',
+  'production-manager': 'production_manager',
+  'company-admin': 'company_admin',
+}
+
+function getMockRole() {
+  return ROLE_MAP[userStore.userInfos?.roleCode] ?? 'design_manager'
+}
+
 const timeRange = ref<DashboardQuery['timeRange']>('month')
 const loading = ref(false)
-const data = ref<DashboardVO>({ cards: [], charts: [], todos: [] })
+const data = ref<DashboardVO>(getMockDashboard(getMockRole(), 'month'))
 const currentTime = ref('')
 
 function updateTime() {
@@ -119,7 +124,7 @@ function toggleFullscreen() {
 
 async function load() {
   loading.value = true
-  try { data.value = getMockDashboard(roleCode.value, timeRange.value) }
+  try { data.value = getMockDashboard(getMockRole(), timeRange.value) }
   finally { loading.value = false }
 }
 

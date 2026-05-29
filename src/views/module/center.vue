@@ -441,7 +441,7 @@ const handleCurrentChange = (row: ProcessingCenterVO | null) => {
 }
 
 const getRowClassName = ({ row }: { row: ProcessingCenterVO }) =>
-  selectedCenter.value?.id === row.id ? 'current-row' : ''
+  selectedCenter.value?.id === row.id ? 'selected-row' : ''
 
 const handleCommand = (cmd: any, row: ProcessingCenterVO) => {
   switch (cmd) {
@@ -522,7 +522,6 @@ const handleSave = async () => {
     }
     if (editingCenter.value) {
       await updateProcessingCenter(editingCenter.value.id, payload)
-      console.log(11111)
       ElMessage.success('编辑成功')
     } else {
       await createProcessingCenter(payload as any)
@@ -629,6 +628,6 @@ onMounted(async () => {
 }
 
 .dialog-shell {
-  padding: 4px 10px;
+  overflow: auto;
 }
 </style>

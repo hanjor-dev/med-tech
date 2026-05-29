@@ -1,21 +1,5 @@
 import $axios from '@/utils/http'
 
-export interface ProductionPageQuery {
-  pageNum: number
-  pageSize: number
-  productionNo?: string
-  orderCode?: string
-  patientName?: string
-  hospitalId?: number
-  status?: number | ''
-  isUrgent?: number | ''
-  centerId?: number
-  createTimeStart?: string
-  createTimeEnd?: string
-  sortField?: string
-  sortOrder?: string
-}
-
 export interface ProductListItem {
   productName: string
   specName: string
@@ -23,99 +7,75 @@ export interface ProductListItem {
   quantity: number
 }
 
-export interface ProductionOrderVO {
-  id: number
-  productionNo: string
-  orderCode: string
-  packageCode: string
-  packageSeq: number
-  orderId: number
-  packageId: number
-  orgName: string
-  hospitalName: string
-  hospitalDeptName: string
-  areaName: string
-  doctorName: string
-  patientName: string
-  isUrgent: number
-  isPostal: number
-  expectedDeliveryDate: string
-  orderType: number
-  orderTypeName: string
-  businessType: string
-  businessTypeName: string
-  productMark: string
-  packQuantity: number
-  status: number
-  statusName: string
-  producerName: string
-  centerName: string
-  planStartTime: string
-  actualStartTime: string
-  actualFinishTime: string
-  createTime: string
-  productList: ProductListItem[]
+export interface ProductionRecordQuery {
+  pageNum?: number
+  pageSize?: number
+  keyword?: string
+  status?: number | ''
+  processingCenterId?: number
+  orderCreateTimeStart?: string
+  orderCreateTimeEnd?: string
 }
 
-export interface ProductionPageVO {
-  records: ProductionOrderVO[]
+export interface ProductionProductVO {
+  id: number
+  productNo: string
+  productName: string
+  status: string
+  qcResult: string | null
+  udiCode: string | null
+  statusName: string
+}
+
+export interface ProductionRecordVO {
+  id: number
+  recordNo: string
+  orderType: number
+  designPackageCode: string
+  productionBatchNo: string
+  totalProductCount: number
+  qualifiedCount: number
+  unqualifiedCount: number
+  hasRedoProduct: number
+  status: number
+  currentProcess: string | null
+  qrCodeUrl: string
+  createTime: string
+  products: ProductionProductVO[]
+}
+
+export interface ProductionRecordPageVO {
+  records: ProductionRecordVO[]
   total: number
   size: number
   current: number
   pages: number
 }
 
-export interface ProductionCountVO {
-  all: number
-  designFinished: number
-  pendingPrint: number
-  printing: number
-  printFinished: number
-  postProcessing: number
-  packing: number
-  finished: number
+export interface ProductionRecordDetailVO extends ProductionRecordVO {
+  orderId: number
+  orderCode: string
+  hospitalName: string
+  hospitalDeptName: string
+  doctorName: string
+  patientName: string
+  isUrgent: number
+  isPostal: number
+  expectedDeliveryDate: string
+  designPackageId?: number
 }
 
-export interface ProductionDetailVO extends ProductionOrderVO {
-  processRecords: {
-    id: number
-    processType: string
-    processName: string
-    processSeq: number
-    status: number
-    startTime: string
-    finishTime: string
-    deviceName: string
-    operatorName: string
-    remark: string
-  }[]
-  packageInfo: {
-    latestInstruction: {
-      id: number
-      version: string
-      revisedFileUrl: string
-      templateFileUrl: string
-      isConfirmed: number
-    } | null
-    latestDrawing: {
-      id: number
-      version: string
-      revisedFileUrl: string
-      templateFileUrl: string
-      isConfirmed: number
-    } | null
-    zipFile: { fileName: string; fileUrl: string; fileSize: number } | null
-  }
-}
+export const getProductionRecordList = (data: ProductionRecordQuery) =>
+  $axios.post<ProductionRecordPageVO>('/production/record/list', data)
 
-export const getProductionList = (data: ProductionPageQuery) =>
-  $axios.post<ProductionPageVO>('/production/order/list', data)
+export const getProductionRecordDetail = (id: number) =>
+  $axios.get<ProductionRecordDetailVO>(`/production/record/${id}`)
 
-export const getProductionCountByStatus = () =>
-  $axios.get<ProductionCountVO>('/production/order/count-by-status')
+export const getProductionQrCode = (id: number) =>
+  $axios.get<string>(`/production/record/qr-code/${id}`)
 
-export const getProductionDetail = (id: number) =>
-  $axios.get<ProductionDetailVO>(`/production/order/${id}`)
+export const downloadDesignPackage = (designPackageId: number) =>
+  $axios.post(`/production/record/download-package?designPackageId=${designPackageId}`)
 
 // ── 设备配置 ──────────────────────────────────────────────────────────────
 

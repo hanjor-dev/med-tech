@@ -453,7 +453,7 @@ const handleCurrentChange = (row: DeviceVO | null) => {
 }
 
 const getRowClassName = ({ row }: { row: DeviceVO }) =>
-  selectedDevice.value?.id === row.id ? 'current-row' : ''
+  selectedDevice.value?.id === row.id ? 'selected-row' : ''
 
 const handleCommand = (cmd: any, row: DeviceVO) => {
   switch (cmd) {
@@ -672,6 +672,6 @@ onMounted(async () => {
 }
 
 .dialog-shell {
-  padding: 4px 10px;
+  overflow: auto;
 }
 </style>

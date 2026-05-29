@@ -13,7 +13,6 @@
           :class="{ 'is-active': activeProductionStatus === step.value }"
           @click="switchProductionStatus(step.value)">
           {{ step.label }}
-          <span class="tab-count">{{ step.count }}</span>
         </button>
       </div>
     </template>
@@ -59,86 +58,60 @@
           >
             <el-table-column type="index" label="#" width="50" align="center" />
 
-            <!-- 加急标记 -->
-            <el-table-column label="加急" width="60" align="center">
+            <!-- 流转卡编号 -->
+            <el-table-column prop="recordNo" label="流转卡编号" min-width="160" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.isUrgent" size="small" type="danger" effect="dark" class="urgent-tag">急</el-tag>
+                <span class="code-text production-code">{{ row.recordNo }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 设计数据包编号 -->
+            <el-table-column prop="designPackageCode" label="数据包编号" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span class="code-text package-code">{{ row.designPackageCode || '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 生产批号 -->
+            <el-table-column prop="productionBatchNo" label="生产批号" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row.productionBatchNo" class="code-text order-code">{{ row.productionBatchNo }}</span>
                 <span v-else class="text-gray">—</span>
               </template>
             </el-table-column>
 
-            <!-- 生产编号 -->
-            <el-table-column prop="productionCode" label="生产编号" min-width="160" align="center">
+            <!-- 产品数量 -->
+            <el-table-column label="产品数量" width="100" align="center">
               <template #default="{ row }">
-                <span v-if="row.productionCode" class="code-text production-code">{{ row.productionCode }}</span>
+                <span>{{ row.totalProductCount }} 件</span>
+              </template>
+            </el-table-column>
+
+            <!-- 质检情况 -->
+            <el-table-column label="质检情况" width="130" align="center">
+              <template #default="{ row }">
+                <span class="text-gray" v-if="!row.qualifiedCount && !row.unqualifiedCount">—</span>
+                <span v-else>
+                  <span style="color:#059669">合格 {{ row.qualifiedCount }}</span>
+                  <span v-if="row.unqualifiedCount" style="color:#dc2626"> / 不合格 {{ row.unqualifiedCount }}</span>
+                </span>
+              </template>
+            </el-table-column>
+
+            <!-- 当前工序 -->
+            <el-table-column label="当前工序" width="100" align="center">
+              <template #default="{ row }">
+                <span v-if="row.currentProcess" class="current-process">{{ row.currentProcess }}</span>
                 <span v-else class="text-gray">—</span>
               </template>
             </el-table-column>
 
-            <!-- 订单编号 -->
-            <el-table-column prop="orderCode" label="订单编号" min-width="160" show-overflow-tooltip>
+            <!-- 生产状态 -->
+            <el-table-column label="生产状态" width="120" align="center">
               <template #default="{ row }">
-                <span class="code-text order-code">{{ row.orderCode }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 数据包编号 -->
-            <el-table-column prop="packageCode" label="数据包编号" min-width="180" show-overflow-tooltip>
-              <template #default="{ row }">
-                <span class="code-text package-code">{{ row.packageCode }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 产品信息 -->
-            <el-table-column label="产品" min-width="180" show-overflow-tooltip>
-              <template #default="{ row }">
-                <div class="product-cell">
-                  <span class="product-name">{{ row.productName }}</span>
-                  <span class="product-qty">×{{ row.totalQuantity }}</span>
-                </div>
-              </template>
-            </el-table-column>
-
-            <!-- 材质 -->
-            <el-table-column prop="materialName" label="材质" width="90" align="center" />
-
-            <!-- 患者姓名 -->
-            <el-table-column prop="patientName" label="患者" width="80" align="center" />
-
-            <!-- 医院 -->
-            <el-table-column prop="hospitalName" label="医院" min-width="130" show-overflow-tooltip />
-
-            <!-- 生产状态 + 当前工序 -->
-            <el-table-column label="生产状态" width="170" align="center">
-              <template #default="{ row }">
-                <div class="status-cell">
-                  <el-tag size="small" :type="getProductionStatusTagType(row.status)" effect="light" round>
-                    {{ getProductionStatusName(row.status) }}
-                  </el-tag>
-                  <!-- <span v-if="row.currentProcessName" class="current-process">{{ row.currentProcessName }}</span> -->
-                </div>
-              </template>
-            </el-table-column>
-
-            <!-- 分配的打印机 -->
-            <el-table-column label="打印机" width="120" align="center">
-              <template #default="{ row }">
-                <span v-if="row.assignedPrinterName" class="printer-name">{{ row.assignedPrinterName }}</span>
-                <span v-else class="text-gray">—</span>
-              </template>
-            </el-table-column>
-
-            <!-- 实际开始时间 -->
-            <el-table-column prop="actualStartTime" label="开始时间" width="160" align="center">
-              <template #default="{ row }">
-                <span>{{ row.actualStartTime || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <!-- 实际完成时间 -->
-            <el-table-column prop="actualFinishTime" label="完成时间" width="160" align="center">
-              <template #default="{ row }">
-                <span>{{ row.actualFinishTime || '—' }}</span>
+                <el-tag size="small" :type="getProductionStatusTagType(row.status)" effect="light" round>
+                  {{ getProductionStatusName(row.status) }}
+                </el-tag>
               </template>
             </el-table-column>
 
@@ -148,7 +121,7 @@
             <!-- 操作 -->
             <el-table-column label="操作" width="80" align="center" fixed="right">
               <template #default="{ row }">
-                <el-dropdown trigger="click" @command="(cmd) => handleDropdownCommand(cmd, row)">
+                <el-dropdown trigger="click" @command="(cmd: string) => handleDropdownCommand(cmd, row)">
                   <span class="action-trigger">
                     <el-button text :icon="MoreFilled" />
                   </span>
@@ -156,15 +129,6 @@
                     <el-dropdown-menu>
                       <el-dropdown-item command="preview">
                         <el-icon><View /></el-icon>预览
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 0 || (row.status === 1 && !row.assignedPrinterName)" command="config">
-                        <el-icon><Setting /></el-icon>设备配置
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 1 && row.assignedPrinterName" command="flowcard">
-                        <el-icon><Guide /></el-icon>流转卡
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="[2, 3, 5].includes(row.status)" command="flowcard">
-                        <el-icon><Guide /></el-icon>流转卡
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
@@ -1371,6 +1335,7 @@ import {
   DEVICE_TYPE_MAP,
   type DeviceItem
 } from "./production-device";
+import { getProductionRecordList, type ProductionRecordVO } from "@/api/production";
 
 // ── 列表页逻辑 ─────────────────────────────────────────────────────
 
@@ -1381,6 +1346,7 @@ const filterKeyword = ref("");
 const pageInfo = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 });
 const activeProductionStatus = ref<string | number>("");
 const scanCode = ref("");
+const tableData = ref<ProductionRecordVO[]>([]);
 
 // 扫码搜索：支持扫码枪或手动输入，支持生产编号/订单编号/数据包编号
 const handleScanSearch = () => {
@@ -1404,12 +1370,14 @@ const handleScanSearch = () => {
   }
 };
 
-// 生产状态: 0=设计完成, 1=待打印, 2=打印中, 3=打印完成, 5=后处理
+// 流转卡状态码: 2050=设计审核通过, 3010=待打印, 3020=打印中, 3030=打印完成, 3040=打印失败, 4010=后处理中, 5010=质检中, 5050=包装中, 6010=入库中, 8010=已完成, 9010=已取消
 const PRODUCTION_STATUS_MAP: Record<number, string> = {
-  0: '设计完成', 1: '待打印', 2: '打印中', 3: '打印完成', 5: '后处理'
+  2050: '待生产', 3010: '待打印', 3020: '打印中', 3030: '打印完成', 3040: '打印失败',
+  4010: '后处理中', 5010: '质检中', 5050: '包装中', 6010: '入库中', 8010: '已完成', 9010: '已取消'
 };
 const PRODUCTION_STATUS_TAG_MAP: Record<number, "" | "success" | "warning" | "info" | "danger" | "primary"> = {
-  0: 'info', 1: 'warning', 2: 'primary', 3: 'success', 5: 'success'
+  2050: 'info', 3010: 'warning', 3020: 'primary', 3030: 'success', 3040: 'danger',
+  4010: 'primary', 5010: 'warning', 5050: 'primary', 6010: 'success', 8010: 'success', 9010: 'info'
 };
 const CURRENT_PROCESS_MAP: Record<number, string> = {
   0: '未开始', 1: '设计', 2: '3D打印', 3: '酒精初洗',
@@ -1421,25 +1389,27 @@ const getProductionStatusTagType = (status: number) => PRODUCTION_STATUS_TAG_MAP
 
 // 筛选配置
 const filterInputs = computed(() => [
-  { modelKey: 'productionCode', placeholder: '搜索生产编号...' },
-  { modelKey: 'orderCode', placeholder: '搜索订单编号...' },
-  { modelKey: 'patientName', placeholder: '搜索患者姓名...' },
+  { modelKey: 'keyword', placeholder: '搜索流转卡编号、数据包编号、患者姓名...' },
 ]);
 const filterSelects = computed(() => [
   { modelKey: 'status', placeholder: '全部状态', options: statusOptions },
-  { modelKey: 'isUrgent', placeholder: '是否加急', options: urgentOptions },
 ]);
 const filterDateRanges = computed(() => [
-  { modelKey: 'createTime', startPlaceholder: '创建开始', endPlaceholder: '创建结束', valueFormat: 'YYYY-MM-DD' }
+  { modelKey: 'orderCreateTime', startPlaceholder: '订单创建开始', endPlaceholder: '订单创建结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' }
 ]);
 
 const statusOptions = [
   { label: '全部状态', value: '' },
-  { label: '设计完成', value: 0 },
-  { label: '待打印', value: 1 },
-  { label: '打印中', value: 2 },
-  { label: '打印完成', value: 3 },
-  { label: '后处理', value: 5 },
+  { label: '待生产', value: 2050 },
+  { label: '待打印', value: 3010 },
+  { label: '打印中', value: 3020 },
+  { label: '打印完成', value: 3030 },
+  { label: '打印失败', value: 3040 },
+  { label: '后处理中', value: 4010 },
+  { label: '质检中', value: 5010 },
+  { label: '包装中', value: 5050 },
+  { label: '入库中', value: 6010 },
+  { label: '已完成', value: 8010 },
 ];
 const urgentOptions = [
   { label: '全部', value: '' },
@@ -1449,43 +1419,42 @@ const urgentOptions = [
 
 // 统计数据
 const stats = computed(() => [
-  { label: '工单总数', value: MOCK_LIST.length, icon: 'List' as any, color: '#1e3a5f' },
-  { label: '设计完成', value: MOCK_LIST.filter(d => d.status === 0).length, icon: 'Clock' as any, color: '#64748b' },
-  { label: '待打印', value: MOCK_LIST.filter(d => d.status === 1).length, icon: 'Clock' as any, color: '#d97706' },
-  { label: '打印中', value: MOCK_LIST.filter(d => d.status === 2).length, icon: 'Guide' as any, color: '#0d9488' },
+  { label: '工单总数', value: pageInfo.totalCount, icon: 'List' as any, color: '#1e3a5f' },
 ]);
 
 // Tab 状态统计
 const productionStatusSteps = computed(() => [
-  { label: '全部', value: '', count: MOCK_LIST.length },
-  { label: '设计完成', value: 0, count: MOCK_LIST.filter(d => d.status === 0).length },
-  { label: '待打印', value: 1, count: MOCK_LIST.filter(d => d.status === 1).length },
-  { label: '打印中', value: 2, count: MOCK_LIST.filter(d => d.status === 2).length },
-  { label: '打印完成', value: 3, count: MOCK_LIST.filter(d => d.status === 3).length },
-  { label: '后处理', value: 5, count: MOCK_LIST.filter(d => d.status === 5).length },
+  { label: '全部', value: '' },
+  { label: '待生产', value: 2050 },
+  { label: '待打印', value: 3010 },
+  { label: '打印中', value: 3020 },
+  { label: '打印完成', value: 3030 },
+  { label: '后处理中', value: 4010 },
+  { label: '质检中', value: 5010 },
+  { label: '包装中', value: 5050 },
+  { label: '已完成', value: 8010 },
 ]);
 
 const switchProductionStatus = (status: string | number) => {
   activeProductionStatus.value = status;
-  listQuery.status = status;
+  listQuery.status = status as number | '';
   pageInfo.currentPage = 1;
   loadData();
 };
 const currentChange = (val: number) => {
   pageInfo.currentPage = val;
+  loadData();
 };
 const handleSizeChange = (val: number) => {
   pageInfo.pageSize = val;
   pageInfo.currentPage = 1;
+  loadData();
 };
 
 const handleTableCurrentChange = () => {};
 
-// 分页数据
-const pagedTableData = computed(() => {
-  const start = (pageInfo.currentPage - 1) * pageInfo.pageSize;
-  return filteredTableData.value.slice(start, start + pageInfo.pageSize);
-});
+// 分页数据直接用 API 返回的数据
+const pagedTableData = computed(() => tableData.value);
 
 const filteredTableData = ref<any[]>([]);
 
@@ -1497,13 +1466,15 @@ const tableRowClassName = ({ row }: { row: any }) => {
 
 // 筛选联动
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
-  ;(listQuery as any)[modelKey] = value || undefined;
+  if (modelKey === 'keyword') listQuery.keyword = value;
   pageInfo.currentPage = 1;
   loadData();
 };
 const onFilterChange = (key: string, value: any) => {
-  ;(listQuery as any)[key] = value;
-  if (key === 'status') activeProductionStatus.value = value;
+  if (key === 'status') {
+    listQuery.status = value;
+    activeProductionStatus.value = value;
+  }
   pageInfo.currentPage = 1;
   loadData();
 };
@@ -1514,39 +1485,27 @@ const handleFilterReset = () => {
   loadData();
 };
 const getDefaultListQuery = () => ({
-  productionCode: '', orderCode: '', patientName: '',
-  status: '' as string | number | undefined, isUrgent: '' as string | number | undefined,
-  createTimeStart: '', createTimeEnd: '',
+  keyword: '',
+  status: '' as number | '',
+  orderCreateTimeStart: '',
+  orderCreateTimeEnd: '',
 });
 
 const listQuery = reactive(getDefaultListQuery());
 
-const loadData = () => {
+const loadData = async () => {
   loading.value = true;
   try {
-    let data = [...MOCK_LIST];
-    if (listQuery.productionCode) {
-      data = data.filter(d => d.productionCode.toLowerCase().includes(listQuery.productionCode.toLowerCase()));
-    }
-    if (listQuery.orderCode) {
-      data = data.filter(d => d.orderCode.toLowerCase().includes(listQuery.orderCode.toLowerCase()));
-    }
-    if (listQuery.patientName) {
-      data = data.filter(d => d.patientName.toLowerCase().includes(listQuery.patientName.toLowerCase()));
-    }
-    if (listQuery.status !== undefined && listQuery.status !== '') {
-      data = data.filter(d => d.status === listQuery.status);
-    }
-    if (listQuery.isUrgent !== undefined && listQuery.isUrgent !== '') {
-      data = data.filter(d => (d.isUrgent ? 1 : 0) === listQuery.isUrgent);
-    }
-    // 加急优先排序
-    data.sort((a, b) => {
-      if (a.isUrgent !== b.isUrgent) return a.isUrgent ? -1 : 1;
-      return new Date(b.createTime).getTime() - new Date(a.createTime).getTime();
+    const res = await getProductionRecordList({
+      pageNum: pageInfo.currentPage,
+      pageSize: pageInfo.pageSize,
+      keyword: listQuery.keyword || undefined,
+      status: listQuery.status !== '' ? listQuery.status : undefined,
+      orderCreateTimeStart: listQuery.orderCreateTimeStart || undefined,
+      orderCreateTimeEnd: listQuery.orderCreateTimeEnd || undefined,
     });
-    filteredTableData.value = data;
-    pageInfo.totalCount = data.length;
+    tableData.value = (res as any).records ?? [];
+    pageInfo.totalCount = (res as any).total ?? 0;
   } finally {
     loading.value = false;
   }

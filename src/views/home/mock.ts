@@ -23,8 +23,8 @@ function xAxis(timeRange: string) {
 }
 
 // 带随机波动的数据序列
-function series(base: number, len: number, noise = 0.3) {
-  return Array.from({ length: len }, () => Math.max(0, Math.round(base * (1 + (Math.random() - 0.5) * noise))))
+function series(_base: number, len: number, _noise = 0.3) {
+  return Array.from({ length: len }, () => 0)
 }
 
 function r(_base: number, _s: number) { return 0 }
@@ -40,7 +40,7 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { key: 'total',      title: '我的订单总数', value: r(128, s),  change: '+12.5%', trend: 'up' },
         { key: 'pending',    title: '待处理订单',   value: r(7, s),    link: '/order' },
         { key: 'inProgress', title: '进行中订单',   value: r(43, s) },
-        { key: 'done',       title: '已完成订单',   value: r(78, s),   change: `完成率 ${(60 + s).toFixed(1)}%`, trend: 'up' },
+        { key: 'done',       title: '已完成订单',   value: r(78, s),   change: '完成率 0%', trend: 'up' },
       ],
       charts: [
         { key: 'trend', title: '订单趋势', type: 'line', data: { xAxis: ax, series: [
@@ -54,8 +54,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待审核修改申请', count: r(3,s)||1, urgent: true },
-        { id: 2, title: '被驳回需重新提交', count: r(2,s)||1 },
+        { id: 1, title: '待审核修改申请', count: 0, urgent: true },
+        { id: 2, title: '被驳回需重新提交', count: 0 },
       ],
     }),
 
@@ -65,7 +65,7 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { key: 'waiting',   title: '待开始工单',   value: r(4,s) },
         { key: 'designing', title: '设计中工单',   value: r(11,s) },
         { key: 'reviewing', title: '待审核工单',   value: r(6,s) },
-        { key: 'done',      title: '已完成工单',   value: r(35,s),  change: '通过率 92%', trend: 'up' },
+        { key: 'done',      title: '已完成工单',   value: r(35,s),  change: '通过率 0%', trend: 'up' },
       ],
       charts: [
         { key: 'trend', title: '工单完成趋势', type: 'line', data: { xAxis: ax, series: [
@@ -79,8 +79,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '加急工单待处理', count: r(2,s)||1, urgent: true },
-        { id: 2, title: '待开始工单',     count: r(4,s)||1 },
+        { id: 1, title: '加急工单待处理', count: 0, urgent: true },
+        { id: 2, title: '待开始工单',     count: 0 },
       ],
     }),
 
@@ -90,7 +90,7 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { key: 'waiting',   title: '待开始任务',   value: r(8,s) },
         { key: 'producing', title: '生产中任务',   value: r(19,s) },
         { key: 'qc',        title: '待质检任务',   value: r(5,s) },
-        { key: 'done',      title: '已完成任务',   value: r(40,s),  change: '返工率 2.5%', trend: 'down' },
+        { key: 'done',      title: '已完成任务',   value: r(40,s),  change: '返工率 0%', trend: 'down' },
       ],
       charts: [
         { key: 'trend', title: '任务完成趋势', type: 'line', data: { xAxis: ax, series: [
@@ -104,18 +104,18 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '加急任务待处理', count: r(3,s)||1, urgent: true },
-        { id: 2, title: '待开始任务',     count: r(8,s)||1 },
+        { id: 1, title: '加急任务待处理', count: 0, urgent: true },
+        { id: 2, title: '待开始任务',     count: 0 },
       ],
     }),
 
     quality: () => ({
       cards: [
-        { key: 'pending',  title: '待质检任务',   value: r(14,s),   change: `+${r(3,s)}`, trend: 'up' },
+        { key: 'pending',  title: '待质检任务',   value: r(14,s),   change: '+0', trend: 'up' },
         { key: 'today',    title: timeRange === 'today' ? '今日已质检' : '期间已质检', value: r(9,s) },
-        { key: 'passRate', title: '质检通过率',   value: `${(92 + Math.random()*4).toFixed(1)}%`, change: '+1.3%', trend: 'up' },
+        { key: 'passRate', title: '质检通过率',   value: '0%', change: '+0%', trend: 'up' },
         { key: 'rework',   title: '返工任务数',   value: r(3,s) },
-        { key: 'avgTime',  title: '平均质检时长', value: 28, unit: '分钟' },
+        { key: 'avgTime',  title: '平均质检时长', value: 0, unit: '分钟' },
       ],
       charts: [
         { key: 'trend', title: '质检结果趋势', type: 'line', data: { xAxis: ax, series: [
@@ -128,8 +128,8 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         }},
       ],
       todos: [
-        { id: 1, title: '待质检任务', count: r(14,s)||1, urgent: true },
-        { id: 2, title: '返工任务跟进', count: r(3,s)||1 },
+        { id: 1, title: '待质检任务', count: 0, urgent: true },
+        { id: 2, title: '返工任务跟进', count: 0 },
       ],
     }),
 
@@ -137,12 +137,12 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
       const base = r(128, s)
       return {
         cards: [
-          { key: 'total',    title: '订单总金额',     value: `¥ ${(base * 10032).toLocaleString()}`, change: '+18.2%', trend: 'up' },
-          { key: 'paid',     title: '已收款金额',     value: `¥ ${Math.round(base * 10032 * .77).toLocaleString()}`, change: `收款率 ${(74+s).toFixed(1)}%`, trend: 'up' },
+          { key: 'total',    title: '订单总金额',     value: `¥ ${(base * 10032).toLocaleString()}`, change: '+0%', trend: 'up' },
+          { key: 'paid',     title: '已收款金额',     value: `¥ ${Math.round(base * 10032 * .77).toLocaleString()}`, change: '收款率 0%', trend: 'up' },
           { key: 'unpaid',   title: '待收款金额',     value: `¥ ${Math.round(base * 10032 * .23).toLocaleString()}` },
           { key: 'overdue',  title: '逾期未收款',     value: `¥ ${Math.round(base * 10032 * .03).toLocaleString()}`, trend: 'down' },
-          { key: 'newMonth', title: '新增订单额',     value: `¥ ${Math.round(base * 2430).toLocaleString()}`, change: '+9.4%', trend: 'up' },
-          { key: 'avg',      title: '平均订单金额',   value: `¥ ${(8640).toLocaleString()}` },
+          { key: 'newMonth', title: '新增订单额',     value: `¥ ${Math.round(base * 2430).toLocaleString()}`, change: '+0%', trend: 'up' },
+          { key: 'avg',      title: '平均订单金额',   value: '¥ 0' },
         ],
         charts: [
           { key: 'trend', title: '订单金额趋势（万元）', type: 'line', data: { xAxis: ax, series: [
@@ -159,19 +159,19 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
           }},
         ],
         todos: [
-          { id: 1, title: '逾期未收款订单', count: r(5,s)||1, urgent: true },
-          { id: 2, title: '本周到期应收款', count: r(8,s)||1 },
+          { id: 1, title: '逾期未收款订单', count: 0, urgent: true },
+          { id: 2, title: '本周到期应收款', count: 0 },
         ],
       }
     },
 
     area_manager: () => ({
       cards: [
-        { key: 'deptTotalOrders',    title: '部门订单总数', value: r(428,s),  change: '+8.3%', trend: 'up' as const },
+        { key: 'deptTotalOrders',    title: '部门订单总数', value: r(428,s),  change: '+0%', trend: 'up' as const },
         { key: 'pendingReviewOrders',title: '待审核订单',   value: r(15,s),   link: '/order?status=pending_review' },
         { key: 'inProgressOrders',   title: '进行中订单',   value: r(126,s) },
-        { key: 'completedOrders',    title: '已完成订单',   value: r(287,s),  change: '完成率 67%' },
-        { key: 'rejectedOrders',     title: '驳回订单数',   value: r(12,s),   change: '驳回率 2.8%', trend: 'down' as const },
+        { key: 'completedOrders',    title: '已完成订单',   value: r(287,s),  change: '完成率 0%' },
+        { key: 'rejectedOrders',     title: '驳回订单数',   value: r(12,s),   change: '驳回率 0%', trend: 'down' as const },
         { key: 'avgOrdersPerPerson', title: '人均订单量',   value: r(71,s),   unit: '单/人' },
       ],
       charts: [
@@ -193,19 +193,19 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待审核订单', count: r(15,s)||1 },
-        { id: 2, title: '超时未处理订单', count: r(2,s)||1, urgent: true },
+        { id: 1, title: '待审核订单', count: 0 },
+        { id: 2, title: '超时未处理订单', count: 0, urgent: true },
       ],
     }),
 
     design_manager: () => ({
       cards: [
-        { key: 'teamTotalOrders',    title: '团队工单总数', value: r(342,s),  change: '+7.8%', trend: 'up' as const },
+        { key: 'teamTotalOrders',    title: '团队工单总数', value: r(342,s),  change: '+0%', trend: 'up' as const },
         { key: 'unassignedOrders',   title: '待分配工单',   value: r(18,s),   link: '/production/workorder?status=unassigned' },
         { key: 'inDesignOrders',     title: '设计中工单',   value: r(95,s) },
         { key: 'pendingReviewOrders',title: '待审核工单',   value: r(32,s) },
-        { key: 'reviewPassRate',     title: '审核通过率',   value: `${(89+Math.random()*4).toFixed(1)}%`, change: '+2.5%', trend: 'up' as const },
-        { key: 'avgCompleteDuration',title: '平均完成时长', value: 22.5, unit: '小时' },
+        { key: 'reviewPassRate',     title: '审核通过率',   value: '0%', change: '+0%', trend: 'up' as const },
+        { key: 'avgCompleteDuration',title: '平均完成时长', value: 0, unit: '小时' },
       ],
       charts: [
         { key: 'designerWorkload', title: '设计师工作负载', type: 'bar' as const, data: {
@@ -224,18 +224,18 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待分配工单', count: r(18,s)||1 },
-        { id: 2, title: '超时未完成工单', count: r(3,s)||1, urgent: true },
+        { id: 1, title: '待分配工单', count: 0 },
+        { id: 2, title: '超时未完成工单', count: 0, urgent: true },
       ],
     }),
 
     production_manager: () => ({
       cards: [
-        { key: 'teamTotalTasks',       title: '团队任务总数', value: r(385,s),  change: '+8.5%', trend: 'up' as const },
+        { key: 'teamTotalTasks',       title: '团队任务总数', value: r(385,s),  change: '+0%', trend: 'up' as const },
         { key: 'inProductionTasks',    title: '生产中任务',   value: r(118,s) },
         { key: 'pendingQcTasks',       title: '待质检任务',   value: r(45,s) },
-        { key: 'qcPassRate',           title: '质检通过率',   value: `${(92+Math.random()*4).toFixed(1)}%`, change: '+1.8%', trend: 'up' as const },
-        { key: 'avgProductionDuration',title: '平均生产时长', value: 28.5, unit: '小时' },
+        { key: 'qcPassRate',           title: '质检通过率',   value: '0%', change: '+0%', trend: 'up' as const },
+        { key: 'avgProductionDuration',title: '平均生产时长', value: 0, unit: '小时' },
       ],
       charts: [
         { key: 'workerWorkload', title: '生产员工作负载', type: 'bar' as const, data: {
@@ -253,18 +253,18 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待质检任务', count: r(45,s)||1 },
-        { id: 2, title: '超时未完成任务', count: r(4,s)||1, urgent: true },
+        { id: 1, title: '待质检任务', count: 0 },
+        { id: 2, title: '超时未完成任务', count: 0, urgent: true },
       ],
     }),
 
     warehouse: () => ({
       cards: [
         { key: 'pendingInboundTasks', title: '待入库任务', value: r(38,s),  link: '/warehouse/inbound?status=pending' },
-        { key: 'todayInbound',        title: '今日入库数', value: r(26,s),  change: '+4.2%', trend: 'up' as const },
+        { key: 'todayInbound',        title: '今日入库数', value: r(26,s),  change: '+0%', trend: 'up' as const },
         { key: 'currentStock',        title: '当前库存总量',value: r(142,s), unit: '单' },
         { key: 'pendingOutboundTasks',title: '待出库任务', value: r(52,s),  link: '/warehouse/outbound?status=pending' },
-        { key: 'todayOutbound',       title: '今日出库数', value: r(31,s),  change: '+6.8%', trend: 'up' as const },
+        { key: 'todayOutbound',       title: '今日出库数', value: r(31,s),  change: '+0%', trend: 'up' as const },
       ],
       charts: [
         { key: 'inOutboundTrend', title: '出入库趋势', type: 'line' as const, data: { xAxis: ax, series: [
@@ -277,19 +277,19 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         ]}},
       ],
       todos: [
-        { id: 1, title: '待入库任务', count: r(38,s)||1 },
-        { id: 2, title: '待出库任务', count: r(52,s)||1 },
-        { id: 3, title: '库存预警（超30天未出库）', count: r(5,s)||1, urgent: true },
+        { id: 1, title: '待入库任务', count: 0 },
+        { id: 2, title: '待出库任务', count: 0 },
+        { id: 3, title: '库存预警（超30天未出库）', count: 0, urgent: true },
       ],
     }),
 
     company_admin: () => ({
       cards: [
-        { key: 'total',      title: '订单总量',     value: r(1842,s), change: '+15.3%', trend: 'up' },
-        { key: 'doneRate',   title: '订单完成率',   value: `${(66+s*0.5).toFixed(1)}%`, change: '+2.1%', trend: 'up' },
-        { key: 'avgCycle',   title: '平均订单周期', value: 12, unit: '天' },
+        { key: 'total',      title: '订单总量',     value: r(1842,s), change: '+0%', trend: 'up' },
+        { key: 'doneRate',   title: '订单完成率',   value: '0%', change: '+0%', trend: 'up' },
+        { key: 'avgCycle',   title: '平均订单周期', value: 0, unit: '天' },
         { key: 'activeOrders', title: '各阶段订单', value: r(412,s), change: '进行中订单数' },
-        { key: 'abnormal',   title: '异常订单数',   value: r(23,s), change: '异常率 1.2%', trend: 'down' },
+        { key: 'abnormal',   title: '异常订单数',   value: r(23,s), change: '异常率 0%', trend: 'down' },
         { key: 'efficiency', title: '人均完成订单', value: r(18,s), unit: '单/人' },
       ],
       charts: [
@@ -309,21 +309,21 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         }},
       ],
       todos: [
-        { id: 1, title: '当前异常订单',     count: r(23,s)||1, urgent: true },
-        { id: 2, title: '今日新增订单',     count: r(42,s)||1 },
-        { id: 3, title: '各阶段待处理任务', count: r(586,s)||1 },
+        { id: 1, title: '当前异常订单',     count: 0, urgent: true },
+        { id: 2, title: '今日新增订单',     count: 0 },
+        { id: 3, title: '各阶段待处理任务', count: 0 },
       ],
     }),
 
     super_admin: () => ({
       cards: [
-        { key: 'totalOrders',    title: '订单总量',     value: r(1842,s), change: '+15.3%', trend: 'up' as const },
-        { key: 'completionRate', title: '订单完成率',   value: `${(66+s*0.5).toFixed(1)}%`, change: '+2.1%', trend: 'up' as const },
-        { key: 'avgOrderCycle',  title: '平均订单周期', value: 12, unit: '天' },
-        { key: 'abnormalOrders', title: '异常订单数',   value: r(23,s), change: '异常率 1.2%', trend: 'down' as const },
+        { key: 'totalOrders',    title: '订单总量',     value: r(1842,s), change: '+0%', trend: 'up' as const },
+        { key: 'completionRate', title: '订单完成率',   value: '0%', change: '+0%', trend: 'up' as const },
+        { key: 'avgOrderCycle',  title: '平均订单周期', value: 0, unit: '天' },
+        { key: 'abnormalOrders', title: '异常订单数',   value: r(23,s), change: '异常率 0%', trend: 'down' as const },
         { key: 'teamEfficiency', title: '人均完成订单', value: r(18,s), unit: '单/人' },
-        { key: 'activeUsers',    title: '系统活跃用户', value: r(156,s), unit: '人', change: '+5.8%', trend: 'up' as const },
-        { key: 'dataGrowth',     title: '数据增长',     value: `${(10+Math.random()*5).toFixed(1)}%`, change: '本月新增数据', trend: 'up' as const },
+        { key: 'activeUsers',    title: '系统活跃用户', value: r(156,s), unit: '人', change: '+0%', trend: 'up' as const },
+        { key: 'dataGrowth',     title: '数据增长',     value: '0%', change: '本月新增数据', trend: 'up' as const },
       ],
       charts: [
         { key: 'orderFunnel', title: '订单全流程漏斗', type: 'funnel' as const, data: { items: [
@@ -342,7 +342,7 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         }},
         { key: 'phaseDuration', title: '各阶段平均耗时', type: 'bar' as const, data: {
           xAxis: ['审核','设计','生产','质检','出库'],
-          series: [{ name: '平均耗时（小时）', data: [24, 96, 192, 72, 48] }],
+          series: [{ name: '平均耗时（小时）', data: [0, 0, 0, 0, 0] }],
         }},
         { key: 'userActivityHeatmap', title: '用户活跃度分析', type: 'heatmap' as const, data: {
           xAxis: ['00:00','04:00','08:00','12:00','16:00','20:00'],
@@ -377,7 +377,7 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
       { key: 'total',      title: '订单总数', value: r(86,s) },
       { key: 'inProgress', title: '进行中',   value: r(32,s) },
       { key: 'done',       title: '已完成',   value: r(54,s) },
-      { key: 'week',       title: '新增订单', value: r(12,s), change: `+${r(4,s)}`, trend: 'up' },
+      { key: 'week',       title: '新增订单', value: r(12,s), change: '+0', trend: 'up' },
     ],
     charts: [
       { key: 'trend', title: '订单趋势', type: 'line', data: { xAxis: ax, series: [
@@ -387,6 +387,6 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { name: '进行中', value: r(32,s) }, { name: '已完成', value: r(54,s) },
       ]}},
     ],
-    todos: [{ id: 1, title: '待处理订单', count: r(5,s)||1 }],
+    todos: [{ id: 1, title: '待处理订单', count: 0 }],
   }
 }

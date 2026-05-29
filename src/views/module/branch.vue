@@ -397,6 +397,7 @@ interface DeptForm {
   orgIds: number[]
   leaderUser: string
   remark: string
+  status?: number
 }
 
 // ========== 状态 ==========

@@ -2,7 +2,7 @@
   <dialog-modal
     v-model="visible"
     title="生产工单详情"
-    :subtitle="detail?.productionNo || ''"
+    :subtitle="detail?.recordNo || ''"
     width="1100px"
     :show-footer="false"
     @modal-close="visible = false">
@@ -51,56 +51,48 @@
           <div class="dwd-order-grid__label">生产状态</div>
           <div class="dwd-order-grid__value">
             <el-tag size="small" :type="statusTagType(detail.status)" effect="dark">
-              {{ detail.statusName }}
+              {{ statusName(detail.status) }}
             </el-tag>
           </div>
 
+          <div class="dwd-order-grid__label">流转卡编号</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.recordNo || '—' }}</div>
+
           <div class="dwd-order-grid__label">生产批号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
-            {{ detail.productionNo || '—' }}
-          </div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.productionBatchNo || '—' }}</div>
 
           <div class="dwd-order-grid__label">订单编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.orderCode || '—' }}</div>
 
           <div class="dwd-order-grid__label">数据包编号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.packageCode || '—' }}</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.designPackageCode || '—' }}</div>
 
-          <div class="dwd-order-grid__label">产品标识</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.productMark || '—' }}</div>
-
-          <div class="dwd-order-grid__label">生产中心</div>
+          <div class="dwd-order-grid__label">订单类型</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">
-            {{ detail.centerName || '—' }}
+            {{ detail.orderType === 1 ? '医疗器械' : detail.orderType === 2 ? '非医疗器械' : '—' }}
           </div>
 
-          <div class="dwd-order-grid__label">负责人</div>
+          <div class="dwd-order-grid__label">当前工序</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.currentProcess || '—' }}</div>
+
+          <div class="dwd-order-grid__label">产品总数</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.totalProductCount ?? '—' }}</div>
+
+          <div class="dwd-order-grid__label">合格/不合格</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">
-            {{ detail.producerName || '—' }}
+            <span style="color:#16a34a">{{ detail.qualifiedCount }}</span>
+            <span style="color:#94a3b8"> / </span>
+            <span style="color:#dc2626">{{ detail.unqualifiedCount }}</span>
           </div>
 
-          <div class="dwd-order-grid__label">包装数量</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.packQuantity }} 件</div>
+          <div class="dwd-order-grid__label">医生</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.doctorName || '—' }}</div>
 
           <div class="dwd-order-grid__label">期望交付</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
-            {{ detail.expectedDeliveryDate || '—' }}
-          </div>
-
-          <div class="dwd-order-grid__label">实际开始</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
-            {{ detail.actualStartTime || '—' }}
-          </div>
-
-          <div class="dwd-order-grid__label">实际完成</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
-            {{ detail.actualFinishTime || '—' }}
-          </div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.expectedDeliveryDate || '—' }}</div>
 
           <div class="dwd-order-grid__label">创建时间</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
-            {{ detail.createTime || '—' }}
-          </div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.createTime || '—' }}</div>
         </div>
 
         <!-- Divider -->
@@ -119,42 +111,64 @@
 
       <!-- Right Main Content -->
       <main class="dlr-main">
-        <!-- 01 重建项目 -->
-        <section class="form-section" v-if="detail.productList && detail.productList.length > 0">
+        <!-- 01 产品列表 -->
+        <section class="form-section" v-if="detail.products && detail.products.length > 0">
           <div class="form-section-header">
             <span class="form-section-num">01</span>
             <span class="form-section-line"></span>
-            <span class="form-section-title">产品信息</span>
-            <span class="form-section-count">{{ detail.productList.length }}</span>
+            <span class="form-section-title">产品列表</span>
+            <span class="form-section-count">{{ detail.products.length }}</span>
           </div>
           <div class="dwd-rebuild-grid">
-            <div v-for="(item, idx) in detail.productList" :key="idx" class="dwd-rebuild-card">
+            <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
               <div class="dwd-rebuild-card__header">
-                <div class="dwd-rebuild-card__part-chip">规格</div>
+                <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag>
                 <div class="dwd-rebuild-card__name">{{ item.productName }}</div>
               </div>
               <div class="dwd-rebuild-card__reqs">
-                <div v-if="item.specName" class="dwd-rebuild-req">
-                  <span class="dwd-rebuild-req__tag">规格</span>
-                  <span class="dwd-rebuild-req__text">{{ item.specName }}</span>
+                <div class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">编号</span>
+                  <span class="dwd-rebuild-req__text">{{ item.productNo }}</span>
                 </div>
-                <div v-if="item.materialName" class="dwd-rebuild-req">
-                  <span class="dwd-rebuild-req__tag">材质</span>
-                  <span class="dwd-rebuild-req__text">{{ item.materialName }}</span>
-                </div>
-                <div v-if="item.quantity" class="dwd-rebuild-req">
-                  <span class="dwd-rebuild-req__tag">数量</span>
-                  <span class="dwd-rebuild-req__text">{{ item.quantity }} 件</span>
+                <div v-if="item.udiCode" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">UDI</span>
+                  <span class="dwd-rebuild-req__text">{{ item.udiCode }}</span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 02 生产进度 -->
-        <section class="form-section">
+        <!-- 02 数据包下载 -->
+        <section class="form-section" v-if="detail.designPackageId || detail.designPackageCode">
           <div class="form-section-header">
             <span class="form-section-num">02</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">数据包</span>
+          </div>
+          <div class="dwd-file-card">
+            <div class="dwd-file-card__icon download">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </div>
+            <div class="dwd-file-card__info">
+              <span class="dwd-file-card__name">{{ detail.designPackageCode }}</span>
+            </div>
+            <div class="dwd-file-card__actions">
+              <el-button size="small" type="primary" :loading="downloading" :disabled="!detail.designPackageId" @click="handleDownloadPackage">
+                下载
+              </el-button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 生产进度 -->
+        <section class="form-section">
+          <div class="form-section-header">
+            <span class="form-section-num">03</span>
             <span class="form-section-line"></span>
             <span class="form-section-title">生产进度</span>
           </div>
@@ -178,138 +192,6 @@
             </div>
           </div>
         </section>
-
-        <!-- 03 指令单 -->
-        <section class="form-section">
-          <div class="form-section-header">
-            <span class="form-section-num">03</span>
-            <span class="form-section-line"></span>
-            <span class="form-section-title">指令单</span>
-          </div>
-          <template v-if="detail.packageInfo?.latestInstruction">
-            <div class="dwd-file-card">
-              <div class="dwd-file-card__icon instruction">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
-              </div>
-              <div class="dwd-file-card__info">
-                <span class="dwd-file-card__name">指令单 {{ detail.packageInfo.latestInstruction.version }}</span>
-              </div>
-              <div class="dwd-file-card__actions">
-                <el-button size="small" plain @click="handlePreview(detail.packageInfo?.latestInstruction?.revisedFileUrl || detail.packageInfo?.latestInstruction?.templateFileUrl || '', '指令单')">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  预览
-                </el-button>
-                <el-button size="small" plain @click="handleDownload(detail.packageInfo?.latestInstruction?.revisedFileUrl || detail.packageInfo?.latestInstruction?.templateFileUrl || '')">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                </el-button>
-              </div>
-            </div>
-          </template>
-          <div v-else class="dwd-empty">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-              <polyline points="14 2 14 8 20 8" />
-            </svg>
-            <span>暂无指令单</span>
-          </div>
-        </section>
-
-        <!-- 04 图纸 -->
-        <section class="form-section">
-          <div class="form-section-header">
-            <span class="form-section-num">04</span>
-            <span class="form-section-line"></span>
-            <span class="form-section-title">图纸</span>
-          </div>
-          <template v-if="detail.packageInfo?.latestDrawing">
-            <div class="dwd-file-card">
-              <div class="dwd-file-card__icon drawing">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <polyline points="21 15 16 10 5 21" />
-                </svg>
-              </div>
-              <div class="dwd-file-card__info">
-                <span class="dwd-file-card__name">图纸 {{ detail.packageInfo.latestDrawing.version }}</span>
-              </div>
-              <div class="dwd-file-card__actions">
-                <el-button size="small" plain @click="handlePreview(detail.packageInfo?.latestDrawing?.revisedFileUrl || detail.packageInfo?.latestDrawing?.templateFileUrl || '', '图纸')">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  预览
-                </el-button>
-                <el-button size="small" plain @click="handleDownload(detail.packageInfo?.latestDrawing?.revisedFileUrl || detail.packageInfo?.latestDrawing?.templateFileUrl || '')">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                </el-button>
-              </div>
-            </div>
-          </template>
-          <div v-else class="dwd-empty">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
-            </svg>
-            <span>暂无图纸</span>
-          </div>
-        </section>
-
-        <!-- 05 数据包下载 -->
-        <section class="form-section">
-          <div class="form-section-header">
-            <span class="form-section-num">05</span>
-            <span class="form-section-line"></span>
-            <span class="form-section-title">数据包下载</span>
-          </div>
-          <template v-if="detail.packageInfo?.zipFile">
-            <div class="dwd-file-card">
-              <div class="dwd-file-card__icon download">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-              </div>
-              <div class="dwd-file-card__info">
-                <span class="dwd-file-card__name">{{ detail.packageInfo.zipFile.fileName }}</span>
-                <span class="dwd-file-card__size">{{ formatSize(detail.packageInfo.zipFile.fileSize) }}</span>
-              </div>
-              <div class="dwd-file-card__actions">
-                <el-button size="small" type="primary" @click="handleDownload(detail.packageInfo?.zipFile?.fileUrl || '')">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                  下载
-                </el-button>
-              </div>
-            </div>
-          </template>
-          <div v-else class="dwd-empty">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            <span>暂无数据包</span>
-          </div>
-        </section>
       </main>
     </div>
   </dialog-modal>
@@ -319,109 +201,7 @@
 import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
-
-interface ProductListItem {
-  productName: string
-  specName: string
-  materialName: string
-  quantity: number
-}
-
-interface PackageInfo {
-  latestInstruction: { id: number; version: string; revisedFileUrl: string; templateFileUrl: string; isConfirmed: number } | null
-  latestDrawing: { id: number; version: string; revisedFileUrl: string; templateFileUrl: string; isConfirmed: number } | null
-  zipFile: { fileName: string; fileUrl: string; fileSize: number } | null
-}
-
-interface DetailVO {
-  id: number
-  productionNo: string
-  orderCode: string
-  packageCode: string
-  patientName: string
-  hospitalName: string
-  hospitalDeptName: string
-  productMark: string
-  packQuantity: number
-  isUrgent: number
-  status: number
-  statusName: string
-  centerName: string
-  producerName: string
-  expectedDeliveryDate: string
-  actualStartTime: string
-  actualFinishTime: string
-  createTime: string
-  productList: ProductListItem[]
-  packageInfo: PackageInfo
-}
-
-const MOCK_DETAIL: Record<number, DetailVO> = {
-  1: {
-    id: 1, productionNo: '20260513000001-1', orderCode: '20260513000001', packageCode: '20260513000001-PKG-1',
-    patientName: '张伟', hospitalName: '上海市第一人民医院', hospitalDeptName: '口腔科',
-    productMark: '定制式3D打印种植导板', packQuantity: 2, isUrgent: 1,
-    status: 3010, statusName: '设计完成', centerName: '', producerName: '',
-    expectedDeliveryDate: '2026-05-20', actualStartTime: '', actualFinishTime: '',
-    createTime: '2026-05-13 08:00:00',
-    productList: [
-      { productName: '定制式3D打印种植导板', specName: 'L号', materialName: '光敏树脂', quantity: 2 }
-    ],
-    packageInfo: {
-      latestInstruction: { id: 1, version: 'V1', revisedFileUrl: '/static/生产指令单.xlsx', templateFileUrl: '/static/生产指令单.xlsx', isConfirmed: 1 },
-      latestDrawing: { id: 1, version: 'V1', revisedFileUrl: '/static/图纸.xlsx', templateFileUrl: '/static/图纸.xlsx', isConfirmed: 0 },
-      zipFile: { fileName: '20260513000001-PKG-1.zip', fileUrl: '/static/package.zip', fileSize: 5242880 }
-    }
-  },
-  2: {
-    id: 2, productionNo: '20260513000002-1', orderCode: '20260513000002', packageCode: '20260513000002-PKG-1',
-    patientName: '赵丽', hospitalName: '广州医科大学附属第一医院', hospitalDeptName: '口腔科',
-    productMark: '正畸托槽定位器', packQuantity: 1, isUrgent: 0,
-    status: 3020, statusName: '待打印', centerName: '生产中心A', producerName: '李师傅',
-    expectedDeliveryDate: '2026-05-22', actualStartTime: '2026-05-14 09:00:00', actualFinishTime: '',
-    createTime: '2026-05-13 09:30:00',
-    productList: [
-      { productName: '正畸托槽定位器', specName: 'M号', materialName: '光敏树脂', quantity: 1 }
-    ],
-    packageInfo: {
-      latestInstruction: { id: 2, version: 'V2', revisedFileUrl: '/static/生产指令单.xlsx', templateFileUrl: '/static/生产指令单.xlsx', isConfirmed: 1 },
-      latestDrawing: null,
-      zipFile: { fileName: '20260513000002-PKG-1.zip', fileUrl: '/static/package.zip', fileSize: 1048576 }
-    }
-  },
-  3: {
-    id: 3, productionNo: '20260513000003-1', orderCode: '20260513000003', packageCode: '20260513000003-PKG-1',
-    patientName: '孙杰', hospitalName: '中山大学附属第一医院', hospitalDeptName: '骨科',
-    productMark: '骨折复位固定板', packQuantity: 1, isUrgent: 1,
-    status: 3030, statusName: '打印中', centerName: '生产中心B', producerName: '王师傅',
-    expectedDeliveryDate: '2026-05-18', actualStartTime: '2026-05-13 10:00:00', actualFinishTime: '',
-    createTime: '2026-05-13 10:15:00',
-    productList: [
-      { productName: '骨折复位固定板', specName: 'S号', materialName: 'PLA', quantity: 1 }
-    ],
-    packageInfo: {
-      latestInstruction: { id: 3, version: 'V1', revisedFileUrl: '/static/生产指令单.xlsx', templateFileUrl: '/static/生产指令单.xlsx', isConfirmed: 1 },
-      latestDrawing: { id: 2, version: 'V1', revisedFileUrl: '/static/图纸.xlsx', templateFileUrl: '/static/图纸.xlsx', isConfirmed: 1 },
-      zipFile: { fileName: '20260513000003-PKG-1.zip', fileUrl: '/static/package.zip', fileSize: 3145728 }
-    }
-  },
-  4: {
-    id: 4, productionNo: '20260512000001-1', orderCode: '20260512000001', packageCode: '20260512000001-PKG-1',
-    patientName: '刘洋', hospitalName: '武汉大学口腔医院', hospitalDeptName: '口腔科',
-    productMark: '全口义齿蜡型', packQuantity: 1, isUrgent: 0,
-    status: 3040, statusName: '打印完成', centerName: '生产中心A', producerName: '张师傅',
-    expectedDeliveryDate: '2026-05-19', actualStartTime: '2026-05-12 08:00:00', actualFinishTime: '',
-    createTime: '2026-05-12 14:00:00',
-    productList: [
-      { productName: '全口义齿蜡型', specName: '标准', materialName: '光敏树脂', quantity: 1 }
-    ],
-    packageInfo: {
-      latestInstruction: { id: 4, version: 'V1', revisedFileUrl: '/static/生产指令单.xlsx', templateFileUrl: '/static/生产指令单.xlsx', isConfirmed: 1 },
-      latestDrawing: { id: 3, version: 'V1', revisedFileUrl: '/static/图纸.xlsx', templateFileUrl: '/static/图纸.xlsx', isConfirmed: 1 },
-      zipFile: null
-    }
-  },
-}
+import { getProductionRecordDetail, downloadDesignPackage, type ProductionRecordDetailVO } from '@/api/production'
 
 const props = defineProps<{ modelValue: boolean; id: number | null }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
@@ -432,54 +212,66 @@ const visible = computed({
 })
 
 const loading = ref(false)
-const detail = ref<DetailVO | null>(null)
+const downloading = ref(false)
+const detail = ref<ProductionRecordDetailVO | null>(null)
 
+const STATUS_NAME: Record<number, string> = {
+  2050: '待下载', 3010: '待打印', 3020: '打印中', 3030: '打印完成',
+  3040: '打印失败', 4010: '后处理中', 5010: '质检中', 5050: '包装中',
+  6010: '入库中', 8010: '已完成', 9010: '已取消',
+}
 const STATUS_TAG: Record<number, string> = {
-  3010: 'info', 3020: 'warning', 3030: 'primary',
-  3040: 'success', 3050: 'warning', 3060: 'primary', 3070: 'success',
+  2050: 'info', 3010: 'warning', 3020: 'primary', 3030: 'success',
+  3040: 'danger', 4010: 'warning', 5010: 'primary', 5050: 'primary',
+  6010: 'success', 8010: 'success', 9010: 'info',
 }
 const statusTagType = (s: number) => (STATUS_TAG[s] || 'info') as any
+const statusName = (s: number) => STATUS_NAME[s] || '未知'
 
 const progressSteps = [
-  { value: 3010, label: '设计完成' },
-  { value: 3020, label: '待打印' },
-  { value: 3030, label: '打印中' },
-  { value: 3040, label: '打印完成' },
-  { value: 3050, label: '后处理' },
-  { value: 3060, label: '打包' },
-  { value: 3070, label: '入库' },
+  { value: 3010, label: '待打印' },
+  { value: 3020, label: '打印中' },
+  { value: 3030, label: '打印完成' },
+  { value: 4010, label: '后处理中' },
+  { value: 5010, label: '质检中' },
+  { value: 5050, label: '包装中' },
+  { value: 6010, label: '入库中' },
+  { value: 8010, label: '已完成' },
 ]
 
-const formatSize = (bytes: number) => {
-  if (!bytes) return '—'
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+const PRODUCT_STATUS_TAG: Record<string, string> = {
+  in_process: 'primary', pass: 'success', redo: 'danger', fail: 'danger',
 }
+const productTagType = (s: string) => (PRODUCT_STATUS_TAG[s] || 'info') as any
 
-const handlePreview = (url: string, name: string) => {
-  if (!url) { ElMessage.warning('文件地址无效'); return }
-  window.open(url, '_blank')
-}
-
-const handleDownload = (url: string) => {
-  if (!url) { ElMessage.warning('文件地址无效'); return }
-  window.open(url, '_blank')
-}
-
-watch(() => props.modelValue, (val) => {
-  visible.value = val
+watch(() => props.modelValue, async (val) => {
   if (val && props.id) {
     loading.value = true
-    setTimeout(() => {
-      detail.value = MOCK_DETAIL[props.id!] ?? MOCK_DETAIL[1]
+    try {
+      const res = await getProductionRecordDetail(props.id)
+      detail.value = (res as any).data ?? res
+    } finally {
       loading.value = false
-    }, 300)
+    }
   } else {
     detail.value = null
   }
 })
 
 watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
+
+const handleDownloadPackage = async () => {
+  if (!detail.value?.designPackageId) return
+  downloading.value = true
+  try {
+    await downloadDesignPackage(detail.value.designPackageId)
+    ElMessage.success('下载成功，流转卡状态已更新')
+  } catch {
+    ElMessage.error('下载失败')
+  } finally {
+    downloading.value = false
+  }
+}
 </script>
 
 <style scoped lang="scss">

@@ -33,88 +33,55 @@
             :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column type="index" label="#" width="50" align="center" />
 
-            <el-table-column label="加急" width="60" align="center">
+            <el-table-column label="流转卡编号" min-width="180">
               <template #default="{ row }">
-                <el-tag v-if="row.isUrgent" size="small" type="danger" effect="dark">急</el-tag>
-                <span v-else class="text-muted">—</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="生产批号" min-width="180">
-              <template #default="{ row }">
-                <span class="code-text primary">{{ row.productionNo || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="订单编号" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }">
-                <span class="code-text">{{ row.orderCode }}</span>
+                <span class="code-text primary">{{ row.recordNo || '—' }}</span>
               </template>
             </el-table-column>
 
             <el-table-column label="数据包编号" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
-                <span class="code-text purple">{{ row.packageCode }}</span>
+                <span class="code-text purple">{{ row.designPackageCode || '—' }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column prop="patientName" label="患者" width="80" align="center" />
-
-            <el-table-column prop="hospitalName" label="医院" min-width="130" show-overflow-tooltip />
+            <el-table-column label="生产批号" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span class="code-text">{{ row.productionBatchNo || '—' }}</span>
+              </template>
+            </el-table-column>
 
             <el-table-column label="订单类型" width="100" align="center">
               <template #default="{ row }">
-                <span>{{ row.orderTypeName || '—' }}</span>
+                <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="业务类型" width="100" align="center">
+            <el-table-column label="产品总数" width="80" align="center">
               <template #default="{ row }">
-                <span>{{ row.businessTypeName || row.businessType || '—' }}</span>
+                <span>{{ row.totalProductCount ?? '—' }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="产品标记" min-width="130" show-overflow-tooltip>
+            <el-table-column label="合格/不合格" width="100" align="center">
               <template #default="{ row }">
-                <span>{{ row.productMark || '—' }}</span>
+                <span style="color:#16a34a">{{ row.qualifiedCount }}</span>
+                <span style="color:#94a3b8"> / </span>
+                <span style="color:#dc2626">{{ row.unqualifiedCount }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="包装数量" width="80" align="center">
+            <el-table-column label="当前工序" width="100" align="center">
               <template #default="{ row }">
-                <span>{{ row.packQuantity ?? '—' }}</span>
+                <span>{{ row.currentProcess || '—' }}</span>
               </template>
             </el-table-column>
 
             <el-table-column label="生产状态" width="120" align="center">
               <template #default="{ row }">
                 <el-tag size="small" :type="statusTagType(row.status)" effect="light" round>
-                  {{ row.statusName || statusName(row.status) }}
+                  {{ statusName(row.status) }}
                 </el-tag>
-              </template>
-            </el-table-column>
-
-            <el-table-column prop="centerName" label="生产中心" width="120" align="center">
-              <template #default="{ row }">
-                <span>{{ row.centerName || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column prop="producerName" label="负责人" width="90" align="center">
-              <template #default="{ row }">
-                <span>{{ row.producerName || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column prop="expectedDeliveryDate" label="期望交付" width="120" align="center">
-              <template #default="{ row }">
-                <span>{{ row.expectedDeliveryDate || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column prop="actualStartTime" label="实际开始" width="160" align="center">
-              <template #default="{ row }">
-                <span>{{ row.actualStartTime || '—' }}</span>
               </template>
             </el-table-column>
 
@@ -132,11 +99,8 @@
                       <el-dropdown-item v-if="[3010, 3020].includes(row.status)" command="config">
                         <el-icon><Setting /></el-icon>设备配置
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="[3030, 3040, 3050, 3060].includes(row.status)" command="flowcard">
-                        <el-icon><Guide /></el-icon>流程卡
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 3060" command="warehousing">
-                        <el-icon><Upload /></el-icon>提交入库
+                      <el-dropdown-item v-if="[3030, 4010, 5010, 5050].includes(row.status)" command="flowcard">
+                        <el-icon><Setting /></el-icon>流程卡
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
@@ -160,112 +124,79 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import { MoreFilled, View, Setting, Upload } from '@element-plus/icons-vue'
+import { MoreFilled, View, Setting } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
 import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
-
-interface ProductListItem { productName: string; specName: string; materialName: string; quantity: number }
-interface ProductionOrderVO {
-  id: number; productionNo: string; orderCode: string; packageCode: string; packageSeq: number
-  patientName: string; hospitalName: string; isUrgent: number; status: number; statusName?: string
-  centerName: string; producerName: string; expectedDeliveryDate: string
-  actualStartTime: string; createTime: string; productMark: string; packQuantity: number
-  orderTypeName?: string; businessType?: string; businessTypeName?: string
-  productList: ProductListItem[]
-}
-
-const MOCK_LIST: ProductionOrderVO[] = [
-  { id: 1, productionNo: '20260513000001-1', orderCode: '20260513000001', packageCode: '20260513000001-PKG-1', packageSeq: 1, patientName: '张伟', hospitalName: '上海市第一人民医院', isUrgent: 1, status: 3010, centerName: '', producerName: '', expectedDeliveryDate: '2026-05-20', actualStartTime: '', createTime: '2026-05-13 08:00:00', orderTypeName: '医疗器械', businessType: '11.1', businessTypeName: '业务', productMark: '定制式3D打印种植导板', packQuantity: 2, productList: [{ productName: '定制式3D打印种植导板', specName: 'L号', materialName: '光敏树脂', quantity: 2 }] },
-  { id: 2, productionNo: '20260513000002-1', orderCode: '20260513000002', packageCode: '20260513000002-PKG-1', packageSeq: 1, patientName: '赵丽', hospitalName: '广州医科大学附属第一医院', isUrgent: 0, status: 3020, centerName: '生产中心A', producerName: '李师傅', expectedDeliveryDate: '2026-05-22', actualStartTime: '2026-05-14 09:00:00', createTime: '2026-05-13 09:30:00', orderTypeName: '医疗器械', businessType: '11.2', businessTypeName: '业务', productMark: '正畸托槽定位器', packQuantity: 1, productList: [{ productName: '正畸托槽定位器', specName: 'M号', materialName: '光敏树脂', quantity: 1 }] },
-  { id: 3, productionNo: '20260513000003-1', orderCode: '20260513000003', packageCode: '20260513000003-PKG-1', packageSeq: 1, patientName: '孙杰', hospitalName: '中山大学附属第一医院', isUrgent: 1, status: 3030, centerName: '生产中心B', producerName: '王师傅', expectedDeliveryDate: '2026-05-18', actualStartTime: '2026-05-13 10:00:00', createTime: '2026-05-13 10:15:00', orderTypeName: '医疗器械', businessType: '11.1', businessTypeName: '业务', productMark: '骨折复位固定板', packQuantity: 1, productList: [{ productName: '骨折复位固定板', specName: 'S号', materialName: 'PLA', quantity: 1 }] },
-  { id: 4, productionNo: '20260512000001-1', orderCode: '20260512000001', packageCode: '20260512000001-PKG-1', packageSeq: 1, patientName: '刘洋', hospitalName: '武汉大学口腔医院', isUrgent: 0, status: 3040, centerName: '生产中心A', producerName: '张师傅', expectedDeliveryDate: '2026-05-19', actualStartTime: '2026-05-12 08:00:00', createTime: '2026-05-12 14:00:00', orderTypeName: '医疗器械', businessType: '11.3', businessTypeName: '业务', productMark: '全口义齿蜡型', packQuantity: 1, productList: [{ productName: '全口义齿蜡型', specName: '标准', materialName: '光敏树脂', quantity: 1 }] },
-  { id: 5, productionNo: '20260511000001-1', orderCode: '20260511000001', packageCode: '20260511000001-PKG-1', packageSeq: 1, patientName: '王芳', hospitalName: '复旦大学附属中山医院', isUrgent: 0, status: 3050, centerName: '生产中心B', producerName: '李师傅', expectedDeliveryDate: '2026-05-17', actualStartTime: '2026-05-11 09:00:00', createTime: '2026-05-11 10:00:00', orderTypeName: '医疗器械', businessType: '11.1', businessTypeName: '业务', productMark: '骨科复位板', packQuantity: 2, productList: [{ productName: '骨科复位板（大腿）', specName: 'L号', materialName: 'PLA', quantity: 2 }] },
-  { id: 6, productionNo: '20260510000001-1', orderCode: '20260510000001', packageCode: '20260510000001-PKG-1', packageSeq: 1, patientName: '李明', hospitalName: '北京协和医院', isUrgent: 0, status: 3060, centerName: '生产中心A', producerName: '王师傅', expectedDeliveryDate: '2026-05-16', actualStartTime: '2026-05-10 08:00:00', createTime: '2026-05-10 09:00:00', orderTypeName: '医疗器械', businessType: '11.2', businessTypeName: '业务', productMark: '牙冠修复体', packQuantity: 1, productList: [{ productName: '牙冠修复体', specName: '标准', materialName: '光敏树脂', quantity: 1 }] },
-  { id: 7, productionNo: '20260509000001-1', orderCode: '20260509000001', packageCode: '20260509000001-PKG-1', packageSeq: 1, patientName: '陈刚', hospitalName: '南京鼓楼医院', isUrgent: 1, status: 3070, centerName: '生产中心B', producerName: '张师傅', expectedDeliveryDate: '2026-05-15', actualStartTime: '2026-05-09 08:00:00', createTime: '2026-05-09 07:00:00', orderTypeName: '医疗器械', businessType: '11.1', businessTypeName: '业务', productMark: '膝关节置换导板', packQuantity: 1, productList: [{ productName: '膝关节置换导板', specName: 'M号', materialName: '光敏树脂', quantity: 1 }] },
-]
+import { getProductionRecordList, type ProductionRecordVO } from '@/api/production'
 
 const loading = ref(false)
-const tableData = ref<ProductionOrderVO[]>([])
+const tableData = ref<ProductionRecordVO[]>([])
 const pageInfo = reactive({ currentPage: 1, pageSize: 20, totalCount: 0 })
 const activeStatus = ref<number | ''>('')
-
-const countData = computed(() => ({
-  all: MOCK_LIST.length,
-  designFinished: MOCK_LIST.filter(d => d.status === 3010).length,
-  pendingPrint: MOCK_LIST.filter(d => d.status === 3020).length,
-  printing: MOCK_LIST.filter(d => d.status === 3030).length,
-  printFinished: MOCK_LIST.filter(d => d.status === 3040).length,
-  postProcessing: MOCK_LIST.filter(d => d.status === 3050).length,
-  packing: MOCK_LIST.filter(d => d.status === 3060).length,
-  finished: MOCK_LIST.filter(d => d.status === 3070).length,
-}))
+const totalStats = reactive({ all: 0 })
 
 const STATUS_NAME: Record<number, string> = {
-  3010: '设计完成', 3020: '待打印', 3030: '打印中',
-  3040: '打印完成', 3050: '后处理', 3060: '打包', 3070: '入库',
+  2050: '待下载', 3010: '待打印', 3020: '打印中', 3030: '打印完成',
+  3040: '打印失败', 4010: '后处理中', 5010: '质检中', 5050: '包装中',
+  6010: '入库中', 8010: '已完成', 9010: '已取消',
 }
 const STATUS_TAG: Record<number, string> = {
-  3010: 'info', 3020: 'warning', 3030: 'primary',
-  3040: 'success', 3050: 'warning', 3060: 'primary', 3070: 'success',
+  2050: 'info', 3010: 'warning', 3020: 'primary', 3030: 'success',
+  3040: 'danger', 4010: 'warning', 5010: 'primary', 5050: 'primary',
+  6010: 'success', 8010: 'success', 9010: 'info',
 }
 const statusName = (s: number) => STATUS_NAME[s] || '未知'
 const statusTagType = (s: number) => (STATUS_TAG[s] || 'info') as any
 
-const statusTabs = computed(() => [
-  { label: '全部', value: '' as const, count: countData.value.all },
-  { label: '设计完成', value: 3010, count: countData.value.designFinished },
-  { label: '待打印', value: 3020, count: countData.value.pendingPrint },
-  { label: '打印中', value: 3030, count: countData.value.printing },
-  { label: '打印完成', value: 3040, count: countData.value.printFinished },
-  { label: '后处理', value: 3050, count: countData.value.postProcessing },
-  { label: '打包', value: 3060, count: countData.value.packing },
-  // { label: '入库', value: 3070, count: countData.value.finished },
-])
+const statusTabs = [
+  { label: '全部', value: '' as const },
+  { label: '待打印', value: 3010 },
+  { label: '打印中', value: 3020 },
+  { label: '打印完成', value: 3030 },
+  { label: '后处理中', value: 4010 },
+  { label: '质检中', value: 5010 },
+  { label: '包装中', value: 5050 },
+]
 
 const stats = computed(() => [
-  { label: '全部工单', value: countData.value.all, icon: 'List' as any, color: '#1e3a5f' },
-  { label: '设计完成', value: countData.value.designFinished, icon: 'Clock' as any, color: '#64748b' },
-  { label: '待打印', value: countData.value.pendingPrint, icon: 'Clock' as any, color: '#d97706' },
-  { label: '打印中', value: countData.value.printing, icon: 'Guide' as any, color: '#0d9488' },
+  { label: '全部工单', value: totalStats.all, icon: 'List' as any, color: '#1e3a5f' },
 ])
 
 const listQuery = reactive({
-  productionNo: '', orderCode: '', patientName: '',
+  keyword: '',
   status: '' as number | '',
-  isUrgent: '' as number | '',
-  createTimeStart: '', createTimeEnd: '',
+  orderCreateTimeStart: '', orderCreateTimeEnd: '',
 })
 
 const filterInputs = computed(() => [
-  { modelKey: 'productionNo', placeholder: '搜索生产批号...' },
-  { modelKey: 'orderCode', placeholder: '搜索订单编号...' },
-  { modelKey: 'patientName', placeholder: '搜索患者姓名...' },
+  { modelKey: 'keyword', placeholder: '搜索订单号、数据包编号、患者姓名...' },
 ])
-const filterSelects = computed(() => [
-  { modelKey: 'isUrgent', placeholder: '是否加急', options: [
-    { label: '全部', value: '' },
-    { label: '加急', value: 1 },
-    { label: '普通', value: 0 },
-  ]},
-])
+const filterSelects = computed(() => [] as any[])
 const filterDateRanges = computed(() => [
-  { modelKey: 'createTime', startPlaceholder: '创建开始', endPlaceholder: '创建结束', valueFormat: 'YYYY-MM-DD' },
+  { modelKey: 'orderCreateTime', startPlaceholder: '订单创建开始', endPlaceholder: '订单创建结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' },
 ])
 
-const fetchList = () => {
-  let data = [...MOCK_LIST]
-  if (listQuery.productionNo) data = data.filter(d => d.productionNo.includes(listQuery.productionNo))
-  if (listQuery.orderCode) data = data.filter(d => d.orderCode.includes(listQuery.orderCode))
-  if (listQuery.patientName) data = data.filter(d => d.patientName.includes(listQuery.patientName))
-  if (listQuery.status !== '') data = data.filter(d => d.status === listQuery.status)
-  if (listQuery.isUrgent !== '') data = data.filter(d => d.isUrgent === listQuery.isUrgent)
-  data.sort((a, b) => (a.isUrgent !== b.isUrgent ? (a.isUrgent ? -1 : 1) : b.createTime.localeCompare(a.createTime)))
-  pageInfo.totalCount = data.length
-  const start = (pageInfo.currentPage - 1) * pageInfo.pageSize
-  tableData.value = data.slice(start, start + pageInfo.pageSize)
+const fetchList = async () => {
+  loading.value = true
+  try {
+    const res = await getProductionRecordList({
+      pageNum: pageInfo.currentPage,
+      pageSize: pageInfo.pageSize,
+      keyword: listQuery.keyword || undefined,
+      status: listQuery.status !== '' ? listQuery.status : undefined,
+      orderCreateTimeStart: listQuery.orderCreateTimeStart || undefined,
+      orderCreateTimeEnd: listQuery.orderCreateTimeEnd || undefined,
+    })
+    const data = (res as any).data ?? res
+    tableData.value = data.records ?? []
+    pageInfo.totalCount = data.total ?? 0
+    totalStats.all = data.total ?? 0
+  } finally {
+    loading.value = false
+  }
 }
 
 const switchStatus = (status: number | '') => {
@@ -282,13 +213,18 @@ const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: str
 }
 
 const onFilterChange = (key: string, value: any) => {
-  ;(listQuery as any)[key] = value
+  if (key === 'orderCreateTime') {
+    listQuery.orderCreateTimeStart = value?.[0] || ''
+    listQuery.orderCreateTimeEnd = value?.[1] || ''
+  } else {
+    ;(listQuery as any)[key] = value
+  }
   pageInfo.currentPage = 1
   fetchList()
 }
 
 const handleFilterReset = () => {
-  Object.assign(listQuery, { productionNo: '', orderCode: '', patientName: '', status: '', isUrgent: '', createTimeStart: '', createTimeEnd: '' })
+  Object.assign(listQuery, { keyword: '', status: '', orderCreateTimeStart: '', orderCreateTimeEnd: '' })
   activeStatus.value = ''
   pageInfo.currentPage = 1
   fetchList()
@@ -301,7 +237,7 @@ const deviceConfigId = ref<number | null>(null)
 const flowCardVisible = ref(false)
 const flowCardId = ref<number | null>(null)
 
-const handleCommand = (cmd: string, row: ProductionOrderVO) => {
+const handleCommand = (cmd: string, row: ProductionRecordVO) => {
   if (cmd === 'preview') {
     detailId.value = row.id
     detailDrawerVisible.value = true
@@ -311,15 +247,7 @@ const handleCommand = (cmd: string, row: ProductionOrderVO) => {
   } else if (cmd === 'flowcard') {
     flowCardId.value = row.id
     flowCardVisible.value = true
-  } else if (cmd === 'warehousing') {
-    handleWarehousing(row)
   }
-}
-
-const handleWarehousing = (row: ProductionOrderVO) => {
-  const target = MOCK_LIST.find(d => d.id === row.id)
-  if (target) target.status = 3070
-  fetchList()
 }
 
 const handleDeviceConfigSuccess = () => {
