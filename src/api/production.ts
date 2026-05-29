@@ -39,9 +39,20 @@ export interface ProductionRecordVO {
   hasRedoProduct: number
   status: number
   currentProcess: string | null
+  currentProcessName: string | null
   qrCodeUrl: string
   createTime: string
   products: ProductionProductVO[]
+  hospitalName: string
+  hospitalDeptName: string
+  doctorName: string
+  patientName: string
+  isUrgent: number
+  isPostal: number
+  expectedDeliveryDate: string
+  orderStatus: number
+  orderPhase: number
+  orgName: string
 }
 
 export interface ProductionRecordPageVO {
@@ -221,7 +232,7 @@ export const getProcessParamsConfig = () =>
 
 // 23.9 提交到质检
 export const submitToQc = (recordId: number) =>
-  $axios.post(`/production/record/submit-to-qc/${recordId}`)
+  $axios.post(`/production/record/${recordId}/submit-to-qc`)
 
 // 23.23 获取待质检产品列表
 export interface QcProductVO {
@@ -240,7 +251,11 @@ export const getQcProducts = (recordId: number) =>
 export const markProductPass = (productId: number) =>
   $axios.post(`/production/qc/product/${productId}/pass`)
 
-// 23.25 标记产品质检不合格
+// 23.20 标记产品质检不合格
+export const markProductFail = (productId: number, reason: string) =>
+  $axios.post(`/production/qc/product/${productId}/fail`, null, { params: { reason } })
+
+// 23.25 标记产品质检不合格(redo)
 export const markProductRedo = (productId: number, params: { reason: string; handleType: string }) =>
   $axios.post(`/production/qc/product/${productId}/redo`, null, { params })
 
@@ -280,3 +295,53 @@ export const assignRedoProcess = (productId: number, processType: string) =>
 export const submitProcessQc = (processId: number, data: {
   productResults: { productId: number; result: 'pass' | 'redo'; remark?: string }[]
 }) => $axios.post(`/production/process/${processId}/submit-qc`, data)
+
+// 23.6 获取流转卡二维码
+export const getFlowCardQrCode = (id: number) =>
+  $axios.get<string>(`/production/record/qr-code/${id}`)
+
+// 23.26 按加工中心分组查询设备列表
+export interface CenterDeviceVO {
+  id: number
+  deviceNo: string
+  deviceName: string
+  status: number
+  statusName: string
+}
+export interface CenterDeviceGroupVO {
+  centerId: number
+  centerName: string
+  devices: CenterDeviceVO[]
+}
+export const getDevicesByCenter = (params: { deviceType: string }) =>
+  $axios.get<CenterDeviceGroupVO[]>('/production/process-config/devices', { params })
+
+// 23.12 分页查询产品明细列表
+export interface ProductionProductDetailVO {
+  id: number
+  productNo: string
+  productName: string
+  fileName: string
+  status: string
+  qcResult: string | null
+  udiCode: string | null
+  createTime: string
+  productionRecordId: number
+  recordNo: string
+  productionBatchNo: string
+  recordStatus: number
+  orderId: number
+  orderCode: string
+  orderType: number
+  designPackageCode: string
+  hospitalName: string
+  hospitalDeptName: string
+  doctorName: string
+  patientName: string
+  isUrgent: number
+  isPostal: number
+  expectedDeliveryDate: string
+}
+
+export const getProductionProductList = (data: { pageNum?: number; pageSize?: number; keyword?: string }) =>
+  $axios.post<{ records: ProductionProductDetailVO[]; total: number }>('/production/product/list', data)

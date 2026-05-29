@@ -7,12 +7,18 @@
     @filter-reset="handleFilterReset">
 
     <template #filter-bottom>
-      <div class="segment-tabs" role="tablist">
-        <button v-for="tab in statusTabs" :key="tab.value" class="segment-tabs__btn"
-          :class="{ 'is-active': activeStatus === tab.value }"
-          @click="switchStatus(tab.value)">
-          {{ tab.label }}
-        </button>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+        <div class="segment-tabs" role="tablist">
+          <button v-for="tab in statusTabs" :key="tab.value" class="segment-tabs__btn"
+            :class="{ 'is-active': activeStatus === tab.value }"
+            @click="switchStatus(tab.value)">
+            {{ tab.label }}
+          </button>
+        </div>
+        <div class="view-tabs">
+          <button class="view-tabs__btn" :class="{ 'is-active': activeView === 'record' }" @click="activeView = 'record'">生产管理</button>
+          <button class="view-tabs__btn" :class="{ 'is-active': activeView === 'product' }" @click="switchView('product')">产品明细</button>
+        </div>
       </div>
     </template>
 
@@ -24,24 +30,105 @@
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
-            <div class="card-title">工单列表</div>
+            <div class="card-title">{{ activeView === 'record' ? '工单列表' : '产品明细' }}</div>
           </div>
         </template>
 
-        <div class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
+        <div v-if="activeView === 'product'" class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
+          <el-table :data="productTableData" v-loading="productLoading" height="100%"
+            :header-cell-style="{ background: '#f9fafb' }">
+            <el-table-column type="index" label="#" width="50" align="center" />
+            <el-table-column label="加急" width="60" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
+                <span v-else style="color:#94a3b8">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="产品编号" min-width="160">
+              <template #default="{ row }"><span class="code-text">{{ row.productNo || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="产品名称" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.productName || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="文件名" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }"><span class="code-text">{{ row.fileName || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="流转卡编号" min-width="180">
+              <template #default="{ row }"><span class="code-text">{{ row.recordNo || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="数据包编号" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }"><span class="code-text">{{ row.designPackageCode || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="生产批号" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }"><span class="code-text">{{ row.productionBatchNo || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="订单类型" width="100" align="center">
+              <template #default="{ row }">
+                <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="医院名称" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.hospitalName || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="科室名称" min-width="120" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.hospitalDeptName || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="医生姓名" width="90" align="center">
+              <template #default="{ row }">{{ row.doctorName || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="患者姓名" width="90" align="center">
+              <template #default="{ row }">{{ row.patientName || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="期望交付" width="120" align="center">
+              <template #default="{ row }">{{ row.expectedDeliveryDate || '—' }}</template>
+            </el-table-column>
+            <el-table-column prop="createTime" label="创建时间" width="160" align="center" />
+          </el-table>
+        </div>
+        <page-box v-if="activeView === 'product'"
+          :currentPage="productPageInfo.currentPage" :pageSize="productPageInfo.pageSize"
+          :totalCount="productPageInfo.totalCount"
+          @current-change="(v) => { productPageInfo.currentPage = v; fetchProductList() }"
+          @size-change="(v) => { productPageInfo.pageSize = v; productPageInfo.currentPage = 1; fetchProductList() }" />
+
+        <div v-if="activeView === 'record'" class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
           <el-table :data="tableData" v-loading="loading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column type="index" label="#" width="50" align="center" />
 
+            <el-table-column label="加急" width="60" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
+                <span v-else style="color:#94a3b8">—</span>
+              </template>
+            </el-table-column>
+
             <el-table-column label="流转卡编号" min-width="180">
               <template #default="{ row }">
-                <span class="code-text primary">{{ row.recordNo || '—' }}</span>
+                <span class="code-text">{{ row.recordNo || '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="当前工序" width="110" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.currentProcessName" size="small" :type="processTagType(row.currentProcessName)" effect="light">
+                  {{ row.currentProcessName }}
+                </el-tag>
+                <span v-else style="color:#94a3b8">—</span>
+              </template>
+            </el-table-column>
+
+            <el-table-column label="生产状态" width="110" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="statusTagType(row.status)" effect="light" round>
+                  {{ statusName(row.status) }}
+                </el-tag>
               </template>
             </el-table-column>
 
             <el-table-column label="数据包编号" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
-                <span class="code-text purple">{{ row.designPackageCode || '—' }}</span>
+                <span class="code-text">{{ row.designPackageCode || '—' }}</span>
               </template>
             </el-table-column>
 
@@ -63,26 +150,35 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="合格/不合格" width="100" align="center">
+            <el-table-column label="医院名称" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.hospitalName || '—' }}</template>
+            </el-table-column>
+
+            <el-table-column label="科室名称" min-width="120" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.hospitalDeptName || '—' }}</template>
+            </el-table-column>
+
+            <el-table-column label="医生姓名" width="90" align="center">
+              <template #default="{ row }">{{ row.doctorName || '—' }}</template>
+            </el-table-column>
+
+            <el-table-column label="患者姓名" width="90" align="center">
+              <template #default="{ row }">{{ row.patientName || '—' }}</template>
+            </el-table-column>
+
+            <el-table-column label="邮寄" width="60" align="center">
               <template #default="{ row }">
-                <span style="color:#16a34a">{{ row.qualifiedCount }}</span>
-                <span style="color:#94a3b8"> / </span>
-                <span style="color:#dc2626">{{ row.unqualifiedCount }}</span>
+                <el-tag v-if="row.isPostal === 1" size="small" type="primary" effect="light">是</el-tag>
+                <span v-else>否</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="当前工序" width="100" align="center">
-              <template #default="{ row }">
-                <span>{{ row.currentProcess || '—' }}</span>
-              </template>
+            <el-table-column label="期望交付" width="120" align="center">
+              <template #default="{ row }">{{ row.expectedDeliveryDate || '—' }}</template>
             </el-table-column>
 
-            <el-table-column label="生产状态" width="120" align="center">
-              <template #default="{ row }">
-                <el-tag size="small" :type="statusTagType(row.status)" effect="light" round>
-                  {{ statusName(row.status) }}
-                </el-tag>
-              </template>
+            <el-table-column label="机构名称" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.orgName || '—' }}</template>
             </el-table-column>
 
             <el-table-column prop="createTime" label="创建时间" width="160" align="center" />
@@ -94,13 +190,16 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="preview">
-                        <el-icon><View /></el-icon>预览
+                        <el-icon><View /></el-icon>详情
                       </el-dropdown-item>
                       <el-dropdown-item v-if="[3010, 3020].includes(row.status)" command="config">
                         <el-icon><Setting /></el-icon>设备配置
                       </el-dropdown-item>
                       <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard">
                         <el-icon><Setting /></el-icon>流程卡
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="qrcode">
+                        <el-icon><Grid /></el-icon>流转二维码
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
@@ -109,8 +208,8 @@
             </el-table-column>
           </el-table>
         </div>
-
-        <page-box :currentPage="pageInfo.currentPage" :pageSize="pageInfo.pageSize"
+        <page-box v-if="activeView === 'record'"
+          :currentPage="pageInfo.currentPage" :pageSize="pageInfo.pageSize"
           :totalCount="pageInfo.totalCount" @current-change="(v) => { pageInfo.currentPage = v; fetchList() }"
           @size-change="(v) => { pageInfo.pageSize = v; pageInfo.currentPage = 1; fetchList() }" />
       </el-card>
@@ -120,23 +219,39 @@
   <production-detail-drawer v-model="detailDrawerVisible" :id="detailId" />
   <device-config-dialog v-model="deviceConfigVisible" :id="deviceConfigId" @success="handleDeviceConfigSuccess" />
   <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" @success="handleDeviceConfigSuccess" />
+
+  <el-dialog v-model="qrCodeVisible" title="流转二维码" width="320px" align-center>
+    <div style="text-align:center;padding:16px 0">
+      <img v-if="qrCodeSrc" :src="qrCodeSrc" style="width:220px;height:220px" />
+      <el-skeleton v-else :rows="4" animated style="width:220px;margin:auto" />
+    </div>
+    <template #footer>
+      <el-button @click="qrCodeVisible = false">关闭</el-button>
+      <el-button type="primary" @click="printQrCode">打印</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import { MoreFilled, View, Setting } from '@element-plus/icons-vue'
+import { MoreFilled, View, Setting, Grid } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
 import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
-import { getProductionRecordList, type ProductionRecordVO } from '@/api/production'
+import { getProductionRecordList, getProductionProductList, type ProductionRecordVO, type ProductionProductDetailVO } from '@/api/production'
 
 const loading = ref(false)
 const tableData = ref<ProductionRecordVO[]>([])
 const pageInfo = reactive({ currentPage: 1, pageSize: 20, totalCount: 0 })
 const activeStatus = ref<number | ''>('')
 const totalStats = reactive({ all: 0 })
+const activeView = ref<'record' | 'product'>('record')
+
+const productLoading = ref(false)
+const productTableData = ref<ProductionProductDetailVO[]>([])
+const productPageInfo = reactive({ currentPage: 1, pageSize: 20, totalCount: 0 })
 
 const STATUS_NAME: Record<number, string> = {
   2050: '待下载', 3010: '待打印', 3020: '打印中', 3030: '打印完成',
@@ -150,6 +265,15 @@ const STATUS_TAG: Record<number, string> = {
 }
 const statusName = (s: number) => STATUS_NAME[s] || '未知'
 const statusTagType = (s: number) => (STATUS_TAG[s] || 'info') as any
+
+const PROCESS_TAG: Record<string, string> = {
+  '打印': 'primary', '后处理': 'warning', '质检': 'info',
+  '包装': 'success', '入库': 'success',
+}
+const processTagType = (name: string) => {
+  const key = Object.keys(PROCESS_TAG).find(k => name.includes(k))
+  return (key ? PROCESS_TAG[key] : 'info') as any
+}
 
 const statusTabs = [
   { label: '全部', value: '' as const },
@@ -236,6 +360,8 @@ const deviceConfigVisible = ref(false)
 const deviceConfigId = ref<number | null>(null)
 const flowCardVisible = ref(false)
 const flowCardId = ref<number | null>(null)
+const qrCodeVisible = ref(false)
+const qrCodeSrc = ref('')
 
 const handleCommand = (cmd: string, row: ProductionRecordVO) => {
   if (cmd === 'preview') {
@@ -247,11 +373,46 @@ const handleCommand = (cmd: string, row: ProductionRecordVO) => {
   } else if (cmd === 'flowcard') {
     flowCardId.value = row.id
     flowCardVisible.value = true
+  } else if (cmd === 'qrcode') {
+    const code = encodeURIComponent(row.recordNo || String(row.id))
+    qrCodeSrc.value = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${code}`
+    qrCodeVisible.value = true
   }
+}
+
+const printQrCode = () => {
+  const win = window.open('', '_blank')
+  if (!win) return
+  win.document.write(`<img src="${qrCodeSrc.value}" onload="window.print();window.close()" />`)
+  win.document.close()
 }
 
 const handleDeviceConfigSuccess = () => {
   fetchList()
+}
+
+const fetchProductList = async () => {
+  productLoading.value = true
+  try {
+    const res = await getProductionProductList({
+      pageNum: productPageInfo.currentPage,
+      pageSize: productPageInfo.pageSize,
+      keyword: listQuery.keyword || undefined,
+    })
+    const data = (res as any).data ?? res
+    productTableData.value = data.records ?? []
+    productPageInfo.totalCount = data.total ?? 0
+  } finally {
+    productLoading.value = false
+  }
+}
+
+const switchView = (view: 'record' | 'product') => {
+  activeView.value = view
+  if (view === 'product') {
+    productPageInfo.currentPage = 1
+    fetchProductList()
+  }
 }
 
 onMounted(() => {
@@ -299,6 +460,40 @@ onMounted(() => {
 }
 
 .text-muted { color: #94a3b8; }
+
+.view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid rgba(59,130,246,.2);
+  box-shadow: 0 2px 8px rgba(59,130,246,.12), inset 0 1px 0 rgba(255,255,255,.8);
+
+  &__btn {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3b82f6;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: transparent;
+    transition: color .18s, background .18s, box-shadow .18s;
+    white-space: nowrap;
+
+    &:hover { color: #1d4ed8; background: rgba(255,255,255,.5); }
+
+    &.is-active {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(59,130,246,.35);
+    }
+  }
+}
 
 .product-line {
   display: flex;
