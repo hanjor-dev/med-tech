@@ -1,7 +1,7 @@
 <template>
   <list-template ref="listTemplateRef" page-class="production" hero-eyebrow="Production" hero-title="生产管理"
     hero-desc="管理生产工单全流程，跟踪打印、后处理、入库进度。"
-    :stats="stats" :filter-inputs="filterInputs" :filter-selects="filterSelects"
+    :filter-inputs="filterInputs" :filter-selects="filterSelects"
     :filter-date-ranges="filterDateRanges" :show-filter-reset="true" :show-filter-create="false"
     @filter-input-change="onFilterInputChange" @filter-change="onFilterChange"
     @filter-reset="handleFilterReset">
@@ -31,43 +31,45 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">{{ activeView === 'record' ? '工单列表' : '产品明细' }}</div>
+            <el-input v-if="activeView === 'record'" v-model="scanInput" placeholder="输入流转卡编号回车打开流转卡"
+              style="width:260px" clearable @keyup.enter="handleScanFlowCard" />
           </div>
         </template>
 
         <div v-if="activeView === 'product'" class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
           <el-table :data="productTableData" v-loading="productLoading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
-            <el-table-column type="index" label="#" width="50" align="center" />
-            <el-table-column label="加急" width="60" align="center">
+            <el-table-column type="index" label="序号" width="50" align="center" />
+            <el-table-column label="加急" width="80" align="center">
               <template #default="{ row }">
                 <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
                 <span v-else style="color:#94a3b8">—</span>
               </template>
             </el-table-column>
             <el-table-column label="产品编号" min-width="160">
-              <template #default="{ row }"><span class="code-text">{{ row.productNo || '—' }}</span></template>
+              <template #default="{ row }">{{ row.productNo || '—' }}</template>
             </el-table-column>
             <el-table-column label="产品名称" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">{{ row.productName || '—' }}</template>
             </el-table-column>
             <el-table-column label="文件名" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }"><span class="code-text">{{ row.fileName || '—' }}</span></template>
+              <template #default="{ row }">{{ row.fileName || '—' }}</template>
             </el-table-column>
             <el-table-column label="流转卡编号" min-width="180">
-              <template #default="{ row }"><span class="code-text">{{ row.recordNo || '—' }}</span></template>
+              <template #default="{ row }">{{ row.recordNo || '—' }}</template>
             </el-table-column>
             <el-table-column label="数据包编号" min-width="180" show-overflow-tooltip>
-              <template #default="{ row }"><span class="code-text">{{ row.designPackageCode || '—' }}</span></template>
+              <template #default="{ row }">{{ row.designPackageCode || '—' }}</template>
             </el-table-column>
             <el-table-column label="生产批号" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }"><span class="code-text">{{ row.productionBatchNo || '—' }}</span></template>
+              <template #default="{ row }">{{ row.productionBatchNo || '—' }}</template>
             </el-table-column>
             <el-table-column label="订单类型" width="100" align="center">
               <template #default="{ row }">
                 <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="医院名称" min-width="140" show-overflow-tooltip>
+            <el-table-column label="医院名称" min-width="160" show-overflow-tooltip>
               <template #default="{ row }">{{ row.hospitalName || '—' }}</template>
             </el-table-column>
             <el-table-column label="科室名称" min-width="120" show-overflow-tooltip>
@@ -94,19 +96,25 @@
         <div v-if="activeView === 'record'" class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
           <el-table :data="tableData" v-loading="loading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
-            <el-table-column type="index" label="#" width="50" align="center" />
+            <el-table-column type="index" label="序号" width="60" align="center" />
 
-            <el-table-column label="加急" width="60" align="center">
+            <el-table-column label="加急" width="80" align="center">
               <template #default="{ row }">
                 <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
                 <span v-else style="color:#94a3b8">—</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="流转卡编号" min-width="180">
-              <template #default="{ row }">
-                <span class="code-text">{{ row.recordNo || '—' }}</span>
-              </template>
+            <el-table-column label="流转卡编号" min-width="120">
+              <template #default="{ row }">{{ row.recordNo || '—' }}</template>
+            </el-table-column>
+
+            <el-table-column label="数据包编号" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.designPackageCode || '—' }}</template>
+            </el-table-column>
+
+            <el-table-column label="生产批号" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.productionBatchNo || '—' }}</template>
             </el-table-column>
 
             <el-table-column label="当前工序" width="110" align="center">
@@ -126,18 +134,6 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="数据包编号" min-width="180" show-overflow-tooltip>
-              <template #default="{ row }">
-                <span class="code-text">{{ row.designPackageCode || '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="生产批号" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }">
-                <span class="code-text">{{ row.productionBatchNo || '—' }}</span>
-              </template>
-            </el-table-column>
-
             <el-table-column label="订单类型" width="100" align="center">
               <template #default="{ row }">
                 <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
@@ -150,7 +146,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="医院名称" min-width="140" show-overflow-tooltip>
+            <el-table-column label="医院名称" min-width="160" show-overflow-tooltip>
               <template #default="{ row }">{{ row.hospitalName || '—' }}</template>
             </el-table-column>
 
@@ -201,6 +197,9 @@
                       <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="qrcode">
                         <el-icon><Grid /></el-icon>流转二维码
                       </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status >= 3010 && row.status !== 9010" command="excel">
+                        <el-icon><Download /></el-icon>生成流转卡
+                      </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
                 </el-dropdown>
@@ -218,7 +217,7 @@
 
   <production-detail-drawer v-model="detailDrawerVisible" :id="detailId" />
   <device-config-dialog v-model="deviceConfigVisible" :id="deviceConfigId" @success="handleDeviceConfigSuccess" />
-  <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" @success="handleDeviceConfigSuccess" />
+  <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" :order-type="flowCardOrderType" @success="handleDeviceConfigSuccess" />
 
   <el-dialog v-model="qrCodeVisible" title="流转二维码" width="320px" align-center>
     <div style="text-align:center;padding:16px 0">
@@ -234,13 +233,13 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import { MoreFilled, View, Setting, Grid } from '@element-plus/icons-vue'
+import { MoreFilled, View, Setting, Grid, Download } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
 import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
-import { getProductionRecordList, getProductionProductList, type ProductionRecordVO, type ProductionProductDetailVO } from '@/api/production'
+import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, type ProductionRecordVO, type ProductionProductDetailVO } from '@/api/production'
 
 const loading = ref(false)
 const tableData = ref<ProductionRecordVO[]>([])
@@ -317,7 +316,7 @@ const fetchList = async () => {
     const data = (res as any).data ?? res
     tableData.value = data.records ?? []
     pageInfo.totalCount = data.total ?? 0
-    totalStats.all = data.total ?? 0
+    if (listQuery.status === '') totalStats.all = data.total ?? 0
   } finally {
     loading.value = false
   }
@@ -360,8 +359,18 @@ const deviceConfigVisible = ref(false)
 const deviceConfigId = ref<number | null>(null)
 const flowCardVisible = ref(false)
 const flowCardId = ref<number | null>(null)
+const flowCardOrderType = ref<number>(1)
 const qrCodeVisible = ref(false)
 const qrCodeSrc = ref('')
+
+const scanInput = ref('')
+const handleScanFlowCard = () => {
+  const id = parseInt(scanInput.value.trim())
+  if (!id) return
+  flowCardId.value = id
+  flowCardVisible.value = true
+  scanInput.value = ''
+}
 
 const handleCommand = (cmd: string, row: ProductionRecordVO) => {
   if (cmd === 'preview') {
@@ -372,11 +381,14 @@ const handleCommand = (cmd: string, row: ProductionRecordVO) => {
     deviceConfigVisible.value = true
   } else if (cmd === 'flowcard') {
     flowCardId.value = row.id
+    flowCardOrderType.value = row.orderType ?? 1
     flowCardVisible.value = true
   } else if (cmd === 'qrcode') {
     const code = encodeURIComponent(row.recordNo || String(row.id))
     qrCodeSrc.value = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${code}`
     qrCodeVisible.value = true
+  } else if (cmd === 'excel') {
+    handleGenerateExcel(row)
   }
 }
 
@@ -389,6 +401,21 @@ const printQrCode = () => {
 
 const handleDeviceConfigSuccess = () => {
   fetchList()
+}
+
+const excelLoadingId = ref<number | null>(null)
+const handleGenerateExcel = async (row: ProductionRecordVO) => {
+  excelLoadingId.value = row.id
+  try {
+    const res = await generateFlowCardExcel(row.id)
+    const data = (res as any).data ?? res
+    const a = document.createElement('a')
+    a.href = data.fileUrl
+    a.download = data.fileName
+    a.click()
+  } finally {
+    excelLoadingId.value = null
+  }
 }
 
 const fetchProductList = async () => {
@@ -510,4 +537,7 @@ onMounted(() => {
   justify-content: space-between;
 }
 .card-title { font-size: 14px; font-weight: 700; color: #0f172a; }
+.list-table-wrap {
+  max-height: calc(100% - 60px) !important;
+}
 </style>

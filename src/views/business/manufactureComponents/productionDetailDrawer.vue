@@ -139,28 +139,47 @@
           </div>
         </section>
 
-        <!-- 02 数据包下载 -->
-        <section class="form-section" v-if="detail.designPackageId || detail.designPackageCode">
+        <!-- 02 文件下载 -->
+        <section class="form-section" v-if="detail.instructionFile || detail.drawingFile || detail.dataPackageFile">
           <div class="form-section-header">
             <span class="form-section-num">02</span>
             <span class="form-section-line"></span>
-            <span class="form-section-title">数据包</span>
+            <span class="form-section-title">文件下载</span>
           </div>
-          <div class="dwd-file-card">
-            <div class="dwd-file-card__icon download">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div v-if="detail.instructionFile" class="dwd-file-card">
+              <div class="dwd-file-card__icon instruction">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <div class="dwd-file-card__info">
+                <span class="dwd-file-card__name">指令单</span>
+              </div>
+              <div class="dwd-file-card__actions">
+                <el-button size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, '指令单')">下载</el-button>
+              </div>
             </div>
-            <div class="dwd-file-card__info">
-              <span class="dwd-file-card__name">{{ detail.designPackageCode }}</span>
+            <div v-if="detail.drawingFile" class="dwd-file-card">
+              <div class="dwd-file-card__icon drawing">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              </div>
+              <div class="dwd-file-card__info">
+                <span class="dwd-file-card__name">图纸</span>
+              </div>
+              <div class="dwd-file-card__actions">
+                <el-button size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, '图纸')">下载</el-button>
+              </div>
             </div>
-            <div class="dwd-file-card__actions">
-              <el-button size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">
-                下载
-              </el-button>
+            <div v-if="detail.dataPackageFile" class="dwd-file-card">
+              <div class="dwd-file-card__icon download">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <div class="dwd-file-card__info">
+                <span class="dwd-file-card__name">{{ detail.dataPackageFile.fileName || detail.designPackageCode }}</span>
+                <span v-if="detail.dataPackageFile.fileSize" class="dwd-file-card__size">{{ (detail.dataPackageFile.fileSize / 1024 / 1024).toFixed(1) }} MB</span>
+              </div>
+              <div class="dwd-file-card__actions">
+                <el-button size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">下载</el-button>
+              </div>
             </div>
           </div>
         </section>
@@ -228,16 +247,20 @@ const STATUS_TAG: Record<number, string> = {
 const statusTagType = (s: number) => (STATUS_TAG[s] || 'info') as any
 const statusName = (s: number) => STATUS_NAME[s] || '未知'
 
-const progressSteps = [
-  { value: 3010, label: '待打印' },
-  { value: 3020, label: '打印中' },
-  { value: 3030, label: '打印完成' },
-  { value: 4010, label: '后处理中' },
-  { value: 5010, label: '质检中' },
-  { value: 5050, label: '包装中' },
-  { value: 6010, label: '入库中' },
-  { value: 8010, label: '已完成' },
-]
+const progressSteps = computed(() => {
+  const steps = [
+    { value: 3010, label: '待打印' },
+    { value: 3020, label: '打印中' },
+    { value: 3030, label: '打印完成' },
+    { value: 4010, label: '后处理中' },
+    { value: 5010, label: '质检中' },
+    { value: 5050, label: '包装中' },
+    { value: 6010, label: '入库中' },
+    { value: 8010, label: '已完成' },
+  ]
+  if (detail.value?.orderType !== 1) return steps.filter(s => s.value !== 4010)
+  return steps
+})
 
 const PRODUCT_STATUS_TAG: Record<string, string> = {
   in_process: 'primary', pass: 'success', redo: 'danger', fail: 'danger',
@@ -260,7 +283,18 @@ watch(() => props.modelValue, async (val) => {
 
 watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 
+const triggerDownload = (url: string, name: string) => {
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+}
+
 const handleDownloadPackage = async () => {
+  if (detail.value?.dataPackageFile?.fileUrl) {
+    triggerDownload(detail.value.dataPackageFile.fileUrl, detail.value.dataPackageFile.fileName || detail.value.designPackageCode || '数据包')
+    return
+  }
   if (!detail.value?.designPackageId) {
     ElMessage.warning('暂无设计数据包ID，请联系管理员')
     return

@@ -63,6 +63,12 @@ export interface ProductionRecordPageVO {
   pages: number
 }
 
+interface FileInfo {
+  fileName?: string
+  fileUrl: string
+  fileSize?: number
+}
+
 export interface ProductionRecordDetailVO extends ProductionRecordVO {
   orderId: number
   orderCode: string
@@ -74,6 +80,9 @@ export interface ProductionRecordDetailVO extends ProductionRecordVO {
   isPostal: number
   expectedDeliveryDate: string
   designPackageId?: number
+  instructionFile?: FileInfo
+  drawingFile?: FileInfo
+  dataPackageFile?: FileInfo
 }
 
 export const getProductionRecordList = (data: ProductionRecordQuery) =>
@@ -84,6 +93,9 @@ export const getProductionRecordDetail = (id: number) =>
 
 export const getProductionQrCode = (id: number) =>
   $axios.get<string>(`/production/record/qr-code/${id}`)
+
+export const generateFlowCardExcel = (id: number) =>
+  $axios.get<{ id: number; fileName: string; fileUrl: string; fileSize: number; bizType: string }>(`/production/record/${id}/excel`)
 
 export const downloadDesignPackage = (designPackageId: number) =>
   $axios.post(`/production/record/${designPackageId}/download-package`)

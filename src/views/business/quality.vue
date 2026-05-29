@@ -58,7 +58,7 @@
             :header-cell-style="{ background: '#f9fafb' }"
             row-key="id">
 
-            <el-table-column type="index" label="#" width="50" align="center" />
+            <el-table-column type="index" label="序号" width="60" align="center" />
 
             <el-table-column label="流转卡编号" min-width="160" prop="recordNo" show-overflow-tooltip />
 
@@ -193,6 +193,7 @@
           <el-table-column label="产品名称" min-width="120" prop="productName" show-overflow-tooltip />
           <el-table-column label="规格" min-width="90" prop="specName" show-overflow-tooltip />
           <el-table-column label="材料" min-width="90" prop="materialName" show-overflow-tooltip />
+          <el-table-column label="颜色" min-width="90" prop="colorName" show-overflow-tooltip />
 
           <el-table-column label="质检状态" width="95" align="center">
             <template #default="{ row }">

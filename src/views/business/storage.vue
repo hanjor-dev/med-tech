@@ -31,7 +31,7 @@
           :header-cell-style="{ background: '#f9fafb' }"
           row-key="id">
 
-          <el-table-column type="index" label="#" width="50" align="center" />
+          <el-table-column type="index" label="序号" width="60" align="center" />
           <el-table-column label="流转卡编号" min-width="160" prop="recordNo" show-overflow-tooltip />
           <el-table-column label="数据包编号" min-width="160" prop="designPackageCode" show-overflow-tooltip />
           <el-table-column label="生产批号" min-width="140" prop="productionBatchNo" show-overflow-tooltip />

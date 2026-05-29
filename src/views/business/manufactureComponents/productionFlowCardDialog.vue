@@ -147,7 +147,10 @@
           </div>
 
           <div v-if="activeStep !== 'PRINT'" class="fcp-row">
-            <el-button type="primary" size="large" @click="handleProcessStart"
+            <template v-if="activeStep === 'PACK' && props.orderType === 2 && flowCardData.orderStatus < 5050">
+              <el-alert title="质检处理中，完成后可开始包装" type="warning" :closable="false" show-icon style="width:100%" />
+            </template>
+            <el-button v-else type="primary" size="large" @click="handleProcessStart"
               :disabled="!currentStepConfig.primaryDeviceId">
               <el-icon><VideoPlay /></el-icon>开始
             </el-button>
@@ -290,13 +293,14 @@ import { getProductionRecordDetail, getProcessList, getDevicesByCenter, getProce
 // ─────────────────────────────────────────────────────────────────
 // 标准工序步骤定义（文档 5.3 第 4.9 节）
 // ─────────────────────────────────────────────────────────────────
-const PROCESS_STEPS = [
+const ALL_PROCESS_STEPS = [
   { processType: 'PRINT',       processName: '3D打印',              processSeq: 1 },
   { processType: 'WASH',        processName: '酒精清洗/打磨（含干燥）', processSeq: 2 },
   { processType: 'CURING',      processName: 'UV固化',              processSeq: 3 },
   { processType: 'ULTRASONIC',  processName: '超声清洗/干燥',         processSeq: 4 },
   { processType: 'PACK',        processName: '包装',                processSeq: 5 },
 ]
+const NON_MEDICAL_STEPS = ['PRINT', 'PACK']
 
 // 工序状态：0=待执行, 1=执行中, 2=已完成, 3=已跳过, 4=待质检
 type ProcessStatus = 0 | 1 | 2 | 3 | 4
@@ -379,16 +383,20 @@ const DEVICE_TYPE_MAP: Record<string, string> = {
   ULTRASONIC:  'ULTRASONIC_CLEANER',
   PACK:        'SEALING_MACHINE',
 }
-const ULTRASONIC_SECONDARY_TYPE = 'AIR_COMPRESSOR'
+const ULTRASONIC_SECONDARY_TYPE = 'DRYER'
 
 const deviceCache = reactive<Record<string, CenterDeviceVO[]>>({})
 
 const loadDevicesForStep = async (step: string) => {
   const type = DEVICE_TYPE_MAP[step]
-  if (!type || deviceCache[type]) return
-  const res = await getDevicesByCenter({ deviceType: type })
-  const groups: CenterDeviceGroupVO[] = (res as any).data ?? res
-  deviceCache[type] = groups.flatMap(g => g.devices)
+  const types = type ? [type] : []
+  if (step === 'ULTRASONIC') types.push(ULTRASONIC_SECONDARY_TYPE)
+  await Promise.all(types.map(async t => {
+    if (deviceCache[t]) return
+    const res = await getDevicesByCenter({ deviceType: t })
+    const groups: CenterDeviceGroupVO[] = (res as any).data ?? res
+    deviceCache[t] = groups.flatMap(g => g.devices)
+  }))
 }
 
 // 工序参数配置（从接口加载）
@@ -403,7 +411,7 @@ const getPrimaryDeviceLabel = (step: string) => {
 }
 
 const getSecondaryDeviceLabel = (step: string) => {
-  return step === 'ULTRASONIC' ? '空气压缩机（辅助）' : '辅助设备'
+  return step === 'ULTRASONIC' ? '烘干机（辅助）' : '辅助设备'
 }
 
 const getDevicesByType = (deviceType: string): CenterDeviceVO[] =>
@@ -437,11 +445,17 @@ const getCleanModeName = (mode?: string) => {
 // ─────────────────────────────────────────────────────────────────
 // Props / Emit
 // ─────────────────────────────────────────────────────────────────
-const props = defineProps<{ modelValue: boolean; id: number | null }>()
+const props = defineProps<{ modelValue: boolean; id: number | null; orderType?: number }>()
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'success'): void
 }>()
+
+const PROCESS_STEPS = computed(() =>
+  props.orderType === 2
+    ? ALL_PROCESS_STEPS.filter(s => NON_MEDICAL_STEPS.includes(s.processType))
+    : ALL_PROCESS_STEPS
+)
 
 const visible = computed({
   get: () => props.modelValue,
@@ -497,7 +511,7 @@ const getStepRemark = (step: string) => {
 }
 
 const getStepDisplayName = (step: string) => {
-  const s = PROCESS_STEPS.find(p => p.processType === step)
+  const s = PROCESS_STEPS.value.find(p => p.processType === step)
   return s?.processName || step
 }
 
@@ -527,18 +541,28 @@ const availableSecondaryDevices = computed(() => {
 
 // 工序 → 参数配置 key 映射
 const STEP_TO_PARAM_KEY: Record<string, string> = {
-  WASH: 'wash', CURING: 'cure', ULTRASONIC: 'clean_dry',
+  WASH: 'wash', CURING: 'cure', ULTRASONIC: 'clean_dry', PACK: 'pack',
 }
 
 // 当前工序的参数字段列表（来自接口）
-const currentStepParamFields = computed<{ key: string; label: string; type: string; options?: string[] }[]>(() => {
+const currentStepParamFields = computed<{ key: string; label: string; type: string; options?: string[]; dependsOn?: string }[]>(() => {
   const paramKey = STEP_TO_PARAM_KEY[activeStep.value]
   if (!paramKey) return []
   const config = processParamsConfig.value[paramKey]
   if (!config) return []
-  return Object.entries(config).map(([key, def]: [string, any]) => ({
-    key, label: def.label, type: def.type || 'text', options: def.options,
-  }))
+  const fields: any[] = []
+  Object.entries(config).forEach(([key, def]: [string, any]) => {
+    if (def.type === 'switch') {
+      if (def.dependents) {
+        Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
+          fields.push({ key: dKey, label: (dDef as any).label, type: (dDef as any).type || 'text', options: (dDef as any).options })
+        })
+      }
+    } else {
+      fields.push({ key, label: def.label, type: def.type || 'text', options: def.options })
+    }
+  })
+  return fields
 })
 
 // ─────────────────────────────────────────────────────────────────
@@ -601,7 +625,7 @@ const loadData = async () => {
     })),
   })
 
-  PROCESS_STEPS.forEach(s => {
+  PROCESS_STEPS.value.forEach(s => {
     processMap[s.processType] = {
       processType: s.processType, processName: s.processName, processSeq: s.processSeq,
       status: 0, qcRecords: [], processParams: {},
@@ -610,8 +634,8 @@ const loadData = async () => {
 
   processes.forEach((p: any) => {
     const stepType = API_TO_STEP[p.processType]
-    if (!stepType) return
-    const stepDef = PROCESS_STEPS.find(s => s.processType === stepType)
+    if (!stepType || !PROCESS_STEPS.value.find(s => s.processType === stepType)) return
+    const stepDef = PROCESS_STEPS.value.find(s => s.processType === stepType)
     processMap[stepType] = {
       processId: p.id,
       processType: stepType,
@@ -632,10 +656,9 @@ const loadData = async () => {
     processMap['PRINT'].status = 2
   }
 
-  const firstNonDone = PROCESS_STEPS.find(s => !isStepDone(s.processType))
+  const firstNonDone = PROCESS_STEPS.value.find(s => !isStepDone(s.processType))
   if (firstNonDone?.processType === 'PACK') {
-    // 订单已进入包装阶段则直接显示 PACK，否则停留在 ULTRASONIC 等待质检提交
-    activeStep.value = detail.status >= 5050 ? 'PACK' : 'ULTRASONIC'
+    activeStep.value = (props.orderType === 2 || detail.status >= 5050) ? 'PACK' : 'ULTRASONIC'
   } else {
     activeStep.value = firstNonDone?.processType || 'PRINT'
   }
@@ -694,9 +717,9 @@ const handleProcessFinish = async () => {
   if (activeStep.value === 'PRINT') flowCardData.printFinishTime = cfg.finishTime
 
   if (activeStep.value !== 'ULTRASONIC') {
-    const currentIdx = PROCESS_STEPS.findIndex(s => s.processType === activeStep.value)
-    if (currentIdx < PROCESS_STEPS.length - 1) {
-      activeStep.value = PROCESS_STEPS[currentIdx + 1].processType
+    const currentIdx = PROCESS_STEPS.value.findIndex(s => s.processType === activeStep.value)
+    if (currentIdx < PROCESS_STEPS.value.length - 1) {
+      activeStep.value = PROCESS_STEPS.value[currentIdx + 1].processType
     }
   }
 
@@ -742,6 +765,7 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   border-radius: 10px;
   overflow: hidden;
   background: #fafbfc;
+  margin-bottom: 10px;
 }
 
 .fbi-item {
@@ -778,6 +802,7 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   border: 1px solid #e8edf2;
   border-radius: 10px;
   padding: 12px 16px;
+  margin-bottom: 10px;
 }
 
 .fp-nav-item {
@@ -883,6 +908,7 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   display: flex;
   flex-direction: column;
   gap: 14px;
+  margin-bottom: 10px;
 }
 
 .fcp-header { padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
