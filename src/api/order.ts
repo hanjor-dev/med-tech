@@ -1,4 +1,5 @@
 import $axios from '@/utils/http'
+import { Session } from '@/utils/storage'
 
 // ============================================================
 // 草稿相关
@@ -546,11 +547,29 @@ export async function columnConfigReset(): Promise<void> {
 }
 
 /**
- * 导出订单列表
+ * 导出订单列表（流式返回 Excel）
  * POST /order/export
  */
-export async function orderExport(params: OrderPageQuery): Promise<void> {
-  await $axios('/order/export', { method: 'post', data: params, responseType: 'blob' })
+export async function orderExport(params: OrderPageQuery): Promise<{ blob: Blob; fileName: string }> {
+  const token = Session.get('token') || ''
+  const res = await fetch('/yi/order/export', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      satoken: token,
+    },
+    body: JSON.stringify(params),
+  })
+  if (!res.ok) throw new Error(`导出失败: ${res.status}`)
+  const blob = await res.clone().blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  let fileName = '订单导出.xlsx'
+  const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/i)
+  if (m) {
+    const raw = m[2] || m[3] || ''
+    try { fileName = decodeURIComponent(raw) } catch { fileName = raw }
+  }
+  return { blob, fileName }
 }
 
 /**

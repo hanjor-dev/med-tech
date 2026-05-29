@@ -19,12 +19,12 @@
     <template #filter-extra-actions>
       <div class="filter-actions">
         <el-button class="filter-btn" @click="handleFilterReset">重置</el-button>
-        <el-button class="filter-btn" @click="handleExport" v-permission="'design:Export'">
+        <!-- <el-button class="filter-btn" @click="handleExport" v-permission="'design:Export'">
           <el-icon>
             <Download />
           </el-icon>
           导出记录
-        </el-button>
+        </el-button> -->
       </div>
     </template>
 
@@ -39,10 +39,9 @@
         <div class="roles-list-wrap">
           <div class="table-scroll-container" ref="tableScrollRef" @mousedown="onTableScrollMouseDown"
             @mousemove="onTableScrollMouseMove" @mouseup="onTableScrollMouseUp" @mouseleave="onTableScrollMouseLeave">
-            <el-table :data="tableData" v-loading="loading" @selection-change="handleSelectionChange" ref="tableRef"
+            <el-table :data="tableData" v-loading="loading" ref="tableRef"
               :header-cell-style="{ background: '#f9fafb' }" stripe>
-              <el-table-column type="selection" width="42" align="center" />
-              <el-table-column type="index" label="序号" width="55" align="center" />
+              <el-table-column type="index" label="序号" width="55" align="center" fixed/>
               <!-- 动态列 -->
               <template v-for="col in visibleColumns" :key="col.field">
                 <!-- 订单编号 -->
@@ -407,7 +406,6 @@ const tableRef = ref<InstanceType<typeof ElTable>>()
 const tableScrollRef = ref<HTMLElement>()
 const loading = ref(false)
 const tableData = ref<DesignWorkorderVO[]>([])
-const selectedRows = ref<DesignWorkorderVO[]>([])
 
 const pager = reactive({
   currentPage: 1,
@@ -588,12 +586,6 @@ const handlePageChange = (page: number) => {
   fetchList()
 }
 
-// ── 选中 ──────────────────────────────────────────────────────────
-
-const handleSelectionChange = (rows: DesignWorkorderVO[]) => {
-  selectedRows.value = rows
-}
-
 // ── 状态标签类型 ──────────────────────────────────────────────────
 
 const statusTagType = (status: number): '' | 'info' | 'warning' | 'danger' | 'success' => {
@@ -634,12 +626,12 @@ const initColumnSortable = () => {
   const headerRow = getTableHeaderRow()
   if (!headerRow || columnSortable) return
   columnSortable = Sortable.create(headerRow, {
-    filter: 'th:nth-child(-n+2), th:nth-last-child(-n+1)',
+    filter: 'th:nth-child(-n+1), th:nth-last-child(-n+1)',
     onEnd: ({ oldIndex, newIndex }) => {
       if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
       const cols = allColumns.value.slice()
-      const moved = cols.splice(oldIndex - 2, 1)
-      cols.splice(newIndex - 2, 0, ...moved)
+      const moved = cols.splice(oldIndex - 1, 1)
+      cols.splice(newIndex - 1, 0, ...moved)
       cols.forEach((c, i) => { c.sort = i + 1 })
       allColumns.value = cols
       designColumnConfigSave({

@@ -33,7 +33,7 @@
                 <span>{{ row.dataScopeTypeName }}</span>
               </template>
             </el-table-column>
-            
+
             <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <span class="status-badge"
@@ -127,15 +127,35 @@
             </div>
             <div class="detail-item">
               <p class="detail-label">菜单权限</p>
-              <div class="perm-tree-tags" v-if="detailPermTags.length > 0">
-                <div v-for="group in detailPermTags" :key="group.type" class="perm-tree-tag-group"
-                  :class="'group-type-' + group.type">
-                  <span class="perm-tree-tag-type">{{ getPermTypeName(group.type) }}</span>
-                  <div class="perm-tree-tag-list">
-                    <el-tag v-for="item in group.items" :key="item.id" size="small"
-                      :class="'perm-tree-tag perm-tree-tag--' + group.type">
-                      {{ item.resourceName }}
-                    </el-tag>
+              <div class="detail-perm-flat" v-if="detailPermTree.length > 0">
+                <div v-for="l1 in detailPermTree" :key="l1.id" class="perm-l1-item">
+                  <el-tag size="small" :style="{
+                    background: 'rgba(47,91,255,0.08)',
+                    color: '#2f5bff',
+                    border: 'none',
+                    fontWeight: '500',
+                    marginRight: '6px',
+                    marginBottom: '6px',
+                    borderRadius: '6px'
+                  }">
+                    {{ l1.resourceName }}
+                  </el-tag>
+                  <div v-if="l1.children?.length" class="perm-l1-children">
+                    <div v-for="l2 in l1.children" :key="l2.id" class="perm-l1-item">
+                      <el-tag size="small" :style="{
+                        background: 'rgba(34,197,94,0.08)',
+                        color: '#16a34a',
+                        border: 'none',
+                        fontWeight: '500',
+                        marginRight: '6px',
+                        marginBottom: '6px',
+                        borderRadius: '6px'
+                      }">{{ l2.resourceName }}</el-tag>
+                      <div v-if="l2.children?.length" class="perm-l2-btns">
+                        <el-tag v-for="btn in l2.children" :key="btn.id" size="small" class="perm-btn-tag">{{
+                          btn.resourceName }}</el-tag>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -259,11 +279,10 @@
       <div class="perm-tags-panel">
         <div class="perm-tags-section">
 
-          <!-- Menus -->
-          <div v-if="selectedPermMenuTags.length > 0" style="margin-bottom:14px">
-            <div class="perm-section-label">菜单</div>
-            <div class="perm-tags-row">
-              <el-tag v-for="item in selectedPermMenuTags" :key="item.id" size="small" :style="{
+          <!-- 菜单权限树（与角色详情布局一致） -->
+          <div v-if="dialogPermTree.length > 0" class="detail-perm-flat">
+            <div v-for="l1 in dialogPermTree" :key="l1.id" class="perm-l1-item">
+              <el-tag size="small" :style="{
                 background: 'rgba(47,91,255,0.08)',
                 color: '#2f5bff',
                 border: 'none',
@@ -271,50 +290,30 @@
                 marginRight: '6px',
                 marginBottom: '6px',
                 borderRadius: '6px'
-              }">
-                {{ item.resourceName }}
-              </el-tag>
-            </div>
-          </div>
-
-          <!-- Sub-menus -->
-          <div v-if="selectedPermSubMenuTags.length > 0" style="margin-bottom:14px">
-            <div class="perm-section-label">子菜单</div>
-            <div class="perm-tags-row">
-              <el-tag v-for="item in selectedPermSubMenuTags" :key="item.id" size="small" :style="{
-                background: 'rgba(34,197,94,0.08)',
-                color: '#16a34a',
-                border: 'none',
-                fontWeight: '500',
-                marginRight: '6px',
-                marginBottom: '6px',
-                borderRadius: '6px'
-              }">
-                {{ item.resourceName }}
-              </el-tag>
-            </div>
-          </div>
-
-          <!-- Buttons — horizontal wrap -->
-          <div v-if="selectedPermBtnTags.length > 0">
-            <div class="perm-section-label">按钮权限</div>
-            <div class="perm-btn-wrap">
-              <el-tag v-for="item in selectedPermBtnTags" :key="item.id" size="small" :style="{
-                background: 'rgba(245,158,11,0.08)',
-                color: '#b45309',
-                border: 'none',
-                fontWeight: '500',
-                borderRadius: '6px'
-              }">
-                {{ item.resourceName }}
-              </el-tag>
+              }">{{ l1.resourceName }}</el-tag>
+              <div v-if="l1.children?.length" class="perm-l1-children">
+                <div v-for="l2 in l1.children" :key="l2.id" class="perm-l1-item">
+                  <el-tag :style="{
+                    background: 'rgba(34,197,94,0.08)',
+                    color: '#16a34a',
+                    border: 'none',
+                    fontWeight: '500',
+                    marginRight: '6px',
+                    marginBottom: '6px',
+                    borderRadius: '6px'
+                  }">{{ l2.resourceName }}</el-tag>
+                  <div v-if="l2.children?.length" class="perm-l2-btns">
+                    <el-tag v-for="btn in l2.children" :key="btn.id" size="small" class="perm-btn-tag">{{
+                      btn.resourceName
+                    }}</el-tag>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Empty state -->
-          <div
-            v-if="selectedPermMenuTags.length === 0 && selectedPermSubMenuTags.length === 0 && selectedPermBtnTags.length === 0"
-            class="perm-empty">
+          <div v-if="dialogPermTree.length === 0" class="perm-empty">
             暂未选择任何权限
           </div>
 
@@ -384,6 +383,7 @@ export interface PermissionCategory {
 // 资源树节点
 export interface ResourceNode {
   id: number
+  parentId?: number
   resourceName: string
   resourceCode: string
   resourceType: number
@@ -404,22 +404,22 @@ const tableRef = ref()
 // 详情区：已加载的完整资源树（用于渲染权限标签名）
 const detailResourceTree = ref<ResourceNode[]>([])
 
-// 详情区：根据 resourceIds + 全量树渲染分组权限标签
-const detailPermTags = computed(() => {
+// 详情区：构建已选权限的树形结构（菜单+嵌套按钮）
+const detailPermTree = computed(() => {
   if (!selectedRole.value?.resourceIds?.length || !detailResourceTree.value.length) return []
   const ids = new Set(selectedRole.value.resourceIds)
-  const flat = flattenResourceTree(detailResourceTree.value)
-  const matched = flat.filter(n => ids.has(n.id))
-  const byType: Record<number, ResourceNode[]> = {}
-  for (const node of matched) {
-    if (!byType[node.resourceType]) byType[node.resourceType] = []
-    byType[node.resourceType].push(node)
+
+  // 递归：只保留已被选中的节点，并裁剪未选中的子树
+  const filterTree = (nodes: ResourceNode[]): ResourceNode[] => {
+    return nodes
+      .filter(node => ids.has(node.id))
+      .map(node => ({
+        ...node,
+        children: node.children ? filterTree(node.children) : undefined,
+      }))
   }
-  return Object.entries(byType).map(([type, items]) => ({
-    type: Number(type),
-    typeName: items[0].resourceTypeName,
-    items
-  }))
+
+  return filterTree(detailResourceTree.value)
 })
 
 watch(selectedRole, async (role) => {
@@ -538,6 +538,46 @@ const extractPermTags = (nodes: ResourceNode[]) => {
   return { menus, subMenus, btns }
 }
 
+// 弹框右侧：根据三个扁平数组重建树形结构（与角色详情菜单权限布局一致）
+const dialogPermTree = computed(() => {
+  const tree: ResourceNode[] = []
+
+  // 建立 id → 节点映射
+  const nodeMap = flattenResourceTreeToMap(allResourceTree.value)
+
+  for (const l1 of selectedPermMenuTags.value) {
+    const l1Node: ResourceNode = { ...l1, children: [] }
+    for (const l2 of selectedPermSubMenuTags.value) {
+      if (l2.parentId === l1.id) {
+        const l2Node: ResourceNode = { ...l2, children: [] }
+        for (const btn of selectedPermBtnTags.value) {
+          if (btn.parentId === l2.id) {
+            l2Node.children!.push({ ...btn })
+          }
+        }
+        l1Node.children!.push(l2Node)
+      }
+    }
+    tree.push(l1Node)
+  }
+
+  // 补充：二级菜单下没有对应一级菜单，但有按钮的情况
+  for (const l2 of selectedPermSubMenuTags.value) {
+    const hasParent = selectedPermMenuTags.value.some(m => m.id === l2.parentId)
+    if (!hasParent) {
+      const l2Node: ResourceNode = { ...l2, children: [] }
+      for (const btn of selectedPermBtnTags.value) {
+        if (btn.parentId === l2.id) {
+          l2Node.children!.push({ ...btn })
+        }
+      }
+      tree.push(l2Node)
+    }
+  }
+
+  return tree
+})
+
 // 递归扁平化资源树（节点 id → 节点原始引用）
 const flattenResourceTreeToMap = (nodes: ResourceNode[]): Map<number, ResourceNode> => {
   const map = new Map<number, ResourceNode>()
@@ -565,8 +605,11 @@ const flattenResourceTree = (nodes: ResourceNode[]): ResourceNode[] => {
 }
 
 // 权限类型名称映射（与资源权限弹框标签颜色对应）
-const getPermTypeName = (type: number): string => {
-  return { 1: '一级菜单', 2: '二级菜单', 3: '按钮' }[type] || `类型${type}`
+const getPermTypeName = (type: number, parentName?: string): string => {
+  if (type === 1) return '一级菜单'
+  if (type === 2) return '二级菜单'
+  if (type === 3) return parentName ? `按钮（${parentName}）` : '按钮'
+  return `类型${type}`
 }
 
 // 递归给节点注入 checked 状态（根据当前已勾选 IDs）
@@ -1152,77 +1195,38 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-// ── 详情区权限标签 ──
-.perm-tree-tags {
+// ── 详情区权限扁平布局 ──
+.detail-perm-flat {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 5px;
 }
 
-.perm-tree-tag-group {
+.perm-l1-item {
+  display: flex;
+  gap: 5px;
+}
+
+
+.perm-l1-children {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
-
-  &.group-type-1 {
-    --perm-type-color: #2f5bff;
-    --perm-type-bg: rgba(47, 91, 255, 0.08);
-  }
-
-  &.group-type-2 {
-    --perm-type-color: #16a34a;
-    --perm-type-bg: rgba(34, 197, 94, 0.08);
-  }
-
-  &.group-type-3 {
-    --perm-type-color: #b45309;
-    --perm-type-bg: rgba(245, 158, 11, 0.08);
-  }
 }
 
-.perm-tree-tag-type {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--perm-type-color);
-}
-
-.perm-tree-tag-list {
+.perm-l2-btns {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
 }
 
-// 标签颜色与权限弹框保持一致：1=菜单(蓝), 2=子菜单(绿), 3=按钮(黄)
-.perm-tree-tag {
-
-  &--1,
-  &--menu {
-    background: rgba(47, 91, 255, 0.08) !important;
-    color: #2f5bff !important;
-    border: none !important;
-    font-weight: 500 !important;
-    border-radius: 6px !important;
-  }
-
-  &--2,
-  &--subMenu {
-    background: rgba(34, 197, 94, 0.08) !important;
-    color: #16a34a !important;
-    border: none !important;
-    font-weight: 500 !important;
-    border-radius: 6px !important;
-  }
-
-  &--3,
-  &--button {
-    background: rgba(245, 158, 11, 0.08) !important;
-    color: #b45309 !important;
-    border: none !important;
-    font-weight: 500 !important;
-    border-radius: 6px !important;
-  }
+.perm-btn-tag {
+  background: rgba(245, 158, 11, 0.08) !important;
+  color: #b45309 !important;
+  border: none !important;
+  font-size: 12px !important;
+  border-radius: 4px !important;
 }
 
 .perm-btn-wrap {

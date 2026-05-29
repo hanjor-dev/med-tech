@@ -1,4 +1,5 @@
 import $axios from "@/utils/http";
+import { Session } from "@/utils/storage";
 
 // ========== 类型定义 ==========
 
@@ -49,11 +50,25 @@ export function getOperationLogPage(data: OperationLogQueryDTO) {
 	return $axios('/basic/operation-log/page', { method: 'post', data })
 }
 
-/** 18.2 导出操作日志 */
-export function exportOperationLog(data?: Omit<OperationLogQueryDTO, 'pageNum' | 'pageSize'>) {
-	return $axios('/basic/operation-log/export', {
-		method: 'post',
-		data,
-		responseType: 'blob',
-	})
+/** 18.2 导出操作日志（流式返回 Excel） */
+export async function exportOperationLog(data?: Omit<OperationLogQueryDTO, 'pageNum' | 'pageSize'>): Promise<{ blob: Blob; fileName: string }> {
+  const token = Session.get('token') || ''
+  const res = await fetch('/yi/basic/operation-log/export', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      satoken: token,
+    },
+    body: data ? JSON.stringify(data) : '{}',
+  })
+  if (!res.ok) throw new Error(`导出失败: ${res.status}`)
+  const blob = await res.clone().blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  let fileName = '操作日志导出.xlsx'
+  const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/i)
+  if (m) {
+    const raw = m[2] || m[3] || ''
+    try { fileName = decodeURIComponent(raw) } catch { fileName = raw }
+  }
+  return { blob, fileName }
 }

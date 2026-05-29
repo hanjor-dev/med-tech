@@ -5,8 +5,8 @@
         <div class="card-header">
           <div class="card-title">订单列表</div>
           <div class="header-actions">
-            <el-button link type="primary" size="small" :disabled="selectedRows.length === 0"
-              @click="handleBatchExport" v-permission="'order:BatchExport'">
+            <el-button link type="primary" size="small"
+              @click="handleExport" v-permission="'order:BatchExport'">
               <el-icon>
                 <Download />
               </el-icon> 批量导出
@@ -20,10 +20,8 @@
         @mousemove="onTableScrollMouseMove"
         @mouseup="onTableScrollMouseUp"
         @mouseleave="onTableScrollMouseLeave">
-        <el-table :data="orderList" v-loading="loading" @selection-change="handleSelectionChange"
-          @sort-change="handleTableSortChange" stripe ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }"
+        <el-table :data="orderList" v-loading="loading" @sort-change="handleTableSortChange" stripe ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }"
           :row-class-name="tableRowClass">
-        <el-table-column type="selection" width="42" align="center" fixed />
         <el-table-column type="index" label="序号" width="55" align="center" fixed />
         <!-- 动态列 -->
         <template v-for="col in visibleColumns" :key="col.field">
@@ -564,7 +562,6 @@ const orderTableRef = ref<InstanceType<typeof ElTable>>()
 const tableScrollRef = ref<HTMLElement>()
 const loading = ref(false)
 const orderList = ref<OrderVO[]>([])
-const selectedRows = ref<OrderVO[]>([])
 
 const pager = reactive({
   currentPage: 1,
@@ -633,13 +630,25 @@ const handlePageChange = (page: number) => {
   fetchList()
 }
 
-// ── 选中 ──────────────────────────────────────────────────────────────
+// ── 导出 ─────────────────────────────────────────────────────────────
 
-const handleSelectionChange = (rows: OrderVO[]) => {
-  selectedRows.value = rows
+const handleExport = async () => {
+  try {
+    const { blob, fileName } = await orderExport({ ...props.queryParams })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    a.target = '_blank'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch {
+    ElMessage.error('导出失败')
+  }
 }
-
-// ── 查看 ──────────────────────────────────────────────────────────────
 
 const handleView = async (row: OrderVO) => {
   try {
@@ -685,12 +694,12 @@ const initColumnSortable = () => {
   const headerRow = getTableHeaderRow()
   if (!headerRow || columnSortable) return
   columnSortable = Sortable.create(headerRow, {
-    filter: 'th:nth-child(-n+3), th:nth-last-child(-n+2)',
+    filter: 'th:nth-child(-n+2), th:nth-last-child(-n+2)',
     onEnd: ({ oldIndex, newIndex }) => {
       if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
       const cols = allColumns.value.slice()
-      const moved = cols.splice(oldIndex - 3, 1)
-      cols.splice(newIndex - 3, 0, ...moved)
+      const moved = cols.splice(oldIndex - 2, 1)
+      cols.splice(newIndex - 2, 0, ...moved)
       allColumns.value = cols
       columnConfigSave({
         columns: allColumns.value.map((c, idx) => ({
@@ -744,25 +753,6 @@ const loadColumnConfig = async () => {
   }
   await nextTick()
   initColumnSortable()
-}
-
-// ── 批量导出 ─────────────────────────────────────────────────────────
-
-const handleBatchExport = () => {
-  if (selectedRows.value.length === 0) {
-    ElMessage.warning('请先选择要导出的订单')
-    return
-  }
-  handleExport()
-}
-
-const handleExport = async () => {
-  try {
-    await orderExport({ ...props.queryParams })
-    ElMessage.success('导出已开始，请等待下载')
-  } catch {
-    ElMessage.error('导出失败')
-  }
 }
 
 // ── 辅助 ──────────────────────────────────────────────────────────────

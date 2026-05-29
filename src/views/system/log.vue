@@ -1,18 +1,8 @@
 <template>
 	<list-template ref="listTemplateRef" page-class="log" hero-eyebrow="系统管理" hero-title="操作日志"
-		hero-desc="完整记录系统所有接口调用，含模块、操作类型、操作用户、IP 定位、响应状态与执行耗时。敏感数据（密码/手机号/身份证）已自动脱敏。" :filter-inputs="filterInputs"
+		hero-desc="完整记录系统所有接口调用，含模块、操作类型、操作用户、IP 定位、响应状态与执行耗时。" :filter-inputs="filterInputs"
 		:filter-selects="filterSelects" :filter-date-ranges="filterDateRanges" :show-filter-create="false"
 		@filter-input-change="handleInputChange" @filter-change="handleFilterChange" @filter-reset="handleReset">
-
-		<!-- Hero 右侧：导出按钮 -->
-		<template #hero-right>
-			<el-button type="primary" class="table-btn-primary" @click="handleExport">
-				<el-icon>
-					<Download />
-				</el-icon>
-				导出 Excel
-			</el-button>
-		</template>
 
 		<!-- 主内容区：通栏日志表格 -->
 		<div class="page-body-panel">
@@ -20,6 +10,14 @@
 				<template #header>
 					<div class="card-header">
 						<span class="card-title">日志列表</span>
+						<div class="header-actions">
+							<el-button link type="primary" size="small"  @click="handleExport">
+								<el-icon>
+									<Download />
+								</el-icon>
+								导出 Excel
+							</el-button>
+						</div>
 					</div>
 				</template>
 
@@ -227,16 +225,25 @@ watch(() => pagination.size, () => {
 })
 
 const handleExport = async () => {
-	ElMessage.info('正在导出，请稍候…')
 	try {
-		await exportOperationLog({
+		const param = {
 			module: filterModule.value || undefined,
 			businessType: (filterBusinessType.value as any) || undefined,
 			status: filterStatus.value || undefined,
 			startTime: filterTimeRange.value?.[0],
 			endTime: filterTimeRange.value?.[1],
-		})
-		ElMessage.success('导出成功，文件已下载')
+		}
+		const { blob, fileName } = await exportOperationLog({ ...param })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    a.target = '_blank'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
 	} catch {
 		ElMessage.error('导出失败')
 	}

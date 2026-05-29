@@ -1,6 +1,6 @@
 <template>
   <list-template ref="listTemplateRef" page-class="order" hero-eyebrow="Business" hero-title="订单管理"
-    hero-desc="管理所有医疗订单，支持创建、审核、修改全流程" :stats="stats" :filter-inputs="filterInputs" :filter-selects="filterSelects"
+    hero-desc="支持订单创建、审核、修改全流程管理，覆盖草稿至完结各阶段" :stats="stats" :filter-inputs="filterInputs" :filter-selects="filterSelects"
     :filter-date-ranges="filterDateRanges" :show-filter-reset="false" :show-filter-create="false"
     :hideFilter="activeTab === 'draft'" @filter-input-change="onFilterInputChange"
     @filter-input-trigger="onFilterInputTrigger" @filter-change="onFilterChange">
