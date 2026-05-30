@@ -288,7 +288,7 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Check, VideoPlay, Monitor, Clock, Setting, WarningFilled, CloseBold } from '@element-plus/icons-vue'
-import { getProductionRecordDetail, getProcessList, getDevicesByCenter, getProcessParamsConfig, startProcess, finishProcess, type CenterDeviceVO, type CenterDeviceGroupVO } from '@/api/production'
+import { getProductionRecordDetail, getProcessList, getDevicesByCenter, getProcessParamsConfig, startProcess, finishProcess, fillPackInfo, transferPackToStorage, type CenterDeviceVO, type CenterDeviceGroupVO } from '@/api/production'
 
 // ─────────────────────────────────────────────────────────────────
 // 标准工序步骤定义（文档 5.3 第 4.9 节）
@@ -683,14 +683,20 @@ const handleProcessStart = async () => {
   const cfg = processMap[activeStep.value]
   if (!cfg || !props.id) return
 
-  const stepKey = Object.entries(API_TO_STEP).find(([, v]) => v === activeStep.value)?.[0] || activeStep.value.toLowerCase()
-
-  await startProcess(props.id, {
-    processType: stepKey,
-    primaryDeviceId: cfg.primaryDeviceId!,
-    secondaryDeviceId: cfg.secondaryDeviceId,
-    processParams: cfg.processParams ? JSON.stringify(cfg.processParams) : undefined,
-  })
+  if (activeStep.value === 'PACK') {
+    await fillPackInfo(props.id, {
+      packDeviceId: cfg.primaryDeviceId!,
+      ...cfg.processParams,
+    })
+  } else {
+    const stepKey = Object.entries(API_TO_STEP).find(([, v]) => v === activeStep.value)?.[0] || activeStep.value.toLowerCase()
+    await startProcess(props.id, {
+      processType: stepKey,
+      primaryDeviceId: cfg.primaryDeviceId!,
+      secondaryDeviceId: cfg.secondaryDeviceId,
+      processParams: cfg.processParams ? JSON.stringify(cfg.processParams) : undefined,
+    })
+  }
 
   cfg.status = 1
   cfg.startTime = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
@@ -708,9 +714,12 @@ const handleProcessFinish = async () => {
   const cfg = processMap[activeStep.value]
   if (!cfg || !props.id) return
 
-  const stepKey = Object.entries(API_TO_STEP).find(([, v]) => v === activeStep.value)?.[0] || activeStep.value.toLowerCase()
-
-  await finishProcess(props.id, stepKey)
+  if (activeStep.value === 'PACK') {
+    await transferPackToStorage(props.id)
+  } else {
+    const stepKey = Object.entries(API_TO_STEP).find(([, v]) => v === activeStep.value)?.[0] || activeStep.value.toLowerCase()
+    await finishProcess(props.id, stepKey)
+  }
 
   cfg.status = 2
   cfg.finishTime = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })

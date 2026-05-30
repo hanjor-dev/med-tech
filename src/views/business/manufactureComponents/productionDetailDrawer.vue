@@ -111,30 +111,30 @@
 
       <!-- Right Main Content -->
       <main class="dlr-main">
-        <!-- 01 产品列表 -->
-        <section class="form-section" v-if="detail.products && detail.products.length > 0">
+        <!-- 01 生产进度 -->
+        <section class="form-section">
           <div class="form-section-header">
             <span class="form-section-num">01</span>
             <span class="form-section-line"></span>
-            <span class="form-section-title">产品列表</span>
-            <span class="form-section-count">{{ detail.products.length }}</span>
+            <span class="form-section-title">生产进度</span>
           </div>
-          <div class="dwd-rebuild-grid">
-            <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
-              <div class="dwd-rebuild-card__header">
-                <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag>
-                <div class="dwd-rebuild-card__name">{{ item.productName }}</div>
+          <div class="progress-steps">
+            <div
+              v-for="(step, idx) in progressSteps"
+              :key="step.value"
+              class="ps-item"
+              :class="{
+                'is-done': detail.status > step.value,
+                'is-active': detail.status === step.value,
+                'is-waiting': detail.status < step.value,
+              }">
+              <div class="ps-dot">
+                <svg v-if="detail.status > step.value" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span v-else>{{ idx + 1 }}</span>
               </div>
-              <div class="dwd-rebuild-card__reqs">
-                <div class="dwd-rebuild-req">
-                  <span class="dwd-rebuild-req__tag">编号</span>
-                  <span class="dwd-rebuild-req__text">{{ item.productNo }}</span>
-                </div>
-                <div v-if="item.udiCode" class="dwd-rebuild-req">
-                  <span class="dwd-rebuild-req__tag">UDI</span>
-                  <span class="dwd-rebuild-req__text">{{ item.udiCode }}</span>
-                </div>
-              </div>
+              <div class="ps-label">{{ step.label }}</div>
             </div>
           </div>
         </section>
@@ -184,30 +184,30 @@
           </div>
         </section>
 
-        <!-- 03 生产进度 -->
-        <section class="form-section">
+        <!-- 03 产品列表 -->
+        <section class="form-section" v-if="detail.products && detail.products.length > 0">
           <div class="form-section-header">
             <span class="form-section-num">03</span>
             <span class="form-section-line"></span>
-            <span class="form-section-title">生产进度</span>
+            <span class="form-section-title">产品列表</span>
+            <span class="form-section-count">{{ detail.products.length }}</span>
           </div>
-          <div class="progress-steps">
-            <div
-              v-for="(step, idx) in progressSteps"
-              :key="step.value"
-              class="ps-item"
-              :class="{
-                'is-done': detail.status > step.value,
-                'is-active': detail.status === step.value,
-                'is-waiting': detail.status < step.value,
-              }">
-              <div class="ps-dot">
-                <svg v-if="detail.status > step.value" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                <span v-else>{{ idx + 1 }}</span>
+          <div class="dwd-rebuild-grid">
+            <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
+              <div class="dwd-rebuild-card__header">
+                <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag>
+                <div class="dwd-rebuild-card__name">{{ item.productName }}</div>
               </div>
-              <div class="ps-label">{{ step.label }}</div>
+              <div class="dwd-rebuild-card__reqs">
+                <div class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">编号</span>
+                  <span class="dwd-rebuild-req__text">{{ item.productNo }}</span>
+                </div>
+                <div v-if="item.udiCode" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">UDI</span>
+                  <span class="dwd-rebuild-req__text">{{ item.udiCode }}</span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -291,10 +291,6 @@ const triggerDownload = (url: string, name: string) => {
 }
 
 const handleDownloadPackage = async () => {
-  if (detail.value?.dataPackageFile?.fileUrl) {
-    triggerDownload(detail.value.dataPackageFile.fileUrl, detail.value.dataPackageFile.fileName || detail.value.designPackageCode || '数据包')
-    return
-  }
   if (!detail.value?.designPackageId) {
     ElMessage.warning('暂无设计数据包ID，请联系管理员')
     return
@@ -302,6 +298,10 @@ const handleDownloadPackage = async () => {
   downloading.value = true
   try {
     await downloadDesignPackage(detail.value.designPackageId)
+    const file = detail.value.dataPackageFile
+    if (file?.fileUrl) {
+      triggerDownload(file.fileUrl, file.fileName || detail.value.designPackageCode || '数据包')
+    }
     ElMessage.success('下载成功，流转卡状态已更新')
   } catch {
     ElMessage.error('下载失败')

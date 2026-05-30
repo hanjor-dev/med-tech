@@ -357,3 +357,14 @@ export interface ProductionProductDetailVO {
 
 export const getProductionProductList = (data: { pageNum?: number; pageSize?: number; keyword?: string }) =>
   $axios.post<{ records: ProductionProductDetailVO[]; total: number }>('/production/product/list', data)
+
+export const fillPackInfo = (recordId: number, data: {
+  packDeviceId: number
+  packSealTemperature?: number
+  packSealTime?: number
+  packSterilizationMethod?: string
+  packSterilizationBatchNo?: string
+}) => $axios.put(`/production/pack/${recordId}/fill`, data)
+
+export const transferPackToStorage = (recordId: number) =>
+  $axios.post(`/production/pack/${recordId}/transfer`)
