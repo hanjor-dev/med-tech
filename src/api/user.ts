@@ -32,6 +32,8 @@ export interface UserVO {
   remark: string
   createTime: string
   hospitalNames: string
+  centerId?: number
+  centerName?: string
 }
 
 export interface UserForm {
@@ -54,6 +56,7 @@ export interface UserForm {
   hospitalNames?: string[]
   remark?: string
   assetNumber?: string
+  centerId?: number
 }
 
 export interface UserQuery {

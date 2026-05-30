@@ -363,6 +363,17 @@
     :order-code="designerAssignOrderCode || undefined" :current-designer-id="designerAssignCurrentDesignerId"
     @success="fetchList" />
 
+  <!-- 二维码弹窗 -->
+  <dialog-modal v-model="showQRCodeDialog" title="影像预览二维码" width="320px" @modal-close="showQRCodeDialog = false">
+    <div class="qrcode-container">
+      <img v-if="qrCodeImage" :src="qrCodeImage" alt="二维码" class="qrcode-image" />
+    </div>
+    <template #footer>
+      <el-button type="primary" @click="copyUrl">复制链接</el-button>
+      <el-button @click="openUrl">打开链接</el-button>
+    </template>
+  </dialog-modal>
+
 </template>
 
 <script setup lang="ts">
@@ -378,6 +389,7 @@ import {
   Document, DataAnalysis, Link, User
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
+import dialogModal from '@/components/dialogModal.vue'
 import designWorkorderDetailDialog from './designComponents/designWorkorderDetailDialog.vue'
 import designFileUploadDialog from './designComponents/fileDialog.vue'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
@@ -392,6 +404,7 @@ import {
   type DesignWorkorderQuery,
 } from '@/api/design'
 import $axios from '@/utils/http'
+import qrcode from 'qrcode-generator'
 import pageBox from '@/components/pageBox.vue'
 import dayjs from 'dayjs'
 
@@ -412,6 +425,44 @@ const pager = reactive({
   pageSize: 20,
   total: 0,
 })
+
+// ── 二维码弹窗 ──────────────────────────────────────────────────────────
+
+const showQRCodeDialog = ref(false)
+const qrCodeUrl = ref('')
+const qrCodeImage = ref('')
+
+const generateQRCode = (url: string) => {
+  const qr = qrcode(0, 'M')
+  qr.addData(url)
+  qr.make()
+  return qr.createDataURL(4, 0)
+}
+
+const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
+  try {
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
+    const encoded = btoa(JSON.stringify(res))
+    qrCodeUrl.value = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    qrCodeImage.value = generateQRCode(qrCodeUrl.value)
+    showQRCodeDialog.value = true
+  } catch {
+    ElMessage.error('生成二维码失败')
+  }
+}
+
+const copyUrl = async () => {
+  try {
+    await navigator.clipboard.writeText(qrCodeUrl.value)
+    ElMessage.success('链接已复制')
+  } catch {
+    ElMessage.error('复制失败')
+  }
+}
+
+const openUrl = () => {
+  window.open(qrCodeUrl.value, '_blank')
+}
 
 // ── 列配置 ──────────────────────────────────────────────────────────
 
@@ -702,6 +753,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
       { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
       { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true },
+      { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:StlView' },
     ]
   }
 
@@ -717,6 +769,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
       actions.push({ command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' })
     }
     actions.push({ command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true })
+    actions.push({ command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:StlView' })
     return actions
   }
 
@@ -727,7 +780,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
     { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
     { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView', divided: true },
-    // { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:QrCode' },
+    { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:View' },
   ]
   // 分配设计师：仅在 status === 1030 || status === 2010 时显示
   if (status === 1030 || status === 2010) {
@@ -791,13 +844,7 @@ const handleStlView = async (row: DesignWorkorderVO) => {
     ElMessage.error('加载影像失败')
   }
 }
-const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
-  try {
-    //这里做生成二维码
-  } catch {
-    ElMessage.error('生成二维码失败')
-  }
-}
+
 const handleActionCommand = (cmd: string, row: DesignWorkorderVO) => {
   switch (cmd) {
     case 'upload':
@@ -1238,5 +1285,20 @@ onMounted(async () => {
 
 .text-muted {
   color: #9ca3af;
+}
+
+// 二维码弹窗样式
+.qrcode-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.qrcode-image {
+  width: 200px;
+  height: 200px;
+  border: 1px solid #eee;
+  border-radius: 8px;
 }
 </style>

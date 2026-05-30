@@ -10,6 +10,7 @@
 			<div class="logo-text">
 				<!-- <span class="logo-name">医工宝</span> -->
 				<span class="logo-tag">CTSS · MedTech Platform</span>
+				<span class="logo-version" v-if="appVersion">v{{ appVersion }}</span>
 			</div>
 		</div>
 		<!-- 用户卡片 -->
@@ -45,6 +46,8 @@ const userInitials = computed(() => {
 	const name = userName.value;
 	return name.length > 0 ? name.slice(0, 1) : '管';
 });
+
+const appVersion = import.meta.env.VITE_APP_VERSION || '';
 
 const handleUserClick = () => {
 	router.push('/personal');
@@ -123,6 +126,17 @@ const handleUserClick = () => {
 	font-weight: 500;
 	letter-spacing: 0.5px;
 	margin-top: 2px;
+}
+
+.logo-version {
+	display: inline-block;
+	font-size: 9px;
+	color: #9ca3af;
+	font-weight: 500;
+	margin-top: 3px;
+	padding: 1px 4px;
+	background: rgba(156, 163, 175, 0.1);
+	border-radius: 3px;
 }
 
 /* ── 用户卡片 ── */

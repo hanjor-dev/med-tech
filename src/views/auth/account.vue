@@ -336,6 +336,14 @@
               </el-form-item>
             </el-col>
 
+            <el-col :span="12" v-if="showProcessingCenter">
+              <el-form-item label="加工中心" prop="centerId">
+                <el-select v-model="userForm.centerId" placeholder="请选择加工中心" style="width: 100%" clearable>
+                  <el-option v-for="item in processingCenterOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+
             <!-- 内部用户：机构由角色决定（禁用），部门独立可选 -->
             <template v-if="userForm.accountType === '6.1'">
               <el-col :span="12">
@@ -728,6 +736,7 @@ import { orgAll, orgDetail } from '@/api/org'
 import { depAll, deptDetail } from '@/api/dept'
 import { roleAll } from '@/api/role'
 import { hospitalTemplateOptions as getHospitalTemplateOptions, hospitalTemplateDetail, type HospitalTemplateSimpleVO } from '@/api/hospital'
+import { listAllProcessingCenter } from '@/api/basic'
 import { getDictOptions } from '@/utils/dict'
 import { getConfigDetailByKey } from '@/api/param'
 import uploadFile from '@/components/uploadFile.vue'
@@ -853,7 +862,8 @@ const userForm = ref<UserForm>({
   settlementType: undefined,
   hospitalIds: [],
   remark: '',
-  assetNumber: ''
+  assetNumber: '',
+  centerId: undefined,
 })
 
 const resetPwdForm = reactive({
@@ -1038,8 +1048,31 @@ const specialtyOptions = ref<{ label: string; value: string }[]>([])
 // 结算类型选项
 const settlementTypeOptions = ref<{ label: string; value: number }[]>([])
 
+// 加载加工中心选项列表
+const loadProcessingCenterOptions = async () => {
+  if (processingCenterOptions.value.length > 0) return
+  try {
+    const res: any = await listAllProcessingCenter()
+    processingCenterOptions.value = (((res as any[]) || [])).map((c: any) => ({
+      label: c.centerName,
+      value: c.id,
+    }))
+  } catch {
+    // ignore
+  }
+}
+
 // 账户类型选项（用于筛选栏）
 const accountTypeOptions = ref<{ label: string; value: string }[]>([])
+
+// 加工中心选项列表
+const processingCenterOptions = ref<{ label: string; value: number }[]>([])
+
+// 是否显示加工中心选择（当角色为 production-worker 或 production-manager 时）
+const showProcessingCenter = computed(() => {
+  const code = currentSelectedRole.value?.roleCode || ''
+  return code === 'production-worker' || code === 'production-manager'
+})
 
 // 当前选中角色的完整对象
 const currentSelectedRole = computed(() => {
@@ -1236,6 +1269,18 @@ const userRules: FormRules = {
       },
       trigger: 'change'
     }
+  ],
+  centerId: [
+    {
+      validator: (_rule: any, _value: any, callback: any) => {
+        if (showProcessingCenter.value && !_value) {
+          callback(new Error('生产角色必须选择加工中心'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'change'
+    }
   ]
 }
 
@@ -1370,6 +1415,15 @@ const handleRoleChange = async (value: number | undefined) => {
   userForm.value.qualification = ''
   qualificationFileList.value = []
   avatarFileList.value = []
+
+  // 重置加工中心（角色变更时清空）
+  userForm.value.centerId = undefined
+
+  // 加载加工中心列表（如果是生产角色）
+  const roleCode = selectedRole?.roleCode || ''
+  if (roleCode === 'production-worker' || roleCode === 'production-manager') {
+    await loadProcessingCenterOptions()
+  }
 }
 
 // 内部用户：根据全局配置查询默认机构并自动带出
@@ -1459,7 +1513,8 @@ const handleCreate = async () => {
     settlementType: undefined,
     hospitalIds: [],
     remark: '',
-    assetNumber: ''
+    assetNumber: '',
+    centerId: undefined,
   }
   selectedHospitalTemplateIds.value = []
   hospitalCards.value = []
@@ -1506,6 +1561,10 @@ const handleEdit = async (user: UserVO) => {
     }
     // 编辑模式：根据用户已有的医院权限决定是否显示医院区块
     showHospitalConfig.value = !!(detail.hospitalIds?.length > 0)
+    // 编辑模式：如果用户有 centerId，加载加工中心列表
+    if (detail.centerId) {
+      await loadProcessingCenterOptions()
+    }
   } catch {
     // ignore
   }

@@ -5,8 +5,7 @@
         <div class="card-header">
           <div class="card-title">订单列表</div>
           <div class="header-actions">
-            <el-button link type="primary" size="small"
-              @click="handleExport" v-permission="'order:BatchExport'">
+            <el-button link type="primary" size="small" @click="handleExport" v-permission="'order:BatchExport'">
               <el-icon>
                 <Download />
               </el-icon> 批量导出
@@ -15,371 +14,402 @@
         </div>
       </template>
       <!-- 表格 -->
-      <div class="table-scroll-container" ref="tableScrollRef"
-        @mousedown="onTableScrollMouseDown"
-        @mousemove="onTableScrollMouseMove"
-        @mouseup="onTableScrollMouseUp"
-        @mouseleave="onTableScrollMouseLeave">
-        <el-table :data="orderList" v-loading="loading" @sort-change="handleTableSortChange" stripe ref="orderTableRef" :header-cell-style="{ background: '#f9fafb' }"
-          :row-class-name="tableRowClass">
-        <el-table-column type="index" label="序号" width="55" align="center" fixed />
-        <!-- 动态列 -->
-        <template v-for="col in visibleColumns" :key="col.field">
-          <!-- 订单编号-->
-          <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" :width="col.width"
-            :min-width="!col.width ? 170 : undefined">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <span class="order-code-text">{{ row.orderCode }}</span>
-            </template>
-          </el-table-column>
-          <!-- 订单类型 -->
-          <el-table-column v-else-if="col.field === 'orderTypeName'" :prop="col.field" :label="col.label"
-            :width="col.width" align="center">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <el-tag size="small" :type="row.orderType === 1 ? 'primary' : 'warning'" effect="plain">
-                {{ row.orderTypeName }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <!-- 业务类型 -->
-          <el-table-column v-else-if="col.field === 'businessTypeName'" :prop="col.field" :label="col.label"
-            :width="col.width" align="center">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <el-tag size="small" type="info" effect="plain">{{ row.businessTypeName }}</el-tag>
-            </template>
-          </el-table-column>
-          <!-- 加急 -->
-          <el-table-column v-else-if="col.field === 'isUrgent'" :prop="col.field" :label="col.label" :width="col.width"
-            align="center">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
-              <span v-else>否</span>
-            </template>
-          </el-table-column>
-
-          <!-- 邮寄 -->
-          <el-table-column v-else-if="col.field === 'isPostal'" :prop="col.field" :label="col.label" :width="col.width"
-            align="center">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <el-icon v-if="row.isPostal === 1" color="#67c23a">
-                <CircleCheckFilled />
-              </el-icon>
-              <span v-else>否</span>
-            </template>
-          </el-table-column>
-
-          <!-- 设计师 -->
-          <el-table-column v-else-if="col.field === 'designerName'" :prop="col.field" :label="col.label"
-            :width="col.width" show-overflow-tooltip>
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <span>{{ row.designerName || '—' }}</span>
-            </template>
-          </el-table-column>
-
-          <!-- 预计费用 -->
-          <el-table-column v-else-if="col.field === 'estimatedCost'" :prop="col.field" :label="col.label"
-            :width="col.width" align="right">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <span>
-                {{ row.estimatedCost != null ? `¥${Number(row.estimatedCost).toLocaleString()}` : '—' }}
-              </span>
-            </template>
-          </el-table-column>
-
-          <!-- 期望交付 -->
-          <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :prop="col.field" :label="col.label"
-            :width="col.width" show-overflow-tooltip>
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <span>{{ dayjs(row.expectedDeliveryDate).format('YYYY-MM-DD HH:mm:ss') || '—' }}</span>
-            </template>
-          </el-table-column>
-
-          <!-- 重建项目摘要 -->
-          <el-table-column v-else-if="col.field === 'rebuildProjectList'" :prop="col.field" :label="col.label"
-            :width="col.width" :min-width="!col.width ? 200 : undefined">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
-                </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <div class="project-tags">
-                <template v-if="row.rebuildProjectList && row.rebuildProjectList.length > 0">
-                  <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName" size="small" type="primary"
-                    effect="plain" >
-                   {{ p.bodyPartName }}/{{ p.projectName }}
-                  </el-tag>
-                  <span v-if="row.rebuildProjectList.length > 2" style="font-size: 11px;">
-                    +{{ row.rebuildProjectList.length - 2 }}
+      <div class="table-scroll-container" ref="tableScrollRef" @mousedown="onTableScrollMouseDown"
+        @mousemove="onTableScrollMouseMove" @mouseup="onTableScrollMouseUp" @mouseleave="onTableScrollMouseLeave">
+        <el-table :data="orderList" v-loading="loading" @sort-change="handleTableSortChange" stripe ref="orderTableRef"
+          :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClass">
+          <el-table-column type="index" label="序号" width="55" align="center" fixed />
+          <!-- 动态列 -->
+          <template v-for="col in visibleColumns" :key="col.field">
+            <!-- 订单编号-->
+            <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" :width="col.width"
+              :min-width="!col.width ? 170 : undefined">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
                   </span>
-                </template>
-                <span v-else>—</span>
-              </div>
-            </template>
-          </el-table-column>
-
-          <!-- 订单状态 -->
-          <el-table-column v-else-if="col.field === 'statusName'" :prop="col.field" :label="col.label"
-            :width="col.width" align="center">
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
                 </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <div class="status-cell">
-                <el-tag size="small" :type="orderStatusTagType(row.status)" effect="light">
-                  {{ row.statusName }}
+              </template>
+              <template #default="{ row }">
+                <span class="order-code-text">{{ row.orderCode }}</span>
+              </template>
+            </el-table-column>
+            <!-- 订单类型 -->
+            <el-table-column v-else-if="col.field === 'orderTypeName'" :prop="col.field" :label="col.label"
+              :width="col.width" align="center">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.orderType === 1 ? 'primary' : 'warning'" effect="plain">
+                  {{ row.orderTypeName }}
                 </el-tag>
-              </div>
-            </template>
-          </el-table-column>
-
-          <!-- 创建时间 -->
-          <el-table-column v-else-if="col.field === 'createTime'" :prop="col.field" :label="col.label"
-            :width="col.width" show-overflow-tooltip>
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
+              </template>
+            </el-table-column>
+            <!-- 业务类型 -->
+            <el-table-column v-else-if="col.field === 'businessTypeName'" :prop="col.field" :label="col.label"
+              :width="col.width" align="center">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
                 </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}</span>
-            </template>
-          </el-table-column>
-
-          <!-- 操作列 -->
-          <el-table-column v-else-if="col.field === 'action'" :prop="col.field" :label="col.label" :width="col.width"
-            fixed="right" align="center">
-            <template #default="{ row }">
-              <el-dropdown trigger="click">
-                <el-button text :icon="MoreFilled" />
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item @click.stop="handleView(row)">
-                      <span v-permission="'order:View'">
-                        <el-icon><View /></el-icon>查看详情
-                      </span>
-                    </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleModify(row)"
-                      v-if="row.phase === 10 && (canModifyOrder || row.status === 1020)">
-                      <span v-permission="'order:Modify'">
-                        <el-icon><EditPen /></el-icon>修改订单
-                      </span>
-                    </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleViewModifyLog(row)">
-                      <span v-permission="'order:ModifyHistory'">
-                        <el-icon><Edit /></el-icon>修改历史
-                      </span>
-                    </el-dropdown-item>
-                    <el-dropdown-item @click.stop="handleCancel(row)">
-                      <span v-permission="'order:Cancel'">
-                        <el-icon><Remove /></el-icon>订单取消
-                      </span>
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-            </template>
-          </el-table-column>
-
-          <!-- 默认可排序列 -->
-          <el-table-column v-else :prop="col.field" :label="col.label" :width="col.width"
-            :min-width="!col.width ? 120 : undefined" show-overflow-tooltip>
-            <template #header>
-              <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }" @click="handleColumnSort(col)">
-                {{ col.label }}
-                <span v-if="col.sortField" class="th-sort-icon"
-                  :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
-                  <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
-                    <CaretBottom />
-                  </el-icon>
-                  <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
-                    <CaretTop />
-                  </el-icon>
-                  <el-icon v-else class="th-sort-icon--inactive">
-                    <Sort />
-                  </el-icon>
+              </template>
+              <template #default="{ row }">
+                <el-tag size="small" type="info" effect="plain">{{ row.businessTypeName }}</el-tag>
+              </template>
+            </el-table-column>
+            <!-- 加急 -->
+            <el-table-column v-else-if="col.field === 'isUrgent'" :prop="col.field" :label="col.label"
+              :width="col.width" align="center">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
                 </span>
-              </span>
-            </template>
-            <template #default="{ row }">
-              <span>{{ (row as any)[col.field] || '—' }}</span>
-            </template>
-          </el-table-column>
-        </template>
+              </template>
+              <template #default="{ row }">
+                <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
+                <span v-else>否</span>
+              </template>
+            </el-table-column>
+
+            <!-- 邮寄 -->
+            <el-table-column v-else-if="col.field === 'isPostal'" :prop="col.field" :label="col.label"
+              :width="col.width" align="center">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <el-icon v-if="row.isPostal === 1" color="#67c23a">
+                  <CircleCheckFilled />
+                </el-icon>
+                <span v-else>否</span>
+              </template>
+            </el-table-column>
+
+            <!-- 设计师 -->
+            <el-table-column v-else-if="col.field === 'designerName'" :prop="col.field" :label="col.label"
+              :width="col.width" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ row.designerName || '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 预计费用 -->
+            <el-table-column v-else-if="col.field === 'estimatedCost'" :prop="col.field" :label="col.label"
+              :width="col.width" align="right">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>
+                  {{ row.estimatedCost != null ? `¥${Number(row.estimatedCost).toLocaleString()}` : '—' }}
+                </span>
+              </template>
+            </el-table-column>
+
+            <!-- 期望交付 -->
+            <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :prop="col.field" :label="col.label"
+              :width="col.width" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ dayjs(row.expectedDeliveryDate).format('YYYY-MM-DD HH:mm:ss') || '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 重建项目摘要 -->
+            <el-table-column v-else-if="col.field === 'rebuildProjectList'" :prop="col.field" :label="col.label"
+              :width="col.width" :min-width="!col.width ? 200 : undefined">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <div class="project-tags">
+                  <template v-if="row.rebuildProjectList && row.rebuildProjectList.length > 0">
+                    <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName" size="small"
+                      type="primary" effect="plain">
+                      {{ p.bodyPartName }}/{{ p.projectName }}
+                    </el-tag>
+                    <span v-if="row.rebuildProjectList.length > 2" style="font-size: 11px;">
+                      +{{ row.rebuildProjectList.length - 2 }}
+                    </span>
+                  </template>
+                  <span v-else>—</span>
+                </div>
+              </template>
+            </el-table-column>
+
+            <!-- 订单状态 -->
+            <el-table-column v-else-if="col.field === 'statusName'" :prop="col.field" :label="col.label"
+              :width="col.width" align="center">
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <div class="status-cell">
+                  <el-tag size="small" :type="orderStatusTagType(row.status)" effect="light">
+                    {{ row.statusName }}
+                  </el-tag>
+                </div>
+              </template>
+            </el-table-column>
+
+            <!-- 创建时间 -->
+            <el-table-column v-else-if="col.field === 'createTime'" :prop="col.field" :label="col.label"
+              :width="col.width" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ dayjs(row.createTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 操作列 -->
+            <el-table-column v-else-if="col.field === 'action'" :prop="col.field" :label="col.label" :width="col.width"
+              fixed="right" align="center">
+              <template #default="{ row }">
+                <el-dropdown trigger="click">
+                  <el-button text :icon="MoreFilled" />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click.stop="handleView(row)">
+                        <span v-permission="'order:View'">
+                          <el-icon>
+                            <View />
+                          </el-icon>查看详情
+                        </span>
+                      </el-dropdown-item>
+                      <el-dropdown-item @click.stop="handleModify(row)"
+                        v-if="row.phase === 10 && (canModifyOrder || row.status === 1020)">
+                        <span v-permission="'order:Modify'">
+                          <el-icon>
+                            <EditPen />
+                          </el-icon>修改订单
+                        </span>
+                      </el-dropdown-item>
+                      <el-dropdown-item @click.stop="handleViewModifyLog(row)">
+                        <span v-permission="'order:ModifyHistory'">
+                          <el-icon>
+                            <Edit />
+                          </el-icon>修改历史
+                        </span>
+                      </el-dropdown-item>
+                      <el-dropdown-item @click.stop="handleCancel(row)">
+                        <span v-permission="'order:Cancel'">
+                          <el-icon>
+                            <Remove />
+                          </el-icon>订单取消
+                        </span>
+                      </el-dropdown-item>
+                      <el-dropdown-item @click.stop="handleStlView(row)" divided>
+                        <span v-permission="'order:View'">
+                          <el-icon>
+                            <Monitor />
+                          </el-icon>影像在线预览
+                        </span>
+                      </el-dropdown-item>
+                      <el-dropdown-item @click.stop="handleEncodeView(row)">
+                        <span v-permission="'order:View'">
+                          <el-icon>
+                            <Link />
+                          </el-icon>生成二维码
+                        </span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </template>
+            </el-table-column>
+
+            <!-- 默认可排序列 -->
+            <el-table-column v-else :prop="col.field" :label="col.label" :width="col.width"
+              :min-width="!col.width ? 120 : undefined" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ (row as any)[col.field] || '—' }}</span>
+              </template>
+            </el-table-column>
+          </template>
         </el-table>
       </div>
       <page-box :current-page="pager.currentPage" :page-size="pager.pageSize" :total-count="pager.totalCount"
@@ -396,14 +426,12 @@
     :draft="null" @success="onUploadSuccess" @prev="onUploadPrev" />
 
   <!-- 修改订单 -->
-  <order-create-dialog v-model="showModifyDialog" :order-data="modifyingOrder"
-    @success="onModifySuccess" @save-and-upload="onModifySaveAndUpload"
-    :restored-form-data="modifyRestoredFormData" />
+  <order-create-dialog v-model="showModifyDialog" :order-data="modifyingOrder" @success="onModifySuccess"
+    @save-and-upload="onModifySaveAndUpload" :restored-form-data="modifyRestoredFormData" />
 
   <!-- 修改订单 - 影像文件 -->
-  <FileUploadDialog v-model="showModifyFileDialog" :modify-order-id="modifyingOrder?.id"
-    :order-id="modifyingOrder?.id" :order-form-data="modifyingFormData"
-    @success="onModifySuccess" @prev="onModifyFilePrev" />
+  <FileUploadDialog v-model="showModifyFileDialog" :modify-order-id="modifyingOrder?.id" :order-id="modifyingOrder?.id"
+    :order-form-data="modifyingFormData" @success="onModifySuccess" @prev="onModifyFilePrev" />
 
   <!-- 订单详情弹窗 -->
   <order-detail-dialog v-model="showOrderDetail" :order="detailOrder" @action="handleOrderAction"
@@ -411,8 +439,8 @@
 
   <!-- 修改历史弹窗 -->
 
-  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：${modifyLogOrder?.orderCode || ''}`" width="900px"
-    :show-footer="false" @modal-close="showModifyLogDialog = false">
+  <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：${modifyLogOrder?.orderCode || ''}`"
+    width="900px" :show-footer="false" @modal-close="showModifyLogDialog = false">
     <div class="dialog-shell">
       <el-table :data="modifyLogList" v-loading="modifyLogLoading"
         :header-cell-style="{ background: '#f5f7fa', color: '#606266' }" style="min-height: 400px;">
@@ -501,6 +529,17 @@
       <el-button type="primary" @click="onAdvancedSearch">开始筛选</el-button>
     </template>
   </dialog-modal>
+
+  <!-- 二维码弹窗 -->
+  <dialog-modal v-model="showQRCodeDialog" title="影像预览二维码" width="320px" @modal-close="showQRCodeDialog = false">
+    <div class="qrcode-container">
+      <img v-if="qrCodeImage" :src="qrCodeImage" alt="二维码" class="qrcode-image" />
+    </div>
+    <template #footer-btn>
+      <el-button type="primary" @click="copyUrl">复制链接</el-button>
+      <el-button @click="openUrl">打开链接</el-button>
+    </template>
+  </dialog-modal>
 </template>
 
 <script setup lang="ts">
@@ -510,7 +549,7 @@ import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
   Download, CircleCheckFilled, Sort, CaretTop, CaretBottom,
-  MoreFilled, View, Edit, EditPen, Remove
+  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
@@ -518,6 +557,8 @@ import FileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
+import $axios from '@/utils/http'
+import qrcode from 'qrcode-generator'
 import {
   orderPageQuery,
   orderDetail,
@@ -891,6 +932,44 @@ const onModifyFilePrev = (payload: { formData: DraftDTO | null; draftId: number 
 const detailOrder = ref<OrderVO | null>(null)
 const showOrderDetail = ref(false)
 
+// ── 二维码弹窗 ─────────────────────────────────────────────────────────
+
+const showQRCodeDialog = ref(false)
+const qrCodeUrl = ref('')
+const qrCodeImage = ref('')
+
+const generateQRCode = (url: string) => {
+  const qr = qrcode(0, 'M')
+  qr.addData(url)
+  qr.make()
+  return qr.createDataURL(4, 0)
+}
+
+const handleEncodeView = async (row: OrderVO) => {
+  try {
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
+    const encoded = btoa(JSON.stringify(res))
+    qrCodeUrl.value = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    qrCodeImage.value = generateQRCode(qrCodeUrl.value)
+    showQRCodeDialog.value = true
+  } catch {
+    ElMessage.error('生成二维码失败')
+  }
+}
+
+const copyUrl = async () => {
+  try {
+    await navigator.clipboard.writeText(qrCodeUrl.value)
+    ElMessage.success('链接已复制')
+  } catch {
+    ElMessage.error('复制失败')
+  }
+}
+
+const openUrl = () => {
+  window.open(qrCodeUrl.value, '_blank')
+}
+
 // ── 修改历史 ─────────────────────────────────────────────────────────
 
 const showModifyLogDialog = ref(false)
@@ -920,6 +999,16 @@ const handleCancel = async (row: OrderVO) => {
     fetchList()
   } catch {
     // error handled by interceptor
+  }
+}
+
+const handleStlView = async (row: OrderVO) => {
+  try {
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
+    const encoded = btoa(JSON.stringify(res))
+    const url = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    window.open(url, '_blank')
+  } catch {
   }
 }
 
@@ -1248,5 +1337,29 @@ onMounted(() => {
 .text-new-value {
   color: #16a34a;
   font-weight: 500;
+}
+
+// 二维码弹窗样式
+.qrcode-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.qrcode-image {
+  width: 200px;
+  height: 200px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+}
+
+.qrcode-url {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #666;
+  word-break: break-all;
+  text-align: center;
+  max-width: 100%;
 }
 </style>
