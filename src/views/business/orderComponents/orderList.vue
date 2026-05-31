@@ -958,11 +958,20 @@ const handleEncodeView = async (row: OrderVO) => {
 }
 
 const copyUrl = async () => {
+  const url = qrCodeUrl.value
+  const textarea = document.createElement('textarea')
+  textarea.value = url
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
   try {
-    await navigator.clipboard.writeText(qrCodeUrl.value)
+    document.execCommand('copy')
     ElMessage.success('链接已复制')
   } catch {
     ElMessage.error('复制失败')
+  } finally {
+    document.body.removeChild(textarea)
   }
 }
 

@@ -452,11 +452,21 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
 }
 
 const copyUrl = async () => {
+  const url = qrCodeUrl.value
+  // 使用兼容的方法复制文本
+  const textarea = document.createElement('textarea')
+  textarea.value = url
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
   try {
-    await navigator.clipboard.writeText(qrCodeUrl.value)
+    document.execCommand('copy')
     ElMessage.success('链接已复制')
   } catch {
     ElMessage.error('复制失败')
+  } finally {
+    document.body.removeChild(textarea)
   }
 }
 
