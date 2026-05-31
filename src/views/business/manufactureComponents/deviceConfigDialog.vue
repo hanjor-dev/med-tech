@@ -77,8 +77,8 @@
             <div class="dcfg-printer-opt">
               <span class="dcfg-printer-opt__name">{{ p.deviceName }}</span>
               <span class="dcfg-printer-opt__no">{{ p.deviceNo }}</span>
-              <el-tag size="small" :type="p.status === 1 ? 'success' : 'info'" effect="plain">
-                {{ p.statusName }}
+              <el-tag size="small" :type="p.status === 1 ? 'success' : 'danger'" effect="plain">
+                {{ p.status === 1 ? '空闲' : '占用' }}
               </el-tag>
             </div>
           </el-option>
@@ -421,9 +421,8 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   border-radius: 50%;
   flex-shrink: 0;
 
-  &.s-0 { background: #94a3b8; }
+  &.s-0 { background: #ef4444; }
   &.s-1 { background: #10b981; }
-  &.s-2 { background: #f59e0b; }
 }
 
 // ── Form ───────────────────────────────────────────────────────────────────

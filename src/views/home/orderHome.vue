@@ -519,28 +519,30 @@ const timeRange = ref('month')
 const currentDate = ref(new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }))
 const lastUpdate = ref(new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }))
 
-// Stats data
+function rnd(min: number, max: number) { return Math.floor(Math.random() * (max - min + 1)) + min }
+function rndF(min: number, max: number) { return +(Math.random() * (max - min) + min).toFixed(1) }
+
 const stats = reactive({
-  totalOrders: 1285,
-  totalChange: 9.2,
-  completionRate: 68,
-  rateChange: 2.3,
-  avgCycle: 18,
-  cycleChange: -1.5,
-  activeOrders: 412,
-  abnormalOrders: 38,
-  abnormalRate: 3.0,
-  efficiency: 24,
-  activeUsers: 156,
-  userChange: 5.8,
-  dataGrowth: 12.5
+  totalOrders: rnd(800, 1800),
+  totalChange: rndF(2, 15),
+  completionRate: rnd(55, 85),
+  rateChange: rndF(0.5, 5),
+  avgCycle: rnd(12, 25),
+  cycleChange: -rndF(0.5, 3),
+  activeOrders: rnd(200, 600),
+  abnormalOrders: rnd(10, 50),
+  abnormalRate: rndF(1, 6),
+  efficiency: rnd(15, 35),
+  activeUsers: rnd(80, 200),
+  userChange: rndF(1, 10),
+  dataGrowth: rndF(5, 20)
 })
 
 const metrics = reactive({
-  todayNew: 52,
-  todayCompleted: 48,
-  currentAbnormal: 38,
-  pendingReview: 65
+  todayNew: rnd(20, 80),
+  todayCompleted: rnd(15, 70),
+  currentAbnormal: rnd(5, 50),
+  pendingReview: rnd(20, 90)
 })
 
 // Methods

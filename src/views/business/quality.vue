@@ -24,7 +24,7 @@
           class="segment-tabs__btn"
           :class="{ 'is-active': activeStatus === tab.value }"
           @click="switchStatus(tab.value)">
-          {{ tab.label }}<span class="tab-badge">{{ tab.count }}</span>
+          {{ tab.label }}
         </button>
       </div>
     </template>
@@ -106,12 +106,23 @@
               </template>
             </el-table-column>
 
+            <el-table-column label="状态" width="100" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="statusTagType(row.status)" effect="plain">
+                  {{ statusLabel(row.status) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+
             <el-table-column label="创建时间" width="160" align="center" prop="createTime" />
 
-            <el-table-column label="操作" width="80" align="center" fixed="right">
+            <el-table-column label="操作" width="120" align="center" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" size="small" @click="handleOpenQc(row)">
+                <el-button v-if="row.status !== 5050" link type="primary" size="small" @click="handleOpenQc(row)">
                   <el-icon><Aim /></el-icon>质检
+                </el-button>
+                <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)">
+                  <el-icon><Box /></el-icon>包装
                 </el-button>
               </template>
             </el-table-column>
@@ -242,6 +253,103 @@
   <!-- ══════════════════════════════════════════════════════════════
        单产品质检弹窗 — 精密仪表盘风格
   ══════════════════════════════════════════════════════════════ -->
+  <!-- 包装弹窗 -->
+  <dialog-modal
+    v-model="packDialogVisible"
+    title="包装操作"
+    subtitle="填写包装信息并流转入库"
+    width="560px"
+    :loading="packSubmitting"
+    :show-footer="false"
+    @modal-close="packDialogVisible = false">
+
+    <div class="pack-dialog-shell" v-if="packRecord">
+      <div class="pack-info-row">
+        <span class="pack-info-label">流转卡编号</span>
+        <span class="pack-info-value mono">{{ packRecord.recordNo }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">数据包编号</span>
+        <span class="pack-info-value mono">{{ packRecord.designPackageCode }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">生产批号</span>
+        <span class="pack-info-value mono">{{ packRecord.productionBatchNo }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">订单号</span>
+        <span class="pack-info-value mono">{{ packRecord.orderCode || '—' }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">医院</span>
+        <span class="pack-info-value">{{ packRecord.hospitalName || '—' }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">科室</span>
+        <span class="pack-info-value">{{ packRecord.hospitalDeptName || '—' }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">医生</span>
+        <span class="pack-info-value">{{ packRecord.doctorName || '—' }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">患者</span>
+        <span class="pack-info-value">{{ packRecord.patientName || '—' }}</span>
+      </div>
+      <div class="pack-info-row">
+        <span class="pack-info-label">产品数</span>
+        <span class="pack-info-value">{{ packRecord.totalProductCount || 0 }}</span>
+      </div>
+
+      <el-divider style="margin:14px 0 10px" />
+
+      <el-form :model="packForm" label-width="110px" size="small">
+        <el-form-item label="包装设备" required>
+          <el-select v-model="packForm.packDeviceId" placeholder="请选择封口机" style="width:100%">
+            <el-option-group v-for="group in packDevices" :key="group.centerId" :label="group.centerName">
+              <el-option
+                v-for="d in group.devices"
+                :key="d.id"
+                :label="`${d.deviceName}（${d.deviceNo}）`"
+                :value="d.id"
+                :disabled="d.status === 0" />
+            </el-option-group>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="热封温度(℃)">
+          <el-input-number v-model="packForm.packSealTemperature" :precision="1" :step="0.5" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="热封时间(秒)">
+          <el-input-number v-model="packForm.packSealTime" :min="0" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="灭菌方式">
+          <el-input v-model="packForm.packSterilizationMethod" placeholder="如：环氧乙烷灭菌" />
+        </el-form-item>
+        <el-form-item label="灭菌批号">
+          <el-input v-model="packForm.packSterilizationBatchNo" placeholder="如：STER20260528001" />
+        </el-form-item>
+      </el-form>
+
+      <div class="pack-footer-actions">
+        <el-button
+          type="primary"
+          :disabled="!packForm.packDeviceId || packSubmitting"
+          :loading="packSubmitting"
+          @click="handlePackFill">
+          保存包装信息
+        </el-button>
+        <el-button
+          type="success"
+          :disabled="!packFilled || packTransferring"
+          :loading="packTransferring"
+          @click="handlePackTransfer">
+          <el-icon><DArrowRight /></el-icon>
+          包装完成，流转入库
+        </el-button>
+      </div>
+    </div>
+  </dialog-modal>
+
   <dialog-modal
     v-model="productQcVisible"
     title="产品质检"
@@ -336,7 +444,7 @@ import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Search, Check, MoreFilled, DArrowRight,
-  DataLine, Aim, WarningFilled
+  DataLine, Aim, WarningFilled, Box
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
@@ -344,12 +452,14 @@ import DialogModal from '@/components/dialogModal.vue'
 import {
   getQcList, getQcProducts, markProductPass,
   markProductFail, transferToPack,
+  getDevicesByCenter, fillPackInfo, transferPackToStorage, getProductionRecordDetail,
+  type CenterDeviceGroupVO,
 } from '@/api/production'
 
 // ========== Data ==========
 const listTemplateRef = ref()
 const loading = ref(false)
-const activeStatus = ref('all')
+const activeStatus = ref(0)
 const filterInputsData = reactive({ productionCode: '', orderNo: '' })
 const filterDateRangesData = reactive({ qcStartTime: [] as string[] })
 const tableData = ref<any[]>([])
@@ -398,19 +508,11 @@ const stats = computed(() => [
 const pendingOf = (r: any) =>
   (r.totalProductCount || 0) - (r.qualifiedCount || 0) - (r.unqualifiedCount || 0)
 
-const statusTabs = computed(() => [
-  { label: '全部', value: 'all', count: tableData.value.length },
-  {
-    label: '待质检',
-    value: 'pending',
-    count: tableData.value.filter(r => pendingOf(r) > 0).length,
-  },
-  {
-    label: '已完成',
-    value: 'done',
-    count: tableData.value.filter(r => r.totalProductCount > 0 && pendingOf(r) === 0).length,
-  },
-])
+const statusTabs = [
+  { label: '全部', value: 0 },
+  { label: '质检中', value: 5010 },
+  { label: '包装中', value: 5050 },
+]
 
 const filterInputs = computed(() => [
   { modelKey: 'productionCode', placeholder: '流转卡编号' },
@@ -427,8 +529,6 @@ const filterDateRanges = computed(() => [
 ])
 
 const filteredTableData = computed(() => tableData.value.filter(r => {
-  if (activeStatus.value === 'pending' && pendingOf(r) === 0) return false
-  if (activeStatus.value === 'done' && (pendingOf(r) > 0 || !r.totalProductCount)) return false
   if (filterInputsData.productionCode && !r.recordNo?.toLowerCase().includes(filterInputsData.productionCode.toLowerCase())) return false
   if (filterInputsData.orderNo && !r.orderCode?.toLowerCase().includes(filterInputsData.orderNo.toLowerCase())) return false
   return true
@@ -443,7 +543,7 @@ const pagedTableData = computed(() => {
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await getQcList({ pageNum: 1, pageSize: 100 }) as any
+    const res = await getQcList({ pageNum: 1, pageSize: 100, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
     tableData.value = res.records
     pageInfo.totalCount = res.records.length
   } finally {
@@ -455,9 +555,10 @@ const currentChange = (page: number) => {
   pageInfo.currentPage = page
 }
 
-const switchStatus = (val: string) => {
+const switchStatus = (val: number) => {
   activeStatus.value = val
   pageInfo.currentPage = 1
+  loadData()
 }
 
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
@@ -473,7 +574,7 @@ const handleFilterReset = () => {
   filterInputsData.productionCode = ''
   filterInputsData.orderNo = ''
   filterDateRangesData.qcStartTime = []
-  activeStatus.value = 'all'
+  activeStatus.value = 0
   pageInfo.currentPage = 1
 }
 
@@ -603,6 +704,89 @@ const handleQcConfirm = async () => {
     submitting.value = false
   }
 }
+
+// ── 包装弹窗 ─────────────────────────────────────────────
+const packDialogVisible = ref(false)
+const packRecord = ref<any>(null)
+const packDevices = ref<CenterDeviceGroupVO[]>([])
+const packSubmitting = ref(false)
+const packTransferring = ref(false)
+const packFilled = ref(false)
+const packForm = reactive({
+  packDeviceId: null as number | null,
+  packSealTemperature: undefined as number | undefined,
+  packSealTime: undefined as number | undefined,
+  packSterilizationMethod: '',
+  packSterilizationBatchNo: '',
+})
+
+const handleOpenPack = async (row: any) => {
+  packRecord.value = { ...row }
+  packFilled.value = false
+  packForm.packDeviceId = null
+  packForm.packSealTemperature = undefined
+  packForm.packSealTime = undefined
+  packForm.packSterilizationMethod = ''
+  packForm.packSterilizationBatchNo = ''
+  packDialogVisible.value = true
+  const [detail, devices] = await Promise.all([
+    getProductionRecordDetail(row.id) as any,
+    getDevicesByCenter({ deviceType: 'SEALING_MACHINE' }) as unknown as CenterDeviceGroupVO[],
+  ])
+  packRecord.value = detail
+  packDevices.value = devices
+}
+
+const handlePackFill = async () => {
+  if (!packForm.packDeviceId || packSubmitting.value) return
+  packSubmitting.value = true
+  try {
+    await fillPackInfo(packRecord.value.id, {
+      packDeviceId: packForm.packDeviceId,
+      packSealTemperature: packForm.packSealTemperature,
+      packSealTime: packForm.packSealTime,
+      packSterilizationMethod: packForm.packSterilizationMethod || undefined,
+      packSterilizationBatchNo: packForm.packSterilizationBatchNo || undefined,
+    })
+    ElMessage.success('包装信息已保存')
+    packFilled.value = true
+  } finally {
+    packSubmitting.value = false
+  }
+}
+
+const handlePackTransfer = async () => {
+  if (!packFilled.value || packTransferring.value) return
+  await ElMessageBox.confirm(
+    `确认将流转卡 ${packRecord.value.recordNo} 包装完成并流转到入库？`,
+    '包装完成',
+    { confirmButtonText: '确认流转', cancelButtonText: '取消', type: 'success', customClass: 'auth-confirm-dialog' }
+  )
+  packTransferring.value = true
+  try {
+    await transferPackToStorage(packRecord.value.id)
+    ElMessage.success('已流转到入库')
+    packDialogVisible.value = false
+    loadData()
+  } finally {
+    packTransferring.value = false
+  }
+}
+
+const STATUS_MAP: Record<number, { label: string; type: string }> = {
+  3010: { label: '待打印', type: 'info' },
+  3020: { label: '打印中', type: 'warning' },
+  3030: { label: '打印完成', type: 'success' },
+  3040: { label: '打印失败', type: 'danger' },
+  4010: { label: '后处理中', type: 'warning' },
+  5010: { label: '质检中', type: 'primary' },
+  5050: { label: '包装中', type: 'warning' },
+  6010: { label: '入库中', type: 'primary' },
+  8010: { label: '已完成', type: 'success' },
+  9010: { label: '已取消', type: 'danger' },
+}
+const statusLabel = (s: number) => STATUS_MAP[s]?.label ?? s
+const statusTagType = (s: number) => STATUS_MAP[s]?.type ?? 'info'
 
 onMounted(() => loadData())
 </script>
@@ -779,20 +963,12 @@ onMounted(() => loadData())
   border-top: 1px solid var(--qc-border);
 }
 
-.transfer-btn {
-  background: var(--qc-success) !important;
-  border-color: var(--qc-success) !important;
+.transfer-btn.el-button--success {
+  //--el-button-bg-color: var(--qc-success);
+  //--el-button-border-color: var(--qc-success);
+  --el-button-hover-bg-color: #047857;
+  --el-button-hover-border-color: #047857;
   font-weight: 600;
-
-  &:hover:not(:disabled) {
-    background: #047857 !important;
-    border-color: #047857 !important;
-  }
-
-  &:disabled {
-    background: #9ca3af !important;
-    border-color: #9ca3af !important;
-  }
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -961,7 +1137,7 @@ onMounted(() => loadData())
   &--fail {
     &:hover {
       border-color: rgba(220, 38, 38, 0.4);
-      background: rgba(220, 38, 38, 0.03);
+      background: rgba(220, 38, 38, 0.4);
     }
 
     .pqc-toggle-btn__icon {
@@ -1014,5 +1190,37 @@ onMounted(() => loadData())
 .unqualified-slide-leave-from {
   opacity: 1;
   max-height: 200px;
+}
+
+.pack-dialog-shell {
+  padding: 10px 16px;
+}
+
+.pack-info-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.pack-info-label {
+  color: var(--qc-text-muted);
+  min-width: 80px;
+}
+
+.pack-info-value {
+  color: var(--qc-text);
+  font-weight: 600;
+  &.mono { font-family: "JetBrains Mono", monospace; }
+}
+
+.pack-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--qc-border);
+  margin-top: 8px;
 }
 </style>

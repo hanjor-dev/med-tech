@@ -652,15 +652,14 @@ const loadData = async () => {
     }
   })
 
-  if (detail.status >= 3030 && processMap['PRINT']) {
-    processMap['PRINT'].status = 2
-  }
+  if (detail.status >= 3030 && processMap['PRINT']) processMap['PRINT'].status = 2
+  if (detail.status >= 6010 && processMap['PACK']) processMap['PACK'].status = 2
 
   const firstNonDone = PROCESS_STEPS.value.find(s => !isStepDone(s.processType))
   if (firstNonDone?.processType === 'PACK') {
     activeStep.value = (props.orderType === 2 || detail.status >= 5050) ? 'PACK' : 'ULTRASONIC'
   } else {
-    activeStep.value = firstNonDone?.processType || 'PRINT'
+    activeStep.value = firstNonDone?.processType || PROCESS_STEPS.value.at(-1)!.processType
   }
 
   // 预加载当前激活工序的设备列表
@@ -743,6 +742,7 @@ const handleFlowCardClose = () => {
   Object.keys(processMap).forEach(k => delete processMap[k])
   Object.keys(deviceCache).forEach(k => delete deviceCache[k])
   activeStep.value = 'PRINT'
+  emit('success')
 }
 
 watch(() => props.modelValue, (val) => {

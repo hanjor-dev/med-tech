@@ -215,7 +215,7 @@
     </div>
   </list-template>
 
-  <production-detail-drawer v-model="detailDrawerVisible" :id="detailId" />
+  <production-detail-drawer v-model="detailDrawerVisible" :id="detailId" @close="fetchList" />
   <device-config-dialog v-model="deviceConfigVisible" :id="deviceConfigId" @success="handleDeviceConfigSuccess" />
   <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" :order-type="flowCardOrderType" @success="handleDeviceConfigSuccess" />
 

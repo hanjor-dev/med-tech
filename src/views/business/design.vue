@@ -443,7 +443,7 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    qrCodeUrl.value = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
     qrCodeImage.value = generateQRCode(qrCodeUrl.value)
     showQRCodeDialog.value = true
   } catch {
@@ -848,7 +848,7 @@ const handleStlView = async (row: DesignWorkorderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    const url = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
     ElMessage.error('加载影像失败')

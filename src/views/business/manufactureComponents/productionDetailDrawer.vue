@@ -223,7 +223,10 @@ import dialogModal from '@/components/dialogModal.vue'
 import { getProductionRecordDetail, downloadDesignPackage, type ProductionRecordDetailVO } from '@/api/production'
 
 const props = defineProps<{ modelValue: boolean; id: number | null }>()
-const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
+const emit = defineEmits<{
+  (e: 'update:modelValue', v: boolean): void
+  (e: 'close'): void
+}>()
 
 const visible = computed({
   get: () => props.modelValue,
@@ -237,12 +240,12 @@ const detail = ref<ProductionRecordDetailVO | null>(null)
 const STATUS_NAME: Record<number, string> = {
   2050: '待下载', 3010: '待打印', 3020: '打印中', 3030: '打印完成',
   3040: '打印失败', 4010: '后处理中', 5010: '质检中', 5050: '包装中',
-  6010: '入库中', 8010: '已完成', 9010: '已取消',
+  6010: '入库', 9010: '已取消',
 }
 const STATUS_TAG: Record<number, string> = {
   2050: 'info', 3010: 'warning', 3020: 'primary', 3030: 'success',
   3040: 'danger', 4010: 'warning', 5010: 'primary', 5050: 'primary',
-  6010: 'success', 8010: 'success', 9010: 'info',
+  6010: 'success', 9010: 'info',
 }
 const statusTagType = (s: number) => (STATUS_TAG[s] || 'info') as any
 const statusName = (s: number) => STATUS_NAME[s] || '未知'
@@ -255,8 +258,7 @@ const progressSteps = computed(() => {
     { value: 4010, label: '后处理中' },
     { value: 5010, label: '质检中' },
     { value: 5050, label: '包装中' },
-    { value: 6010, label: '入库中' },
-    { value: 8010, label: '已完成' },
+    { value: 6010, label: '入库' },
   ]
   if (detail.value?.orderType !== 1) return steps.filter(s => s.value !== 4010)
   return steps
@@ -281,7 +283,7 @@ watch(() => props.modelValue, async (val) => {
   }
 })
 
-watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
+watch(visible, (val) => { if (!val) { emit('update:modelValue', false); emit('close') } })
 
 const triggerDownload = (url: string, name: string) => {
   const a = document.createElement('a')

@@ -68,6 +68,12 @@
           </el-table-column>
 
           <el-table-column label="创建时间" width="160" align="center" prop="createTime" />
+
+          <el-table-column label="操作" width="80" align="center" fixed="right">
+            <template #default="{ row }">
+              <el-button size="small" type="primary" link @click="openDetail(row.id)">详情</el-button>
+            </template>
+          </el-table-column>
         </el-table>
 
         <page-box
@@ -79,17 +85,24 @@
       </el-card>
     </div>
   </list-template>
+
+  <production-detail-drawer v-model="detailVisible" :id="detailId" />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
-import { getQcList } from '@/api/production'
+import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
+import { getProductionRecordList } from '@/api/production'
 
 const listTemplateRef = ref()
 const loading = ref(false)
 const tableData = ref<any[]>([])
+const detailVisible = ref(false)
+const detailId = ref<number | null>(null)
+
+const openDetail = (id: number) => { detailId.value = id; detailVisible.value = true }
 const filterData = reactive({ productionCode: '', orderNo: '' })
 const pageInfo = reactive({ currentPage: 1, pageSize: 10 })
 
@@ -126,12 +139,8 @@ const pagedData = computed(() => {
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await getQcList({ pageNum: 1, pageSize: 200 }) as any
-    // 只展示已完成（待检数为0）的批次
-    tableData.value = res.records.filter((r: any) =>
-      r.totalProductCount > 0 &&
-      (r.totalProductCount - (r.qualifiedCount || 0) - (r.unqualifiedCount || 0)) === 0
-    )
+    const res = await getProductionRecordList({ pageNum: 1, pageSize: 200, status: 6010 }) as any
+    tableData.value = res.records
   } finally {
     loading.value = false
   }
