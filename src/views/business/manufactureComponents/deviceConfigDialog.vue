@@ -73,12 +73,12 @@
             :key="p.id"
             :label="p.deviceName"
             :value="p.id"
-            :disabled="p.status !== 1">
+            :disabled="p.status !== 0">
             <div class="dcfg-printer-opt">
               <span class="dcfg-printer-opt__name">{{ p.deviceName }}</span>
               <span class="dcfg-printer-opt__no">{{ p.deviceNo }}</span>
-              <el-tag size="small" :type="p.status === 1 ? 'success' : 'danger'" effect="plain">
-                {{ p.status === 1 ? '空闲' : '占用' }}
+              <el-tag size="small" :type="p.status === 0 ? 'success' : 'danger'" effect="plain">
+                {{ p.statusName || (p.status === 0 ? '空闲' : '占用') }}
               </el-tag>
             </div>
           </el-option>

@@ -263,26 +263,18 @@
           <div class="line-chart" ref="trendChartRef">
             <div class="line-chart-svg">
               <svg viewBox="0 0 400 200" preserveAspectRatio="none">
-                <!-- Grid lines -->
                 <line x1="50" y1="20" x2="380" y2="20" stroke="#f1f5f9" stroke-width="1"/>
                 <line x1="50" y1="60" x2="380" y2="60" stroke="#f1f5f9" stroke-width="1"/>
                 <line x1="50" y1="100" x2="380" y2="100" stroke="#f1f5f9" stroke-width="1"/>
                 <line x1="50" y1="140" x2="380" y2="140" stroke="#f1f5f9" stroke-width="1"/>
                 <line x1="50" y1="180" x2="380" y2="180" stroke="#f1f5f9" stroke-width="1"/>
-                <!-- Area fill -->
-                <path d="M50 140 L132 125 L215 110 L380 80 L380 180 L50 180 Z" fill="url(#primaryGradient)" opacity="0.3"/>
-                <!-- Lines -->
-                <path d="M50 140 L132 125 L215 110 L380 80" fill="none" stroke="#2f5bff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M50 155 L132 145 L215 135 L380 115" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <!-- Dots -->
-                <circle cx="50" cy="140" r="4" fill="#2f5bff"/>
-                <circle cx="132" cy="125" r="4" fill="#2f5bff"/>
-                <circle cx="215" cy="110" r="4" fill="#2f5bff"/>
-                <circle cx="380" cy="80" r="4" fill="#2f5bff"/>
-                <!-- X labels -->
+                <path :d="newArea" fill="url(#primaryGradient)" opacity="0.3"/>
+                <polyline :points="newPolyline" fill="none" stroke="#2f5bff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline :points="donePolyline" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle v-for="(pt, i) in newPts" :key="'n'+i" :cx="pt.split(' ')[0]" :cy="pt.split(' ')[1]" r="4" fill="#2f5bff"/>
                 <text x="50" y="195" text-anchor="middle" fill="#909399" font-size="11">第1周</text>
-                <text x="132" y="195" text-anchor="middle" fill="#909399" font-size="11">第2周</text>
-                <text x="215" y="195" text-anchor="middle" fill="#909399" font-size="11">第3周</text>
+                <text x="160" y="195" text-anchor="middle" fill="#909399" font-size="11">第2周</text>
+                <text x="270" y="195" text-anchor="middle" fill="#909399" font-size="11">第3周</text>
                 <text x="380" y="195" text-anchor="middle" fill="#909399" font-size="11">第4周</text>
                 <defs>
                   <linearGradient id="primaryGradient" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -523,27 +515,51 @@ function rnd(min: number, max: number) { return Math.floor(Math.random() * (max 
 function rndF(min: number, max: number) { return +(Math.random() * (max - min) + min).toFixed(1) }
 
 const stats = reactive({
-  totalOrders: rnd(800, 1800),
-  totalChange: rndF(2, 15),
-  completionRate: rnd(55, 85),
+  totalOrders: rnd(5, 20),
+  totalChange: rndF(1, 9),
+  completionRate: rnd(5, 20),
   rateChange: rndF(0.5, 5),
-  avgCycle: rnd(12, 25),
+  avgCycle: rnd(5, 18),
   cycleChange: -rndF(0.5, 3),
-  activeOrders: rnd(200, 600),
-  abnormalOrders: rnd(10, 50),
+  activeOrders: rnd(5, 20),
+  abnormalOrders: rnd(5, 15),
   abnormalRate: rndF(1, 6),
-  efficiency: rnd(15, 35),
-  activeUsers: rnd(80, 200),
-  userChange: rndF(1, 10),
-  dataGrowth: rndF(5, 20)
+  efficiency: rnd(5, 18),
+  activeUsers: rnd(5, 20),
+  userChange: rndF(1, 9),
+  dataGrowth: rndF(5, 18)
 })
 
 const metrics = reactive({
-  todayNew: rnd(20, 80),
-  todayCompleted: rnd(15, 70),
-  currentAbnormal: rnd(5, 50),
-  pendingReview: rnd(20, 90)
+  todayNew: rnd(5, 20),
+  todayCompleted: rnd(5, 18),
+  currentAbnormal: rnd(5, 15),
+  pendingReview: rnd(5, 20)
 })
+
+// 订单趋势折线图数据（4周，3条线）
+const weeks = ['第1周', '第2周', '第3周', '第4周']
+const trendData = {
+  new:    weeks.map(() => rnd(5, 20)),
+  done:   weeks.map(() => rnd(5, 18)),
+  cancel: weeks.map(() => rnd(1, 8)),
+}
+
+// 将数值映射到 SVG Y 坐标（绘图区 y: 20~180，x: 50~380）
+function toSvgPoints(data: number[]) {
+  const max = 20, min = 0
+  const xs = [50, 160, 270, 380]
+  return data.map((v, i) => {
+    const y = 180 - ((v - min) / (max - min)) * 160
+    return `${xs[i]} ${y}`
+  })
+}
+
+const newPts  = toSvgPoints(trendData.new)
+const donePts = toSvgPoints(trendData.done)
+const newPolyline  = newPts.join(' L ')
+const donePolyline = donePts.join(' L ')
+const newArea = `M ${newPts.join(' L ')} L 380 180 L 50 180 Z`
 
 // Methods
 const handleRefresh = () => {
