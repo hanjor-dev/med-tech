@@ -385,7 +385,7 @@ import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
 import { orgAll, orgDetail } from '@/api/org'
-import { getConfigDetail } from '@/api/param'
+import { getConfigDetail,getConfigDetailByKey } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
@@ -474,7 +474,7 @@ const loadManufacturerOrg = async () => {
   if (manufacturerOrg.value) return
   manufacturerOrgLoading.value = true
   try {
-    const config = await getConfigDetail(34) as any
+    const config = await getConfigDetailByKey('manufacturer.org.id') as any
     const orgId = config?.configValue ? Number(config.configValue) : null
     if (orgId) {
       const org = await orgDetail(orgId) as any

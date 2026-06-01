@@ -108,7 +108,7 @@
 
             <el-table-column label="状态" width="100" align="center">
               <template #default="{ row }">
-                <el-tag size="small" :type="statusTagType(row.status)" effect="plain">
+                <el-tag size="small" :style="statusStyle(row.status)">
                   {{ statusLabel(row.status) }}
                 </el-tag>
               </template>
@@ -116,13 +116,16 @@
 
             <el-table-column label="创建时间" width="160" align="center" prop="createTime" />
 
-            <el-table-column label="操作" width="120" align="center" fixed="right">
+            <el-table-column label="操作" width="170" align="center" fixed="right">
               <template #default="{ row }">
                 <el-button v-if="row.status !== 5050" link type="primary" size="small" @click="handleOpenQc(row)">
                   <el-icon><Aim /></el-icon>质检
                 </el-button>
                 <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)">
                   <el-icon><Box /></el-icon>包装
+                </el-button>
+                <el-button v-if="row.unqualifiedCount > 0" link type="warning" size="small" @click="handleOpenReInspect(row)">
+                  <el-icon><Refresh /></el-icon>重新质检
                 </el-button>
               </template>
             </el-table-column>
@@ -151,7 +154,7 @@
     width="900px"
     :loading="productsLoading"
     :show-footer="false"
-    @modal-close="qcDialogVisible = false">
+    @modal-close="handleQcDialogClose">
 
     <!-- 弹窗头部：批次概览 -->
     <div class="qc-dialog-shell">
@@ -168,6 +171,19 @@
             <span class="qc-header__recordno">{{ currentRecord?.recordNo }}</span>
             <span class="qc-header__sep">·</span>
             <span class="qc-header__pkgcode">{{ currentRecord?.designPackageCode }}</span>
+            <span class="qc-header__sep">·</span>
+            <span class="qc-header__info">批号：{{ currentRecord?.productionBatchNo || '—' }}</span>
+          </div>
+          <div class="qc-header__meta" style="margin-top:4px;flex-wrap:wrap;gap:12px">
+            <span class="qc-header__info" v-if="currentRecord?.orderCode">订单：{{ currentRecord.orderCode }}</span>
+            <span class="qc-header__info" v-if="currentRecord?.hospitalName">医院：{{ currentRecord.hospitalName }}</span>
+            <span class="qc-header__info" v-if="currentRecord?.hospitalDeptName">科室：{{ currentRecord.hospitalDeptName }}</span>
+            <span class="qc-header__info" v-if="currentRecord?.doctorName">医生：{{ currentRecord.doctorName }}</span>
+            <span class="qc-header__info" v-if="currentRecord?.patientName">患者：{{ currentRecord.patientName }}</span>
+            <span class="qc-header__info" v-if="currentRecord?.expectedDeliveryDate">交付：{{ currentRecord.expectedDeliveryDate }}</span>
+            <span class="qc-header__info" v-if="currentRecord?.orgName">机构：{{ currentRecord.orgName }}</span>
+            <el-tag v-if="currentRecord?.isUrgent === 1" size="small" type="danger" effect="plain" style="height:20px">加急</el-tag>
+            <el-tag v-if="currentRecord?.isPostal === 1" size="small" type="info" effect="plain" style="height:20px">邮寄</el-tag>
           </div>
         </div>
         <div class="qc-header__stats">
@@ -221,13 +237,13 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="操作" width="80" align="center">
+          <el-table-column label="操作" width="90" align="center">
             <template #default="{ row }">
               <el-button
-                v-if="!row.qcResult"
+                v-if="!row.qcResult || (reInspectMode && row.qcResult === 'fail')"
                 link type="primary" size="small"
                 @click="openProductQc(row)">
-                <el-icon><Aim /></el-icon>质检
+                <el-icon><Aim /></el-icon>{{ row.qcResult === 'fail' ? '重新质检' : '质检' }}
               </el-button>
               <span v-else class="text-gray">—</span>
             </template>
@@ -444,7 +460,7 @@ import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Search, Check, MoreFilled, DArrowRight,
-  DataLine, Aim, WarningFilled, Box
+  DataLine, Aim, WarningFilled, Box, Refresh
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
@@ -455,6 +471,7 @@ import {
   getDevicesByCenter, fillPackInfo, transferPackToStorage, getProductionRecordDetail,
   type CenterDeviceGroupVO,
 } from '@/api/production'
+import { statusLabel, statusStyle } from './statusConfig'
 
 // ========== Data ==========
 const listTemplateRef = ref()
@@ -593,6 +610,7 @@ const handleHeaderScan = () => {
 
 // ── 质检弹窗 ─────────────────────────────────────────────
 const qcDialogVisible = ref(false)
+const reInspectMode = ref(false)
 const currentRecord = ref<any>(null)
 const currentProducts = ref<any[]>([])
 const productsLoading = ref(false)
@@ -608,6 +626,15 @@ const pendingCount = computed(() =>
 const canTransfer = computed(() =>
   currentProducts.value.length > 0 && pendingCount.value === 0
 )
+
+const handleQcDialogClose = () => {
+  reInspectMode.value = false
+}
+
+const handleOpenReInspect = (row: any) => {
+  reInspectMode.value = true
+  handleOpenQc(row)
+}
 
 const handleOpenQc = async (row: any, autoOpenProduct?: any) => {
   currentRecord.value = { ...row }
@@ -773,20 +800,6 @@ const handlePackTransfer = async () => {
   }
 }
 
-const STATUS_MAP: Record<number, { label: string; type: string }> = {
-  3010: { label: '待打印', type: 'info' },
-  3020: { label: '打印中', type: 'warning' },
-  3030: { label: '打印完成', type: 'success' },
-  3040: { label: '打印失败', type: 'danger' },
-  4010: { label: '后处理中', type: 'warning' },
-  5010: { label: '质检中', type: 'primary' },
-  5050: { label: '包装中', type: 'warning' },
-  6010: { label: '入库中', type: 'primary' },
-  8010: { label: '已完成', type: 'success' },
-  9010: { label: '已取消', type: 'danger' },
-}
-const statusLabel = (s: number) => STATUS_MAP[s]?.label ?? s
-const statusTagType = (s: number) => STATUS_MAP[s]?.type ?? 'info'
 
 onMounted(() => loadData())
 </script>
@@ -875,6 +888,11 @@ onMounted(() => loadData())
     font-size: 13px;
     color: #7c3aed;
     font-weight: 600;
+  }
+
+  &__info {
+    font-size: 12px;
+    color: var(--qc-text-muted);
   }
 
   &__stats { display: flex; gap: 10px; align-items: center; }

@@ -38,7 +38,7 @@ let smsTimer: ReturnType<typeof setInterval> | null = null
 /* ── SMS cooldown config ───────────────────────────────────── */
 const getCaptchaCooldown = async (): Promise<number> => {
   try {
-    const res = await fetch('/yi/system/config/5')
+    const res = await fetch('/yi/system/config/key?key=captcha.expire.seconds')
     const json = await res.json()
     const val = json?.data?.configValue
     return val ? parseInt(String(val), 10) : 60

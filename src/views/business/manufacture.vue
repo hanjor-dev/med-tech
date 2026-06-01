@@ -119,7 +119,7 @@
 
             <el-table-column label="当前工序" width="110" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.currentProcessName" size="small" :type="processTagType(row.currentProcessName)" effect="light">
+                <el-tag v-if="row.currentProcessName" size="small" :style="processTagStyle(row.currentProcessName)">
                   {{ row.currentProcessName }}
                 </el-tag>
                 <span v-else style="color:#94a3b8">—</span>
@@ -128,8 +128,8 @@
 
             <el-table-column label="生产状态" width="110" align="center">
               <template #default="{ row }">
-                <el-tag size="small" :type="statusTagType(row.status)" effect="light" round>
-                  {{ statusName(row.status) }}
+                <el-tag size="small" :style="statusStyle(row.status)" round>
+                  {{ statusLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -188,7 +188,7 @@
                       <el-dropdown-item command="preview">
                         <el-icon><View /></el-icon>详情
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="[3010, 3020].includes(row.status)" command="config">
+                      <el-dropdown-item v-if="row.status === 3010" command="config">
                         <el-icon><Setting /></el-icon>设备配置
                       </el-dropdown-item>
                       <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard">
@@ -240,6 +240,7 @@ import ProductionDetailDrawer from './manufactureComponents/productionDetailDraw
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
 import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, type ProductionRecordVO, type ProductionProductDetailVO } from '@/api/production'
+import { statusLabel, statusStyle } from './statusConfig'
 
 const loading = ref(false)
 const tableData = ref<ProductionRecordVO[]>([])
@@ -252,26 +253,19 @@ const productLoading = ref(false)
 const productTableData = ref<ProductionProductDetailVO[]>([])
 const productPageInfo = reactive({ currentPage: 1, pageSize: 20, totalCount: 0 })
 
-const STATUS_NAME: Record<number, string> = {
-  2050: '待下载', 3010: '待打印', 3020: '打印中', 3030: '打印完成',
-  3040: '打印失败', 4010: '后处理中', 5010: '质检中', 5050: '包装中',
-  6010: '入库中', 8010: '已完成', 9010: '已取消',
-}
-const STATUS_TAG: Record<number, string> = {
-  2050: 'info', 3010: 'warning', 3020: 'primary', 3030: 'success',
-  3040: 'danger', 4010: 'warning', 5010: 'primary', 5050: 'primary',
-  6010: 'success', 8010: 'success', 9010: 'info',
-}
-const statusName = (s: number) => STATUS_NAME[s] || '未知'
-const statusTagType = (s: number) => (STATUS_TAG[s] || 'info') as any
 
-const PROCESS_TAG: Record<string, string> = {
-  '打印': 'primary', '后处理': 'warning', '质检': 'info',
-  '包装': 'success', '入库': 'success',
+const PROCESS_TAG: Record<string, { bg: string; color: string }> = {
+  '打印':  { bg: '#dbeafe', color: '#1d4ed8' },
+  '后处理': { bg: '#ffedd5', color: '#c2410c' },
+  '质检':  { bg: '#fef9c3', color: '#a16207' },
+  '包装':  { bg: '#dcfce7', color: '#15803d' },
+  '入库':  { bg: '#f3e8ff', color: '#7e22ce' },
 }
-const processTagType = (name: string) => {
+const processTagType = (_name: string) => ''
+const processTagStyle = (name: string) => {
   const key = Object.keys(PROCESS_TAG).find(k => name.includes(k))
-  return (key ? PROCESS_TAG[key] : 'info') as any
+  const c = key ? PROCESS_TAG[key] : { bg: '#f1f5f9', color: '#64748b' }
+  return { background: c.bg, color: c.color, border: 'none' }
 }
 
 const statusTabs = [
@@ -409,10 +403,13 @@ const handleGenerateExcel = async (row: ProductionRecordVO) => {
   try {
     const res = await generateFlowCardExcel(row.id)
     const data = (res as any).data ?? res
+    const blob = await fetch(data.fileUrl).then(r => r.blob())
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = data.fileUrl
+    a.href = url
     a.download = data.fileName
     a.click()
+    URL.revokeObjectURL(url)
   } finally {
     excelLoadingId.value = null
   }

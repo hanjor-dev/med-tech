@@ -50,8 +50,8 @@
         <div class="dwd-order-grid">
           <div class="dwd-order-grid__label">生产状态</div>
           <div class="dwd-order-grid__value">
-            <el-tag size="small" :type="statusTagType(detail.status)" effect="dark">
-              {{ statusName(detail.status) }}
+            <el-tag size="small" :style="statusStyle(detail.status)">
+              {{ statusLabel(detail.status) }}
             </el-tag>
           </div>
 
@@ -140,7 +140,7 @@
         </section>
 
         <!-- 02 文件下载 -->
-        <section class="form-section" v-if="detail.instructionFile || detail.drawingFile || detail.dataPackageFile">
+        <section class="form-section" v-if="detail.instructionFile || detail.drawingFile || detail.dataPackageFile || detail.flowCardFile">
           <div class="form-section-header">
             <span class="form-section-num">02</span>
             <span class="form-section-line"></span>
@@ -155,6 +155,7 @@
                 <span class="dwd-file-card__name">指令单</span>
               </div>
               <div class="dwd-file-card__actions">
+                <el-button size="small" @click="previewFile(detail.instructionFile!.fileUrl, '指令单', 'instruction')">预览</el-button>
                 <el-button size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, '指令单')">下载</el-button>
               </div>
             </div>
@@ -166,6 +167,7 @@
                 <span class="dwd-file-card__name">图纸</span>
               </div>
               <div class="dwd-file-card__actions">
+                <el-button size="small" @click="previewFile(detail.drawingFile!.fileUrl, '图纸', 'drawing')">预览</el-button>
                 <el-button size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, '图纸')">下载</el-button>
               </div>
             </div>
@@ -179,6 +181,18 @@
               </div>
               <div class="dwd-file-card__actions">
                 <el-button size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">下载</el-button>
+              </div>
+            </div>
+            <div v-if="detail.flowCardFile" class="dwd-file-card">
+              <div class="dwd-file-card__icon" style="background:#0369a1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              </div>
+              <div class="dwd-file-card__info">
+                <span class="dwd-file-card__name">{{ detail.flowCardFile.fileName || '流转卡' }}</span>
+              </div>
+              <div class="dwd-file-card__actions">
+                <el-button size="small" @click="previewFile(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡', 'instruction')">预览</el-button>
+                <el-button size="small" type="primary" @click="triggerDownload(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡')">下载</el-button>
               </div>
             </div>
           </div>
@@ -196,12 +210,24 @@
             <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
               <div class="dwd-rebuild-card__header">
                 <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag>
-                <div class="dwd-rebuild-card__name">{{ item.productName }}</div>
+                <div class="dwd-rebuild-card__name">{{ item.fileName }}</div>
               </div>
               <div class="dwd-rebuild-card__reqs">
                 <div class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">编号</span>
                   <span class="dwd-rebuild-req__text">{{ item.productNo }}</span>
+                </div>
+                <div v-if="item.productName" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">产品名称</span>
+                  <span class="dwd-rebuild-req__text">{{ item.productName }}</span>
+                </div>
+                <div v-if="item.materialName" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">材料</span>
+                  <span class="dwd-rebuild-req__text">{{ item.materialName }}</span>
+                </div>
+                <div v-if="item.specName" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">规格</span>
+                  <span class="dwd-rebuild-req__text">{{ item.specName }}</span>
                 </div>
                 <div v-if="item.udiCode" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">UDI</span>
@@ -214,13 +240,17 @@
       </main>
     </div>
   </dialog-modal>
+
+  <file-preview-dialog v-model="previewVisible" :file-url="previewUrl" :file-name="previewFileName" />
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
+import FilePreviewDialog from './filePreviewDialog.vue'
 import { getProductionRecordDetail, downloadDesignPackage, type ProductionRecordDetailVO } from '@/api/production'
+import { statusLabel, statusStyle } from '../statusConfig'
 
 const props = defineProps<{ modelValue: boolean; id: number | null }>()
 const emit = defineEmits<{
@@ -237,18 +267,6 @@ const loading = ref(false)
 const downloading = ref(false)
 const detail = ref<ProductionRecordDetailVO | null>(null)
 
-const STATUS_NAME: Record<number, string> = {
-  2050: '待下载', 3010: '待打印', 3020: '打印中', 3030: '打印完成',
-  3040: '打印失败', 4010: '后处理中', 5010: '质检中', 5050: '包装中',
-  6010: '入库', 9010: '已取消',
-}
-const STATUS_TAG: Record<number, string> = {
-  2050: 'info', 3010: 'warning', 3020: 'primary', 3030: 'success',
-  3040: 'danger', 4010: 'warning', 5010: 'primary', 5050: 'primary',
-  6010: 'success', 9010: 'info',
-}
-const statusTagType = (s: number) => (STATUS_TAG[s] || 'info') as any
-const statusName = (s: number) => STATUS_NAME[s] || '未知'
 
 const progressSteps = computed(() => {
   const steps = [
@@ -285,11 +303,25 @@ watch(() => props.modelValue, async (val) => {
 
 watch(visible, (val) => { if (!val) { emit('update:modelValue', false); emit('close') } })
 
-const triggerDownload = (url: string, name: string) => {
+const previewVisible = ref(false)
+const previewUrl = ref<string | null>(null)
+const previewFileName = ref('')
+const previewFileType = ref<'drawing' | 'instruction'>('instruction')
+
+const previewFile = (url: string, name: string, type: 'drawing' | 'instruction') => {
+  previewUrl.value = url
+  previewFileName.value = name
+  previewFileType.value = type
+  previewVisible.value = true
+}
+
+const triggerDownload = async (url: string, name: string) => {
+  const blob = await fetch(url).then(r => r.blob())
   const a = document.createElement('a')
-  a.href = url
+  a.href = URL.createObjectURL(blob)
   a.download = name
   a.click()
+  URL.revokeObjectURL(a.href)
 }
 
 const handleDownloadPackage = async () => {
@@ -632,7 +664,8 @@ const handleDownloadPackage = async () => {
   color: #94a3b8;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  width: 28px;
+  width: auto;
+  white-space: nowrap;
   flex-shrink: 0;
   padding-top: 1px;
 }

@@ -21,6 +21,9 @@ export interface ProductionProductVO {
   id: number
   productNo: string
   productName: string
+  specName: string
+  materialName: string
+  fileName: string
   status: string
   qcResult: string | null
   udiCode: string | null
@@ -83,6 +86,7 @@ export interface ProductionRecordDetailVO extends ProductionRecordVO {
   instructionFile?: FileInfo
   drawingFile?: FileInfo
   dataPackageFile?: FileInfo
+  flowCardFile?: FileInfo
 }
 
 export const getProductionRecordList = (data: ProductionRecordQuery) =>

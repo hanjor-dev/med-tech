@@ -104,6 +104,7 @@
                 clearable
                 size="default"
                 style="width: 100%"
+                :disabled="activeStep === 'PRINT' && flowCardData.orderStatus === 3020"
                 @change="onPrimaryDeviceChange">
                 <el-option
                   v-for="d in availablePrimaryDevices"
@@ -622,6 +623,8 @@ const loadData = async () => {
       qcResult: p.qcResult === 'pass' ? 1 : 0,
       failReason: '',
       handleType: '',
+      colorName: p.colorName,
+      statusName: p.statusName
     })),
   })
 
