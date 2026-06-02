@@ -40,14 +40,14 @@
               <span class="pkg-item__badge">×{{ pkg.fileCount }}</span>
             </div>
             <!-- 数据包确认状态 -->
-            <div class="pkg-item__status-wrap">
+            <!-- <div class="pkg-item__status-wrap">
               <span
                 class="pkg-item__status-tag"
                 :class="pkgLatestConfirmedStatus(pkg) === 'confirmed' ? 'pkg-item__status-tag--confirmed' : 'pkg-item__status-tag--pending'"
               >
                 {{ pkgLatestConfirmedStatus(pkg) === 'confirmed' ? '已确认' : '待确认' }}
               </span>
-            </div>
+            </div> -->
             <div class="pkg-item__files">
               <span v-for="f in (pkg.files || []).slice(0, 3)" :key="f.id" class="pkg-item__tag">
                 {{ f.fileName }}
@@ -829,12 +829,14 @@ const handleDrawUploadFileChange = async (e: Event) => {
   lastUploadedDrawFileName.value = ''
   try {
     const token = Session.get('token') || ''
+    const formData = new FormData()
+    formData.append('file', file)
     const res = await fetch(
       `/yi/design/workorder/${props.orderId}/package/${selectedPackage.value.id}/drawing/upload-revised/${pkgLatestDraw.value.id}`,
       {
         method: 'POST',
         headers: { 'satoken': token },
-        body: file,
+        body: formData,
       }
     )
     const data = await res.json()

@@ -135,22 +135,27 @@ const beforeUpload = (file: UploadRawFile, config: FileTypeConfig): boolean => {
 
 const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeConfig) => {
   ensureInitialized(config.type)
-  const list = fileMap.value[config.type]
+
+  // 增量合并：保留已有文件（成功/失败），只追加本次新来的 raw 文件
+  const existingUids = new Set((fileMap.value[config.type] || []).map(f => f.uid))
+  const newRawFiles = (files || []).filter(f => f.raw && !existingUids.has(f.uid))
+
+  if (newRawFiles.length > 0) {
+    fileMap.value[config.type] = [
+      ...(fileMap.value[config.type] || []),
+      ...newRawFiles,
+    ]
+  }
+
   if (!beforeUpload(file.raw as UploadRawFile, config)) {
-    const valid = files.filter(f => f.status !== 'fail')
-    fileMap.value[config.type] = valid
+    fileMap.value[config.type] = (fileMap.value[config.type] || []).filter(f => f.uid !== file.uid)
     return
   }
 
-  const existingSuccessful = (list || []).filter(
-    f => f.status === 'success' || f.response?.code === 200
-  )
-  fileMap.value[config.type] = [...existingSuccessful, ...files.filter(f => f.raw)]
-
   if (config.uploadBatch !== false) {
     const debounceMs = config.uploadDebounce ?? 150
-    for (const f of files) {
-      if (f.raw && !uploadPending.value[config.type].some(p => p.uid === f.uid)) {
+    for (const f of newRawFiles) {
+      if (!uploadPending.value[config.type].some(p => p.uid === f.uid)) {
         uploadPending.value[config.type].push(f)
       }
     }
@@ -164,10 +169,8 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
       }
     }, debounceMs)
   } else {
-    for (const f of files) {
-      if (f.raw) {
-        uploadSingle(f, config)
-      }
+    for (const f of newRawFiles) {
+      uploadSingle(f, config)
     }
   }
 }

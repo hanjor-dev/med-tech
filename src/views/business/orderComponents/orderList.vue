@@ -343,21 +343,21 @@
                         </span>
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleModify(row)"
-                        v-if="row.phase === 10 && (canModifyOrder || row.status === 1020)">
+                        v-if="row.status !== 9010 && row.phase === 10 && (canModifyOrder || row.status === 1020)">
                         <span v-permission="'order:Modify'">
                           <el-icon>
                             <EditPen />
                           </el-icon>修改订单
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleViewModifyLog(row)">
+                      <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-if="row.status !== 9010">
                         <span v-permission="'order:ModifyHistory'">
                           <el-icon>
                             <Edit />
                           </el-icon>修改历史
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleCancel(row)">
+                      <el-dropdown-item @click.stop="handleCancel(row)" v-if="row.status !== 9010">
                         <span v-permission="'order:Cancel'">
                           <el-icon>
                             <Remove />
@@ -371,7 +371,7 @@
                           </el-icon>影像在线预览
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleEncodeView(row)">
+                      <el-dropdown-item @click.stop="handleEncodeView(row)" v-if="row.status !== 9010">
                         <span v-permission="'order:View'">
                           <el-icon>
                             <Link />
@@ -539,10 +539,11 @@
         :size="200"
         color-dark="#2563EB"
         color-light="transparent"
-        :logo-src="qrLogoDataUrl" 
+        :logo-src="qrLogoDataUrl"
         :logo-scale="0.35"
         logo-background-color="#ffffff"
       />
+      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -947,6 +948,7 @@ const showOrderDetail = ref(false)
 
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
+const qrCodePatientName = ref('')
 const qrLogoDataUrl = '/src/assets/4.ico'
 
 const handleEncodeView = async (row: OrderVO) => {
@@ -954,6 +956,7 @@ const handleEncodeView = async (row: OrderVO) => {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
     qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    qrCodePatientName.value = row.patientName || ''
     showQRCodeDialog.value = true
   } catch {
     ElMessage.error('生成二维码失败')
@@ -1354,8 +1357,16 @@ onMounted(() => {
 // 二维码弹窗样式
 .qrcode-wrapper {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding: 16px 0 8px;
+}
+
+.qrcode-patient-name {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
 }
 
 .qrcode-url {

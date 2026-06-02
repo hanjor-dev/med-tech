@@ -379,6 +379,7 @@
         :logo-corner-radius="8"
         white-margin
       />
+      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -443,6 +444,7 @@ const pager = reactive({
 
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
+const qrCodePatientName = ref('')
 const qrLogoDataUrl = '/src/assets/4.ico'
 
 const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
@@ -450,6 +452,7 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
     qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    qrCodePatientName.value = row.patientName || ''
     showQRCodeDialog.value = true
   } catch {
     ElMessage.error('生成二维码失败')
@@ -762,6 +765,13 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
   const status = row.status
   const pkgCount = row.packageCount ?? 0
   const hasPrintInfo = row.hasPrintInfo ?? 0
+
+  if (status === 9010) {
+    return [
+      { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
+      { command: 'stlInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:StlView' },
+    ]
+  }
 
   if (status === 2010) {
     return [
@@ -1335,7 +1345,15 @@ onMounted(async () => {
 // 二维码弹窗样式
 .qrcode-wrapper {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding: 16px 0 8px;
+}
+
+.qrcode-patient-name {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
 }
 </style>

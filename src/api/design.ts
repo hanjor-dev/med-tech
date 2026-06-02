@@ -488,6 +488,8 @@ export async function designModelDelete(modelId: number, orderId: number): Promi
  * DELETE /design/report/{fileId}?orderId={orderId}
  */
 export async function designReportDelete(fileId: number, orderId: number): Promise<void> {
+  debugger
+  console.log(fileId, orderId, 'fileId, orderId')
   await $axios(`/design/report/${fileId}?orderId=${orderId}`, { method: 'delete' })
 }
 

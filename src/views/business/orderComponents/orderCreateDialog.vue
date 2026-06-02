@@ -413,7 +413,7 @@ const form = reactive<OrderFormData>(getDefaultForm())
 
 // ── 审批文件上传 ──────────────────────────────────────────────
 const isTestOrAgent = computed(() => {
-  return form.businessType === '11.2' || form.businessType === '11.4'
+  return form.businessType === '11.2' || form.businessType === '11.3'
 })
 
 const approvalUploadRef = ref()

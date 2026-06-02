@@ -139,7 +139,7 @@
                   <span class="dpid2-card__category-badge" v-if="getCategoryName(row.categoryId)">{{
                     getCategoryName(row.categoryId) }}</span>
                   <div class="dpid2-card__actions">
-                    <button class="dpid2-card__delete" @click="removeRow(idx)" :disabled="productRows.length <= 1"
+                    <button class="dpid2-card__delete" @click="removeRow(idx)" :disabled="productRows.length < 1"
                       title="删除">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2">
@@ -526,9 +526,8 @@ const loadPackages = async () => {
     const res: any = await designPackageList(props.orderId!)
     packages.value = res?.data || res || []
     if (packages.value.length > 0 && !selectedPkgId.value) {
-      // 默认选中第一个没有填过打印信息的包
-      const unfilled = packages.value.find(p => !p.printInfoCount || p.printInfoCount === 0)
-      const pkg = unfilled || packages.value[0]
+      // 默认选中最后一个数据包
+      const pkg = packages.value.at(-1)!
       selectPackage(pkg)
     }
   } catch {
@@ -565,7 +564,6 @@ const loadPackageFiles = async () => {
     printInfoOptions.value = optionsData
     applyPrintInfoToRows(printData)
   } catch {
-    ElMessage.error('加载包内文件失败')
   } finally {
     pkgFilesLoading.value = false
   }
@@ -626,7 +624,6 @@ const addRow = () => {
 
 const removeRow = async (idx: number) => {
   const row = productRows.value[idx]
-  console.log(row, 'row')
   if (!selectedPkgId.value || !props.orderId) return
   try {
     await ElMessageBox.confirm('确定要删除该打印信息吗？', '删除确认', {

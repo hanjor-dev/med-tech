@@ -107,6 +107,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       return list.map((pkg: PackageListItem, idx: number): FileItem => ({
         uid: -pkg.id,
         name: pkg.fileName,
+        packageId: pkg.id,
         fileName: pkg.fileName,
         status: 'success',
         size: pkg.fileSize,
@@ -119,8 +120,8 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       }))
     },
     onDelete: async (file: FileItem) => {
-      if (!props.orderId || !file.fileId) return
-      await designPackageDelete(Number(file.fileId), props.orderId)
+      if (!props.orderId || !file.packageId) return
+      await designPackageDelete(Number(file.packageId), props.orderId)
     },
   },
   {
@@ -154,8 +155,8 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       }))
     },
     onDelete: async (file: FileItem) => {
-      if (!file.fileId) return
-      await designModelDelete(Number(file.fileId), props.orderId ?? 0)
+      if (!props.orderId || !file.fileId) return
+      await designModelDelete(Number(file.fileId), props.orderId)
     },
   },
   {
@@ -190,8 +191,8 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       }]
     },
     onDelete: async (file: FileItem) => {
-      if (!file.fileId) return
-      await designReportDelete(Number(file.fileId), props.orderId ?? 0)
+      if (!props.orderId || !file.fileId) return
+      await designReportDelete(Number(file.fileId), props.orderId)
     },
   },
 ])
