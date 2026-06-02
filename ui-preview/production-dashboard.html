@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, initial-scale=1.0">
+  <title>生产监控大屏 - CTSS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.85);
+      --border-color: rgba(59, 130, 246, 0.25);
+      --accent-blue: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-purple: #8b5cf6;
+      --accent-green: #10b981;
+      --accent-yellow: #f59e0b;
+      --accent-orange: #f97316;
+      --accent-red: #ef4444;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --glow-blue: rgba(59, 130, 246, 0.4);
+      --glow-cyan: rgba(6, 182, 212, 0.4);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+    }
+
+    /* 背景效果 */
+    .dashboard-bg {
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse at 15% 15%, rgba(59, 130, 246, 0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 85% 85%, rgba(6, 182, 212, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(139, 92, 246, 0.06) 0%, transparent 60%),
+        linear-gradient(180deg, #0a0e1a 0%, #111827 100%);
+      z-index: -1;
+    }
+
+    .dashboard-bg::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.02) 1px, transparent 0);
+      background-size: 40px 40px;
+    }
+
+    /* 网格线 */
+    .grid-lines {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(59, 130, 246, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, 0.02) 1px, transparent 1px);
+      background-size: 80px 80px;
+      pointer-events: none;
+    }
+
+    /* 主容器 */
+    .dashboard-container {
+      width: 1920px;
+      height: 1080px;
+      padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 顶部导航 */
+    .header {
+      height: 72px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 32px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      backdrop-filter: blur(20px);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan), var(--accent-purple));
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 0 20px var(--glow-blue);
+    }
+
+    .header-title h1 {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      background: linear-gradient(90deg, var(--text-primary), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-title p {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+    }
+
+    .header-center {
+      display: flex;
+      gap: 6px;
+    }
+
+    .time-tab {
+      padding: 6px 18px;
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .time-tab.active {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      border-color: transparent;
+      color: white;
+      box-shadow: 0 0 15px var(--glow-blue);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 16px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent-red);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.2); }
+    }
+
+    .live-text {
+      font-size: 11px;
+      color: var(--accent-red);
+      font-weight: 500;
+    }
+
+    .time-display {
+      text-align: right;
+    }
+
+    .current-time {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .current-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 主内容区域 */
+    .main-content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr 340px;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    /* 左侧面板 */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    /* 卡片通用样式 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      backdrop-filter: blur(20px);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title-icon {
+      width: 3px;
+      height: 14px;
+      background: linear-gradient(180deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 2px;
+    }
+
+    .card-badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--accent-blue);
+    }
+
+    /* 统计数据 */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-item {
+      background: rgba(59, 130, 246, 0.04);
+      border: 1px solid rgba(59, 130, 246, 0.12);
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+
+    .stat-item:hover {
+      background: rgba(59, 130, 246, 0.08);
+      border-color: var(--accent-blue);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.12);
+    }
+
+    .stat-item.urgent {
+      background: rgba(239, 68, 68, 0.04);
+      border-color: rgba(239, 68, 68, 0.15);
+    }
+
+    .stat-item.urgent:hover {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: var(--accent-red);
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.12);
+    }
+
+    .stat-value {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--text-primary), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .stat-item.urgent .stat-value {
+      background: linear-gradient(135deg, var(--accent-red), var(--accent-orange));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .stat-change {
+      font-size: 10px;
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .stat-change.up { color: var(--accent-green); }
+    .stat-change.down { color: var(--accent-red); }
+
+    /* 工序分布 */
+    .process-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .process-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .process-icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .process-icon-wrap.printing {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.08));
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      color: var(--accent-blue);
+    }
+
+    .process-icon-wrap.post {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.08));
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      color: var(--accent-yellow);
+    }
+
+    .process-icon-wrap.qc {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(139, 92, 246, 0.08));
+      border: 1px solid rgba(139, 92, 246, 0.25);
+      color: var(--accent-purple);
+    }
+
+    .process-icon-wrap.pack {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: var(--accent-green);
+    }
+
+    .process-icon-wrap.storage {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(6, 182, 212, 0.08));
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      color: var(--accent-cyan);
+    }
+
+    .process-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .process-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .process-count {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .process-bar-wrap {
+      flex: 1;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .process-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1s ease;
+      position: relative;
+    }
+
+    .process-bar::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 15px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25));
+    }
+
+    .process-bar.blue { background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan)); }
+    .process-bar.yellow { background: linear-gradient(90deg, var(--accent-yellow), var(--accent-orange)); }
+    .process-bar.purple { background: linear-gradient(90deg, var(--accent-purple), #a78bfa); }
+    .process-bar.green { background: linear-gradient(90deg, var(--accent-green), #34d399); }
+    .process-bar.cyan { background: linear-gradient(90deg, var(--accent-cyan), #22d3ee); }
+
+    /* 中间面板 */
+    .center-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    /* 图表区域 */
+    .chart-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .chart-card {
+      height: 240px;
+    }
+
+    .chart-container {
+      height: calc(100% - 40px);
+      position: relative;
+    }
+
+    /* 环形图 */
+    .donut-chart {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .donut-svg {
+      transform: rotate(-90deg);
+    }
+
+    .donut-center {
+      position: absolute;
+      text-align: center;
+    }
+
+    .donut-value {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .donut-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 柱状图 */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      height: 100%;
+      padding: 10px 20px;
+    }
+
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar {
+      width: 28px;
+      border-radius: 3px 3px 0 0;
+      position: relative;
+    }
+
+    .bar::before {
+      content: attr(data-value);
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .bar-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 工单列表 */
+    .order-list-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .order-list {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(59, 130, 246, 0.03);
+      border: 1px solid rgba(59, 130, 246, 0.08);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+
+    .order-item:hover {
+      background: rgba(59, 130, 246, 0.06);
+      border-color: var(--accent-blue);
+      transform: translateX(4px);
+    }
+
+    .order-urgent-tag {
+      padding: 2px 6px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 3px;
+      font-size: 9px;
+      color: var(--accent-red);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .order-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .order-no {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-family: 'Rajdhani', monospace;
+    }
+
+    .order-hospital {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .order-status {
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .order-status.printing {
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--accent-blue);
+    }
+
+    .order-status.post {
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--accent-yellow);
+    }
+
+    .order-status.qc {
+      background: rgba(139, 92, 246, 0.12);
+      color: var(--accent-purple);
+    }
+
+    .order-status.pack {
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent-green);
+    }
+
+    .order-status.complete {
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent-cyan);
+    }
+
+    /* 右侧面板 */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    /* 效率指标 */
+    .efficiency-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .efficiency-item {
+      background: rgba(59, 130, 246, 0.04);
+      border: 1px solid rgba(59, 130, 246, 0.08);
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+
+    .efficiency-value {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .efficiency-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* 设备状态 */
+    .device-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .device-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: rgba(59, 130, 246, 0.02);
+      border-radius: 8px;
+    }
+
+    .device-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .device-status.online {
+      background: var(--accent-green);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+    }
+
+    .device-status.busy {
+      background: var(--accent-yellow);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+      animation: pulse 1.5s infinite;
+    }
+
+    .device-status.offline {
+      background: var(--text-muted);
+    }
+
+    .device-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .device-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .device-status-text {
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .device-progress {
+      width: 50px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 2px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .device-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 2px;
+    }
+
+    /* 告警列表 */
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px;
+      background: rgba(239, 68, 68, 0.04);
+      border: 1px solid rgba(239, 68, 68, 0.12);
+      border-radius: 8px;
+    }
+
+    .alert-icon {
+      width: 20px;
+      height: 20px;
+      background: rgba(239, 68, 68, 0.12);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-red);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .alert-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .alert-title {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .alert-desc {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 2px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(59, 130, 246, 0.25);
+      border-radius: 2px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(59, 130, 246, 0.4);
+    }
+
+    /* 动画 */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      animation: fadeInUp 0.6s ease forwards;
+    }
+
+    .left-panel .card:nth-child(1) { animation-delay: 0.1s; }
+    .left-panel .card:nth-child(2) { animation-delay: 0.2s; }
+    .center-panel .card:nth-child(1) { animation-delay: 0.3s; }
+    .center-panel .card:nth-child(2) { animation-delay: 0.4s; }
+    .right-panel .card:nth-child(1) { animation-delay: 0.2s; }
+    .right-panel .card:nth-child(2) { animation-delay: 0.3s; }
+    .right-panel .card:nth-child(3) { animation-delay: 0.4s; }
+  </style>
+</head>
+<body>
+  <div class="dashboard-bg"></div>
+  <div class="grid-lines"></div>
+  
+  <div class="dashboard-container">
+    <!-- 顶部导航 -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">CT</div>
+        <div class="header-title">
+          <h1>生产监控中心</h1>
+          <p>CTSS PRODUCTION MONITORING CENTER</p>
+        </div>
+      </div>
+      
+      <div class="header-center">
+        <button class="time-tab">今日</button>
+        <button class="time-tab active">本周</button>
+        <button class="time-tab">本月</button>
+        <button class="time-tab">本年</button>
+      </div>
+      
+      <div class="header-right">
+        <div class="live-indicator">
+          <span class="live-dot"></span>
+          <span class="live-text">实时监控</span>
+        </div>
+        <div class="time-display">
+          <div class="current-time" id="clock">14:32:18</div>
+          <div class="current-date">2026年6月1日</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+      <!-- 左侧面板 -->
+      <div class="left-panel">
+        <!-- 生产统计 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon"></span>
+              生产概览
+            </div>
+            <span class="card-badge">实时</span>
+          </div>
+          
+          <div class="stat-grid">
+            <div class="stat-item">
+              <div class="stat-value">1,286</div>
+              <div class="stat-label">工单总数</div>
+              <div class="stat-change up"><span>↑</span> 12.5%</div>
+            </div>
+            <div class="stat-item urgent">
+              <div class="stat-value">23</div>
+              <div class="stat-label">紧急工单</div>
+              <div class="stat-change down"><span>↓</span> 8.2%</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">3,842</div>
+              <div class="stat-label">产品总数</div>
+              <div class="stat-change up"><span>↑</span> 15.3%</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">98.6%</div>
+              <div class="stat-label">完成率</div>
+              <div class="stat-change up"><span>↑</span> 2.1%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 工序分布 -->
+        <div class="card" style="flex: 1;">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon"></span>
+              工序分布
+            </div>
+          </div>
+          
+          <div class="process-flow">
+            <div class="process-step">
+              <div class="process-icon-wrap printing">⬡</div>
+              <div class="process-info">
+                <div class="process-name">待打印</div>
+                <div class="process-count">128 工单</div>
+                <div class="process-bar-wrap">
+                  <div class="process-bar blue" style="width: 45%"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="process-step">
+              <div class="process-icon-wrap printing">⬢</div>
+              <div class="process-info">
+                <div class="process-name">打印中</div>
+                <div class="process-count">86 工单</div>
+                <div class="process-bar-wrap">
+                  <div class="process-bar blue" style="width: 32%"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="process-step">
+              <div class="process-icon-wrap post">◇</div>
+              <div class="process-info">
+                <div class="process-name">后处理中</div>
+                <div class="process-count">52 工单</div>
+                <div class="process-bar-wrap">
+                  <div class="process-bar yellow" style="width: 68%"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="process-step">
+              <div class="process-icon-wrap qc">◈</div>
+              <div class="process-info">
+                <div class="process-name">质检中</div>
+                <div class="process-count">34 工单</div>
+                <div class="process-bar-wrap">
+                  <div class="process-bar purple" style="width: 55%"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="process-step">
+              <div class="process-icon-wrap pack">◆</div>
+              <div class="process-info">
+                <div class="process-name">包装中</div>
+                <div class="process-count">18 工单</div>
+                <div class="process-bar-wrap">
+                  <div class="process-bar green" style="width: 28%"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="process-step">
+              <div class="process-icon-wrap storage">⬟</div>
+              <div class="process-info">
+                <div class="process-name">入库完成</div>
+                <div class="process-count">968 工单</div>
+                <div class="process-bar-wrap">
+                  <div class="process-bar cyan" style="width: 92%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间面板 -->
+      <div class="center-panel">
+        <!-- 图表区域 -->
+        <div class="chart-row">
+          <!-- 订单类型分布 -->
+          <div class="card chart-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-title-icon"></span>
+                订单类型分布
+              </div>
+            </div>
+            <div class="chart-container">
+              <div class="donut-chart">
+                <svg width="150" height="150" viewBox="0 0 180 180" class="donut-svg">
+                  <circle cx="90" cy="90" r="70" fill="none" stroke="rgba(59,130,246,0.08)" stroke-width="20"/>
+                  <circle cx="90" cy="90" r="70" fill="none" stroke="url(#grad1)" stroke-width="20" 
+                    stroke-dasharray="220 220" stroke-linecap="round"/>
+                  <circle cx="90" cy="90" r="70" fill="none" stroke="url(#grad2)" stroke-width="20" 
+                    stroke-dasharray="110 330" stroke-dashoffset="-220" stroke-linecap="round"/>
+                  <circle cx="90" cy="90" r="70" fill="none" stroke="url(#grad3)" stroke-width="20" 
+                    stroke-dasharray="55 385" stroke-dashoffset="-330" stroke-linecap="round"/>
+                  <defs>
+                    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color:#3b82f6"/>
+                      <stop offset="100%" style="stop-color:#06b6d4"/>
+                    </linearGradient>
+                    <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color:#8b5cf6"/>
+                      <stop offset="100%" style="stop-color:#a78bfa"/>
+                    </linearGradient>
+                    <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color:#10b981"/>
+                      <stop offset="100%" style="stop-color:#34d399"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="donut-center">
+                  <div class="donut-value">1,286</div>
+                  <div class="donut-label">总订单</div>
+                </div>
+              </div>
+              <div style="display: flex; justify-content: center; gap: 20px; margin-top: 8px;">
+                <div style="display: flex; align-items: center; gap: 5px;">
+                  <span style="width: 8px; height: 8px; background: linear-gradient(135deg, #3b82f6, #06b6d4); border-radius: 2px;"></span>
+                  <span style="font-size: 11px; color: var(--text-muted);">医疗器械 62%</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px;">
+                  <span style="width: 8px; height: 8px; background: linear-gradient(135deg, #8b5cf6, #a78bfa); border-radius: 2px;"></span>
+                  <span style="font-size: 11px; color: var(--text-muted);">非医疗器械 38%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 每日产能 -->
+          <div class="card chart-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-title-icon"></span>
+                每日产能趋势
+              </div>
+            </div>
+            <div class="chart-container">
+              <div class="bar-chart">
+                <div class="bar-item">
+                  <div class="bar" data-value="86" style="height: 50px; background: linear-gradient(180deg, #3b82f6, #1d4ed8);"></div>
+                  <span class="bar-label">周一</span>
+                </div>
+                <div class="bar-item">
+                  <div class="bar" data-value="124" style="height: 72px; background: linear-gradient(180deg, #06b6d4, #0891b2);"></div>
+                  <span class="bar-label">周二</span>
+                </div>
+                <div class="bar-item">
+                  <div class="bar" data-value="98" style="height: 58px; background: linear-gradient(180deg, #3b82f6, #1d4ed8);"></div>
+                  <span class="bar-label">周三</span>
+                </div>
+                <div class="bar-item">
+                  <div class="bar" data-value="156" style="height: 90px; background: linear-gradient(180deg, #06b6d4, #0891b2);"></div>
+                  <span class="bar-label">周四</span>
+                </div>
+                <div class="bar-item">
+                  <div class="bar" data-value="142" style="height: 82px; background: linear-gradient(180deg, #3b82f6, #1d4ed8);"></div>
+                  <span class="bar-label">周五</span>
+                </div>
+                <div class="bar-item">
+                  <div class="bar" data-value="68" style="height: 40px; background: linear-gradient(180deg, #8b5cf6, #7c3aed);"></div>
+                  <span class="bar-label">周六</span>
+                </div>
+                <div class="bar-item">
+                  <div class="bar" data-value="42" style="height: 26px; background: linear-gradient(180deg, #8b5cf6, #7c3aed);"></div>
+                  <span class="bar-label">周日</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时工单 -->
+        <div class="card order-list-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon"></span>
+              实时工单动态
+            </div>
+            <span class="card-badge">最近更新</span>
+          </div>
+          
+          <div class="order-list">
+            <div class="order-item">
+              <span class="order-urgent-tag">加急</span>
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601001</div>
+                <div class="order-hospital">北京协和医院 · 骨科</div>
+              </div>
+              <span class="order-status printing">打印中 45%</span>
+            </div>
+            
+            <div class="order-item">
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601002</div>
+                <div class="order-hospital">上海华山医院 · 口腔科</div>
+              </div>
+              <span class="order-status post">后处理中 72%</span>
+            </div>
+            
+            <div class="order-item">
+              <span class="order-urgent-tag">加急</span>
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601003</div>
+                <div class="order-hospital">广州中山医院 · 神经外科</div>
+              </div>
+              <span class="order-status qc">质检中 88%</span>
+            </div>
+            
+            <div class="order-item">
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601004</div>
+                <div class="order-hospital">深圳北大医院 · 心外科</div>
+              </div>
+              <span class="order-status pack">包装中 95%</span>
+            </div>
+            
+            <div class="order-item">
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601005</div>
+                <div class="order-hospital">成都华西医院 · 整形外科</div>
+              </div>
+              <span class="order-status complete">已完成</span>
+            </div>
+            
+            <div class="order-item">
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601006</div>
+                <div class="order-hospital">武汉同济医院 · 骨科</div>
+              </div>
+              <span class="order-status printing">待打印</span>
+            </div>
+            
+            <div class="order-item">
+              <span class="order-urgent-tag">加急</span>
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601007</div>
+                <div class="order-hospital">杭州浙大一院 · 口腔科</div>
+              </div>
+              <span class="order-status post">后处理中 35%</span>
+            </div>
+
+            <div class="order-item">
+              <div class="order-info">
+                <div class="order-no">FLOW-20260601008</div>
+                <div class="order-hospital">南京鼓楼医院 · 骨科</div>
+              </div>
+              <span class="order-status qc">质检中 62%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧面板 -->
+      <div class="right-panel">
+        <!-- 效率指标 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon"></span>
+              效率指标
+            </div>
+          </div>
+          
+          <div class="efficiency-grid">
+            <div class="efficiency-item">
+              <div class="efficiency-value">4.2h</div>
+              <div class="efficiency-label">平均打印时长</div>
+            </div>
+            <div class="efficiency-item">
+              <div class="efficiency-value">96.8%</div>
+              <div class="efficiency-label">一次合格率</div>
+            </div>
+            <div class="efficiency-item">
+              <div class="efficiency-value">2.1d</div>
+              <div class="efficiency-label">平均交付周期</div>
+            </div>
+            <div class="efficiency-item">
+              <div class="efficiency-value">99.2%</div>
+              <div class="efficiency-label">设备利用率</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 设备状态 -->
+        <div class="card" style="flex: 1;">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon"></span>
+              设备状态
+            </div>
+            <span class="card-badge">5台在线</span>
+          </div>
+          
+          <div class="device-list">
+            <div class="device-item">
+              <span class="device-status online"></span>
+              <div class="device-info">
+                <div class="device-name">打印机-01</div>
+                <div class="device-status-text">运行中 · 批次 #2024-0892</div>
+              </div>
+              <div class="device-progress">
+                <div class="device-progress-bar" style="width: 72%;"></div>
+              </div>
+            </div>
+            
+            <div class="device-item">
+              <span class="device-status busy"></span>
+              <div class="device-info">
+                <div class="device-name">打印机-02</div>
+                <div class="device-status-text">打印中 · 批次 #2024-0893</div>
+              </div>
+              <div class="device-progress">
+                <div class="device-progress-bar" style="width: 45%;"></div>
+              </div>
+            </div>
+            
+            <div class="device-item">
+              <span class="device-status online"></span>
+              <div class="device-info">
+                <div class="device-name">打印机-03</div>
+                <div class="device-status-text">空闲</div>
+              </div>
+              <div class="device-progress">
+                <div class="device-progress-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+            
+            <div class="device-item">
+              <span class="device-status offline"></span>
+              <div class="device-info">
+                <div class="device-name">打印机-04</div>
+                <div class="device-status-text">维护中</div>
+              </div>
+              <div class="device-progress">
+                <div class="device-progress-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+            
+            <div class="device-item">
+              <span class="device-status online"></span>
+              <div class="device-info">
+                <div class="device-name">打印机-05</div>
+                <div class="device-status-text">预热中</div>
+              </div>
+              <div class="device-progress">
+                <div class="device-progress-bar" style="width: 15%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 告警信息 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon"></span>
+              告警信息
+            </div>
+          </div>
+          
+          <div class="alert-list">
+            <div class="alert-item">
+              <span class="alert-icon">!</span>
+              <div class="alert-content">
+                <div class="alert-title">打印机-04 需要维护</div>
+                <div class="alert-desc">累计工作超过500小时，建议保养</div>
+              </div>
+            </div>
+            
+            <div class="alert-item">
+              <span class="alert-icon" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-yellow);">⚠</span>
+              <div class="alert-content">
+                <div class="alert-title">3个紧急工单即将超时</div>
+                <div class="alert-desc">FLOW-20260601001等工单交付时间临近</div>
+              </div>
+            </div>
+            
+            <div class="alert-item">
+              <span class="alert-icon" style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);">i</span>
+              <div class="alert-content">
+                <div class="alert-title">材料库存预警</div>
+                <div class="alert-desc">光敏树脂库存低于安全库存20%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('clock').textContent = `${hours}:${minutes}:${seconds}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    document.querySelectorAll('.time-tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        document.querySelectorAll('.time-tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

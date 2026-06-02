@@ -531,9 +531,18 @@
   </dialog-modal>
 
   <!-- 二维码弹窗 -->
-  <dialog-modal v-model="showQRCodeDialog" title="影像预览二维码" width="320px" @modal-close="showQRCodeDialog = false">
-    <div class="qrcode-container">
-      <img v-if="qrCodeImage" :src="qrCodeImage" alt="二维码" class="qrcode-image" />
+  <dialog-modal v-model="showQRCodeDialog" title="影像预览二维码" width="360px" @modal-close="showQRCodeDialog = false">
+    <div class="qrcode-wrapper">
+      <vue-qr
+        v-if="qrCodeUrl"
+        :text="qrCodeUrl"
+        :size="200"
+        color-dark="#2563EB"
+        color-light="transparent"
+        :logo-src="qrLogoDataUrl" 
+        :logo-scale="0.35"
+        logo-background-color="#ffffff"
+      />
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -556,9 +565,9 @@ import orderCreateDialog from './orderCreateDialog.vue'
 import FileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import dialogModal from '@/components/dialogModal.vue'
+import VueQr from 'vue-qr'
 import { useUserInfo } from '@/stores/userInfo'
 import $axios from '@/utils/http'
-import qrcode from 'qrcode-generator'
 import {
   orderPageQuery,
   orderDetail,
@@ -934,23 +943,17 @@ const showOrderDetail = ref(false)
 
 // ── 二维码弹窗 ─────────────────────────────────────────────────────────
 
+// ── 二维码弹窗 ───────────────────────────────────────────────────────
+
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
-const qrCodeImage = ref('')
-
-const generateQRCode = (url: string) => {
-  const qr = qrcode(0, 'M')
-  qr.addData(url)
-  qr.make()
-  return qr.createDataURL(4, 0)
-}
+const qrLogoDataUrl = '/src/assets/4.ico'
 
 const handleEncodeView = async (row: OrderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
     qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
-    qrCodeImage.value = generateQRCode(qrCodeUrl.value)
     showQRCodeDialog.value = true
   } catch {
     ElMessage.error('生成二维码失败')
@@ -1349,18 +1352,10 @@ onMounted(() => {
 }
 
 // 二维码弹窗样式
-.qrcode-container {
+.qrcode-wrapper {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 0;
-}
-
-.qrcode-image {
-  width: 200px;
-  height: 200px;
-  border: 1px solid #eee;
-  border-radius: 8px;
+  justify-content: center;
+  padding: 16px 0 8px;
 }
 
 .qrcode-url {

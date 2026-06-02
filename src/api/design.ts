@@ -296,16 +296,16 @@ export const designColumnConfigSave = (data: DesignColumnConfigSaveDTO) =>
  * 设计工单审核通过（可选填写审批意见）
  * POST /design/workorder/{id}/audit-pass
  */
-export async function designWorkorderAuditPass(id: number, version: number, remark?: string): Promise<void> {
-  await $axios(`/design/review/${id}/pass`, { method: 'post', data: { version, remark } })
+export async function designWorkorderAuditPass(id: number, version: number, comment?: string): Promise<void> {
+  await $axios(`/design/review/${id}/pass`, { method: 'post', data: { version, comment } })
 }
 
 /**
  * 设计工单审核驳回（必填驳回原因）
  * POST /design/workorder/{id}/audit-reject
  */
-export async function designWorkorderAuditReject(id: number, version: number, remark: string): Promise<void> {
-  await $axios(`/design/review/${id}/reject`, { method: 'post', data: { version, remark } })
+export async function designWorkorderAuditReject(id: number, version: number, rejectReason: string): Promise<void> {
+  await $axios(`/design/review/${id}/reject`, { method: 'post', data: { version, rejectReason } })
 }
 
 // ============================================================

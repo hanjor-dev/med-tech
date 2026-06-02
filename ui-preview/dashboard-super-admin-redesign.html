@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超级管理员工作台 - 医工宝</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary: #2f5bff;
+            --primary-light: #6d8cff;
+            --primary-lighter: #eef2ff;
+            --primary-dark: #1e3aed;
+            --success: #10b981;
+            --success-light: #e8f5f0;
+            --warning: #f59e0b;
+            --warning-light: #fef6e8;
+            --danger: #ef4444;
+            --danger-light: #fef2f2;
+            --bg-main: #f0f4f8;
+            --bg-card: #ffffff;
+            --bg-elevated: #ffffff;
+            --bg-sidebar: #e8eef5;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --border-light: #f1f5f9;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+            --shadow-lg: 0 8px 24px rgba(47,91,255,0.08);
+            --shadow-glow: 0 0 20px rgba(47,91,255,0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'DM Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 32px 40px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 40px;
+            animation: slideUp 0.6s ease-out 0.1s both;
+        }
+
+        .header-left h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-left h1::before {
+            content: '';
+            width: 4px;
+            height: 32px;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-light) 100%);
+            border-radius: 2px;
+        }
+
+        .header-left .subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            padding-left: 16px;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .time-select {
+            padding: 10px 36px 10px 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            font-size: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23606266' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            transition: all 0.2s ease;
+        }
+
+        .time-select:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-lighter);
+        }
+
+        .btn-refresh {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-md);
+            background: var(--primary);
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-refresh:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-refresh svg {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.3s ease;
+        }
+
+        .btn-refresh:hover svg {
+            transform: rotate(180deg);
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            animation: slideUp 0.6s ease-out both;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.15s; }
+        .stat-card:nth-child(2) { animation-delay: 0.18s; }
+        .stat-card:nth-child(3) { animation-delay: 0.21s; }
+        .stat-card:nth-child(4) { animation-delay: 0.24s; }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: transparent;
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .stat-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-lighter);
+            color: var(--primary);
+        }
+
+        .stat-icon.success { background: var(--success-light); color: var(--success); }
+        .stat-icon.warning { background: var(--warning-light); color: var(--warning); }
+        .stat-icon.danger { background: var(--danger-light); color: var(--danger); }
+
+        .stat-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+            line-height: 1;
+        }
+
+        .stat-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .stat-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .stat-change.up {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .stat-change.down {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        .stat-change.neutral {
+            background: var(--bg-main);
+            color: var(--text-muted);
+        }
+
+        .stat-sub {
+            color: var(--text-muted);
+        }
+
+        /* Secondary Stats Row - Masonry Style */
+        .secondary-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .secondary-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: slideUp 0.6s ease-out both;
+        }
+
+        .secondary-card:nth-child(1) { animation-delay: 0.28s; }
+        .secondary-card:nth-child(2) { animation-delay: 0.32s; }
+        .secondary-card:nth-child(3) { animation-delay: 0.36s; }
+        .secondary-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .secondary-card:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .secondary-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .secondary-icon.blue { background: var(--primary-lighter); color: var(--primary); }
+        .secondary-icon.green { background: var(--success-light); color: var(--success); }
+        .secondary-icon.orange { background: var(--warning-light); color: var(--warning); }
+        .secondary-icon.red { background: var(--danger-light); color: var(--danger); }
+
+        .secondary-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .secondary-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .secondary-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .secondary-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Charts Section */
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+            animation: slideUp 0.6s ease-out 0.4s both;
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .chart-card:nth-child(odd) {
+            border-top: 3px solid var(--primary);
+        }
+
+        .chart-card:nth-child(even) {
+            border-top: 3px solid var(--success);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-title::before {
+            content: '';
+            width: 3px;
+            height: 16px;
+            background: linear-gradient(180deg, var(--primary), var(--primary-light));
+            border-radius: 2px;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .chart {
+            width: 100%;
+            height: 280px;
+        }
+
+        .chart.full-chart {
+            height: 320px;
+        }
+
+        /* System Monitor Section */
+        .system-section {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            animation: slideUp 0.6s ease-out 0.5s both;
+            margin-top: 24px;
+        }
+
+        .system-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .system-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .system-title::before {
+            content: '';
+            width: 3px;
+            height: 16px;
+            background: linear-gradient(180deg, var(--primary), var(--success));
+            border-radius: 2px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.healthy {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* New System Grid with Gauges */
+        .system-grid-new {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+        }
+
+        .system-item-new {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 12px;
+            background: var(--bg-main);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            transition: all 0.25s ease;
+        }
+
+        .system-item-new:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-light);
+        }
+
+        .system-gauge {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            margin-bottom: 12px;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .gauge-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-unit {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-left: 2px;
+        }
+
+        .system-info {
+            text-align: center;
+        }
+
+        .system-label-new {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .system-label-new svg {
+            width: 14px;
+            height: 14px;
+            color: var(--text-muted);
+        }
+
+        .system-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .secondary-stats { grid-template-columns: repeat(2, 1fr); }
+            .charts-section { grid-template-columns: 1fr; }
+            .charts-row { grid-template-columns: 1fr 1fr; }
+            .system-section { margin-top: 0; }
+            .system-grid-new { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard { padding: 24px 20px; }
+            .header { flex-direction: column; gap: 20px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .secondary-stats { grid-template-columns: 1fr; }
+            .charts-section { grid-template-columns: 1fr; }
+            .charts-row { grid-template-columns: 1fr; }
+            .system-grid-new { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="dashboard">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1>超级管理员工作台</h1>
+                    <p class="subtitle">{{ currentDate }} · 最后更新: {{ lastUpdate }}</p>
+                </div>
+                <div class="header-right">
+                    <select class="time-select" v-model="timeRange">
+                        <option value="today">今日</option>
+                        <option value="week">本周</option>
+                        <option value="month" selected>本月</option>
+                        <option value="quarter">本季度</option>
+                        <option value="year">本年</option>
+                    </select>
+                    <button class="btn-refresh" @click="refresh">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                        </svg>
+                        刷新数据
+                    </button>
+                </div>
+            </header>
+
+            <!-- Primary Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">订单总量</span>
+                        <div class="stat-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                                <path d="M9 12h6M9 16h6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-value">{{ stats.totalOrders.toLocaleString() }}</div>
+                    <div class="stat-meta">
+                        <span class="stat-change up">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 15l-6-6-6 6"/></svg>
+                            +{{ stats.totalChange }}%
+                        </span>
+                        <span class="stat-sub">较上周期</span>
+                    </div>
+                </div>
+
+                <div class="stat-card success">
+                    <div class="stat-header">
+                        <span class="stat-title">订单完成率</span>
+                        <div class="stat-icon success">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M8 12l3 3 5-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-value">{{ stats.completionRate }}%</div>
+                    <div class="stat-meta">
+                        <span class="stat-change up">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 15l-6-6-6 6"/></svg>
+                            +{{ stats.rateChange }}%
+                        </span>
+                        <span class="stat-sub">今日完成 {{ metrics.todayCompleted }}</span>
+                    </div>
+                </div>
+
+                <div class="stat-card warning">
+                    <div class="stat-header">
+                        <span class="stat-title">平均订单周期</span>
+                        <div class="stat-icon warning">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12,6 12,12 16,14"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-value">{{ stats.avgCycle }}<span style="font-size:16px;font-weight:400;color:var(--text-muted)">天</span></div>
+                    <div class="stat-meta">
+                        <span class="stat-change down">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+                            {{ stats.cycleChange }}天
+                        </span>
+                        <span class="stat-sub">较上周期</span>
+                    </div>
+                </div>
+
+                <div class="stat-card danger">
+                    <div class="stat-header">
+                        <span class="stat-title">异常订单数</span>
+                        <div class="stat-icon danger">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                <line x1="12" y1="9" x2="12" y2="13"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="stat-value">{{ stats.abnormalOrders }}</div>
+                    <div class="stat-meta">
+                        <span class="stat-change down">异常率 {{ stats.abnormalRate }}%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Secondary Stats -->
+            <div class="secondary-stats">
+                <div class="secondary-card">
+                    <div class="secondary-icon blue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </div>
+                    <div class="secondary-content">
+                        <div class="secondary-label">进行中订单</div>
+                        <div class="secondary-value">{{ stats.activeOrders }}</div>
+                    </div>
+                </div>
+
+                <div class="secondary-card">
+                    <div class="secondary-icon green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22,4 12,14.01 9,11.01"/>
+                        </svg>
+                    </div>
+                    <div class="secondary-content">
+                        <div class="secondary-label">团队人效</div>
+                        <div class="secondary-value">{{ stats.efficiency }} <span style="font-size:12px;color:var(--text-muted)">单/人</span></div>
+                    </div>
+                </div>
+
+                <div class="secondary-card">
+                    <div class="secondary-icon orange">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </div>
+                    <div class="secondary-content">
+                        <div class="secondary-label">活跃用户</div>
+                        <div class="secondary-value">{{ stats.activeUsers }} <span style="font-size:12px;color:var(--text-muted)">+{{ stats.userChange }}%</span></div>
+                    </div>
+                </div>
+
+                <div class="secondary-card">
+                    <div class="secondary-icon blue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="20" x2="12" y2="10"/>
+                            <line x1="18" y1="20" x2="18" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="16"/>
+                        </svg>
+                    </div>
+                    <div class="secondary-content">
+                        <div class="secondary-label">数据增长</div>
+                        <div class="secondary-value">+{{ stats.dataGrowth }}%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1: Funnel + Duration -->
+            <div class="charts-section">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">订单全流程漏斗</h3>
+                    </div>
+                    <div id="funnelChart" class="chart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">各阶段平均耗时</h3>
+                    </div>
+                    <div id="durationChart" class="chart"></div>
+                </div>
+            </div>
+
+            <!-- Charts Row 2: Trend + Dept + Activity -->
+            <div class="charts-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">订单趋势分析</h3>
+                        <div class="chart-legend">
+                            <span class="legend-item"><span class="legend-dot" style="background:#2f5bff"></span>新建</span>
+                            <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>完成</span>
+                            <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>取消</span>
+                        </div>
+                    </div>
+                    <div id="trendChart" class="chart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">部门业绩对比</h3>
+                    </div>
+                    <div id="deptChart" class="chart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">用户活跃度</h3>
+                    </div>
+                    <div id="activityChart" class="chart"></div>
+                </div>
+            </div>
+
+            <!-- System Monitor - Redesigned -->
+            <div class="system-section">
+                <div class="system-header">
+                    <h3 class="system-title">系统监控面板</h3>
+                    <span class="status-badge healthy">系统运行正常</span>
+                </div>
+                <div class="system-grid-new">
+                    <div class="system-item-new">
+                        <div class="system-gauge">
+                            <svg viewBox="0 0 100 100" class="gauge-svg">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="8" 
+                                    stroke-dasharray="201" stroke-dashoffset="50" stroke-linecap="round"
+                                    transform="rotate(-90 50 50)"/>
+                            </svg>
+                            <div class="gauge-value">92%</div>
+                        </div>
+                        <div class="system-info">
+                            <div class="system-label-new">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+                                </svg>
+                                服务可用性
+                            </div>
+                            <div class="system-desc">过去24小时</div>
+                        </div>
+                    </div>
+
+                    <div class="system-item-new">
+                        <div class="system-gauge">
+                            <svg viewBox="0 0 100 100" class="gauge-svg">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#2f5bff" stroke-width="8" 
+                                    stroke-dasharray="251" stroke-dashoffset="40" stroke-linecap="round"
+                                    transform="rotate(-90 50 50)"/>
+                            </svg>
+                            <div class="gauge-value">120<span class="gauge-unit">ms</span></div>
+                        </div>
+                        <div class="system-info">
+                            <div class="system-label-new">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <polyline points="12,6 12,12 16,14"/>
+                                </svg>
+                                响应时间
+                            </div>
+                            <div class="system-desc">P95 平均</div>
+                        </div>
+                    </div>
+
+                    <div class="system-item-new">
+                        <div class="system-gauge">
+                            <svg viewBox="0 0 100 100" class="gauge-svg">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="8" 
+                                    stroke-dasharray="251" stroke-dashoffset="0" stroke-linecap="round"
+                                    transform="rotate(-90 50 50)"/>
+                            </svg>
+                            <div class="gauge-value">156</div>
+                        </div>
+                        <div class="system-info">
+                            <div class="system-label-new">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                </svg>
+                                活跃用户
+                            </div>
+                            <div class="system-desc">实时在线</div>
+                        </div>
+                    </div>
+
+                    <div class="system-item-new">
+                        <div class="system-gauge">
+                            <svg viewBox="0 0 100 100" class="gauge-svg">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#f59e0b" stroke-width="8" 
+                                    stroke-dasharray="251" stroke-dashoffset="75" stroke-linecap="round"
+                                    transform="rotate(-90 50 50)"/>
+                            </svg>
+                            <div class="gauge-value">70<span class="gauge-unit">%</span></div>
+                        </div>
+                        <div class="system-info">
+                            <div class="system-label-new">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                                    <line x1="8" y1="21" x2="16" y2="21"/>
+                                    <line x1="12" y1="17" x2="12" y2="21"/>
+                                </svg>
+                                CPU 使用率
+                            </div>
+                            <div class="system-desc">当前负载</div>
+                        </div>
+                    </div>
+
+                    <div class="system-item-new">
+                        <div class="system-gauge">
+                            <svg viewBox="0 0 100 100" class="gauge-svg">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#06b6d4" stroke-width="8" 
+                                    stroke-dasharray="251" stroke-dashoffset="100" stroke-linecap="round"
+                                    transform="rotate(-90 50 50)"/>
+                            </svg>
+                            <div class="gauge-value">60<span class="gauge-unit">%</span></div>
+                        </div>
+                        <div class="system-info">
+                            <div class="system-label-new">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                                </svg>
+                                内存使用率
+                            </div>
+                            <div class="system-desc">服务器内存</div>
+                        </div>
+                    </div>
+
+                    <div class="system-item-new">
+                        <div class="system-gauge">
+                            <svg viewBox="0 0 100 100" class="gauge-svg">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="8" 
+                                    stroke-dasharray="251" stroke-dashoffset="0" stroke-linecap="round"
+                                    transform="rotate(-90 50 50)"/>
+                            </svg>
+                            <div class="gauge-value">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" width="28" height="28">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                    <polyline points="22,4 12,14.01 9,11.01"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="system-info">
+                            <div class="system-label-new">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                </svg>
+                                安全状态
+                            </div>
+                            <div class="system-desc">无威胁检测</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    timeRange: 'month',
+                    currentDate: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }),
+                    lastUpdate: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                    stats: {
+                        totalOrders: 1285,
+                        totalChange: 9.2,
+                        completionRate: 68,
+                        rateChange: 2.3,
+                        avgCycle: 18,
+                        cycleChange: -1.5,
+                        activeOrders: 412,
+                        abnormalOrders: 38,
+                        abnormalRate: 3.0,
+                        efficiency: 24,
+                        activeUsers: 156,
+                        userChange: 5.8,
+                        dataGrowth: 12.5
+                    },
+                    metrics: {
+                        todayNew: 52,
+                        todayCompleted: 48,
+                        currentAbnormal: 38,
+                        pendingReview: 65
+                    },
+                    system: {
+                        avgResponseTime: '120ms',
+                        onlineUsers: 156,
+                        avgOrderCycle: '432h',
+                        serverStatus: '正常运行'
+                    }
+                };
+            },
+            mounted() {
+                this.initCharts();
+            },
+            methods: {
+                refresh() {
+                    this.lastUpdate = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                },
+                initCharts() {
+                    const primaryColor = '#2f5bff';
+                    const primaryLight = '#6d8cff';
+                    const successColor = '#10b981';
+                    const warningColor = '#f59e0b';
+                    const dangerColor = '#ef4444';
+
+                    // Funnel Chart - replaced with horizontal progress bars
+                    const funnelContainer = document.getElementById('funnelChart');
+                    funnelContainer.innerHTML = `
+                        <div style="display:flex;flex-direction:column;gap:12px;height:100%;justify-content:center;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="width:80px;font-size:13px;color:var(--text-secondary);">创建订单</span>
+                                <div style="flex:1;height:28px;background:var(--bg-main);border-radius:6px;overflow:hidden;position:relative;">
+                                    <div style="position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,var(--primary),var(--primary-light));border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;">
+                                        <span style="color:white;font-weight:600;font-size:13px;">1285</span>
+                                    </div>
+                                </div>
+                                <span style="width:40px;font-size:12px;color:var(--text-muted);text-align:right;">100%</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="width:80px;font-size:13px;color:var(--text-secondary);">审核通过</span>
+                                <div style="flex:1;height:28px;background:var(--bg-main);border-radius:6px;overflow:hidden;position:relative;">
+                                    <div style="position:absolute;left:0;top:0;bottom:0;width:95%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;">
+                                        <span style="color:white;font-weight:600;font-size:13px;">1220</span>
+                                    </div>
+                                </div>
+                                <span style="width:40px;font-size:12px;color:var(--text-muted);text-align:right;">95%</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="width:80px;font-size:13px;color:var(--text-secondary);">设计完成</span>
+                                <div style="flex:1;height:28px;background:var(--bg-main);border-radius:6px;overflow:hidden;position:relative;">
+                                    <div style="position:absolute;left:0;top:0;bottom:0;width:92%;background:linear-gradient(90deg,#6366f1,#818cf8);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;">
+                                        <span style="color:white;font-weight:600;font-size:13px;">1180</span>
+                                    </div>
+                                </div>
+                                <span style="width:40px;font-size:12px;color:var(--text-muted);text-align:right;">92%</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="width:80px;font-size:13px;color:var(--text-secondary);">生产完成</span>
+                                <div style="flex:1;height:28px;background:var(--bg-main);border-radius:6px;overflow:hidden;position:relative;">
+                                    <div style="position:absolute;left:0;top:0;bottom:0;width:89%;background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;">
+                                        <span style="color:white;font-weight:600;font-size:13px;">1145</span>
+                                    </div>
+                                </div>
+                                <span style="width:40px;font-size:12px;color:var(--text-muted);text-align:right;">89%</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="width:80px;font-size:13px;color:var(--text-secondary);">质检通过</span>
+                                <div style="flex:1;height:28px;background:var(--bg-main);border-radius:6px;overflow:hidden;position:relative;">
+                                    <div style="position:absolute;left:0;top:0;bottom:0;width:85%;background:linear-gradient(90deg,#ec4899,#f472b6);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;">
+                                        <span style="color:white;font-weight:600;font-size:13px;">1098</span>
+                                    </div>
+                                </div>
+                                <span style="width:40px;font-size:12px;color:var(--text-muted);text-align:right;">85%</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="width:80px;font-size:13px;color:var(--text-secondary);">入库完成</span>
+                                <div style="flex:1;height:28px;background:var(--bg-main);border-radius:6px;overflow:hidden;position:relative;">
+                                    <div style="position:absolute;left:0;top:0;bottom:0;width:83%;background:linear-gradient(90deg,#06b6d4,#22d3ee);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;">
+                                        <span style="color:white;font-weight:600;font-size:13px;">1065</span>
+                                    </div>
+                                </div>
+                                <span style="width:40px;font-size:12px;color:var(--text-muted);text-align:right;">83%</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <span style="width:80px;font-size:13px;color:var(--text-secondary);">已完成</span>
+                                <div style="flex:1;height:28px;background:var(--bg-main);border-radius:6px;overflow:hidden;position:relative;">
+                                    <div style="position:absolute;left:0;top:0;bottom:0;width:68%;background:linear-gradient(90deg,#fbbf24,#fcd34d);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;">
+                                        <span style="color:white;font-weight:600;font-size:13px;">873</span>
+                                    </div>
+                                </div>
+                                <span style="width:40px;font-size:12px;color:var(--text-muted);text-align:right;">68%</span>
+                            </div>
+                        </div>
+                    `;
+
+                    // Duration Chart
+                    const durationChart = echarts.init(document.getElementById('durationChart'));
+                    durationChart.setOption({
+                        grid: { left: 60, right: 30, top: 20, bottom: 30 },
+                        xAxis: {
+                            type: 'value',
+                            axisLine: { show: false },
+                            splitLine: { lineStyle: { color: '#f5f5f5' } },
+                            axisLabel: { color: '#909399', formatter: '{value}h' }
+                        },
+                        yAxis: {
+                            type: 'category',
+                            data: ['出库', '质检', '生产', '设计', '审核'],
+                            axisLine: { lineStyle: { color: '#f1f2f3' } },
+                            axisLabel: { color: '#606266' }
+                        },
+                        series: [{
+                            type: 'bar',
+                            data: [
+                                { value: 48, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: primaryColor }, { offset: 1, color: primaryLight }]) } },
+                                { value: 72, itemStyle: { color: successColor } },
+                                { value: 192, itemStyle: { color: warningColor } },
+                                { value: 96, itemStyle: { color: '#6366f1' } },
+                                { value: 24, itemStyle: { color: successColor } }
+                            ],
+                            barWidth: 20,
+                            itemStyle: { borderRadius: [0, 6, 6, 0] }
+                        }]
+                    });
+
+                    // Trend Chart
+                    const trendChart = echarts.init(document.getElementById('trendChart'));
+                    trendChart.setOption({
+                        grid: { left: 50, right: 30, top: 20, bottom: 40 },
+                        xAxis: {
+                            type: 'category',
+                            data: ['第1周', '第2周', '第3周', '第4周'],
+                            axisLine: { lineStyle: { color: '#f1f2f3' } },
+                            axisLabel: { color: '#606266' }
+                        },
+                        yAxis: {
+                            type: 'value',
+                            axisLine: { show: false },
+                            splitLine: { lineStyle: { color: '#f5f5f5' } },
+                            axisLabel: { color: '#909399' }
+                        },
+                        series: [
+                            {
+                                name: '新建订单',
+                                type: 'line',
+                                data: [285, 310, 325, 365],
+                                smooth: true,
+                                lineStyle: { color: primaryColor, width: 3 },
+                                itemStyle: { color: primaryColor },
+                                areaStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(47,91,255,0.2)' },
+                                        { offset: 1, color: 'rgba(47,91,255,0)' }
+                                    ])
+                                },
+                                symbol: 'circle',
+                                symbolSize: 8
+                            },
+                            {
+                                name: '完成订单',
+                                type: 'line',
+                                data: [195, 210, 225, 243],
+                                smooth: true,
+                                lineStyle: { color: successColor, width: 3 },
+                                itemStyle: { color: successColor },
+                                symbol: 'circle',
+                                symbolSize: 8
+                            },
+                            {
+                                name: '取消订单',
+                                type: 'line',
+                                data: [8, 10, 9, 11],
+                                smooth: true,
+                                lineStyle: { color: warningColor, width: 2, type: 'dashed' },
+                                itemStyle: { color: warningColor },
+                                symbol: 'circle',
+                                symbolSize: 6
+                            }
+                        ],
+                        legend: {
+                            show: false
+                        }
+                    });
+
+                    // Dept Chart
+                    const deptChart = echarts.init(document.getElementById('deptChart'));
+                    deptChart.setOption({
+                        grid: { left: 60, right: 30, top: 20, bottom: 30 },
+                        xAxis: {
+                            type: 'value',
+                            axisLine: { show: false },
+                            splitLine: { lineStyle: { color: '#f5f5f5' } },
+                            axisLabel: { color: '#909399' }
+                        },
+                        yAxis: {
+                            type: 'category',
+                            data: ['华中区', '西南区', '华北区', '华东区', '华南区'],
+                            axisLine: { lineStyle: { color: '#f1f2f3' } },
+                            axisLabel: { color: '#606266' }
+                        },
+                        series: [{
+                            type: 'bar',
+                            data: [
+                                { value: 256, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: primaryColor }, { offset: 1, color: primaryLight }]) } },
+                                { value: 298, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: primaryColor }, { offset: 1, color: primaryLight }]) } },
+                                { value: 342, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: primaryColor }, { offset: 1, color: primaryLight }]) } },
+                                { value: 385, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: primaryColor }, { offset: 1, color: primaryLight }]) } },
+                                { value: 428, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: primaryColor }, { offset: 1, color: primaryLight }]) } }
+                            ],
+                            barWidth: 20,
+                            itemStyle: { borderRadius: [0, 6, 6, 0] }
+                        }]
+                    });
+
+                    // Activity Chart - replaced with Radar chart
+                    const activityChart = echarts.init(document.getElementById('activityChart'));
+                    activityChart.setOption({
+                        tooltip: {
+                            trigger: 'item'
+                        },
+                        legend: {
+                            bottom: 5,
+                            data: ['本周', '上周'],
+                            textStyle: { color: '#475569', fontSize: 11 }
+                        },
+                        radar: {
+                            center: ['50%', '48%'],
+                            radius: '65%',
+                            indicator: [
+                                { name: '周一', max: 100 },
+                                { name: '周二', max: 100 },
+                                { name: '周三', max: 100 },
+                                { name: '周四', max: 100 },
+                                { name: '周五', max: 100 },
+                                { name: '周六', max: 100 },
+                                { name: '周日', max: 100 }
+                            ],
+                            shape: 'polygon',
+                            splitNumber: 4,
+                            axisName: {
+                                color: '#475569',
+                                fontSize: 11
+                            },
+                            splitLine: {
+                                lineStyle: {
+                                    color: '#e2e8f0'
+                                }
+                            },
+                            splitArea: {
+                                show: true,
+                                areaStyle: {
+                                    color: ['#f8fafc', '#f1f5f9', '#e8eef5', '#dfe6ed']
+                                }
+                            },
+                            axisLine: {
+                                lineStyle: {
+                                    color: '#e2e8f0'
+                                }
+                            }
+                        },
+                        series: [{
+                            type: 'radar',
+                            data: [
+                                {
+                                    value: [85, 78, 82, 88, 72, 55, 38],
+                                    name: '本周',
+                                    lineStyle: {
+                                        color: '#2f5bff',
+                                        width: 2
+                                    },
+                                    areaStyle: {
+                                        color: 'rgba(47, 91, 255, 0.15)'
+                                    },
+                                    itemStyle: {
+                                        color: '#2f5bff'
+                                    },
+                                    symbol: 'circle',
+                                    symbolSize: 5
+                                },
+                                {
+                                    value: [72, 65, 70, 75, 62, 45, 28],
+                                    name: '上周',
+                                    lineStyle: {
+                                        color: '#10b981',
+                                        width: 2,
+                                        type: 'dashed'
+                                    },
+                                    areaStyle: {
+                                        color: 'rgba(16, 185, 129, 0.1)'
+                                    },
+                                    itemStyle: {
+                                        color: '#10b981'
+                                    },
+                                    symbol: 'circle',
+                                    symbolSize: 5
+                                }
+                            ]
+                        }]
+                    });
+
+                    // Responsive
+                    window.addEventListener('resize', () => {
+                        durationChart.resize();
+                        trendChart.resize();
+                        deptChart.resize();
+                        activityChart.resize();
+                    });
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
