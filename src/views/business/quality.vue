@@ -90,19 +90,27 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip />
+            <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip :formatter="row => row.expectedDeliveryDate?.replace('T', ' ')" />
 
             <el-table-column label="机构" min-width="110" prop="orgName" show-overflow-tooltip />
 
             <el-table-column label="产品数" width="70" align="center" prop="totalProductCount" />
 
-            <el-table-column label="合格/不合格/待检" width="150" align="center">
+            <el-table-column label="合格" width="60" align="center">
               <template #default="{ row }">
                 <span style="color:#059669;font-weight:600">{{ row.qualifiedCount || 0 }}</span>
-                <span style="color:#cbd5e1"> / </span>
-                <span style="color:#dc2626;font-weight:600">{{ row.unqualifiedCount || 0 }}</span>
-                <span style="color:#cbd5e1"> / </span>
-                <span style="color:#d97706;font-weight:600">{{ (row.totalProductCount || 0) - (row.qualifiedCount || 0) - (row.unqualifiedCount || 0) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="不合格" width="70" align="center">
+              <template #default="{ row }">
+                <span v-if="row.unqualifiedCount > 0" style="color:#dc2626;font-weight:600">{{ row.unqualifiedCount }}</span>
+                <span v-else style="color:#cbd5e1">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="待检" width="60" align="center">
+              <template #default="{ row }">
+                <span v-if="(row.totalProductCount || 0) - (row.qualifiedCount || 0) - (row.unqualifiedCount || 0) > 0" style="color:#d97706;font-weight:600">{{ (row.totalProductCount || 0) - (row.qualifiedCount || 0) - (row.unqualifiedCount || 0) }}</span>
+                <span v-else style="color:#cbd5e1">—</span>
               </template>
             </el-table-column>
 
@@ -114,7 +122,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="创建时间" width="160" align="center" prop="createTime" />
+            <el-table-column label="创建时间" width="160" align="center" prop="createTime" :formatter="row => row.createTime?.replace('T', ' ')" />
 
             <el-table-column label="操作" width="170" align="center" fixed="right">
               <template #default="{ row }">
@@ -124,7 +132,7 @@
                 <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)">
                   <el-icon><Box /></el-icon>包装
                 </el-button>
-                <el-button v-if="row.unqualifiedCount > 0" link type="warning" size="small" @click="handleOpenReInspect(row)">
+                <el-button v-if="row.unqualifiedCount > 0 && row.status !== 5050" link type="warning" size="small" @click="handleOpenReInspect(row)">
                   <el-icon><Refresh /></el-icon>重新质检
                 </el-button>
               </template>
@@ -274,94 +282,164 @@
     v-model="packDialogVisible"
     title="包装操作"
     subtitle="填写包装信息并流转入库"
-    width="560px"
+    width="820px"
     :loading="packSubmitting"
     :show-footer="false"
     @modal-close="packDialogVisible = false">
 
     <div class="pack-dialog-shell" v-if="packRecord">
-      <div class="pack-info-row">
-        <span class="pack-info-label">流转卡编号</span>
-        <span class="pack-info-value mono">{{ packRecord.recordNo }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">数据包编号</span>
-        <span class="pack-info-value mono">{{ packRecord.designPackageCode }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">生产批号</span>
-        <span class="pack-info-value mono">{{ packRecord.productionBatchNo }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">订单号</span>
-        <span class="pack-info-value mono">{{ packRecord.orderCode || '—' }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">医院</span>
-        <span class="pack-info-value">{{ packRecord.hospitalName || '—' }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">科室</span>
-        <span class="pack-info-value">{{ packRecord.hospitalDeptName || '—' }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">医生</span>
-        <span class="pack-info-value">{{ packRecord.doctorName || '—' }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">患者</span>
-        <span class="pack-info-value">{{ packRecord.patientName || '—' }}</span>
-      </div>
-      <div class="pack-info-row">
-        <span class="pack-info-label">产品数</span>
-        <span class="pack-info-value">{{ packRecord.totalProductCount || 0 }}</span>
-      </div>
+      <!-- 左侧：详情信息 -->
+      <aside class="pack-sidebar">
+        <div class="dwd-pt-card">
+          <div class="dwd-pt-avatar">
+            <span>{{ packRecord.patientName?.charAt(0) || '?' }}</span>
+          </div>
+          <div class="dwd-pt-meta">
+            <div class="dwd-pt-name">{{ packRecord.patientName || '—' }}</div>
+            <div class="dwd-pt-tags">
+              <span class="dwd-pt-tag">{{ packRecord.hospitalName?.slice(0, 6) || '—' }}</span>
+              <span class="dwd-pt-tag-sep" v-if="packRecord.hospitalDeptName">/</span>
+              <span class="dwd-pt-tag" v-if="packRecord.hospitalDeptName">{{ packRecord.hospitalDeptName }}</span>
+            </div>
+          </div>
+        </div>
 
-      <el-divider style="margin:14px 0 10px" />
+        <div class="dwd-org-block">
+          <div class="dwd-org-row" v-if="packRecord.hospitalName">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="dwd-org-row__value">{{ packRecord.hospitalName }}</span>
+          </div>
+          <div class="dwd-org-row" v-if="packRecord.hospitalDeptName">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span class="dwd-org-row__value">{{ packRecord.hospitalDeptName }}</span>
+          </div>
+        </div>
 
-      <el-form :model="packForm" label-width="110px" size="small">
-        <el-form-item label="包装设备" required>
-          <el-select v-model="packForm.packDeviceId" placeholder="请选择封口机" style="width:100%">
-            <el-option-group v-for="group in packDevices" :key="group.centerId" :label="group.centerName">
-              <el-option
-                v-for="d in group.devices"
-                :key="d.id"
-                :label="`${d.deviceName}（${d.deviceNo}）`"
-                :value="d.id"
-                :disabled="d.status === 0" />
-            </el-option-group>
-          </el-select>
-        </el-form-item>
-        <el-form-item label="热封温度(℃)">
-          <el-input-number v-model="packForm.packSealTemperature" :precision="1" :step="0.5" style="width:100%" />
-        </el-form-item>
-        <el-form-item label="热封时间(秒)">
-          <el-input-number v-model="packForm.packSealTime" :min="0" style="width:100%" />
-        </el-form-item>
-        <el-form-item label="灭菌方式">
-          <el-input v-model="packForm.packSterilizationMethod" placeholder="如：环氧乙烷灭菌" />
-        </el-form-item>
-        <el-form-item label="灭菌批号">
-          <el-input v-model="packForm.packSterilizationBatchNo" placeholder="如：STER20260528001" />
-        </el-form-item>
-      </el-form>
+        <div class="dwd-sidebar-rule"></div>
 
-      <div class="pack-footer-actions">
-        <el-button
-          type="primary"
-          :disabled="!packForm.packDeviceId || packSubmitting"
-          :loading="packSubmitting"
-          @click="handlePackFill">
-          保存包装信息
-        </el-button>
-        <el-button
-          type="success"
-          :disabled="!packFilled || packTransferring"
-          :loading="packTransferring"
-          @click="handlePackTransfer">
-          <el-icon><DArrowRight /></el-icon>
-          包装完成，流转入库
-        </el-button>
+        <div class="dwd-order-grid">
+          <div class="dwd-order-grid__label">生产状态</div>
+          <div class="dwd-order-grid__value">
+            <el-tag size="small" :style="statusStyle(packRecord.status)">{{ statusLabel(packRecord.status) }}</el-tag>
+          </div>
+
+          <div class="dwd-order-grid__label">流转卡编号</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.recordNo || '—' }}</div>
+
+          <div class="dwd-order-grid__label">生产批号</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.productionBatchNo || '—' }}</div>
+
+          <div class="dwd-order-grid__label">订单编号</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.orderCode || '—' }}</div>
+
+          <div class="dwd-order-grid__label">数据包编号</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.designPackageCode || '—' }}</div>
+
+          <div class="dwd-order-grid__label">订单类型</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
+            {{ packRecord.orderType === 1 ? '医疗器械' : packRecord.orderType === 2 ? '非医疗器械' : '—' }}
+          </div>
+
+          <div class="dwd-order-grid__label">产品总数</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.totalProductCount ?? '—' }}</div>
+
+          <div class="dwd-order-grid__label">合格/不合格</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">
+            <span style="color:#16a34a">{{ packRecord.qualifiedCount ?? 0 }}</span>
+            <span style="color:#94a3b8"> / </span>
+            <span style="color:#dc2626">{{ packRecord.unqualifiedCount ?? 0 }}</span>
+          </div>
+
+          <div class="dwd-order-grid__label">医生</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.doctorName || '—' }}</div>
+
+          <div class="dwd-order-grid__label">期望交付</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.expectedDeliveryDate?.replace('T', ' ') || '—' }}</div>
+
+          <div class="dwd-order-grid__label">创建时间</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ packRecord.createTime?.replace('T', ' ') || '—' }}</div>
+        </div>
+
+        <div class="dwd-sidebar-rule"></div>
+        <div class="dwd-sidebar-flags">
+          <div class="dwd-flag-item dwd-flag-item--urgent" v-if="packRecord.isUrgent === 1">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            加急
+          </div>
+          <div class="dwd-flag-item dwd-flag-item--postal" v-if="packRecord.isPostal === 1">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,4 12,13 2,4"/></svg>
+            邮寄
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右侧：包装表单 -->
+      <div class="pack-form-area">
+        <!-- 产品列表 -->
+        <div class="pack-form-title">产品列表</div>
+        <el-table
+          :data="packRecord.products || []"
+          size="small"
+          :header-cell-style="{ background: '#f9fafb' }"
+          max-height="200"
+          style="margin-bottom:12px">
+          <el-table-column label="产品编号" min-width="140" prop="productNo" show-overflow-tooltip />
+          <el-table-column label="产品名称" min-width="110" prop="productName" show-overflow-tooltip />
+          <el-table-column label="材料" min-width="80" prop="materialName" show-overflow-tooltip />
+          <el-table-column label="规格" min-width="80" prop="specName" show-overflow-tooltip />
+          <el-table-column label="UDI" min-width="120" prop="udiCode" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span v-if="row.udiCode" class="udi-code-text">{{ row.udiCode }}</span>
+              <span v-else class="text-gray">—</span>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="pack-form-title">包装信息</div>
+        <el-form :model="packForm" label-width="110px" size="small">
+          <el-form-item label="包装设备" required>
+            <el-select v-model="packForm.packDeviceId" placeholder="请选择封口机" style="width:100%">
+              <el-option-group v-for="group in packDevices" :key="group.centerId" :label="group.centerName">
+                <el-option
+                  v-for="d in group.devices"
+                  :key="d.id"
+                  :label="`${d.deviceName}（${d.deviceNo}）`"
+                  :value="d.id"
+                  :disabled="d.status === 0" />
+              </el-option-group>
+            </el-select>
+          </el-form-item>
+          <el-form-item label="热封温度(℃)">
+            <el-input-number v-model="packForm.packSealTemperature" :precision="1" :step="0.5" style="width:100%" />
+          </el-form-item>
+          <el-form-item label="热封时间(秒)">
+            <el-input-number v-model="packForm.packSealTime" :min="0" style="width:100%" />
+          </el-form-item>
+          <el-form-item label="灭菌方式">
+            <el-input v-model="packForm.packSterilizationMethod" placeholder="如：环氧乙烷灭菌" />
+          </el-form-item>
+          <el-form-item label="灭菌批号">
+            <el-input v-model="packForm.packSterilizationBatchNo" placeholder="如：STER20260528001" />
+          </el-form-item>
+        </el-form>
+
+        <div class="pack-footer-actions">
+          <el-button
+            type="primary"
+            :disabled="!packForm.packDeviceId || packSubmitting"
+            :loading="packSubmitting"
+            @click="handlePackFill">
+            保存包装信息
+          </el-button>
+          <el-button
+            type="success"
+            :disabled="!packFilled || packTransferring"
+            :loading="packTransferring"
+            @click="handlePackTransfer">
+            <el-icon><DArrowRight /></el-icon>
+            包装完成，流转入库
+          </el-button>
+        </div>
       </div>
     </div>
   </dialog-modal>
@@ -1211,26 +1289,33 @@ onMounted(() => loadData())
 }
 
 .pack-dialog-shell {
-  padding: 10px 16px;
-}
-
-.pack-info-row {
   display: flex;
-  align-items: center;
+  gap: 0;
+  min-height: 400px;
+}
+
+.pack-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--qc-border);
+  overflow-y: auto;
+  padding: 10px 0;
+}
+
+.pack-form-area {
+  flex: 1;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-  padding: 4px 0;
+}
+
+.pack-form-title {
   font-size: 13px;
-}
-
-.pack-info-label {
-  color: var(--qc-text-muted);
-  min-width: 80px;
-}
-
-.pack-info-value {
+  font-weight: 700;
   color: var(--qc-text);
-  font-weight: 600;
-  &.mono { font-family: "JetBrains Mono", monospace; }
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--qc-border);
 }
 
 .pack-footer-actions {
@@ -1239,6 +1324,158 @@ onMounted(() => loadData())
   gap: 10px;
   padding-top: 16px;
   border-top: 1px solid var(--qc-border);
-  margin-top: 8px;
+  margin-top: auto;
+}
+
+// 复用详情抽屉样式
+.dwd-pt-card {
+  margin: 0 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.05);
+}
+
+.dwd-pt-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.dwd-pt-meta { flex: 1; min-width: 0; }
+
+.dwd-pt-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dwd-pt-tags { display: flex; align-items: center; gap: 3px; }
+
+.dwd-pt-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  font-family: 'JetBrains Mono', monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60px;
+}
+
+.dwd-pt-tag-sep { color: #cbd5e1; font-size: 10px; }
+
+.dwd-org-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 18px;
+  margin-bottom: 12px;
+}
+
+.dwd-org-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  svg { flex-shrink: 0; color: #94a3b8; }
+}
+
+.dwd-org-row__value {
+  font-size: 11px;
+  color: #475569;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dwd-sidebar-rule {
+  height: 1px;
+  background: linear-gradient(to right, rgba(14,165,233,.3), rgba(99,102,241,.1), transparent);
+  margin: 0 10px 10px;
+}
+
+.dwd-order-grid {
+  padding: 0 18px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0;
+  margin-bottom: 12px;
+}
+
+.dwd-order-grid__label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 5px 0;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  &:nth-last-child(-n+2) { border-bottom: none; }
+}
+
+.dwd-order-grid__value {
+  padding: 5px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  &:nth-last-child(-n+2) { border-bottom: none; }
+}
+
+.dwd-order-grid__value--mono {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  font-family: 'JetBrains Mono', monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dwd-sidebar-flags {
+  margin: 0 15px;
+  display: flex;
+  gap: 6px;
+}
+
+.dwd-flag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+
+  &--urgent {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+  }
+
+  &--postal {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+  }
 }
 </style>

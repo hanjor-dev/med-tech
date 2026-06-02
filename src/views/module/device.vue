@@ -87,12 +87,12 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="最后心跳" prop="lastHeartbeat" width="160" align="center">
+            <!-- <el-table-column label="最后心跳" prop="lastHeartbeat" width="160" align="center">
               <template #default="{ row }">
                 <span v-if="row.lastHeartbeat" class="heartbeat-text">{{ row.lastHeartbeat }}</span>
                 <span v-else class="text-muted">-</span>
               </template>
-            </el-table-column>
+            </el-table-column> -->
 
             <el-table-column label="操作" width="80" align="center" fixed="right">
               <template #default="{ row }">
@@ -234,7 +234,7 @@
           <el-col :span="12">
             <el-form-item label="设备类型" prop="deviceType">
               <el-select v-model="form.deviceType" placeholder="请选择设备类型" style="width: 100%" :disabled="!!editingDevice">
-                <el-option v-for="t in deviceTypeOptions" :key="t.value" :label="t.name" :value="t.value" />
+                <el-option v-for="t in deviceTypeOptions.filter(t => t.value !== 'PRINTER_SLA')" :key="t.value" :label="t.name" :value="t.value" />
               </el-select>
             </el-form-item>
           </el-col>

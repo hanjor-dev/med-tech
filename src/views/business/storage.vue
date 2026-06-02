@@ -55,7 +55,7 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip />
+          <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip :formatter="row => row.expectedDeliveryDate?.replace('T', ' ')" />
           <el-table-column label="机构" min-width="110" prop="orgName" show-overflow-tooltip />
           <el-table-column label="产品数" width="70" align="center" prop="totalProductCount" />
 
@@ -67,7 +67,7 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="创建时间" width="160" align="center" prop="createTime" />
+          <el-table-column label="创建时间" width="160" align="center" prop="createTime" :formatter="row => row.createTime?.replace('T', ' ')" />
 
           <el-table-column label="操作" width="80" align="center" fixed="right">
             <template #default="{ row }">

@@ -82,9 +82,9 @@
               <template #default="{ row }">{{ row.patientName || '—' }}</template>
             </el-table-column>
             <el-table-column label="期望交付" width="120" align="center">
-              <template #default="{ row }">{{ row.expectedDeliveryDate || '—' }}</template>
+              <template #default="{ row }">{{ row.expectedDeliveryDate?.replace('T', ' ') || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="160" align="center" />
+            <el-table-column prop="createTime" label="创建时间" width="160" align="center" :formatter="row => row.createTime?.replace('T', ' ')" />
           </el-table>
         </div>
         <page-box v-if="activeView === 'product'"
@@ -170,14 +170,14 @@
             </el-table-column>
 
             <el-table-column label="期望交付" width="120" align="center">
-              <template #default="{ row }">{{ row.expectedDeliveryDate || '—' }}</template>
+              <template #default="{ row }">{{ row.expectedDeliveryDate?.replace('T', ' ') || '—' }}</template>
             </el-table-column>
 
             <el-table-column label="机构名称" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">{{ row.orgName || '—' }}</template>
             </el-table-column>
 
-            <el-table-column prop="createTime" label="创建时间" width="160" align="center" />
+            <el-table-column prop="createTime" label="创建时间" width="160" align="center" :formatter="row => row.createTime?.replace('T', ' ')" />
 
             <el-table-column label="操作" width="80" align="center" fixed="right">
               <template #default="{ row }">
@@ -232,7 +232,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { MoreFilled, View, Setting, Grid, Download } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
@@ -378,8 +378,7 @@ const handleCommand = (cmd: string, row: ProductionRecordVO) => {
     flowCardOrderType.value = row.orderType ?? 1
     flowCardVisible.value = true
   } else if (cmd === 'qrcode') {
-    const code = encodeURIComponent(row.recordNo || String(row.id))
-    qrCodeSrc.value = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${code}`
+    qrCodeSrc.value = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${row.id}`
     qrCodeVisible.value = true
   } else if (cmd === 'excel') {
     handleGenerateExcel(row)
@@ -439,8 +438,31 @@ const switchView = (view: 'record' | 'product') => {
   }
 }
 
+let scanBuffer = ''
+let scanTimer: ReturnType<typeof setTimeout> | null = null
+const handleGlobalKeydown = (e: KeyboardEvent) => {
+  const target = e.target as HTMLElement
+  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return
+  if (e.key === 'Enter') {
+    const id = parseInt(scanBuffer.trim())
+    if (id) { flowCardId.value = id; flowCardVisible.value = true }
+    scanBuffer = ''
+    return
+  }
+  if (e.key.length === 1) {
+    scanBuffer += e.key
+    if (scanTimer) clearTimeout(scanTimer)
+    scanTimer = setTimeout(() => { scanBuffer = '' }, 200)
+  }
+}
+
 onMounted(() => {
   fetchList()
+  document.addEventListener('keydown', handleGlobalKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>
 

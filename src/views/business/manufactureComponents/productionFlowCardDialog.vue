@@ -212,7 +212,7 @@
             </div>
             <div class="fcp-info-item">
               <el-icon><Monitor /></el-icon>
-              主设备：{{ getDeviceNameById(currentStepConfig.primaryDeviceId) }}
+              主设备：{{ currentStepConfig.primaryDeviceName || '—' }}
             </div>
             <div v-if="currentStepConfig.secondaryDeviceId" class="fcp-info-item">
               <el-icon><Monitor /></el-icon>
