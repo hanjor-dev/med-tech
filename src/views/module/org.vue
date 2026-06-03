@@ -228,6 +228,7 @@
     :title="editingOrg ? '编辑机构' : '新建机构'"
     subtitle="配置机构基本信息"
     width="680px"
+    :minimizable="true"
     @modal-close="handleClose"
     @modal-confirm="handleSave"
   >
@@ -1289,7 +1290,7 @@ const orgRules: FormRules = {
 }
 
 .dialog-shell {
-  height: 600px;
+  height: 450px;
   overflow: auto;
 
 }

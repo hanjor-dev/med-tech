@@ -33,7 +33,6 @@
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-            default-expand-all
             stripe
           >
             <el-table-column label="名称" >
@@ -74,7 +73,7 @@
                     <template #dropdown>
                       <el-dropdown-menu>
                         <el-dropdown-item command="addSpec">
-                          <el-icon><Plus /></el-icon>添加规格
+                          <el-icon><Plus /></el-icon>添加型号
                         </el-dropdown-item>
                         <el-dropdown-item command="edit" :divided="true">
                           <el-icon><Edit /></el-icon>编辑产品
@@ -98,11 +97,11 @@
                     <template #dropdown>
                       <el-dropdown-menu>
                         <el-dropdown-item command="edit">
-                          <el-icon><Edit /></el-icon>编辑规格
+                          <el-icon><Edit /></el-icon>编辑型号
                         </el-dropdown-item>
                         <el-dropdown-item command="delete" divided>
                           <span style="color: #e11d48">
-                            <el-icon><Delete /></el-icon>删除规格
+                            <el-icon><Delete /></el-icon>删除型号
                           </span>
                         </el-dropdown-item>
                       </el-dropdown-menu>
@@ -127,7 +126,7 @@
       <div class="detail-column" :class="{ 'detail-column--empty': !selectedItem }">
         <!-- 空状态 -->
         <div v-if="!selectedItem" class="detail-empty">
-          <el-empty description="请从左侧选择一个产品或规格" :image-size="80" />
+          <el-empty description="请从左侧选择一个产品或型号" :image-size="80" />
         </div>
 
         <!-- 已选产品详情（level 1） -->
@@ -156,7 +155,7 @@
                 </p>
               </div>
               <div class="detail-stat">
-                <p class="detail-label">规格数量</p>
+                <p class="detail-label">型号数量</p>
                 <p class="detail-value">{{ selectedItem.children?.length || 0 }} 个</p>
               </div>
             </div>
@@ -179,11 +178,11 @@
           </div>
         </el-card>
 
-        <!-- 已选规格详情（level 2） -->
+        <!-- 已选型号详情（level 2） -->
         <el-card v-if="selectedItem && selectedItem.level === 2" class="detail-card">
           <template #header>
             <div class="card-header">
-              <div class="card-title">规格详情</div>
+              <div class="card-title">型号详情</div>
             </div>
           </template>
 
@@ -224,10 +223,10 @@
             </div>
             <div class="detail-actions">
               <el-button style="flex: 1" @click="handleEditSpec(selectedItem)">
-                <el-icon><Edit /></el-icon>编辑规格
+                <el-icon><Edit /></el-icon>编辑型号
               </el-button>
               <el-button style="flex: 1" type="danger" plain @click="handleDeleteSpec(selectedItem)">
-                <el-icon><Delete /></el-icon>删除规格
+                <el-icon><Delete /></el-icon>删除型号
               </el-button>
             </div>
           </div>
@@ -275,10 +274,10 @@
     </div>
   </dialog-modal>
 
-  <!-- 新建/编辑规格弹窗 -->
+  <!-- 新建/编辑型号弹窗 -->
   <dialog-modal
     v-model="specDialogVisible"
-    :title="editingSpec ? '编辑规格' : '新建规格'"
+    :title="editingSpec ? '编辑型号' : '新建型号'"
     :subtitle="editingSpec ? `所属产品：${editingSpec.productName}` : `所属产品：${specParentProduct?.name || ''}`"
     width="560px"
     @modal-close="specDialogVisible = false"
@@ -288,8 +287,8 @@
       <el-form :model="specForm" label-position="top" :rules="specRules" ref="specFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="规格名称" prop="specName">
-              <el-input v-model="specForm.specName" placeholder="请输入规格名称" maxlength="25" show-word-limit />
+            <el-form-item label="型号名称" prop="specName">
+              <el-input v-model="specForm.specName" placeholder="请输入型号名称" maxlength="25" show-word-limit />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -512,7 +511,7 @@ const specForm = ref({
 })
 
 const specRules: FormRules = {
-  specName: [{ required: true, message: '请输入规格名称', trigger: 'blur' }],
+  specName: [{ required: true, message: '请输入型号名称', trigger: 'blur' }],
 }
 
 // ========== 产品树形数据 ==========
@@ -532,7 +531,7 @@ const stats = computed(() => [
     icon: Goods,
   },
   {
-    label: '规格数量',
+    label: '型号数量',
     value: productTreeData.value.reduce((sum, p) => sum + (p.children?.length ?? 0), 0).toString(),
     icon: CircleCheck,
   },
@@ -563,7 +562,7 @@ const onFilterChange = (key: string, value: any) => {
 // ========== 树形辅助函数 ==========
 const getLevelLabel = (level: number): string => {
   if (level === 1) return '产品'
-  if (level === 2) return '规格'
+  if (level === 2) return '型号'
   return '未知'
 }
 
@@ -643,7 +642,7 @@ const loadData = async () => {
     products.value = productList
     pageInfo.totalCount = res.total || 0
 
-    // 并行获取每个产品下的规格列表
+    // 并行获取每个产品下的型号列表
     const specResults = await Promise.all(
       productList.map(p => productSpecList(p.id).catch(() => []))
     )
@@ -869,7 +868,7 @@ const productRules: FormRules = {
   category: [{ required: true, message: '请选择产品分类', trigger: 'change' }],
 }
 
-// ========== 规格操作 ==========
+// ========== 型号操作 ==========
 const handleAddSpec = (row: ProductTreeNode) => {
   editingSpec.value = null
   specParentProduct.value = row
@@ -899,7 +898,7 @@ const handleEditSpec = (row: ProductTreeNode) => {
 const handleDeleteSpec = async (row: ProductTreeNode) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除规格「${row.name}」吗？删除后不可恢复。`,
+      `确定要删除型号「${row.name}」吗？删除后不可恢复。`,
       '提示',
       { type: 'error', customClass: 'auth-confirm-dialog auth-confirm-dialog--danger' }
     )

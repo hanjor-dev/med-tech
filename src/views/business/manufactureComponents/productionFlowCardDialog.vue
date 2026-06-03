@@ -247,6 +247,7 @@
             </template>
           </el-table-column>
           <el-table-column label="产品名称" prop="productName" min-width="150" show-overflow-tooltip />
+          <el-table-column label="文件名称" prop="fileName" min-width="120" show-overflow-tooltip />
           <el-table-column label="型号规格" prop="specName" min-width="120" show-overflow-tooltip />
           <el-table-column label="注册证号" prop="certNo" min-width="140" show-overflow-tooltip />
           <el-table-column label="材质" prop="materialName" width="100" show-overflow-tooltip />
@@ -624,7 +625,8 @@ const loadData = async () => {
       failReason: '',
       handleType: '',
       colorName: p.colorName,
-      statusName: p.statusName
+      statusName: p.statusName,
+      fileName: p.fileName
     })),
   })
 

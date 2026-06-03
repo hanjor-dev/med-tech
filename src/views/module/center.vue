@@ -83,7 +83,9 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="创建时间" prop="createTime" width="160" align="center" />
+            <el-table-column label="创建时间" width="160" align="center">
+              <template #default="{ row }">{{ formatDateTime(row.createTime) }}</template>
+            </el-table-column>
 
             <el-table-column label="操作" width="60" align="center" fixed="right">
               <template #default="{ row }">
@@ -241,10 +243,10 @@
           <el-col :span="24">
             <el-form-item label="地址">
               <el-cascader
-                v-model="form.address"
+                v-model="addressPath"
                 :options="areaOptions"
                 placeholder="选择省市区"
-                :props="{ checkStrictly: true, emitPath: false, value: 'name', label: 'name', children: 'children' }"
+                :props="{ checkStrictly: true, emitPath: true, value: 'name', label: 'name', children: 'children' }"
                 style="width: 100%"
                 clearable
               />
@@ -319,6 +321,7 @@ interface RangeItem { start: string; end: string }
 const rangeList = ref<RangeItem[]>([])
 
 const areaOptions = ref<any[]>([])
+const addressPath = ref<string[]>([])
 
 const form = reactive({
   centerCode: '',
@@ -390,6 +393,14 @@ const parseDeviceRanges = (raw: string): { start: string; end: string }[] => {
   }
 }
 
+const formatDateTime = (val: string | number | undefined): string => {
+  if (!val) return '-'
+  const d = new Date(val)
+  if (isNaN(d.getTime())) return String(val)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
 const formatDeviceRanges = (raw: string): string => {
   return parseDeviceRanges(raw).map(r => `${r.start}→${r.end}`).join('，')
 }
@@ -454,6 +465,7 @@ const handleCommand = (cmd: any, row: ProcessingCenterVO) => {
 const handleCreate = () => {
   editingCenter.value = null
   Object.assign(form, { centerCode: '', centerName: '', contactPerson: '', contactPhone: '', address: '', deviceIdRanges: '', status: 1 as 1, remark: '' })
+  addressPath.value = []
   rangeList.value = []
   centerDialogVisible.value = true
 }
@@ -470,6 +482,7 @@ const handleEdit = (row: ProcessingCenterVO) => {
     status: row.status as 0 | 1,
     remark: row.remark,
   })
+  addressPath.value = row.address ? row.address.split(' ') : []
   rangeList.value = parseDeviceRanges(row.deviceIdRanges)
   centerDialogVisible.value = true
 }
@@ -518,6 +531,7 @@ const handleSave = async () => {
   try {
     const payload = {
       ...form,
+      address: addressPath.value.join(' '),
       deviceIdRanges: rangeList.value.length > 0 ? JSON.stringify(rangeList.value) : '',
     }
     if (editingCenter.value) {

@@ -219,11 +219,21 @@
   <device-config-dialog v-model="deviceConfigVisible" :id="deviceConfigId" @success="handleDeviceConfigSuccess" />
   <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" :order-type="flowCardOrderType" @success="handleDeviceConfigSuccess" />
 
-  <el-dialog v-model="qrCodeVisible" title="流转二维码" width="320px" align-center>
-    <div style="text-align:center;padding:16px 0">
-      <img v-if="qrCodeSrc" :src="qrCodeSrc" style="width:220px;height:220px" />
-      <el-skeleton v-else :rows="4" animated style="width:220px;margin:auto" />
+  <el-dialog v-model="qrCodeVisible" title="流转二维码" width="360px" align-center>
+    <div style="text-align:center;padding:8px 0 0">
+      <img v-if="qrCodeSrc" :src="qrCodeSrc" style="width:200px;height:200px" />
+      <el-skeleton v-else :rows="4" animated style="width:200px;margin:auto" />
     </div>
+    <el-descriptions v-if="qrCodeRow" :column="1" size="small" border style="margin-top:12px;width:200px;margin-left:auto;margin-right:auto">
+      <el-descriptions-item label="流转卡编号">{{ qrCodeRow.recordNo || '—' }}</el-descriptions-item>
+      <el-descriptions-item label="产品总数">{{ qrCodeRow.totalProductCount ?? '—' }}</el-descriptions-item>
+      <el-descriptions-item label="机构名称">{{ qrCodeRow.orgName || '—' }}</el-descriptions-item>
+      <el-descriptions-item label="医生姓名">{{ qrCodeRow.doctorName || '—' }}</el-descriptions-item>
+      <el-descriptions-item label="是否加急">
+        <el-tag v-if="qrCodeRow.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
+        <span v-else>否</span>
+      </el-descriptions-item>
+    </el-descriptions>
     <template #footer>
       <el-button @click="qrCodeVisible = false">关闭</el-button>
       <el-button type="primary" @click="printQrCode">打印</el-button>
@@ -356,6 +366,7 @@ const flowCardId = ref<number | null>(null)
 const flowCardOrderType = ref<number>(1)
 const qrCodeVisible = ref(false)
 const qrCodeSrc = ref('')
+const qrCodeRow = ref<ProductionRecordVO | null>(null)
 
 const scanInput = ref('')
 const handleScanFlowCard = () => {
@@ -379,6 +390,7 @@ const handleCommand = (cmd: string, row: ProductionRecordVO) => {
     flowCardVisible.value = true
   } else if (cmd === 'qrcode') {
     qrCodeSrc.value = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${row.id}`
+    qrCodeRow.value = row
     qrCodeVisible.value = true
   } else if (cmd === 'excel') {
     handleGenerateExcel(row)
@@ -388,7 +400,16 @@ const handleCommand = (cmd: string, row: ProductionRecordVO) => {
 const printQrCode = () => {
   const win = window.open('', '_blank')
   if (!win) return
-  win.document.write(`<img src="${qrCodeSrc.value}" onload="window.print();window.close()" />`)
+  const r = qrCodeRow.value
+  const infoHtml = r ? `
+    <table style="width:200px;border-collapse:collapse;font-size:12px;margin-top:8px">
+      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">流转卡编号</td><td style="border:1px solid #ccc;padding:3px 6px">${r.recordNo || '—'}</td></tr>
+      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">产品总数</td><td style="border:1px solid #ccc;padding:3px 6px">${r.totalProductCount ?? '—'}</td></tr>
+      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">机构名称</td><td style="border:1px solid #ccc;padding:3px 6px">${r.orgName || '—'}</td></tr>
+      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">医生姓名</td><td style="border:1px solid #ccc;padding:3px 6px">${r.doctorName || '—'}</td></tr>
+      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">是否加急</td><td style="border:1px solid #ccc;padding:3px 6px">${r.isUrgent === 1 ? '加急' : '否'}</td></tr>
+    </table>` : ''
+  win.document.write(`<div style="display:flex;flex-direction:column;align-items:center"><img src="${qrCodeSrc.value}" style="width:200px;height:200px" onload="window.print();window.close()" />${infoHtml}</div>`)
   win.document.close()
 }
 

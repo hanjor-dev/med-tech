@@ -76,21 +76,27 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
 
     production: () => ({
       cards: [
-        { key: 'total',     title: '我的任务总数', value: 14,  change: '+5.1%', trend: 'up' },
-        { key: 'waiting',   title: '待开始任务',   value: 6 },
-        { key: 'producing', title: '生产中任务',   value: 8 },
-        { key: 'qc',        title: '待质检任务',   value: 5 },
-        { key: 'done',      title: '已完成任务',   value: 9,  change: '返工率 5%', trend: 'down' },
+        { key: 'waiting',   title: '待生产',   value: 6 },
+        { key: 'producing', title: '生产中',   value: 8 },
+        { key: 'rework',    title: '返工数',   value: 3 },
+        { key: 'total',     title: '生产总数', value: 14, change: '+5.1%', trend: 'up' },
       ],
       charts: [
-        { key: 'trend', title: '任务完成趋势', type: 'line', data: { xAxis: ax, series: [
-          { name: '新接', data: fd[0].slice(0,n) },
-          { name: '完成', data: fd[1].slice(0,n) },
-          { name: '返工', data: fd[2].slice(0,n) },
+        { key: 'totalYoy',  title: '生产总数同比', type: 'line', data: { xAxis: ax, series: [
+          { name: '本期', data: fd[0].slice(0,n) },
+          { name: '同期', data: fd[0].map(v=>Math.round(v*0.88)).slice(0,n) },
         ]}},
-        { key: 'status', title: '任务状态分布', type: 'pie', data: { items: [
-          { name: '待开始', value: 6 }, { name: '生产中', value: 8 },
-          { name: '待质检', value: 5 }, { name: '已完成', value: 9 },
+        { key: 'totalMom',  title: '生产总数环比', type: 'line', data: { xAxis: ax, series: [
+          { name: '本期', data: fd[0].slice(0,n) },
+          { name: '上期', data: fd[0].map(v=>Math.round(v*0.92)).slice(0,n) },
+        ]}},
+        { key: 'reworkYoy', title: '返工数同比', type: 'line', data: { xAxis: ax, series: [
+          { name: '本期', data: fd[2].slice(0,n) },
+          { name: '同期', data: fd[2].map(v=>Math.round(v*0.9)).slice(0,n) },
+        ]}},
+        { key: 'reworkMom', title: '返工数环比', type: 'line', data: { xAxis: ax, series: [
+          { name: '本期', data: fd[2].slice(0,n) },
+          { name: '上期', data: fd[2].map(v=>Math.round(v*0.95)).slice(0,n) },
         ]}},
       ],
       todos: [
@@ -253,7 +259,6 @@ export function getMockDashboard(roleCode: string, timeRange = 'month'): Dashboa
         { key: 'pendingInboundTasks', title: '待入库任务', value: 10,  link: '/warehouse/inbound?status=pending' },
         { key: 'todayInbound',        title: '今日入库数', value: 8,  change: '+5%', trend: 'up' as const },
         { key: 'currentStock',        title: '当前库存总量',value: 142, unit: '单' },
-        { key: 'pendingOutboundTasks',title: '待出库任务', value: 12,  link: '/warehouse/outbound?status=pending' },
         { key: 'todayOutbound',       title: '今日出库数', value: 9,  change: '+4%', trend: 'up' as const },
       ],
       charts: [

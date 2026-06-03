@@ -126,7 +126,7 @@
 
             <el-table-column label="操作" width="170" align="center" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status !== 5050" link type="primary" size="small" @click="handleOpenQc(row)">
+                <el-button v-if="row.status !== 5050 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)">
                   <el-icon><Aim /></el-icon>质检
                 </el-button>
                 <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)">
@@ -702,11 +702,14 @@ const pendingCount = computed(() =>
   currentProducts.value.filter(p => !p.qcResult).length
 )
 const canTransfer = computed(() =>
-  currentProducts.value.length > 0 && pendingCount.value === 0
+  currentProducts.value.length > 0 &&
+  pendingCount.value === 0 &&
+  currentProducts.value.every(p => p.qcResult === 'pass')
 )
 
 const handleQcDialogClose = () => {
   reInspectMode.value = false
+  qcDialogVisible.value = false
 }
 
 const handleOpenReInspect = (row: any) => {

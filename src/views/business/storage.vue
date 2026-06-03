@@ -139,7 +139,7 @@ const pagedData = computed(() => {
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await getProductionRecordList({ pageNum: 1, pageSize: 200, status: 6010 }) as any
+    const res = await getProductionRecordList({ pageNum: 1, pageSize: 200, status: 8010 }) as any
     tableData.value = res.records
   } finally {
     loading.value = false

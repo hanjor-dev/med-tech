@@ -41,7 +41,7 @@
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
             stripe
           >
-            <el-table-column label="名称" >
+            <el-table-column label="名称" width="400">
               <template #default="{ row }">
                 <div class="project-tree-name-cell">
                   <i class="iconfont project-tree-icon" :class="getTreeIconClass(row)">&#xe641;</i>
@@ -59,7 +59,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="备注"  show-overflow-tooltip>
+            <el-table-column label="备注" width="250" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="remark-text">{{ row.remark || '-' }}</span>
               </template>
