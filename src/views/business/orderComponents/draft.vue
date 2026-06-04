@@ -8,7 +8,7 @@
       </template>
       <div class="roles-list-wrap">
         <el-table :data="draftList" v-loading="loading" highlight-current-row stripe
-          :header-cell-style="{ background: '#f5f7fa', color: '#606266', fontWeight: 600 }">
+          :header-cell-style="{ background: '#f5f7fa', color: '#606266', fontWeight: 600 }" height="100%">
           <el-table-column type="index" label="序号" width="60" align="center" />
           <el-table-column prop="hospitalName" label="医院" min-width="150" show-overflow-tooltip />
           <el-table-column prop="patientName" label="患者信息" min-width="100" align="center">

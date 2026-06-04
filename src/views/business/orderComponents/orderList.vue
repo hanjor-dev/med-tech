@@ -8,16 +8,20 @@
             <el-button link type="primary" size="small" @click="handleExport" v-permission="'order:BatchExport'">
               <el-icon>
                 <Download />
-              </el-icon> 批量导出
+              </el-icon>
+              <span v-if="selectedOrders.length > 0">导出已选({{ selectedOrders.length }})</span>
+              <span v-else>批量导出</span>
             </el-button>
           </div>
         </div>
       </template>
       <!-- 表格 -->
-      <div class="table-scroll-container" ref="tableScrollRef" @mousedown="onTableScrollMouseDown"
+      <div class="roles-list-wrap table-scroll-container" ref="tableScrollRef" @mousedown="onTableScrollMouseDown"
         @mousemove="onTableScrollMouseMove" @mouseup="onTableScrollMouseUp" @mouseleave="onTableScrollMouseLeave">
         <el-table :data="orderList" v-loading="loading" @sort-change="handleTableSortChange" stripe ref="orderTableRef"
-          :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClass">
+          :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClass" height="100%"
+          @selection-change="handleSelectionChange">
+          <el-table-column type="selection" width="40" align="center" fixed />
           <el-table-column type="index" label="序号" width="55" align="center" fixed />
           <!-- 动态列 -->
           <template v-for="col in visibleColumns" :key="col.field">
@@ -260,7 +264,7 @@
                   <template v-if="row.rebuildProjectList && row.rebuildProjectList.length > 0">
                     <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName" size="small"
                       type="primary" effect="plain">
-                      {{ p.bodyPartName }}/{{ p.projectName }}
+                      {{ p.projectName }}
                     </el-tag>
                     <span v-if="row.rebuildProjectList.length > 2" style="font-size: 11px;">
                       +{{ row.rebuildProjectList.length - 2 }}
@@ -336,7 +340,7 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item @click.stop="handleView(row)">
-                        <span v-permission="'order:View'">
+                        <span class="icon-tag" v-permission="'order:View'">
                           <el-icon>
                             <View />
                           </el-icon>查看详情
@@ -344,38 +348,46 @@
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleModify(row)"
                         v-if="row.status !== 9010 && row.phase === 10 && (canModifyOrder || row.status === 1020)">
-                        <span v-permission="'order:Modify'">
+                        <span  class="icon-tag" v-permission="'order:Modify'">
                           <el-icon>
                             <EditPen />
                           </el-icon>修改订单
                         </span>
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-if="row.status !== 9010">
-                        <span v-permission="'order:ModifyHistory'">
+                        <span  class="icon-tag" v-permission="'order:ModifyHistory'">
                           <el-icon>
                             <Edit />
                           </el-icon>修改历史
                         </span>
                       </el-dropdown-item>
+                     
                       <el-dropdown-item @click.stop="handleCancel(row)" v-if="row.status !== 9010">
-                        <span v-permission="'order:Cancel'">
+                        <span class="icon-tag" v-permission="'order:Cancel'">
                           <el-icon>
                             <Remove />
                           </el-icon>订单取消
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleStlView(row)" divided>
-                        <span v-permission="'order:View'">
+                      <el-dropdown-item @click.stop="handleDicomView(row)" divided>
+                        <span class="icon-tag" v-permission="'order:View'">
                           <el-icon>
                             <Monitor />
                           </el-icon>影像在线预览
                         </span>
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleEncodeView(row)" v-if="row.status !== 9010">
-                        <span v-permission="'order:View'">
+                        <span class="icon-tag" v-permission="'order:View'">
                           <el-icon>
                             <Link />
                           </el-icon>生成二维码
+                        </span>
+                      </el-dropdown-item>
+                      <el-dropdown-item @click.stop="handleMarkClassicCase(row)" v-if="row.phase === 80" divided :disabled="addMarkLoading">
+                        <span class="icon-tag">
+                          <el-icon>
+                            <Star />
+                          </el-icon>标记为经典案例
                         </span>
                       </el-dropdown-item>
                     </el-dropdown-menu>
@@ -435,7 +447,7 @@
 
   <!-- 订单详情弹窗 -->
   <order-detail-dialog v-model="showOrderDetail" :order="detailOrder" @action="handleOrderAction"
-    @audit-success="handleAuditSuccess" />
+    @audit-success="handleSuccess" />
 
   <!-- 修改历史弹窗 -->
 
@@ -531,7 +543,7 @@
   </dialog-modal>
 
   <!-- 二维码弹窗 -->
-  <dialog-modal v-model="showQRCodeDialog" title="影像预览二维码" width="360px" @modal-close="showQRCodeDialog = false">
+  <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px" @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <vue-qr
         v-if="qrCodeUrl"
@@ -540,7 +552,7 @@
         color-dark="#2563EB"
         color-light="transparent"
         :logo-src="qrLogoDataUrl"
-        :logo-scale="0.35"
+        :logo-scale="0.25"
         logo-background-color="#ffffff"
       />
       <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodePatientName }}</div>
@@ -559,7 +571,7 @@ import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
   Download, CircleCheckFilled, Sort, CaretTop, CaretBottom,
-  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link
+  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
@@ -583,6 +595,7 @@ import {
   columnConfigGet,
   orderModifyLogs,
   orderCancel,
+  classicCaseMark,
   type ModifyLogRecordVO,
   type ModifyLogQuery,
 } from '@/api/order'
@@ -612,6 +625,7 @@ const props = defineProps<{
 const orderTableRef = ref<InstanceType<typeof ElTable>>()
 const tableScrollRef = ref<HTMLElement>()
 const loading = ref(false)
+const selectedOrders = ref<OrderVO[]>([])
 const orderList = ref<OrderVO[]>([])
 
 const pager = reactive({
@@ -660,8 +674,8 @@ const fetchList = async () => {
     }
     const dateRange = (props.queryParams as any).createTime
     if (dateRange && dateRange.length === 2) {
-      params.createTimeStart = `${dateRange[0]} 00:00:00`
-      params.createTimeEnd = `${dateRange[1]} 23:59:59`
+      params.createTimeStart = `${dateRange[0]}`
+      params.createTimeEnd = `${dateRange[1]}`
     }
     delete (params as any).createTime
     const res = await orderPageQuery(params)
@@ -671,6 +685,7 @@ const fetchList = async () => {
     // ElMessage.error('加载订单列表失败')
   } finally {
     loading.value = false
+    selectedOrders.value = []
   }
 }
 
@@ -681,11 +696,18 @@ const handlePageChange = (page: number) => {
   fetchList()
 }
 
+const handleSelectionChange = (rows: OrderVO[]) => {
+  selectedOrders.value = rows
+}
+
 // ── 导出 ─────────────────────────────────────────────────────────────
 
 const handleExport = async () => {
+  const ids = selectedOrders.value.length > 0
+    ? selectedOrders.value.map(o => o.id)
+    : undefined
   try {
-    const { blob, fileName } = await orderExport({ ...props.queryParams })
+    const { blob, fileName } = await orderExport({ ...props.queryParams, ids })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -707,7 +729,6 @@ const handleView = async (row: OrderVO) => {
     detailOrder.value = res
     showOrderDetail.value = true
   } catch {
-    ElMessage.error('加载订单详情失败')
   }
 }
 
@@ -942,24 +963,24 @@ const onModifyFilePrev = (payload: { formData: DraftDTO | null; draftId: number 
 const detailOrder = ref<OrderVO | null>(null)
 const showOrderDetail = ref(false)
 
-// ── 二维码弹窗 ─────────────────────────────────────────────────────────
 
 // ── 二维码弹窗 ───────────────────────────────────────────────────────
 
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
 const qrCodePatientName = ref('')
-const qrLogoDataUrl = '/src/assets/4.ico'
+const qrHospitalName = ref('')
+const qrLogoDataUrl = new URL('@/assets/ico.png', import.meta.url).href
 
 const handleEncodeView = async (row: OrderVO) => {
   try {
+    qrHospitalName.value = row.hospitalName || ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
     qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
     qrCodePatientName.value = row.patientName || ''
     showQRCodeDialog.value = true
   } catch {
-    ElMessage.error('生成二维码失败')
   }
 }
 
@@ -1017,11 +1038,11 @@ const handleCancel = async (row: OrderVO) => {
   }
 }
 
-const handleStlView = async (row: OrderVO) => {
+const handleDicomView = async (row: OrderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    const url = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
   }
@@ -1057,6 +1078,29 @@ const handleModifyLogPageChange = (page: number) => {
   fetchModifyLogList()
 }
 
+const addMarkLoading = ref(false)
+
+const handleMarkClassicCase = async (row: OrderVO) => {
+  try {
+    addMarkLoading.value = true
+    const { value } = await ElMessageBox.prompt(
+      `请填写「${row.orderCode}」的标记备注（选填）`,
+      '标记为经典案例',
+      {
+        confirmButtonText: '确认标记',
+        cancelButtonText: '取消',
+        inputPlaceholder: '备注信息（选填）',
+      }
+    )
+    await classicCaseMark(row.id, value || undefined)
+    ElMessage.success('标记成功')
+    fetchList()
+  } catch (err: any) {
+  } finally {
+    addMarkLoading.value = false
+  }
+}
+
 const handleOrderAction = async (action: string, row: OrderVO) => {
   try {
     if (action === 'SUBMIT_ORDER') {
@@ -1081,7 +1125,7 @@ const handleOrderAction = async (action: string, row: OrderVO) => {
 }
 
 // 审核成功后刷新列表
-const handleAuditSuccess = () => {
+const handleSuccess = () => {
   fetchList()
 }
 
@@ -1240,27 +1284,6 @@ onMounted(() => {
   gap: 8px;
 }
 
-
-
-.table-scroll-container {
-  overflow-x: auto;
-  cursor: grab;
-
-  &::-webkit-scrollbar {
-    height: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #d0d7de;
-    border-radius: 3px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: #f1f5f9;
-    border-radius: 3px;
-  }
-}
-
 .text-muted {
   color: #9ca3af;
 }
@@ -1271,17 +1294,6 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
 }
-
-// .project-tag {
-//   font-size: 11.5px;
-//   border-radius: 4px;
-
-//   .project-body {
-//     color: #0891b2;
-//     font-weight: 600;
-//     margin-right: 2px;
-//   }
-// }
 
 .th-inner {
   &--sortable {
@@ -1359,11 +1371,10 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 0 8px;
+  padding: 0 0 10px;
 }
 
 .qrcode-patient-name {
-  margin-top: 12px;
   font-size: 14px;
   font-weight: 500;
   color: #374151;
@@ -1376,5 +1387,9 @@ onMounted(() => {
   word-break: break-all;
   text-align: center;
   max-width: 100%;
+}
+.icon-tag {
+  display: flex;
+  align-items: center;
 }
 </style>

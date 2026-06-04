@@ -1,14 +1,12 @@
 <template>
 	<!-- 展开态 -->
-	<div class="layout-logo-wrap">
-		<!-- Logo 图标 + 文字 -->
+	<div class="layout-logo-wrap" v-if="!isCollapse">
 		<div class="layout-logo">
 			<div class="logo-icon-wrap">
 				<img src="@/assets/logo.png" alt="logo" width="60">
 				<div class="logo-glow" aria-hidden="true" />
 			</div>
 			<div class="logo-text">
-				<!-- <span class="logo-name">医工宝</span> -->
 				<span class="logo-tag">CTSS · MedTech Platform</span>
 				<span class="logo-version" v-if="appVersion">v{{ appVersion }}</span>
 			</div>
@@ -17,7 +15,7 @@
 		<div class="user-card">
 			<div class="avatar">
 				{{ userInitials }}
-				<span class="online-dot"></span>
+				<span class="online-dot" />
 			</div>
 			<div class="user-info" @click="handleUserClick">
 				<div class="user-name">{{ userName }}</div>
@@ -25,18 +23,27 @@
 			</div>
 			<div class="user-arrow">
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-					<polyline points="9 18 15 12 9 6"/>
+					<polyline points="9 18 15 12 9 6" />
 				</svg>
 			</div>
 		</div>
 	</div>
 
+	<!-- 折叠态：仅图标 -->
+	<div v-else class="layout-logo-size" @click="handleUserClick">
+		<div class="logo-icon-sm">
+			<img src="@/assets/logo.png" alt="logo" width="40">
+		</div>
+	</div>
 </template>
 
 <script setup lang="ts" name="layoutLogo">
 import { computed } from 'vue';
 import { useUserInfo } from '@/stores/userInfo';
 import { useRouter } from 'vue-router';
+
+defineProps<{ isCollapse?: boolean }>();
+
 const router = useRouter();
 
 const storesUserInfo = useUserInfo();
@@ -51,7 +58,7 @@ const appVersion = import.meta.env.VITE_APP_VERSION || '';
 
 const handleUserClick = () => {
 	router.push('/personal');
-}
+};
 </script>
 
 <style scoped lang="scss">
@@ -75,11 +82,10 @@ const handleUserClick = () => {
 	transition: opacity 0.18s ease;
 
 	&:hover {
-		.logo-name { color: #2f5bff; }
+		.logo-tag { color: #2f5bff; }
 	}
 }
 
-/* Logo 图标 */
 .logo-icon-wrap {
 	position: relative;
 	flex-shrink: 0;
@@ -108,17 +114,6 @@ const handleUserClick = () => {
 	min-width: 0;
 }
 
-.logo-name {
-	display: block;
-	font-family: 'Outfit', 'PingFang SC', sans-serif;
-	font-weight: 700;
-	font-size: 14.5px;
-	color: #111827;
-	letter-spacing: -0.2px;
-	line-height: 1.2;
-	transition: color 0.18s ease;
-}
-
 .logo-tag {
 	display: block;
 	font-size: 9.5px;
@@ -126,6 +121,7 @@ const handleUserClick = () => {
 	font-weight: 500;
 	letter-spacing: 0.5px;
 	margin-top: 2px;
+	transition: color 0.18s ease;
 }
 
 .logo-version {
@@ -236,19 +232,19 @@ const handleUserClick = () => {
 	}
 }
 
-.logo-icon-sm {
-	width: 36px;
-	height: 36px;
-	border-radius: 10px;
-	background: linear-gradient(135deg, #1e3a8a 0%, #2f5bff 50%, #93c5fd 100%);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	box-shadow: 0 4px 12px rgba(47, 91, 255, 0.3);
+// .logo-icon-sm {
+// 	width: 36px;
+// 	height: 36px;
+// 	border-radius: 10px;
+// 	background: linear-gradient(135deg, #1e3a8a 0%, #2f5bff 50%, #93c5fd 100%);
+// 	display: flex;
+// 	align-items: center;
+// 	justify-content: center;
+// 	box-shadow: 0 4px 12px rgba(47, 91, 255, 0.3);
 
-	svg {
-		width: 18px;
-		height: 18px;
-	}
-}
+// 	svg {
+// 		width: 18px;
+// 		height: 18px;
+// 	}
+// }
 </style>

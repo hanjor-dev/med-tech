@@ -13,6 +13,9 @@
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'order' }" @click="switchTab('order')" v-permission="'order:TabOrderList'">
           订单列表
         </button>
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'classic' }" @click="switchTab('classic')">
+          经典案例
+        </button>
       </div>
     </template>
     <!-- 筛选栏右侧操作 -->
@@ -43,6 +46,9 @@
     <order-list v-else-if="activeTab === 'order'" ref="orderListRef" :query-params="orderQuery"
       @sort-change="onSortChange" />
 
+    <!-- 经典案例 -->
+    <classic-case-list v-else-if="activeTab === 'classic'" ref="classicCaseListRef" :query-params="classicCaseQuery" />
+
   </list-template>
 
 </template>
@@ -56,6 +62,7 @@ import {
 import listTemplate from '@/components/listTemplate.vue'
 import orderDraftList from './orderComponents/draft.vue'
 import orderList from './orderComponents/orderList.vue'
+import classicCaseList from './orderComponents/classicCase.vue'
 import { getDictOptions } from '@/utils/dict'
 import type { DraftVO } from '@/api/order'
 
@@ -63,10 +70,11 @@ import type { DraftVO } from '@/api/order'
 
 const draftListRef = ref<InstanceType<typeof orderDraftList>>()
 const orderListRef = ref<InstanceType<typeof orderList>>()
+const classicCaseListRef = ref<InstanceType<typeof classicCaseList>>()
 
 // ── Tab 管理 ─────────────────────────────────────────────────────────
 
-type TabType = 'draft' | 'order'
+type TabType = 'draft' | 'order' | 'classic'
 const activeTab = ref<TabType>('order')
 const listTemplateRef = ref()
 
@@ -78,6 +86,9 @@ const switchTab = (tab: TabType) => {
   activeTab.value = tab
   if (tab === 'order') {
     orderListRef.value?.fetchList()
+  }
+  if(tab === 'classic') {
+    classicCaseListRef.value?.fetchList()
   }
 }
 
@@ -93,6 +104,9 @@ const filterInputs = computed(() => {
   if (activeTab.value === 'order') {
     return [{ modelKey: 'orderCode', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' }]
   }
+  if(activeTab.value === 'classic') {
+    return [{ modelKey: 'keyword', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' }]
+  }
   return []
 })
 
@@ -107,7 +121,10 @@ const filterSelects = computed(() => {
 
 const filterDateRanges = computed(() => {
   if (activeTab.value === 'order') {
-    return [{ modelKey: 'createTime', startPlaceholder: '创建开始', endPlaceholder: '创建结束', valueFormat: 'YYYY-MM-DD' }]
+    return [{ modelKey: 'createTime', startPlaceholder: '创建开始', endPlaceholder: '创建结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' }]
+  }
+  if(activeTab.value === 'classic') {
+    return [{ modelKey: 'classicCaseTime', startPlaceholder: '标记开始', endPlaceholder: '标记结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' }]
   }
   return []
 })
@@ -120,6 +137,9 @@ const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: str
   if (activeTab.value === 'order') {
     ; (orderQuery as any)[modelKey] = value || undefined
   }
+  if(activeTab.value === 'classic') {
+    ; (classicCaseQuery as any)[modelKey] = value || undefined
+  }
 }
 
 const onFilterInputTrigger = ({ modelKey, value }: { modelKey: string; value: string }) => {
@@ -127,12 +147,20 @@ const onFilterInputTrigger = ({ modelKey, value }: { modelKey: string; value: st
     ; (orderQuery as any)[modelKey] = value || undefined
     orderListRef.value?.fetchList()
   }
+  if(activeTab.value === 'classic') {
+    ; (classicCaseQuery as any)[modelKey] = value || undefined
+    classicCaseListRef.value?.fetchList()
+  }
 }
 
 const onFilterChange = (key: string, value: any) => {
   if (activeTab.value === 'order') {
     ; (orderQuery as any)[key] = value || undefined
     orderListRef.value?.fetchList()
+  }
+  if(activeTab.value === 'classic') {
+    ; (classicCaseQuery as any)[key] = value || undefined
+    classicCaseListRef.value?.fetchList()
   }
 }
 
@@ -150,6 +178,10 @@ const handleFilterReset = () => {
   if (activeTab.value === 'order') {
     Object.assign(orderQuery, getDefaultOrderQuery())
     orderListRef.value?.fetchList()
+  }
+  if(activeTab.value === 'classic') {
+    Object.assign(classicCaseQuery, getDefaultClassicCaseQuery())
+    classicCaseListRef.value?.fetchList()
   }
 }
 
@@ -178,7 +210,17 @@ const getDefaultOrderQuery = () => ({
   sortOrder: 'DESC',
 } as any)
 
+
 const orderQuery = reactive(getDefaultOrderQuery())
+
+//--经典案例 query ────────────────────────────────────────────────────
+
+const getDefaultClassicCaseQuery = () => ({
+  pageNum: 1,
+  pageSize: 10,
+} as any)
+
+const classicCaseQuery = reactive(getDefaultClassicCaseQuery())
 
 // ── 新建订单（委托给 orderList 子组件） ───────────────────────────────
 

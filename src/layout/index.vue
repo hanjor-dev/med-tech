@@ -16,5 +16,4 @@ import { defineAsyncComponent } from 'vue';
 const LayoutAside = defineAsyncComponent(() => import('@/layout/component/aside.vue'));
 const LayoutHeader = defineAsyncComponent(() => import('@/layout/component/header.vue'));
 const LayoutMain = defineAsyncComponent(() => import('@/layout/component/main.vue'));
-
 </script>

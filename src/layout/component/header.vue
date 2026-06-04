@@ -2,6 +2,12 @@
 	<el-header class="layout-header">
 		<div class="layout-navbars-container">
 			<div class="layout-navbars-breadcrumb-index">
+				<button class="collapse-btn" @click="toggleAside" :title="isCollapse ? '展开菜单' : '收起菜单'">
+					<el-icon :size="22">
+						<Expand v-if="isCollapse" />
+						<Fold v-else />
+					</el-icon>
+				</button>
 				<Breadcrumb />
 				<User />
 			</div>
@@ -11,8 +17,15 @@
 </template>
 
 <script setup lang="ts" name="layoutHeader">
+import { storeToRefs } from 'pinia';
+import { useGlobal } from '@/stores/global';
 import Breadcrumb from '../headerView/breadcrumb.vue';
 import User from '../headerView/user.vue';
+import { Expand, Fold } from '@element-plus/icons-vue';
+
+const globalStore = useGlobal();
+const { asideCollapsed: isCollapse } = storeToRefs(globalStore);
+const { toggleAside } = globalStore;
 </script>
 
 <style scoped lang="scss">
@@ -29,5 +42,19 @@ import User from '../headerView/user.vue';
 	align-items: center;
 	background: var(--next-bg-topBar);
 	border-bottom: 1px solid var(--next-border-color-light);
+}
+
+.collapse-btn {
+	width: 32px;
+	height: 32px;
+	border: none;
+	background: transparent;
+	color: #6b7280;
+	cursor: pointer;
+
+	&:hover {
+		background: rgba(0, 0, 0, 0.06);
+		color: #374151;
+	}
 }
 </style>

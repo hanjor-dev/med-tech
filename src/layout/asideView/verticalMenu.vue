@@ -1,26 +1,37 @@
 <template>
-	<el-menu background-color="transparent" :default-active="route.path" router>
+	<el-menu
+		background-color="transparent"
+		:default-active="route.path"
+		:collapse="isCollapse"
+		:collapse-transition="false"
+		router
+	>
 		<template v-for="group in menuGroups" :key="group.label">
-			<div class="menu-group-label" v-show="!group.isHide">{{ group.label }}</div>
+			<div class="menu-group-label" v-show="!isCollapse && !group.isHide">{{ group.label }}</div>
 			<el-menu-item v-if="group.items.length === 0" :index="group.path">
+				<i class="iconfont" v-html="group.meta?.icon || '&#xe62e;'" />
 				<template #title>
-					<i class="iconfont" v-html="group.meta?.icon || '&#xe62e;'" />
-					<span>{{ group.label }}</span>
+					<el-tooltip :disabled="!isCollapse" :content="group.label" placement="right" :show-after="300">
+						<span>{{ group.label }}</span>
+					</el-tooltip>
 				</template>
 			</el-menu-item>
 			<template v-for="item in group.items" :key="item.path">
 				<el-sub-menu v-if="item.children && item.children.length > 0" :index="item.path">
 					<template #title>
-						<i class="iconfont" v-html="item.meta?.icon || '&#xe62e;'" />
-						<span>{{ item.meta?.title }}</span>
+						<el-tooltip :disabled="!isCollapse" :content="item.meta?.title" placement="right" :show-after="300">
+							<span class="menu-title-text">
+								<i class="iconfont sub-icon" v-html="item.meta?.icon || '&#xe62e;'" />
+								{{ item.meta?.title }}
+							</span>
+						</el-tooltip>
 						<el-badge v-if="item.meta?.badge" :type="item.meta?.badgeType || 'warning'" :value="item.meta.badge"
 							class="menu-badge" />
 					</template>
 					<template v-for="child in item.children" :key="child.path">
 						<el-sub-menu v-if="child.children && child.children.length > 0" :index="child.path">
 							<template #title>
-								<i class="iconfont" v-html="child.meta?.icon || '&#xe62e;'" />
-								<span>{{ child.meta?.title }}</span>
+								<span class="menu-title-text">{{ child.meta?.title }}</span>
 							</template>
 							<el-menu-item v-for="grandchild in child.children" :key="grandchild.path" :index="grandchild.path">
 								<i class="iconfont" v-html="grandchild.meta?.icon || '&#xe62e;'" />
@@ -34,8 +45,10 @@
 					</template>
 				</el-sub-menu>
 				<el-menu-item v-else :index="item.path">
-					<i class="iconfont" v-html="item.meta?.icon || '&#xe62e;'" />
-					<span>{{ item.meta?.title }}</span>
+					<el-tooltip :disabled="!isCollapse" :content="item.meta?.title" placement="right" :show-after="300">
+						<i class="iconfont" v-html="item.meta?.icon || '&#xe62e;'"></i>
+					</el-tooltip>
+					<span v-if="!isCollapse">{{ item.meta?.title }}</span>
 					<el-badge v-if="item.meta?.badge" :type="item.meta?.badgeType || 'warning'" :value="item.meta.badge"
 						class="menu-badge" />
 				</el-menu-item>
@@ -49,9 +62,9 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useRoutes } from '@/stores/routes';
-import { ElBadge } from 'element-plus';
+import { ElBadge, ElTooltip } from 'element-plus';
 
-defineProps<{ menuList: any[] }>();
+defineProps<{ menuList: any[]; isCollapse?: boolean }>();
 
 const route = useRoute();
 const routesStore = useRoutes();
@@ -80,10 +93,7 @@ interface MenuGroup {
 	meta: any;
 }
 
-// menuRoutes 现在就是分组父路由列表（含 children 子路由）
-// 只需要从每个分组父路由的 children 取叶子路由作为 items
 const menuGroups = computed<MenuGroup[]>(() => {
-	console.log(menuRoutes.value, 'menuRoutes.value')
 	return (menuRoutes.value as MenuItem[]).map((group) => ({
 		label: group.meta?.title ?? '',
 		isHide: group.meta?.isHide ?? false,
@@ -115,5 +125,45 @@ const menuGroups = computed<MenuGroup[]>(() => {
 
 .menu-badge {
 	margin-left: 6px;
+}
+
+.sub-icon {
+	margin-right: 8px;
+	flex-shrink: 0;
+}
+
+.menu-title-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+:deep(.el-menu) {
+	border-right: none;
+}
+
+:deep(.el-menu--collapse .el-sub-menu__title) {
+	justify-content: center;
+	padding-left: 20px !important;
+}
+
+:deep(.el-menu--collapse .el-menu-item) {
+	justify-content: center;
+	padding-left: 20px !important;
+}
+
+:deep(.el-popper.is-light) {
+	background: #fff;
+	border: 1px solid #e5e7eb;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+	border-radius: 8px;
+
+	.el-popper__arrow::before {
+		background: #fff;
+		border-color: #e5e7eb;
+	}
 }
 </style>

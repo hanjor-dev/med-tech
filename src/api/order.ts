@@ -151,6 +151,7 @@ export interface DraftItemDTO {
 export interface OrderPageQuery {
   pageNum?: number
   pageSize?: number
+  ids?: number[]
   orderCode?: string
   hospitalId?: number
   areaId?: number
@@ -497,6 +498,14 @@ export async function orderAuditReject(id: number, version: number, remark: stri
 }
 
 /**
+ * 手动完成订单
+ * POST /order/main/{orderId}/manual-complete
+ */
+export async function orderManualComplete(orderId: number): Promise<void> {
+  await $axios(`/order/${orderId}/manual-complete`, { method: 'post' })
+}
+
+/**
  * 查询可执行动作
  * GET /order/{id}/actions
  */
@@ -791,3 +800,78 @@ export interface OrderModifyFullDTO {
 export async function orderModifyFull(orderId: number, data: OrderModifyFullDTO): Promise<void> {
   await $axios(`/order/modify/${orderId}/full`, { method: 'put', data })
 }
+
+// ── 经典案例 ──────────────────────────────────────────────────────────
+
+/** 经典案例列表请求 */
+export interface ClassicCaseListQuery {
+  pageNum?: number
+  pageSize?: number
+  keyword?: string
+  startTime?: string
+  endTime?: string
+}
+
+/** 经典案例列表响应 */
+export interface ClassicCaseListVO {
+  records: ClassicCaseVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
+/** 经典案例列表项 */
+export interface ClassicCaseVO {
+  id: number
+  orderId: number
+  orderCode: string
+  patientName: string
+  patientGender: string
+  patientGenderName: string
+  patientAge: number
+  hospitalName: string
+  orgName: string
+  operatorName: string
+  orderType: number
+  orderTypeName: string
+  businessType: string
+  businessTypeName: string
+  phase: number
+  status: number
+  statusName: string
+  classicCaseTime: string
+  classicCaseBy: number
+  classicCaseByName: string
+  classicCaseRemark?: string
+  createTime: string
+}
+
+/**
+ * 查询经典案例列表
+ * POST /order/classic-case/list
+ */
+export async function classicCaseList(params: ClassicCaseListQuery): Promise<ClassicCaseListVO> {
+  const res: any = await $axios('/order/classic-case/list', { method: 'post', data: params })
+  return res as ClassicCaseListVO
+}
+
+/**
+ * 标记为经典案例
+ * POST /order/classic-case/mark
+ */
+export async function classicCaseMark(orderId: number, remark?: string): Promise<void> {
+  const data: any = { orderId }
+  if (remark) data.remark = remark
+  await $axios('/order/classic-case/mark', { method: 'post', data })
+}
+
+/**
+ * 经典案例详情
+ * GET /order/classic-case/{orderId}
+ */
+export async function classicCaseDetail(orderId: number): Promise<ClassicCaseVO> {
+  const res: any = await $axios(`/order/classic-case/${orderId}`, { method: 'get' })
+  return res as ClassicCaseVO
+}
+

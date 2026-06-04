@@ -282,6 +282,14 @@ export async function designWorkorderStart(orderId: number): Promise<void> {
   await $axios(`/design/workorder/${orderId}/start-design`, { method: 'post' })
 }
 
+/**
+ * 完成设计
+ * POST /design/workorder/{orderId}/complete-design
+ */
+export async function designWorkorderCompleteDesign(orderId: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/complete-design`, { method: 'post' })
+}
+
 /** 获取当前用户列配置 */
 export async function designColumnConfigGet(): Promise<DesignColumnConfigVO> {
   const res: any = await $axios('/design/column-config', { method: 'get' })

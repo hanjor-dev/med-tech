@@ -1,17 +1,18 @@
 <template>
-	<el-aside class="layout-aside">
-		<Logo />
+	<el-aside class="layout-aside" :width="isCollapse ? '64px' : '230px'">
+		<Logo :is-collapse="isCollapse" />
 		<el-scrollbar class="flex-auto" ref="layoutAsideScrollbarRef">
-			<VerticalMenu :menuList="state.menuList" />
+			<VerticalMenu :menuList="state.menuList" :is-collapse="isCollapse" />
 		</el-scrollbar>
-		<AsideFooter />
+		<AsideFooter :is-collapse="isCollapse" />
 	</el-aside>
 </template>
 
 <script setup lang="ts" name="layoutAside">
-import { reactive, watch, computed } from 'vue';
+import { reactive, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoutes } from '@/stores/routes';
+import { useGlobal } from '@/stores/global';
 import VerticalMenu from '../asideView/verticalMenu.vue';
 import Logo from '../asideView/logo.vue';
 import AsideFooter from '../asideView/asideFooter.vue';
@@ -26,8 +27,9 @@ const state = reactive<AsideState>({
 
 const routesStore = useRoutes();
 const { menuRoutes } = storeToRefs(routesStore);
+const globalStore = useGlobal();
+const { asideCollapsed: isCollapse } = storeToRefs(globalStore);
 
-// 监听动态路由变化，响应式更新侧边栏菜单
 watch(
 	menuRoutes,
 	(val) => {
@@ -35,7 +37,6 @@ watch(
 	},
 	{ immediate: true, deep: true }
 );
-
 </script>
 
 <style lang="scss" scoped>

@@ -143,6 +143,7 @@
   --el-menu-hover-bg-color: rgba(0, 0, 0, 0.04);
   --el-menu-active-color: #2f5bff;
   --el-menu-bg-color: transparent;
+  --el-menu-base-level-padding: 10px;
 }
 
 .el-menu-item,
@@ -152,15 +153,16 @@
   font-size: 13.5px !important;
   font-weight: 500 !important;
   color: #6b7280 !important;
-  padding: 0 12px !important;
+  // padding: 0 12px !important;
   margin-bottom: 2px !important;
   transition: all 0.18s ease !important;
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid transparent;
+  border: 1px solid transparent !important;
   border-radius: 6px;
+  outline: none !important;
 
   .iconfont {
     font-size: 16px !important;
@@ -305,19 +307,63 @@
 
 /* 收起时菜单宽度 */
 .el-menu--collapse {
-  width: 64px !important;
+  width: 50px !important;
+}
+.el-menu--collapse .el-menu-item,
+.el-menu--collapse .el-sub-menu{
+  outline: none !important;
+  border: none !important;
+  background-color: transparent !important;
+}
+/* 收起时选中菜单：撑满宽度 + 左侧蓝色指示条 */
+.el-menu--collapse .el-menu-item.is-active,
+.el-menu--collapse .el-sub-menu.is-active > .el-sub-menu__title {
+  background-color: #eef2ff !important;
+  border-radius: 8px !important;
+  color: #2f5bff !important;
+  border: none !important;
+  padding: 0 !important;
+  justify-content: center;
+  margin: 0 !important;
+  position: relative;
+  width: 45px;
+  gap: 0;
+  outline: none !important;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0px;
+    height: 60%;
+    border-radius: 0 3px 3px 0;
+    background: transparent;
+  }
+
+  .iconfont,
+  .sub-icon {
+    color: #2f5bff !important;
+    margin-right: 0 !important;
+  }
 }
 
-/* 收起时图标居中 */
-// .el-menu--collapse {
-//   .el-menu-item .iconfont,
-//   .el-sub-menu .iconfont {
-//     margin-right: 0 !important;
-//   }
-//   .el-sub-menu__title {
-//     padding-right: 0 !important;
-//   }
-// }
+/* 收起时 hover 圆角 */
+.el-menu--collapse .el-menu-item:hover:not(.is-active),
+.el-menu--collapse .el-sub-menu__title:hover:not(.is-active) {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  width: 45px;
+}
+
+/* 收起时子菜单弹出层白色圆角 */
+.el-menu--collapse .el-menu {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
 
 /* 外部链接样式 */
 .el-menu-item a,

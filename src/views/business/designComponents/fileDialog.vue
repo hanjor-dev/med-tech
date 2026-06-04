@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import uploadFileCustom from '@/components/uploadFileCustom.vue'
@@ -92,7 +92,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     num: '01',
     bizType: '20.1',
     accept: '.zip,.tar,.rar,.7z',
-    required: true,
+    required: false,
     dropText: '打印文件（数据包）',
     dropSub: '每个数据包单独上传',
     formats: ['ZIP', 'TAR', 'RAR', '7Z'],
@@ -202,12 +202,29 @@ const uploadExtra = computed(() => ({ orderId: props.orderId }))
 const canConfirm = computed(() => {
   const fm = uploadRef.value?.fileMap
   if (!fm) return false
-  const pkg = fm['printPackage'] || []
-  return pkg.length > 0
+  return true
+})
+
+// ─────────────────────────────────────────────────────────────────
+// Dialog close
+// ─────────────────────────────────────────────────────────────────
+const handleClose = () => {
+  emit('update:modelValue', false)
+}
+
+const hasAnyFile = computed(() => {
+  const fm = uploadRef.value?.fileMap
+  if (!fm) return false
+  return Object.values(fm).some(list => list.length > 0)
 })
 
 const handleConfirm = async () => {
   if (!uploadRef.value) return
+
+  if (!hasAnyFile.value) {
+    emit('update:modelValue', false)
+    return
+  }
   if (uploadRef.value.uploading) {
     ElMessage.warning('请等待所有文件上传完成后再提交')
     return
@@ -215,9 +232,7 @@ const handleConfirm = async () => {
   try {
     submitting.value = true
     await uploadRef.value.handleConfirm()
-
     const fm = uploadRef.value.fileMap || {}
-
     // 关联本次新上传的可视化模型
     const modelFiles: FileItem[] = fm['model'] || []
     const newModelFileIds = modelFiles
@@ -245,18 +260,4 @@ const handleConfirm = async () => {
     submitting.value = false
   }
 }
-
-// ─────────────────────────────────────────────────────────────────
-// Dialog close
-// ─────────────────────────────────────────────────────────────────
-const handleClose = () => {
-  emit('update:modelValue', false)
-}
-
-// Watch dialog open — uploadFileCustom handles initExisting on mount
-watch(visible, async (val) => {
-  if (val) {
-    // initExisting is called by uploadFileCustom when it mounts
-  }
-}, { immediate: true })
 </script>

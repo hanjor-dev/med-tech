@@ -503,7 +503,7 @@
     </div>
     <template #footer-btn>
       <div class="maad-actions">
-        <div v-if="workorder?.status === 2040" class="maad-action-btn maad-action-approve"
+        <!-- <div v-if="workorder?.status === 2040" class="maad-action-btn maad-action-approve"
           :class="{ 'is-loading': approveLoading }" @click="handleApprove" v-permission="'design:Approve'">
           <span class="maad-action-label">审核通过</span>
         </div>
@@ -513,7 +513,9 @@
         </div>
         <div class="maad-action-btn maad-action-submit" v-if="workorder?.submitCheck.canSubmit && workorder?.status !== 2040" :class="{ 'is-loading': submitLoading }" @click="handleSubmitCheck" v-permission="'design:SubmitCheck'">
           <span class="maad-action-label">提交设计审核</span>
-        </div>
+        </div> -->
+        <el-button type="primary" @click="handleCompleteDesign" :loading="completingDesign"
+          v-if="workorder?.status !== 2010 && workorder?.status !== 2030">完成设计</el-button>
         <el-button type="primary" @click="handleStartDesign" :loading="startingDesign"
           v-if="workorder?.status === 2010" v-permission="'design:StartDesign'">开始设计</el-button>
         <el-button @click="visible = false" class="btn btn-ghost">关闭</el-button>
@@ -581,7 +583,7 @@ import {
   CircleCheckFilled, Loading,
   Document, DocumentChecked,
 } from '@element-plus/icons-vue'
-import { designWorkorderDetail, designWorkorderStart, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, assignmentHistory, type DesignWorkorderDetailVO, type AssignmentHistoryItem } from '@/api/design'
+import { designWorkorderDetail, designWorkorderStart, designWorkorderCompleteDesign, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, assignmentHistory, type DesignWorkorderDetailVO, type AssignmentHistoryItem } from '@/api/design'
 import { Session } from '@/utils/storage'
 import dayjs from 'dayjs'
 
@@ -604,6 +606,7 @@ const visible = computed({
 
 const loading = ref(false)
 const startingDesign = ref(false)
+const completingDesign = ref(false)
 const submitLoading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
@@ -659,6 +662,20 @@ const handleStartDesign = async () => {
   }
 }
 
+const handleCompleteDesign = async () => {
+  if (!workorder.value) return
+  try {
+    completingDesign.value = true
+    await designWorkorderCompleteDesign(workorder.value.id)
+    ElMessage.success('设计已完成')
+    visible.value = false
+    emit('refresh')
+  } catch {
+  } finally {
+    completingDesign.value = false
+  }
+}
+
 const handleSubmitCheck = async () => {
   if (!workorder.value) return
   try {
@@ -668,7 +685,7 @@ const handleSubmitCheck = async () => {
     emit('refresh')
     visible.value = false
   } catch (err: any) {
-    ElMessage.error(err.message || '提交失败')
+    // ElMessage.error(err.message || '提交失败')
   } finally {
     submitLoading.value = false
   }

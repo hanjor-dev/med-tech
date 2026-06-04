@@ -341,7 +341,7 @@ const handleSubmit = async () => {
     clearFileMapCache()
     emit('update:modelValue', false)
   } catch (err: any) {
-    ElMessage.error(err.message || '提交失败')
+    // ElMessage.error(err.message || '提交失败')
   } finally {
     submitting.value = false
   }

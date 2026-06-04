@@ -175,7 +175,7 @@
                       <label class="dpid2-field__label">型号规格<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.specId" placeholder="先选产品" size="small" clearable
                         :disabled="!row.productId">
-                        <el-option v-for="s in getSpecs(row.productId)" :key="s.id" :label="s.specName" :value="s.id" />
+                        <el-option v-for="s in getSpecs(row.productId)" :key="s.id" :label="`${s.specName}${s.remark ? `(${s.remark})` : ''}`" :value="s.id" />
                       </el-select>
                     </div>
                   </div>
@@ -281,7 +281,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Delete, Plus, Loading, CircleCheckFilled } from '@element-plus/icons-vue'
+import { Loading } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { designPrintInfoOptions, designWorkorderDetail, designPackageList, designPackageFiles, designPrintInfoSave, designPrintInfoList, designPrintInfoDelete } from '@/api/design'
 import { getDictOptions } from '@/utils/dict'
@@ -317,7 +317,7 @@ interface PrintInfoOptionsVO {
     productName: string
     category: string
     categoryName: string
-    specs: { id: number; specName: string; certId: number; certNo: string }[]
+    specs: { id: number; specName: string; certId: number; certNo: string; remark?: string }[]
   }[]
   materials: { code: string; name: string; isDefault: boolean }[]
   colorGroups: { categoryCode: string; colors: { code: string; name: string }[] }[]

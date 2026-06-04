@@ -1002,9 +1002,9 @@ watch(visible, async (val) => {
       qualificationType.value = props.orderData.orderType ?? null
       initFormFromOrder(props.orderData)
     } else if (props.draft) {
-      console.log(props.draft, 'props.draft')
-      initFormFromDraft(props.draft)
       await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      qualificationType.value = props.draft.orderType ?? null
+      initFormFromDraft(props.draft)
     } else {
       resetForm()
       await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
@@ -1025,11 +1025,6 @@ watch(visible, async (val) => {
   }
 })
 
-watch(() => props.draft, (newDraft) => {
-  if (visible.value && newDraft && !isModifyMode.value) {
-    initFormFromDraft(newDraft)
-  }
-})
 </script>
 
 <style scoped lang="scss">

@@ -338,6 +338,25 @@
   }
 }
 
+.table-scroll-container {
+  overflow-x: auto;
+  cursor: grab;
+
+  &::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d0d7de;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+}
+
 /* ========== Table Cell Styles ========== */
 
 .role-name {

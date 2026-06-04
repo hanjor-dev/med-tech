@@ -1,17 +1,25 @@
 <template>
-  <dialog-modal v-model="visible" :title="isDraft ? '草稿详情' : '订单详情'"
-    :subtitle="(order?.orderCode ? `订单号：#${order.orderCode}` : '') || (order?.id ? `草稿 #${order.id}` : '')"
+  <dialog-modal v-model="visible" :title="isDraft ? '草稿详情' : isClassicCase ? '经典案例详情' : '订单详情'"
+    :subtitle="(order?.orderCode ? `订单号：${order.orderCode}` : '') || (order?.id ? `草稿 ${order.id}` : '')"
     width="1100px" :show-footer="!isDraft" @modal-close="visible = false">
     <div class="dlr-root" v-if="order">
       <!-- Left Sidebar -->
       <aside class="dlr-slidebar">
         <!-- Patient Identity Card -->
         <div class="dwd-pt-card">
+          <span v-if="props.isClassicCase"  class="dwd-classic-badge">
+            <el-icon class="classic-icon">
+              <StarFilled />
+            </el-icon>
+          </span>
           <div class="dwd-pt-avatar">
             <span>{{ order.patientName?.charAt(0) || '?' }}</span>
           </div>
           <div class="dwd-pt-meta">
-            <div class="dwd-pt-name">{{ order.patientName }}</div>
+            <div class="dwd-pt-name">
+              {{ order.patientName }}
+
+            </div>
             <div class="dwd-pt-tags">
               <span class="dwd-pt-tag">{{ order.patientGenderName }}</span>
               <span class="dwd-pt-tag-sep">/</span>
@@ -93,6 +101,23 @@
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">
             {{ order.createTime ? dayjs(order.createTime).format('YYYY-MM-DD HH:mm') : '—' }}
           </div>
+
+          <template v-if="props.isClassicCase">
+            <div class="dwd-order-grid__label">标记时间</div>
+            <div class="dwd-order-grid__value dwd-order-grid__value--mono">
+              {{ order?.classicCaseTime ? dayjs(order.classicCaseTime).format('YYYY-MM-DD HH:mm') : '—' }}
+            </div>
+
+            <div class="dwd-order-grid__label">标记人</div>
+            <div class="dwd-order-grid__value dwd-order-grid__value--mono">
+              {{ order?.classicCaseByName || '—' }}
+            </div>
+
+            <div class="dwd-order-grid__label">标记备注</div>
+            <div class="dwd-order-grid__value dwd-order-grid__value--mono">
+              {{ order?.classicCaseRemark || '—' }}
+            </div>
+          </template>
         </div>
 
         <!-- Divider -->
@@ -318,6 +343,10 @@
             <span class="action-label">审核驳回</span>
           </div>
         </div>
+        <el-button v-if="(props.order as any).status === 2030" type="primary" :loading="completeLoading"
+          @click="handleManualComplete">
+          完成订单
+        </el-button>
         <el-button class="btn btn-ghost" @click="visible = false" :disabled="loading">
           关闭
         </el-button>
@@ -329,8 +358,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import dialogModal from '@/components/dialogModal.vue'
-import { ElTag, ElButton, ElMessage, ElMessageBox } from 'element-plus'
-import { orderAuditPass, orderAuditReject } from '@/api/order'
+import { ElTag, ElButton, ElIcon, ElMessage, ElMessageBox } from 'element-plus'
+import { StarFilled } from '@element-plus/icons-vue'
+import { orderAuditPass, orderAuditReject, orderManualComplete, classicCaseDetail } from '@/api/order'
 import type { OrderVO, OrderDetailVO, DraftDetailVO } from '@/api/order'
 import { Session } from '@/utils/storage'
 import dayjs from 'dayjs'
@@ -341,7 +371,9 @@ type DetailData = Partial<OrderDetailVO & DraftDetailVO> & Record<string, any>
 
 const props = defineProps<{
   modelValue: boolean
-  order: DetailData | null
+  order?: DetailData | null
+  isClassicCase?: boolean
+  orderId?: number
 }>()
 
 const emit = defineEmits<{
@@ -363,6 +395,7 @@ const safeOperatorPhone = computed(() => (props.order as any)?.operatorPhone || 
 const loading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
+const completeLoading = ref(false)
 
 const handleApprove = async (status: number) => {
   if (status !== 1020 && status !== 1040 || !props.order) return
@@ -420,12 +453,19 @@ const handleReject = async (status: number) => {
   }
 }
 
-const orderStatusTagType = (status: number) => {
-  if (status >= 1000 && status < 2000) return 'warning'
-  if (status >= 2000 && status < 3000) return 'primary'
-  if (status >= 3000 && status < 4000) return 'success'
-  if (status >= 4000) return 'info'
-  return 'info'
+const handleManualComplete = async () => {
+  const order = props.order as any
+  if (!order) return
+  try {
+    completeLoading.value = true
+    await orderManualComplete(order.id)
+    ElMessage.success('订单已完成')
+    emit('audit-success')
+    emit('update:modelValue', false)
+  } catch {
+  } finally {
+    completeLoading.value = false
+  }
 }
 
 // ── 文件下载 ──────────────────────────────────────────────────────
@@ -444,525 +484,14 @@ const handleDownloadFile = (fileId: string, fileName: string) => {
 
 <style scoped lang="scss">
 @use '@/assets/style/dialogLeftRight.scss' as *;
-
-@keyframes sidebarSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes statusPulse {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.5;
-  }
-}
-
-// ── Patient Identity Card ───────────────────────────────────────────────────────
-.dwd-pt-card {
-  margin: 10px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  background: #fff;
-  border: 1px solid #e8edf5;
-  border-radius: 14px;
-  margin-bottom: 14px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(6, 182, 212, 0.15) 0%, transparent 70%);
-    pointer-events: none;
-  }
-}
-
-.dwd-pt-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #06b6d4, #3b82f6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.5px;
-  box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
-}
-
-.dwd-pt-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.dwd-pt-name {
-  font-size: 14px;
-  font-weight: 800;
-  color: #1e293b;
-  letter-spacing: 0.3px;
-  margin-bottom: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dwd-pt-tags {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.dwd-pt-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #64748b;
-  font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
-}
-
-.dwd-pt-tag-sep {
-  color: #cbd5e1;
-  font-size: 10px;
-}
-
-.dwd-pt-indicator {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-
-  &.is-1000 {
-    background: #64748b;
-    box-shadow: 0 0 6px rgba(100, 116, 139, 0.4);
-  }
-
-  &.is-1010 {
-    background: #64748b;
-    box-shadow: 0 0 6px rgba(100, 116, 139, 0.4);
-  }
-
-  &.is-1020 {
-    background: #f59e0b;
-    box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
-    animation: statusPulse 2s ease-in-out infinite;
-  }
-
-  &.is-2000,
-  &.is-2010 {
-    background: #06b6d4;
-    box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
-    animation: statusPulse 2s ease-in-out infinite;
-  }
-
-  &.is-2020,
-  &.is-3000 {
-    background: #10b981;
-    box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
-    animation: statusPulse 2s ease-in-out infinite;
-  }
-
-  &.is-4000 {
-    background: #94a3b8;
-    box-shadow: 0 0 6px rgba(148, 163, 184, 0.4);
-  }
-}
-
-// ── Hospital & Dept ────────────────────────────────────────────────────────────
-.dwd-org-block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0 20px;
-  margin-bottom: 14px;
-  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
-}
-
-.dwd-org-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-
-  svg {
-    flex-shrink: 0;
-    color: #94a3b8;
-    opacity: 0.8;
-  }
-}
-
-.dwd-org-row__value {
-  font-size: 11.5px;
-  color: #475569;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// ── Rule ───────────────────────────────────────────────────────────────────────
-.dwd-sidebar-rule {
-  height: 1px;
-  background: linear-gradient(to right, rgba(6, 182, 212, 0.3), rgba(59, 130, 246, 0.1), transparent);
-  margin: 0 10px 10px;
-}
-
-// ── Order Info Grid ─────────────────────────────────────────────────────────────
-.dwd-order-grid {
-  padding: 0 20px;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0;
-  margin-bottom: 14px;
-  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-}
-
-.dwd-order-grid__label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  padding: 6px 0;
-  border-bottom: 1px solid #f1f5f9;
-  display: flex;
-  align-items: center;
-
-  &:nth-last-child(-n+2) {
-    border-bottom: none;
-  }
-}
-
-.dwd-order-grid__value {
-  padding: 6px 8px;
-  border-bottom: 1px solid #f1f5f9;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-
-  &:nth-last-child(-n+2) {
-    border-bottom: none;
-  }
-}
-
-.dwd-order-grid__value--mono {
-  font-size: 11px;
-  font-weight: 600;
-  color: #475569;
-  font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Cascadia Code', monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// ── Flags ──────────────────────────────────────────────────────────────────────
-.dwd-sidebar-flags {
-  margin: 0 15px;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
-}
-
-.dwd-flag-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  border: 1px solid;
-  letter-spacing: 0.2px;
-
-  &--urgent {
-    background: rgba(239, 68, 68, .08);
-    border-color: rgba(239, 68, 68, .25);
-    color: #dc2626;
-  }
-
-  &--postal {
-    background: rgba(16, 185, 129, .08);
-    border-color: rgba(16, 185, 129, .25);
-    color: #059669;
-  }
-
-  &--delivery {
-    background: rgba(6, 182, 212, .08);
-    border-color: rgba(6, 182, 212, .25);
-    color: #0891b2;
-  }
-}
-
-.dwd-flag-addr {
-  font-size: 10px;
-  color: #64748b;
-  padding: 4px 8px;
-  background: #f8fafc;
-  border: 1px solid #e8edf5;
-  border-radius: 6px;
-  line-height: 1.4;
-  margin: 0 10px 10px;
-  display: flex;
-  align-items: flex-start;
-  gap: 5px;
-  animation: sidebarSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
-
-  svg {
-    flex-shrink: 0;
-    margin-top: 1px;
-    color: #94a3b8;
-  }
-}
-
-// ── Rebuild Projects ────────────────────────────────────────────────────────────
-.dwd-rebuild-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
-}
-
-.dwd-rebuild-card {
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 12px 14px;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &:hover {
-    border-color: #0891b2;
-    box-shadow: 0 4px 16px rgba(8, 145, 178, 0.1);
-    transform: translateY(-1px);
-  }
-}
-
-.dwd-rebuild-card__header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.dwd-rebuild-card__part-chip {
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #fff;
-  background: #0891b2;
-  padding: 2px 7px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
-}
-
-.dwd-rebuild-card__name {
-  font-size: 13px;
-  font-weight: 800;
-  color: #1e293b;
-  letter-spacing: 0.2px;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dwd-rebuild-card__reqs {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-top: 1px solid #f1f5f9;
-  padding-top: 8px;
-}
-
-.dwd-rebuild-req {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.dwd-rebuild-req__tag {
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  width: 28px;
-  flex-shrink: 0;
-  padding-top: 1px;
-}
-
-.dwd-rebuild-req__text {
-  font-size: 11.5px;
-  color: #475569;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  word-break: break-all;
-}
-
-.dwd-rebuild-card__footer {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid #f1f5f9;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #94a3b8;
-
-  svg {
-    flex-shrink: 0;
-  }
-}
-
-// ── Image Files ────────────────────────────────────────────────────────────────
-.dwd-img-zone__label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  margin-bottom: 8px;
-
-  svg {
-    color: #0891b2;
-  }
-}
-
-.dwd-img-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px;
-}
-
-.dwd-img-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &:hover {
-    border-color: #0891b2;
-    box-shadow: 0 2px 10px rgba(8, 145, 178, 0.08);
-    transform: translateY(-1px);
-  }
-}
-
-.dwd-img-card__thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &--doc {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f0fdfa;
-    border-color: #ccfbf1;
-  }
-}
-
-.dwd-img-card__thumb-empty {
-  color: #cbd5e1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-}
-
-.dwd-img-card__info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dwd-img-card__name {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #1e293b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dwd-img-card__meta {
-  font-size: 10px;
-  color: #94a3b8;
-}
-
-.dwd-img-card__dl {
-  color: #94a3b8;
-  padding: 4px;
-  border-radius: 6px;
-  transition: all 0.15s;
-
-  &:hover {
-    color: #0891b2;
-    background: rgba(8, 145, 178, 0.06);
-  }
-}
-
-// ── Empty ───────────────────────────────────────────────────────────────────────
-.dwd-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 40px 24px;
-  color: #cbd5e1;
-
-  svg {
-    opacity: 0.4;
-  }
-
-  span {
-    font-size: 12px;
-    font-weight: 600;
+@use '@/assets/style/business.scss' as *;
+.dwd-classic-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+
+  i {
+    color: #f59e0b;
   }
 }
 </style>

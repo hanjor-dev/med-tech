@@ -79,7 +79,7 @@
           <template v-if="filterDateRanges && filterDateRanges.length">
             <el-date-picker v-for="f in filterDateRanges" :key="f.modelKey" v-model="filterDateRangesData[f.modelKey]"
               type="daterange" range-separator="至" :start-placeholder="f.startPlaceholder || '开始日期'"
-              :end-placeholder="f.endPlaceholder || '结束日期'" :value-format="f.valueFormat || 'YYYY-MM-DD'" clearable
+              :end-placeholder="f.endPlaceholder || '结束日期'" :value-format="f.valueFormat || 'YYYY-MM-DD HH:mm:ss'" clearable
               @change="onDateRangeChange(f.modelKey)" />
           </template>
         </div>

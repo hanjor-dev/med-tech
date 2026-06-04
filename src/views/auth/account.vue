@@ -1443,7 +1443,7 @@ const handleInnerLoadDefaultOrg = async () => {
 
 const currentChange = (val: number) => {
   pageInfo.currentPage = val
-  // query()
+  loadData()
 }
 
 const handleCurrentChange = async (row: UserVO | null) => {

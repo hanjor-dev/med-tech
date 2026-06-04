@@ -2,8 +2,9 @@
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import DialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
-import {  Local } from '@/utils/storage'
+import { Local } from '@/utils/storage'
 
 const router = useRouter()
 const userInfoStore = useUserInfo()
@@ -16,6 +17,72 @@ const formError = ref('')
 const captchaToken = ref('')
 const isCaptchaVerified = ref(false)
 const pendingCaptchaAction = ref<'login' | 'sendSms' | null>(null)
+const privacyAgreed = ref(false)
+const privacyDialogVisible = ref(false)
+
+const showPrivacyDialog = () => {
+  privacyDialogVisible.value = true
+}
+
+const privacyText = `<p class="intro">欢迎用户（以下简称"您"）使用嘉一高科（湖北）有限公司（注册地址：湖北省赤壁市赤马港工业园嘉一科技园，以下简称"嘉一高科"或"我们"）运营的医工宝医工交互平台（以下简称"医工宝平台"）！</p>
+<p class="intro">嘉一高科非常重视您的隐私和个人信息保护，并一直致力于依法保护用户的个人信息。鉴此，嘉一高科制定了《医工宝医工交互平台隐私政策》（以下简称"本政策"），旨在向您说明，您在使用医工宝平台如何收集、使用、保存、共享、转让您的相关个人信息，以及为您提供行使个人信息主体权利的途径和方法。</p>
+<p class="intro">嘉一高科系：<br/>（1）与您具有劳动关系或劳务关系的公司主体，为便于您履行工作职能而为您开设账号；或<br/>（2）按照与您具有劳动关系或劳务关系的公司主体（简称"第三方"）要求，为满足第三方业务开展需要以及为便于您履行工作职能而为您开设账号。</p>
+<p class="intro">请您在使用医工宝平台前，请您务必仔细阅读本政策。您确认，您在使用我们的产品和/或服务前已仔细阅读并确认您已经充分理解本政策所写明的内容，并让您可以按照本政策的指引做出您认为适当的选择。一旦勾选本隐私政策并开始使用医工宝平台，即表示您已充分理解本政策。如果您不同意本政策的内容，请您立即停止使用相关服务。</p>
+
+<h3>一、我们如何收集和使用您的个人信息</h3>
+<h4>（一）基于基本功能需要收集的相关信息</h4>
+<h5>1. 注册、登录</h5>
+<p>我们基于与您的劳动合同/劳务合同或与您的用人单位的合作协议，为了协助您履行工作职能收集您的员工编号、密码、姓名、手机号、所属公司、部门、职位、区域、角色，并为您开通账号，账号信息包括员工编号、密码。您可以使用账号信息登录医工宝平台。</p>
+<h5>2. 订单管理</h5>
+<p>您可以通过医工宝平台管理订单，包括添加、导出、编辑、删除有关订单。我们将收集您填入的患者订单信息，包括患者姓名、年龄、性别、所属医院、电话、所需重建的部位和详细数据，以及患者的影像数据、放射报告、STL三维数据、重建模型、重建报告。请您知悉，我们基于与医疗机构的委托处理关系而处理上述患者个人信息。</p>
+<h5>3. 用户管理</h5>
+<p>您可以通过用户管理板块查看您的个人信息，并修改您的手机号。</p>
+<h4>（二）为了维护服务的正常运行</h4>
+<p>当您使用我们的医工宝平台时，为维护我们服务的正常运行，改进及优化我们的服务体验、保障您的账号安全、开展身份验证、识别违规行为、保障运营质量及效率以及保护您或其他用户或公众的合法利益免受损失，当您使用本服务时，我们会自动收集您的以下信息，以便我们进行问题排查，保障服务稳定和网络安全。</p>
+<h4>（三）其他处理活动</h4>
+<p>当我们要将您的个人信息用于本政策未载明的其他用途，或将基于特定目的收集而来的个人信息用于其他目的时，会事先征求您的同意，但法律法规规定的例外情形除外。</p>
+
+<h3>二、我们如何共享、转让、公开披露您的个人信息</h3>
+<h4>（一）共享</h4>
+<p>我们不会与嘉一高科以外的任何公司、组织和个人共享您的个人信息，但以下情况除外：</p>
+<ul>
+  <li>在获取您同意的情况下共享；</li>
+  <li>在法定情形下的共享；</li>
+  <li>与授权的合作伙伴共享，包括您的用人单位及第三方软硬件/系统服务提供商。</li>
+</ul>
+<h4>（二）转让</h4>
+<p>我们不会将您的个人信息转让给任何公司、组织和个人，但以下情况除外：</p>
+<ul>
+  <li>事先获得您的明确同意；</li>
+  <li>在法律法规、法律程序、诉讼或政府主管部门强制性要求的情况下；</li>
+  <li>在涉及资产转让、收购、兼并、重组或破产清算时。</li>
+</ul>
+<h4>（三）公开披露</h4>
+<p>我们不会将您的个人信息公开给任何公司、组织和个人，但以下情况除外：</p>
+<ul>
+  <li>获得您的明确同意；</li>
+  <li>在法律法规、法律程序、诉讼或政府主管部门强制性要求的情况下。</li>
+</ul>
+
+<h3>三、我们如何存储您的个人信息</h3>
+<p>我们在中华人民共和国境内收集和产生的个人信息将存储在中华人民共和国境内。存储期限：</p>
+<ul>
+  <li>与您的劳动合同/劳务合同有效期内；</li>
+  <li>与您的用人单位的合作协议有效期内；</li>
+  <li>本政策所述目的所需的最短保存期限内。</li>
+</ul>
+
+<h3>四、我们如何保护您的个人信息</h3>
+<p>我们非常重视您的个人信息安全。会采取各种合理的物理、电子、技术和管理方面的安全措施来保护您的个人信息，并尽最大努力使您的个人信息不会被篡改、泄漏、毁损或者丢失。我们采用全站https传输协议，确保您的数据在传输过程中的机密性、完整性。</p>
+
+<h3>五、您如何管理您的个人信息</h3>
+<p>我们保障您对自己的个人信息行使以下权利：查阅权、复制权及可携带权、更正及补充权、删除权、注销权。</p>
+
+<h3>六、隐私政策的更新</h3>
+<p>我们可能适时修订本政策，一旦本政策内容发生变更，我们会于医工宝平台公布最新的隐私政策，并通过显著的方式通知您。</p>
+
+<h3>七、如何联系我们</h3>
+<p>如果您对本个人信息保护政策有任何疑问、意见或建议，请您通过【联系电话：<strong>027-88991133</strong>、邮箱：<strong>jygk@joye3d.com</strong>】方式与我们联系，我们将在十五个工作日内答复您。</p>`
 
 // ── Login type tabs ────────────────────────────────────────────────────────────
 const loginType = ref<'PASSWORD' | 'PHONE'>('PASSWORD')
@@ -139,9 +206,9 @@ const initCaptcha = () => {
       }
     },
   }
-  ;(window as any).initTAC!('static/tac', captchaConfig).then((tac: any) => {
-    tac.init()
-  })
+    ; (window as any).initTAC!('static/tac', captchaConfig).then((tac: any) => {
+      tac.init()
+    })
 }
 
 // ── Password toggle ────────────────────────────────────────────────────────────
@@ -202,15 +269,19 @@ const performLogin = async () => {
 /* ── Login ─────────────────────────────────────────────────────────────────── */
 const handleLogin = async () => {
   formError.value = ''
+  if (!privacyAgreed.value) {
+    formError.value = '请先阅读并同意隐私条款'
+    return
+  }
   if (loginType.value === 'PASSWORD') {
     const msg = validatePasswordMode()
     if (msg) { formError.value = msg; return }
     if (!isCaptchaVerified.value) {
       formError.value = '请先完成滑动验证'
-      if(!pendingCaptchaAction.value) {
+      if (!pendingCaptchaAction.value) {
         captchaTrigger('login')
       }
-      
+
       return
     }
     performLogin()
@@ -561,7 +632,8 @@ onUnmounted(() => {
               <span class="brand-fullname-en">Customized Treatment Support System</span>
             </div>
             <div class="brand-tagline-cn">数据工程赋能临床诊疗 &middot; 医工交叉实现多维导引</div>
-            <div class="brand-tagline-en">Data engineering empowers clinical diagnosis &amp; treatment<br>Medical-engineering fusion achieves multi-dimensional guidance</div>
+            <div class="brand-tagline-en">Data engineering empowers clinical diagnosis &amp;
+              treatment<br>Medical-engineering fusion achieves multi-dimensional guidance</div>
           </div>
 
           <div class="brand-barcode" aria-hidden="true">
@@ -647,11 +719,12 @@ onUnmounted(() => {
                   </svg>
                   <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="1.6">
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.59 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.73a16 16 0 0 0 6.29 6.29l.73-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                    <path
+                      d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.59 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.73a16 16 0 0 0 6.29 6.29l.73-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
                 </span>
-                <input v-if="loginType === 'PASSWORD'" id="login-pass" v-model="loginForm.credential" class="field-input"
-                  :type="showPassword ? 'text' : 'password'" placeholder="请输入登录密码"
+                <input v-if="loginType === 'PASSWORD'" id="login-pass" v-model="loginForm.credential"
+                  class="field-input" :type="showPassword ? 'text' : 'password'" placeholder="请输入登录密码"
                   autocomplete="current-password" @input="formError = ''" />
                 <input v-else id="login-sms" v-model="phoneForm.smsCode" class="field-input" type="text"
                   placeholder="请输入短信验证码" maxlength="6" autocomplete="one-time-code" @input="formError = ''" />
@@ -711,6 +784,20 @@ onUnmounted(() => {
               <div id="captcha-div" class="captcha-active" />
             </div>
 
+            <!-- 隐私条款勾选 -->
+            <label class="privacy-check">
+              <input type="checkbox" v-model="privacyAgreed" @change="formError = ''" />
+              <span class="check-box">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </span>
+              <span class="check-label">
+                我已阅读并同意
+                <a href="#" class="privacy-link" @click.prevent="showPrivacyDialog">《隐私条款》</a>
+              </span>
+            </label>
+
             <button type="submit" class="btn-login" :class="{ loading: isLoading }" :disabled="isLoading">
               <span class="btn-text">登 录 系 统</span>
               <span class="btn-arrow">
@@ -728,12 +815,26 @@ onUnmounted(() => {
             <a href="#" class="link-new" @click.prevent>联系管理员开通</a>
           </div>
         </div>
-
         <p class="ver-tag">MED-TECH v2.0 · BUILD-2026</p>
       </div>
     </div>
   </div>
+  <!-- 隐私政策弹窗 -->
+  <dialog-modal v-model="privacyDialogVisible" title="隐私政策" width="680px" :is-show-cancel-btn="false"
+    :is-show-confirm-btn="false" :show-footer="false" @modal-close="privacyDialogVisible = false">
+    <div class="dialog-shell">
+      <div class="privacy-content">
+        <div class="privacy-meta">
+          <span>发布日期：2025年7月25日</span>
+          <span>生效日期：2025年7月25日</span>
+        </div>
+        <div class="privacy-body" v-html="privacyText" />
+      </div>
+
+    </div>
+  </dialog-modal>
 </template>
+
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap');
@@ -902,7 +1003,7 @@ onUnmounted(() => {
   z-index: 10;
   display: flex;
   width: min(1120px, calc(100vw - 48px));
-  min-height: 580px;
+  height: 615px;
   border-radius: 20px;
   overflow: hidden;
   background: var(--c-panel);
@@ -1168,6 +1269,11 @@ onUnmounted(() => {
   margin: 0 auto;
 }
 
+.form-head {
+  position: absolute;
+  top: 20px;
+}
+
 .form-head-tag {
   display: inline-flex;
   align-items: center;
@@ -1223,6 +1329,9 @@ onUnmounted(() => {
   background: var(--c-border);
   border-radius: 10px;
   margin-bottom: 8px;
+  position: absolute;
+  top: 145px;
+  width: 61%;
 }
 
 .login-tab {
@@ -1249,7 +1358,10 @@ onUnmounted(() => {
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 10px;
+  position: absolute;
+  top: 195px;
+  width: 61%;
 }
 
 .field {
@@ -1493,7 +1605,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 14px;
+  padding: 5px 14px;
   background: rgba(220, 38, 38, 0.1);
   border: 1px solid rgba(220, 38, 38, 0.25);
   border-radius: 8px;
@@ -1562,13 +1674,72 @@ onUnmounted(() => {
   cursor: not-allowed;
 }
 
+/* === Privacy checkbox === */
+.privacy-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 4px;
+
+  input[type="checkbox"] {
+    display: none;
+  }
+
+  .check-box {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--c-text-mute);
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    background: #fff;
+
+    svg {
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.15s ease;
+      color: #fff;
+    }
+  }
+
+  input:checked+.check-box {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+
+    svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .check-label {
+    font-size: 12.5px;
+    color: var(--c-text-dim);
+    line-height: 1.4;
+  }
+
+  .privacy-link {
+    color: var(--c-primary);
+    text-decoration: none;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
 /* === Primary button === */
 .btn-login {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
   overflow: hidden;
-  margin-top: 6px;
   height: 52px;
   width: 100%;
   border: 1px solid rgba(59, 130, 246, 0.3) !important;
@@ -1689,6 +1860,9 @@ onUnmounted(() => {
   text-align: center;
   font-size: 12px;
   color: var(--c-text-mute);
+  position: absolute;
+  bottom: 50px;
+  width: 61%;
 }
 
 .link-new {
@@ -1702,6 +1876,83 @@ onUnmounted(() => {
 
 .link-new:hover {
   opacity: 1;
+}
+
+.privacy-content{
+  max-height:560px;
+  overflow-y: auto; 
+}
+/* === Privacy dialog === */
+.privacy-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--c-text-dim);
+  font-weight: 500;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.privacy-body {
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 2.2;
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  .intro {
+    color: #374151;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--c-text);
+    margin: 20px 0 8px;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--c-border);
+    line-height: 1.5;
+
+    &:first-child {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 4px;
+    }
+  }
+
+  h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin: 12px 0 6px;
+  }
+
+  h5 {
+    font-size: 13px;
+    font-weight: 500;
+    color: #4b5563;
+    margin: 8px 0 4px;
+  }
+
+  ul {
+    margin: 4px 0 10px;
+    padding-left: 20px;
+
+    li {
+      margin-bottom: 4px;
+      list-style: disc;
+    }
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--c-text);
+  }
 }
 
 .ver-tag {
@@ -1719,7 +1970,7 @@ onUnmounted(() => {
 @media (max-width: 900px) {
   .login-card {
     flex-direction: column;
-    min-height: unset;
+    height: unset;
   }
 
   .panel-brand {
