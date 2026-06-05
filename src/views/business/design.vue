@@ -737,7 +737,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     return [
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
       { command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView' },
-      { command: 'stlInfoView', label: '在线标注', icon: Finished},
+      { command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'},
     ]
   }
 
@@ -746,8 +746,8 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
       { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
       { command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
-      { command: 'stlInfoView', label: '在线标注', icon: Finished},
-      { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:StlView' },
+      { command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'},
+      { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' },
       { command: 'cancel', label: '订单取消', icon: Remove, permission: 'design:Cancel' },
     ]
   }
@@ -766,8 +766,8 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     //   actions.push({ command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' })
     // }
     actions.push({ command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true })
-    actions.push({ command: 'stlInfoView', label: '在线标注', icon: Finished})
-    actions.push({ command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:StlView' })
+    actions.push({ command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'})
+    actions.push({ command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' })
     actions.push({ command: 'cancel', label: '订单取消', icon: Remove, permission: 'design:Cancel' })
     return actions
   }
@@ -779,8 +779,8 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
     { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
     { command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
-    { command: 'stlInfoView', label: '在线标注', icon: Finished},
-    { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:View' },
+    { command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'},
+    { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' },
     { command: 'cancel', label: '订单取消', icon: Remove, permission: 'design:Cancel' },
   ]
   // 分配设计师：仅在 status === 1030 || status === 2010 时显示

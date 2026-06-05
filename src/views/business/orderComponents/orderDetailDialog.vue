@@ -329,14 +329,14 @@
     </div>
     <template #footer-btn>
       <div class="dlr-actions">
-        <div v-if="(props.order as any).status === 1020" v-permission="'order:Approve'"
+        <div v-if="showAuditButtons.auditPass" v-permission="'order:Approve'"
           class="action-btn action-btn-approve" :class="{ 'is-loading': loading && approveLoading }"
           @click="handleApprove((props.order as any).status)">
           <div class="action-content">
             <span class="action-label">审核通过</span>
           </div>
         </div>
-        <div v-if="(props.order as any).status === 1020" v-permission="'order:Reject'"
+        <div v-if="showAuditButtons.auditReject" v-permission="'order:Reject'"
           class="action-btn action-btn-reject" :class="{ 'is-loading': loading && rejectLoading }"
           @click="handleReject((props.order as any).status)">
           <div class="action-content">
@@ -363,6 +363,7 @@ import { StarFilled } from '@element-plus/icons-vue'
 import { orderAuditPass, orderAuditReject, orderManualComplete, classicCaseDetail } from '@/api/order'
 import type { OrderVO, OrderDetailVO, DraftDetailVO } from '@/api/order'
 import { Session } from '@/utils/storage'
+import { useUserInfo } from '@/stores/userInfo'
 import dayjs from 'dayjs'
 
 defineOptions({ name: 'OrderDetailDialog' })
@@ -387,7 +388,52 @@ const visible = computed({
   set: (v) => emit('update:modelValue', v),
 })
 
+const userStore = useUserInfo()
+const currentUserRole = computed(() => userStore.userInfos.roleCode || '')
+
 const isDraft = computed(() => !props.order?.orderCode)
+const isTrialOrder = computed(() => (props.order as any)?.businessType === '11.3')
+const currentAuditStage = computed(() => (props.order as any)?.auditStage || '')
+const currentStatus = computed(() => (props.order as any)?.status)
+
+const showAuditButtons = computed(() => {
+  const showButtons = {
+    auditPass: false,
+    auditReject: false,
+  }
+
+  if (!props.order || isDraft.value || currentStatus.value !== 1020 || currentAuditStage.value === 'PASSED') {
+    return showButtons
+  }
+
+  if (isTrialOrder.value) {
+    switch (currentAuditStage.value) {
+      case 'REGIONAL_PENDING':
+        if (currentUserRole.value === 'regional-manager') {
+          showButtons.auditPass = true
+          showButtons.auditReject = true
+        }
+        break
+      case 'DESIGN_PENDING':
+        if (currentUserRole.value === 'designer-manager') {
+          showButtons.auditPass = true
+          showButtons.auditReject = true
+        }
+        break
+    }
+  } else {
+    switch (currentAuditStage.value) {
+      case 'DESIGN_PENDING':
+        if (currentUserRole.value === 'designer-manager') {
+          showButtons.auditPass = true
+          showButtons.auditReject = true
+        }
+        break
+    }
+  }
+
+  return showButtons
+})
 
 const safeOperatorName = computed(() => (props.order as any)?.operatorName || '')
 const safeOperatorPhone = computed(() => (props.order as any)?.operatorPhone || '—')

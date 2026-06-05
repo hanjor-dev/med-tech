@@ -194,7 +194,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="角色编码" prop="roleCode">
-              <el-input v-model="roleForm.roleCode" placeholder="请输入角色编码" maxlength="32" />
+              <el-input v-model="roleForm.roleCode" placeholder="请输入角色编码" maxlength="32" :disabled="!!editingRole" />
             </el-form-item>
           </el-col>
           <el-col :span="12">

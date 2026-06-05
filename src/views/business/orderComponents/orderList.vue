@@ -4,7 +4,7 @@
       <template #header>
         <div class="card-header">
           <div class="card-title">订单列表</div>
-          <div class="header-actions">
+          <!-- <div class="header-actions">
             <el-button link type="primary" size="small" @click="handleExport" v-permission="'order:BatchExport'">
               <el-icon>
                 <Download />
@@ -12,7 +12,7 @@
               <span v-if="selectedOrders.length > 0">导出已选({{ selectedOrders.length }})</span>
               <span v-else>批量导出</span>
             </el-button>
-          </div>
+          </div> -->
         </div>
       </template>
       <!-- 表格 -->
@@ -356,7 +356,7 @@
                       </el-dropdown-item>
 
                       <el-dropdown-item @click.stop="handleResubmit(row)" v-if="row.status === 1040">
-                        <span class="icon-tag" v-permission="'order:review'">
+                        <span class="icon-tag" v-permission="'order:Review'">
                           <el-icon>
                             <Upload />
                           </el-icon>重新提交订单
@@ -379,21 +379,21 @@
                         </span>
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleDicomView(row)" divided>
-                        <span class="icon-tag" v-permission="'order:View'">
+                        <span class="icon-tag" v-permission="'order:DicomView'">
                           <el-icon>
                             <Monitor />
                           </el-icon>影像在线预览
                         </span>
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleEncodeView(row)" v-if="row.status !== 9010">
-                        <span class="icon-tag" v-permission="'order:View'">
+                        <span class="icon-tag" v-permission="'order:EncodeView'">
                           <el-icon>
                             <Link />
                           </el-icon>生成二维码
                         </span>
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleMarkClassicCase(row)" v-if="row.phase === 80" divided :disabled="addMarkLoading">
-                        <span class="icon-tag">
+                        <span class="icon-tag" v-permission="'order:MarkCase'">
                           <el-icon>
                             <Star />
                           </el-icon>标记为经典案例

@@ -515,9 +515,9 @@
           <span class="maad-action-label">提交设计审核</span>
         </div> -->
         <el-button type="primary" @click="handleCompleteDesign" :loading="completingDesign"
-          v-if="workorder?.status === 2020">完成设计</el-button>
+          v-if="workorder?.status === 2020" v-permission="'design:Complete'">完成设计</el-button>
         <el-button type="primary" @click="handleStartDesign" :loading="startingDesign"
-          v-if="workorder?.status === 2010" v-permission="'design:StartDesign'">开始设计</el-button>
+          v-if="workorder?.status === 2010" v-permission="'design:Start'">开始设计</el-button>
         <el-button @click="visible = false" class="btn btn-ghost">关闭</el-button>
       </div>
     </template>
