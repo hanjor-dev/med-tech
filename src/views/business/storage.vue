@@ -71,7 +71,7 @@
 
           <el-table-column label="操作" width="80" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="primary" link @click="openDetail(row.id)">详情</el-button>
+              <el-button size="small" type="primary" link @click="openDetail(row.id)" v-permission="'storage:View'">详情</el-button>
             </template>
           </el-table-column>
         </el-table>

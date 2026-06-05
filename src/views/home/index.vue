@@ -101,9 +101,9 @@ function getMockRole() {
   return ROLE_MAP[userStore.userInfos?.roleCode] ?? 'design_manager'
 }
 
-const timeRange = ref<DashboardQuery['timeRange']>('month')
+const timeRange = ref<DashboardQuery['timeRange']>('today')
 const loading = ref(false)
-const data = ref<DashboardVO>(getMockDashboard(getMockRole(), 'month'))
+const data = ref<DashboardVO>(getMockDashboard(getMockRole(), 'today'))
 const currentTime = ref('')
 
 function updateTime() {

@@ -126,13 +126,13 @@
 
             <el-table-column label="操作" width="170" align="center" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status !== 5050 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)">
+                <el-button v-if="row.status !== 5050 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)" v-permission="'quality:Start'">
                   <el-icon><Aim /></el-icon>质检
                 </el-button>
-                <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)">
+                <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)" v-permission="'manufacture:packaging'">
                   <el-icon><Box /></el-icon>包装
                 </el-button>
-                <el-button v-if="row.unqualifiedCount > 0 && row.status !== 5050" link type="warning" size="small" @click="handleOpenReInspect(row)">
+                <el-button v-if="row.unqualifiedCount > 0 && row.status !== 5050" link type="warning" size="small" @click="handleOpenReInspect(row)" v-permission="'quality:Again'">
                   <el-icon><Refresh /></el-icon>重新质检
                 </el-button>
               </template>
@@ -266,6 +266,7 @@
           type="success"
           :disabled="!canTransfer"
           @click="handleTransferToPack"
+          v-permission="'quality:ToPackaging'"
           class="transfer-btn">
           <el-icon><DArrowRight /></el-icon>
           质检完成，流转到包装

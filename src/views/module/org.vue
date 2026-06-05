@@ -14,6 +14,13 @@
     @filter-create="handleCreate"
     @filter-change="onFilterChange"
   >
+    <!-- 新建按钮权限控制 -->
+    <template #filter-create-btn>
+      <el-button type="primary" class="table-btn-primary" @click="handleCreate" v-permission="'org:Add'">
+        <el-icon><Plus /></el-icon>新建机构
+      </el-button>
+    </template>
+
     <!-- 机构类型 Tab 切换（filter-bottom slot） -->
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
@@ -102,14 +109,14 @@
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item command="edit">
+                      <el-dropdown-item command="edit" v-permission="'org:Edit'">
                         <el-icon><Edit /></el-icon>编辑机构
                       </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true">
+                      <el-dropdown-item command="toggle" :divided="true" v-permission="'org:Status'">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用机构' : '启用机构' }}
                       </el-dropdown-item>
-                      <el-dropdown-item command="delete" divided>
+                      <el-dropdown-item command="delete" divided v-permission="'org:Delete'">
                         <span style="color: #e11d48">
                           <el-icon><Delete /></el-icon>删除机构
                         </span>
@@ -212,7 +219,7 @@
             </div>
             
             <div class="detail-actions">
-              <el-button style="flex: 1" @click="handleEdit(selectedOrg)">
+              <el-button style="flex: 1" @click="handleEdit(selectedOrg)" v-permission="'org:Edit'">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
             </div>

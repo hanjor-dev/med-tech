@@ -23,7 +23,7 @@
               <!-- <el-button type="primary" :icon="Plus" size="small" @click="handleCreatePart">
                 新建部位
               </el-button> -->
-              <el-button :icon="Plus" size="small" plain @click="handleCreateProject(null)">
+              <el-button :icon="Plus" size="small" plain @click="handleCreateProject(null)" v-permission="'project:Add'">
                 新建重建项目
               </el-button>
             </div>
@@ -92,7 +92,7 @@
             <el-table-column label="状态" align="center">
               <template #default="{ row }">
                 <div class="status-cell" style="justify-content: center;">
-                  <el-switch :model-value="row.status === 1" @change="handleToggleStatus(row)" />
+                  <el-switch :model-value="row.status === 1" @change="handleToggleStatus(row)" v-permission="'project:Status'" />
                   <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                     {{ row.statusName }}
                   </span>
@@ -107,15 +107,15 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <template v-if="row.entityType === 'bodyPart'">
-                        <el-dropdown-item command="addChild">
+                        <el-dropdown-item command="addChild" v-permission="'project:Add'">
                           <el-icon><Plus /></el-icon>新建重建项目
                         </el-dropdown-item>
                       </template>
                       <template v-else>
-                        <el-dropdown-item command="edit">
+                        <el-dropdown-item command="edit" v-permission="'project:Edit'">
                           <el-icon><Edit /></el-icon>编辑项目
                         </el-dropdown-item>
-                        <el-dropdown-item command="delete" divided>
+                        <el-dropdown-item command="delete" divided v-permission="'project:Delete'">
                           <span style="color: #e11d48"><el-icon><Delete /></el-icon>删除项目</span>
                         </el-dropdown-item>
                       </template>
@@ -201,7 +201,7 @@
               <p class="detail-value">{{ formatDate(selectedItem.createTime) }}</p>
             </div>
             <div class="detail-actions">
-              <el-button style="flex: 1" @click="handleEdit(selectedItem)">
+              <el-button style="flex: 1" @click="handleEdit(selectedItem)" v-permission="'project:Edit'">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
             </div>

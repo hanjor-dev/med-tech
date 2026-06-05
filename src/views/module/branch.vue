@@ -15,6 +15,12 @@
     @filter-change="onFilterChange"
   >
     <!-- 部门类型 Tab 切换 -->
+    <template #filter-create-btn>
+      <el-button type="primary" class="table-btn-primary" @click="handleCreate" v-permission="'department:Add'">
+        <el-icon><Plus /></el-icon>新建部门
+      </el-button>
+    </template>
+
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
         <button class="segment-tabs__btn" :class="{ 'is-active': activeDeptType === '' }"
@@ -68,7 +74,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="部门类型" align="center">
+            <el-table-column label="部门类型" align="center" width="100">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.deptType === '6.1' ? 'primary' : row.deptType === '6.2' ? 'warning' : 'success'" effect="plain">{{ getDeptTypeName(row.deptType) }}</el-tag>
               </template>
@@ -78,13 +84,19 @@
               <template #default="{ row }">
                 <template v-if="row.orgs && row.orgs.length > 0">
                   <div class="org-tags-wrap">
-                    <el-tag
-                      v-for="(item, idx) in row.orgs"
+                    <el-tooltip
+                      v-for="(item, idx) in row.orgs.slice(0, 2)"
                       :key="idx"
-                      size="small"
-                      :type="['primary', 'success', 'warning', 'danger'][idx % 4]"
-                      style="margin-right: 4px"
-                    >{{ item.orgName }}</el-tag>
+                      :content="item.orgName"
+                      placement="top"
+                    >
+                      <el-tag
+                        size="small"
+                        :type="['primary', 'success', 'warning', 'danger'][idx % 4]"
+                        style="margin-right: 4px"
+                        class="org-tag-ellipsis"
+                      >{{ item.orgName }}</el-tag>
+                    </el-tooltip>
                     <el-tag v-if="row.orgs.length > 2" size="small" type="info">
                       +{{ row.orgs.length - 2 }}
                     </el-tag>
@@ -94,13 +106,13 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="部门负责人">
+            <el-table-column label="部门负责人" width="120">
               <template #default="{ row }">
                 <span>{{ row.leaderUser || '-' }}</span>
               </template>
             </el-table-column>
 
-            <el-table-column label="状态" align="center">
+            <el-table-column label="状态" align="center" width="100">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
                   {{ row.statusName }}
@@ -114,14 +126,14 @@
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item command="edit">
+                      <el-dropdown-item command="edit" v-permission="'department:Edit'">
                         <el-icon><Edit /></el-icon>编辑部门
                       </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true">
+                      <el-dropdown-item command="toggle" :divided="true" v-permission="'department:Status'">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用部门' : '启用部门' }}
                       </el-dropdown-item>
-                      <el-dropdown-item command="delete" divided>
+                      <el-dropdown-item command="delete" divided v-permission="'department:Delete'">
                         <span style="color: #e11d48">
                           <el-icon><Delete /></el-icon>删除部门
                         </span>
@@ -195,7 +207,7 @@
               <p class="detail-value">{{ formatDate(selectedDept.createTime) }}</p>
             </div>
             <div class="detail-actions">
-              <el-button style="flex: 1" @click="handleEdit(selectedDept)">
+              <el-button style="flex: 1" @click="handleEdit(selectedDept)" v-permission="'department:Edit'">
                 <el-icon><Edit /></el-icon>编辑
               </el-button>
             </div>
@@ -238,8 +250,10 @@
               <div v-if="deptForm.deptType === '6.1'" class="manufacturer-org-tag">
                 <el-tag v-if="manufacturerOrgLoading" type="info">加载中...</el-tag>
                 <el-tag v-else-if="manufacturerOrg" type="success" style="display:flex">
-                  <el-icon style="margin-right: 4px"><Lock /></el-icon>
-                  {{ manufacturerOrg.orgName }}
+                  <span style="display:flex; align-items: center;">
+                    <el-icon style="margin-right: 4px"><Lock /></el-icon>
+                    {{ manufacturerOrg.orgName }}
+                  </span>
                 </el-tag>
                 <el-tag v-else type="danger">未配置默认生产企业（系统配置ID=34）</el-tag>
               </div>
@@ -837,6 +851,17 @@ const deptRules: FormRules = {
   gap: 2px;
 }
 
+.org-tag-ellipsis {
+  max-width: 170px;
+  overflow: hidden;
+
+  :deep(.el-tag__content) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .detail-badges {
   display: flex;
   align-items: center;
@@ -855,7 +880,5 @@ const deptRules: FormRules = {
   align-items: center;
 }
 
-:deep(.el-tag__content) {
-  display: flex !important;
-}
+
 </style>

@@ -53,7 +53,7 @@
               <template #default="{ row }">{{ row.productName || '—' }}</template>
             </el-table-column>
             <el-table-column label="文件名" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.fileName || '—' }}</template>
+              <template #default="{ row }">{{ row.fileName ? row.fileName.replace(/\.[^/.]+$/, '') : '—' }}</template>
             </el-table-column>
             <el-table-column label="流转卡编号" min-width="180">
               <template #default="{ row }">{{ row.recordNo || '—' }}</template>
@@ -185,19 +185,19 @@
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item command="preview">
+                      <el-dropdown-item command="preview" v-permission="'manufacture:View'">
                         <el-icon><View /></el-icon>详情
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 3010" command="config">
+                      <el-dropdown-item v-if="row.status === 3010" command="config" v-permission="'manufacture:Device'">
                         <el-icon><Setting /></el-icon>设备配置
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard">
+                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard" v-permission="'manufacture:Flow'">
                         <el-icon><Setting /></el-icon>流程卡
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="qrcode">
+                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="qrcode" v-permission="'manufacture:QR'">
                         <el-icon><Grid /></el-icon>流转二维码
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status >= 3010 && row.status !== 9010" command="excel">
+                      <el-dropdown-item v-if="row.status >= 3010 && row.status !== 9010" command="excel" v-permission="'manufacture:ProCard'">
                         <el-icon><Download /></el-icon>生成流转卡
                       </el-dropdown-item>
                     </el-dropdown-menu>
@@ -219,21 +219,44 @@
   <device-config-dialog v-model="deviceConfigVisible" :id="deviceConfigId" @success="handleDeviceConfigSuccess" />
   <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" :order-type="flowCardOrderType" @success="handleDeviceConfigSuccess" />
 
-  <el-dialog v-model="qrCodeVisible" title="流转二维码" width="360px" align-center>
-    <div style="text-align:center;padding:8px 0 0">
-      <img v-if="qrCodeSrc" :src="qrCodeSrc" style="width:200px;height:200px" />
-      <el-skeleton v-else :rows="4" animated style="width:200px;margin:auto" />
+  <el-dialog v-model="qrCodeVisible" title="流转二维码" width="400px" align-center :close-on-click-modal="false">
+    <div class="qr-sheet" ref="qrSheetRef">
+      <div class="qr-sheet__header" v-if="qrCodeRow">
+        <span v-if="qrCodeRow.isUrgent === 1" class="qr-urgent-badge">加急</span>
+        <span class="qr-sheet__no">{{ qrCodeRow.recordNo || '—' }}</span>
+        <span class="qr-sheet__sub">流转卡编号</span>
+      </div>
+      <div class="qr-sheet__code">
+        <img v-if="qrCodeSrc" :src="qrCodeSrc" class="qr-img" />
+        <el-skeleton v-else :rows="5" animated class="qr-skeleton" />
+      </div>
+      <div class="qr-sheet__info" v-if="qrCodeRow">
+        <div class="qr-info-row">
+          <span class="qr-info-label">机构</span>
+          <span class="qr-info-value">{{ qrCodeRow.orgName || '—' }}</span>
+        </div>
+        <div class="qr-info-row">
+          <span class="qr-info-label">医生</span>
+          <span class="qr-info-value">{{ qrCodeRow.doctorName || '—' }}</span>
+        </div>
+        <div class="qr-info-row">
+          <span class="qr-info-label">产品总数</span>
+          <span class="qr-info-value qr-info-value--bold">{{ qrCodeRow.totalProductCount ?? '—' }}</span>
+        </div>
+        <div class="qr-info-row" v-if="qrCodeRow.patientName">
+          <span class="qr-info-label">患者</span>
+          <span class="qr-info-value">{{ qrCodeRow.patientName }}</span>
+        </div>
+        <div class="qr-info-row" v-if="qrCodeRow.fileName">
+          <span class="qr-info-label">文件名</span>
+          <span class="qr-info-value">{{ qrCodeRow.fileName.replace(/\.[^/.]+$/, '') }}</span>
+        </div>
+        <div class="qr-info-row" v-if="qrCodeRow.expectedDeliveryDate">
+          <span class="qr-info-label">期望交付</span>
+          <span class="qr-info-value">{{ qrCodeRow.expectedDeliveryDate?.replace('T', ' ') }}</span>
+        </div>
+      </div>
     </div>
-    <el-descriptions v-if="qrCodeRow" :column="1" size="small" border style="margin-top:12px;width:200px;margin-left:auto;margin-right:auto">
-      <el-descriptions-item label="流转卡编号">{{ qrCodeRow.recordNo || '—' }}</el-descriptions-item>
-      <el-descriptions-item label="产品总数">{{ qrCodeRow.totalProductCount ?? '—' }}</el-descriptions-item>
-      <el-descriptions-item label="机构名称">{{ qrCodeRow.orgName || '—' }}</el-descriptions-item>
-      <el-descriptions-item label="医生姓名">{{ qrCodeRow.doctorName || '—' }}</el-descriptions-item>
-      <el-descriptions-item label="是否加急">
-        <el-tag v-if="qrCodeRow.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
-        <span v-else>否</span>
-      </el-descriptions-item>
-    </el-descriptions>
     <template #footer>
       <el-button @click="qrCodeVisible = false">关闭</el-button>
       <el-button type="primary" @click="printQrCode">打印</el-button>
@@ -401,15 +424,15 @@ const printQrCode = () => {
   const win = window.open('', '_blank')
   if (!win) return
   const r = qrCodeRow.value
-  const infoHtml = r ? `
-    <table style="width:200px;border-collapse:collapse;font-size:12px;margin-top:8px">
-      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">流转卡编号</td><td style="border:1px solid #ccc;padding:3px 6px">${r.recordNo || '—'}</td></tr>
-      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">产品总数</td><td style="border:1px solid #ccc;padding:3px 6px">${r.totalProductCount ?? '—'}</td></tr>
-      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">机构名称</td><td style="border:1px solid #ccc;padding:3px 6px">${r.orgName || '—'}</td></tr>
-      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">医生姓名</td><td style="border:1px solid #ccc;padding:3px 6px">${r.doctorName || '—'}</td></tr>
-      <tr><td style="border:1px solid #ccc;padding:3px 6px;color:#666">是否加急</td><td style="border:1px solid #ccc;padding:3px 6px">${r.isUrgent === 1 ? '加急' : '否'}</td></tr>
-    </table>` : ''
-  win.document.write(`<div style="display:flex;flex-direction:column;align-items:center"><img src="${qrCodeSrc.value}" style="width:200px;height:200px" onload="window.print();window.close()" />${infoHtml}</div>`)
+  const rows = r ? [
+    ['流转卡编号', r.recordNo || '—'],
+    ['机构名称', r.orgName || '—'],
+    ['医生姓名', r.doctorName || '—'],
+    ['患者姓名', r.patientName || '—'],
+    ['产品总数', String(r.totalProductCount ?? '—')],
+    ['是否加急', r.isUrgent === 1 ? '<span style="color:#dc2626;font-weight:700">加急</span>' : '否'],
+  ].map(([k, v]) => `<tr><td style="padding:5px 8px;color:#666;font-size:12px;border-bottom:1px solid #eee;white-space:nowrap">${k}</td><td style="padding:5px 8px;font-size:12px;font-weight:600;border-bottom:1px solid #eee">${v}</td></tr>`).join('') : ''
+  win.document.write(`<!DOCTYPE html><html><head><style>body{margin:0;font-family:sans-serif}@media print{@page{margin:10mm}}</style></head><body><div style="display:inline-flex;flex-direction:column;align-items:center;padding:16px;border:1px solid #e2e8f0;border-radius:8px">${r?.isUrgent===1?'<div style="background:#dc2626;color:#fff;font-size:13px;font-weight:700;padding:3px 14px;border-radius:4px;margin-bottom:8px;letter-spacing:2px">加急</div>':''}<div style="font-size:16px;font-weight:700;margin-bottom:4px">${r?.recordNo||''}</div><div style="font-size:11px;color:#94a3b8;margin-bottom:12px">流转卡编号</div><img src="${qrCodeSrc.value}" style="width:240px;height:240px" onload="window.print();window.close()" /><table style="margin-top:12px;border-collapse:collapse;min-width:240px">${rows}</table></div></body></html>`)
   win.document.close()
 }
 
@@ -579,5 +602,82 @@ onUnmounted(() => {
 .card-title { font-size: 14px; font-weight: 700; color: #0f172a; }
 .list-table-wrap {
   max-height: calc(100% - 60px) !important;
+}
+
+.qr-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0 4px;
+  margin: 10px;
+  &__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  &__no {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: .5px;
+  }
+  &__sub {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  &__code {
+    width: 240px;
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  }
+  &__info {
+    margin-top: 16px;
+    width: 100%;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 12px;
+  }
+}
+
+.qr-img { width: 224px; height: 224px; display: block; }
+.qr-skeleton { width: 200px; }
+
+.qr-urgent-badge {
+  background: #dc2626;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 12px;
+  border-radius: 4px;
+  letter-spacing: 2px;
+}
+
+.qr-info-row {
+  display: flex;
+  align-items: center;
+  padding: 7px 4px;
+  border-bottom: 1px solid #f1f5f9;
+  gap: 12px;
+  &:last-child { border-bottom: none; }
+}
+.qr-info-label {
+  font-size: 12px;
+  color: #94a3b8;
+  min-width: 56px;
+  flex-shrink: 0;
+}
+.qr-info-value {
+  font-size: 13px;
+  color: #0f172a;
+  font-weight: 500;
+  &--bold { font-weight: 700; font-size: 15px; color: #0d9488; }
 }
 </style>
