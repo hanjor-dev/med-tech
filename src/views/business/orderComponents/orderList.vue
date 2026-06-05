@@ -354,6 +354,15 @@
                           </el-icon>修改订单
                         </span>
                       </el-dropdown-item>
+
+                      <el-dropdown-item @click.stop="handleResubmit(row)" v-if="row.status === 1040">
+                        <span class="icon-tag" v-permission="'order:review'">
+                          <el-icon>
+                            <Upload />
+                          </el-icon>重新提交订单
+                        </span>
+                      </el-dropdown-item>
+
                       <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-if="row.status !== 9010">
                         <span  class="icon-tag" v-permission="'order:ModifyHistory'">
                           <el-icon>
@@ -571,7 +580,7 @@ import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
   Download, CircleCheckFilled, Sort, CaretTop, CaretBottom,
-  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star
+  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
@@ -595,6 +604,7 @@ import {
   columnConfigGet,
   orderModifyLogs,
   orderCancel,
+  orderResubmit,
   classicCaseMark,
   type ModifyLogRecordVO,
   type ModifyLogQuery,
@@ -1032,6 +1042,25 @@ const handleCancel = async (row: OrderVO) => {
   try {
     await orderCancel(row.id)
     ElMessage.success('订单已取消')
+    fetchList()
+  } catch {
+    // error handled by interceptor
+  }
+}
+
+const handleResubmit = async (row: OrderVO) => {
+  try {
+    await ElMessageBox.confirm('确定要重新提交该订单吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  try {
+    await orderResubmit(row.id)
+    ElMessage.success('订单已重新提交')
     fetchList()
   } catch {
     // error handled by interceptor

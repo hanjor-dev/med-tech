@@ -13,7 +13,7 @@
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'order' }" @click="switchTab('order')" v-permission="'order:TabOrderList'">
           订单列表
         </button>
-        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'classic' }" @click="switchTab('classic')">
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'classic' }" @click="switchTab('classic')" v-permission="'order:TabCase'">
           经典案例
         </button>
       </div>

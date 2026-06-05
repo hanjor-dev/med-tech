@@ -531,6 +531,14 @@ export async function orderCancel(id: number): Promise<void> {
 }
 
 /**
+ * 重新提交订单
+ * POST /order/{id}/resubmit
+ */
+export async function orderResubmit(id: number): Promise<void> {
+  await $axios(`/order/${id}/resubmit`, { method: 'post' })
+}
+
+/**
  * 获取当前用户列配置
  * GET /order/column-config
  */

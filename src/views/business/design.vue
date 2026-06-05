@@ -8,7 +8,7 @@
     <!-- 状态流水线（filter-bottom slot） -->
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
-        <button v-for="step in pipelineSteps" :key="step.value" class="segment-tabs__btn"
+        <button v-for="step in designerSteps" :key="step.value" class="segment-tabs__btn"
           :class="{ 'is-active': activeStatus === step.value }" @click="switchStatus(step.value)">
           {{ step.label }}
         </button>
@@ -503,29 +503,14 @@ const designerSteps = [
   { label: '全部', value: 'all' },
   { label: '待设计', value: '2010' },
   { label: '设计中', value: '2020' },
-  { label: '已完成', value: '2060' },
+  { label: '已完成', value: '2030' },
 ]
-
-const managerSteps = [
-  { label: '工单列表', value: 'all' },
-  { label: '设计审核', value: '2040' },
-]
-
-const pipelineSteps = computed(() => isDesignerRole.value ? designerSteps : managerSteps)
 
 const switchStatus = (val: string) => {
   activeStatus.value = val
   pager.currentPage = 1
   fetchList()
 }
-
-// Reset active status when role changes (e.g., after login/logout)
-// watch(isManagerRole, () => {
-//   activeStatus.value = 'all'
-//   pager.currentPage = 1
-//   fetchList()
-// })
-
 // ── 统计数据 ────────────────────────────────────────────────────────
 
 const stats = computed(() => {
