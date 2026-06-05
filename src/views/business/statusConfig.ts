@@ -1,4 +1,5 @@
 export const STATUS_CONFIG: Record<number, { label: string; bg: string; color: string }> = {
+  2030: { label: '设计完成', bg: '#e0e7ff', color: '#4338ca' },
   2050: { label: '设计审核通过', bg: '#e0e7ff', color: '#4338ca' },
   3010: { label: '待打印',       bg: '#fef9c3', color: '#854d0e' },
   3020: { label: '打印中',       bg: '#dbeafe', color: '#1d4ed8' },
