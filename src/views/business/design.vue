@@ -1,6 +1,6 @@
 <template>
   <list-template ref="listTemplateRef" page-class="design" hero-eyebrow="Designer" hero-title="我的工单"
-    hero-desc="管理设计阶段全部工单，随时查看进度。上传文件、填写打印信息、生成指令单与图纸，直至提交审核。" :stats="stats" :filter-inputs="filterInputs"
+    hero-desc="管理设计阶段全部工单，随时查看进度。上传文件、填写打印信息、生成指令单与图纸，直至完成设计。" :stats="stats" :filter-inputs="filterInputs"
     :filter-selects="filterSelects" :filter-date-ranges="filterDateRanges" :show-filter-reset="false"
     :show-filter-create="false" :hideFilter="false" @filter-input-change="onFilterInputChange"
     @filter-change="onFilterChange" @filter-reset="handleFilterReset">

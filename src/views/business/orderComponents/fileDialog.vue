@@ -35,6 +35,7 @@ import uploadFileCustom from '@/components/uploadFileCustom.vue'
 import type { FileTypeConfig, FileMap } from '@/components/uploadFileCustom'
 import {
   draftSave,
+  draftDetail,
   orderDetail,
   orderCreate,
   orderModifyFull,
@@ -163,9 +164,15 @@ const fileTypes = computed<FileTypeConfig[]>(() => {
     uploadDebounce: 0,
     initExisting: async () => {
       if (cachedFileMap.value.imageData?.length) return []
-      if (!props.orderId) return []
-      const detail = await orderDetail(props.orderId)
-      return (detail.imageDataFiles || []).map(mapImageFileToFileItem)
+      if (props.orderId) {
+        const detail = await orderDetail(props.orderId)
+        return (detail.imageDataFiles || []).map(mapImageFileToFileItem)
+      }
+      if (props.draftId) {
+        const detail = await draftDetail(props.draftId)
+        return (detail.imageDataFiles || []).map(mapImageFileToFileItem)
+      }
+      return []
     },
   })
 
@@ -185,9 +192,15 @@ const fileTypes = computed<FileTypeConfig[]>(() => {
     uploadDebounce: 0,
     initExisting: async () => {
       if (cachedFileMap.value.imageReport?.length) return []
-      if (!props.orderId) return []
-      const detail = await orderDetail(props.orderId)
-      return (detail.imageReportFiles || []).map(mapImageFileToFileItem)
+      if (props.orderId) {
+        const detail = await orderDetail(props.orderId)
+        return (detail.imageReportFiles || []).map(mapImageFileToFileItem)
+      }
+      if (props.draftId) {
+        const detail = await draftDetail(props.draftId)
+        return (detail.imageReportFiles || []).map(mapImageFileToFileItem)
+      }
+      return []
     },
   })
 
