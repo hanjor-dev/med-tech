@@ -90,7 +90,8 @@ const ROLE_MAP: Record<string, string> = {
   designer: 'designer',
   'designer-manager': 'design_manager',
   'production-worker': 'production',
-  'qc-inspector': 'quality',
+  'qc': 'quality',
+  'qc-manager': 'quality',
   'warehouse-manager': 'warehouse',
   finance: 'finance',
   'production-manager': 'production_manager',
@@ -243,8 +244,9 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
   flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 1fr;
-  gap: 10px; min-height: 0;
+  grid-auto-rows: 280px;
+  gap: 10px;
+  overflow-y: auto;
 }
 .chart-cell { min-height: 0; }
 .todo-cell { overflow: hidden; }

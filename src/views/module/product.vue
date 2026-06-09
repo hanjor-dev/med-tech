@@ -381,7 +381,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, shallowRef, onMounted, watch } from 'vue'
+import { ref, reactive, computed, shallowRef, onMounted, watch, nextTick } from 'vue'
 import {
   Plus,
   Edit,
@@ -468,6 +468,7 @@ interface ProductForm {
 const loading = ref(false)
 const certLoading = ref(false)
 const searchText = ref('')
+let lastOperatedProductId: number | null = null
 const filterCategory = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
 const selectedItem = ref<ProductTreeNode | null>(null)
@@ -681,7 +682,11 @@ const loadData = async () => {
       }
     })
 
-    if (!selectedItem.value && productTreeData.value.length > 0) {
+    if (lastOperatedProductId != null) {
+      const targetId = lastOperatedProductId
+      const row = productTreeData.value.find(p => p.id === targetId)
+      if (row) nextTick(() => tableRef.value?.toggleRowExpansion(row, true))
+    } else if (!selectedItem.value && productTreeData.value.length > 0) {
       selectedItem.value = productTreeData.value[0]
       tableRef.value?.setCurrentRow(productTreeData.value[0])
     }
@@ -941,6 +946,7 @@ const handleSaveSpec = async () => {
           await productSpecCreate(productId, data)
           ElMessage.success('创建成功')
         }
+        lastOperatedProductId = editingSpec.value ? (editingSpec.value.productId ?? null) : (specParentProduct.value?.id ?? null)
         specDialogVisible.value = false
         loadData()
       } catch {

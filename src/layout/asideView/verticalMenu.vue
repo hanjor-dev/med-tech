@@ -7,8 +7,8 @@
 		router
 	>
 		<template v-for="group in menuGroups" :key="group.label">
-			<div class="menu-group-label" v-show="!isCollapse && !group.isHide">{{ group.label }}</div>
-			<el-menu-item v-if="group.items.length === 0" :index="group.path">
+			<div class="menu-group-label" v-show="!isCollapse && !group.meta?.isHide">{{ group.label }}</div>
+			<el-menu-item v-if="group.items.length === 0" :index="group.path" v-show="!group.meta?.isHide">
 				<i class="iconfont" v-html="group.meta?.icon || '&#xe62e;'" />
 				<template #title>
 					<el-tooltip :disabled="!isCollapse" :content="group.label" placement="right" :show-after="300">
@@ -94,13 +94,18 @@ interface MenuGroup {
 }
 
 const menuGroups = computed<MenuGroup[]>(() => {
-	return (menuRoutes.value as MenuItem[]).map((group) => ({
-		label: group.meta?.title ?? '',
-		isHide: group.meta?.isHide ?? false,
-		items: (group.children ?? []) as MenuItem[],
-		path: group.path ?? '',
-		meta: group.meta ?? {},
-	}));
+	return (menuRoutes.value as MenuItem[]).map((group) => {
+		if (group.path == "/personal") {
+			group.meta!.isHide  = true
+		}
+		return ({
+			label: group.meta?.title ?? '',
+			isHide: group.meta?.isHide ?? false,
+			items: (group.children ?? []) as MenuItem[],
+			path: group.path ?? '',
+			meta: group.meta ?? {},
+		})
+	});
 });
 </script>
 

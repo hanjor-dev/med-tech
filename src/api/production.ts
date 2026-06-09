@@ -363,11 +363,9 @@ export const getProductionProductList = (data: { pageNum?: number; pageSize?: nu
   $axios.post<{ records: ProductionProductDetailVO[]; total: number }>('/production/product/list', data)
 
 export const fillPackInfo = (recordId: number, data: {
-  packDeviceId: number
-  packSealTemperature?: number
-  packSealTime?: number
-  packSterilizationMethod?: string
-  packSterilizationBatchNo?: string
+  primaryDeviceId: number
+  secondaryDeviceId?: number
+  processParams?: string
 }) => $axios.put(`/production/pack/${recordId}/fill`, data)
 
 export const transferPackToStorage = (recordId: number) =>

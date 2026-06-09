@@ -54,22 +54,34 @@ export function getMockDashboard(roleCode: string, timeRange = 'today'): Dashboa
 
     production: () => ({
       cards: [
-        { key: 'totalTasks',        title: '我的任务总数', value: 78, unit: '单', change: '+5.4%', trend: 'up', link: '/manufacture' },
-        { key: 'pendingStartTasks', title: '待开始任务',   value: 6,  unit: '单', link: '/manufacture?status=3010' },
-        { key: 'inProductionTasks', title: '生产中任务',   value: 14, unit: '单', change: '平均用时 32.5h', link: '/manufacture?status=3020' },
-        { key: 'pendingQcTasks',    title: '待质检任务',   value: 9,  unit: '单', link: '/manufacture?status=3030' },
-        { key: 'completedTasks',    title: '已完成任务',   value: 49, unit: '单', change: '返工率 4.2%', trend: 'up', link: '/manufacture?status=8010' },
+        { key: 'pendingProductionTasks', title: '待生产',   value: 6,  unit: '单', link: '/manufacture?status=3010' },
+        { key: 'inProductionTasks',      title: '生产中',   value: 14, unit: '单', link: '/manufacture?status=3020' },
+        { key: 'reworkTasks',            title: '返工数',   value: 3,  unit: '单', link: '/manufacture?status=rework' },
+        { key: 'totalTasks',             title: '生产总数', value: 78, unit: '单', change: '+5.4%', trend: 'up', link: '/manufacture' },
       ],
       charts: [
-        { key: 'taskTrend', title: '任务完成趋势', type: 'line', data: { xAxis: ['5/12','5/13','5/14','5/15','5/16','5/17','5/18'], series: [
-          { name: '新接任务', data: [9,11,10,12,13,11,14] },
-          { name: '完成任务', data: [7,9,8,10,11,9,12] },
-          { name: '返工任务', data: [0,1,0,1,0,0,1] },
-        ]}},
-        { key: 'taskStatusDistribution', title: '任务状态分布', type: 'pie', data: { items: [
-          { name: '待开始', value: 6 }, { name: '生产中', value: 14 },
-          { name: '待质检', value: 9 }, { name: '已完成', value: 49 },
-        ]}},
+        { key: 'totalYoy', title: '生产总数同比', type: 'bar', data: {
+          xAxis: ['1月','2月','3月','4月','5月','6月'],
+          series: [
+            { name: '今年', data: [62,70,75,80,78,85] },
+            { name: '去年', data: [55,62,68,72,70,78] },
+          ],
+        }},
+        { key: 'totalMom', title: '生产总数环比', type: 'line', data: {
+          xAxis: ['1月','2月','3月','4月','5月','6月'],
+          series: [{ name: '环比增长率', data: [5.2,12.9,7.1,6.7,-2.5,9.0] }],
+        }},
+        { key: 'reworkYoy', title: '返工数同比', type: 'bar', data: {
+          xAxis: ['1月','2月','3月','4月','5月','6月'],
+          series: [
+            { name: '今年', data: [4,3,5,2,3,2] },
+            { name: '去年', data: [5,4,6,4,5,3] },
+          ],
+        }},
+        { key: 'reworkMom', title: '返工数环比', type: 'line', data: {
+          xAxis: ['1月','2月','3月','4月','5月','6月'],
+          series: [{ name: '环比增长率', data: [-10.0,-25.0,66.7,-60.0,50.0,-33.3] }],
+        }},
       ],
       todos: [
         { id: 1, title: '加急任务待处理', count: 3, urgent: true },
@@ -79,25 +91,19 @@ export function getMockDashboard(roleCode: string, timeRange = 'today'): Dashboa
 
     quality: () => ({
       cards: [
-        { key: 'productCount',   title: '产品数量',     value: 385,   unit: '单', link: '/quality' },
-        { key: 'pendingQcCount', title: '待检数量',     value: 45,    unit: '单', change: '-3.2%', trend: 'down', link: '/quality?status=5010' },
-        { key: 'reworkCount',    title: '返工数量',     value: 8,     unit: '单', link: '/quality?status=5010' },
-        { key: 'qcPassRate',     title: '质检通过率',   value: '94%', change: '+1.5%', trend: 'up', link: '/quality' },
-        { key: 'avgQcDuration',  title: '平均质检时长', value: 35,    unit: '分钟', change: '-2 分钟环比', trend: 'down', link: '/quality' },
+        { key: 'productCount', title: '总产品数量', value: 142, unit: '单', link: '/quality' },
+        { key: 'pendingQc',    title: '总待检数量', value: 45,  unit: '单', link: '/quality?status=5010' },
+        { key: 'reworkCount',  title: '总返工数量', value: 8,   unit: '单', link: '/quality?status=rework' },
       ],
       charts: [
         { key: 'qcResultTrend', title: '质检结果趋势', type: 'line', data: { xAxis: ['5/12','5/13','5/14','5/15','5/16','5/17','5/18'], series: [
           { name: '质检通过', data: [24,26,25,28,27,29,26] },
           { name: '质检不通过', data: [2,1,2,1,2,1,2] },
         ]}},
-        { key: 'productTypeDistribution', title: '产品类型分布', type: 'pie', data: { items: [
+        { key: 'productTypeQcDistribution', title: '产品类型质检分布', type: 'pie', data: { items: [
           { name: '膝关节假体', value: 45 }, { name: '髋关节假体', value: 38 },
           { name: '脊柱植入物', value: 32 }, { name: '其他产品', value: 27 },
         ]}},
-        { key: 'qcIssueTypes', title: '质量问题分类统计', type: 'bar', data: {
-          xAxis: ['尺寸偏差','表面瑕疵','材料问题','其他'],
-          series: [{ name: '问题数', data: [8,5,3,2] }],
-        }},
       ],
       todos: [
         { id: 1, title: '待质检任务', count: 45, urgent: true },
@@ -157,11 +163,10 @@ export function getMockDashboard(roleCode: string, timeRange = 'today'): Dashboa
             { name: '驳回',     data: [2,1,3,2,4,3] },
           ],
         }},
-        { key: 'phaseDistribution', title: '订单阶段分布', type: 'ring' as const, data: { items: [
-          { name: '待审核', value: 15 }, { name: '设计中', value: 42 },
-          { name: '生产中', value: 38 }, { name: '质检中', value: 28 },
-          { name: '待出库', value: 18 }, { name: '已完成', value: 287 },
-        ]}},
+        { key: 'dailyOrderTimeDist', title: '每日提单时间段分析', type: 'bar' as const, data: {
+          xAxis: ['00-02','02-04','04-06','06-08','08-10','10-12','12-14','14-16','16-18','18-20','20-22','22-24'],
+          series: [{ name: '提单数', data: [1,0,1,3,22,38,25,42,35,18,10,5] }],
+        }},
       ],
       todos: [
         { id: 1, title: '待审核订单', count: 15 },
@@ -275,10 +280,10 @@ export function getMockDashboard(roleCode: string, timeRange = 'today'): Dashboa
         { key: 'momComparison', title: '环比分析', type: 'line', data: { xAxis: ['1月','2月','3月','4月','5月','6月'], series: [
           { name: '环比增长率', data: [8.5,8.8,4.8,12.3,4.1,10.5] },
         ]}},
-        { key: 'orderTrend', title: '订单趋势', type: 'line', data: { xAxis: ['第1周','第2周','第3周','第4周'], series: [
-          { name: '新建订单', data: [285,310,325,365] },
-          { name: '完成订单', data: [195,210,225,243] },
-        ]}},
+        { key: 'dailyOrderTimeDist', title: '每日提单时间段分析', type: 'bar', data: {
+          xAxis: ['00-02','02-04','04-06','06-08','08-10','10-12','12-14','14-16','16-18','18-20','20-22','22-24'],
+          series: [{ name: '提单数', data: [2,1,1,5,38,65,42,72,58,28,18,8] }],
+        }},
         { key: 'deptPerformance', title: '各部门业绩对比', type: 'bar', data: {
           xAxis: ['华南区','华东区','华北区','西南区','华中区'],
           series: [{ name: '订单数', data: [428,385,342,298,256] }],

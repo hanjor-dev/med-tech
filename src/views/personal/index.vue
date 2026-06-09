@@ -216,52 +216,28 @@
     </div>
 
     <!-- 修改密码弹窗 -->
-    <el-dialog
+    <DialogModal
       v-model="pwdDialogVisible"
       title="修改密码"
       width="420px"
-      :close-on-click-modal="false"
-      destroy-on-close
-      class="pwd-dialog"
+      :loading="pwdLoading"
+      @modal-close="pwdDialogVisible = false"
+      @modal-confirm="handlePwdSubmit"
     >
-      <div class="pwd-dialog-body">
-        <el-form ref="pwdFormRef" :model="pwdForm" :rules="pwdRules" label-position="top" class="pwd-form">
+      <div style="padding: 10px 15px">
+        <el-form ref="pwdFormRef" :model="pwdForm" :rules="pwdRules" label-position="top">
           <el-form-item label="旧密码" prop="oldPassword">
-            <el-input
-              v-model="pwdForm.oldPassword"
-              type="password"
-              placeholder="请输入旧密码"
-              show-password
-              size="large"
-            />
+            <el-input v-model="pwdForm.oldPassword" type="password" placeholder="请输入旧密码" show-password size="large" />
           </el-form-item>
           <el-form-item label="新密码" prop="newPassword">
-            <el-input
-              v-model="pwdForm.newPassword"
-              type="password"
-              placeholder="请输入新密码（6-20位）"
-              show-password
-              size="large"
-            />
+            <el-input v-model="pwdForm.newPassword" type="password" placeholder="请输入新密码（6-20位）" show-password size="large" />
           </el-form-item>
           <el-form-item label="确认密码" prop="confirmPassword">
-            <el-input
-              v-model="pwdForm.confirmPassword"
-              type="password"
-              placeholder="请再次输入新密码"
-              show-password
-              size="large"
-            />
+            <el-input v-model="pwdForm.confirmPassword" type="password" placeholder="请再次输入新密码" show-password size="large" />
           </el-form-item>
         </el-form>
       </div>
-      <template #footer>
-        <div class="pwd-dialog-footer">
-          <el-button size="large" @click="pwdDialogVisible = false">取消</el-button>
-          <el-button type="primary" size="large" :loading="pwdLoading" @click="handlePwdSubmit">确认修改</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </DialogModal>
   </div>
 </template>
 
@@ -273,6 +249,7 @@ import { useUserInfo } from '@/stores/userInfo'
 import {
   User, OfficeBuilding, Message, Iphone,
 } from '@element-plus/icons-vue'
+import DialogModal from '@/components/dialogModal.vue'
 
 const storesUserInfo = useUserInfo()
 const pwdDialogVisible = ref(false)
@@ -763,9 +740,6 @@ const handlePwdSubmit = async () => {
   svg { flex-shrink: 0; }
 
   &:hover {
-    background: var(--clr-primary) !important;
-    border-color: var(--clr-primary) !important;
-    color: #fff !important;
     box-shadow: 0 6px 20px rgba(13, 148, 136, 0.3);
     transform: translateY(-2px);
   }

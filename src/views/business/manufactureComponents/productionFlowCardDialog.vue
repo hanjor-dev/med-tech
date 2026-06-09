@@ -689,8 +689,9 @@ const handleProcessStart = async () => {
 
   if (activeStep.value === 'PACK') {
     await fillPackInfo(props.id, {
-      packDeviceId: cfg.primaryDeviceId!,
-      ...cfg.processParams,
+      primaryDeviceId: cfg.primaryDeviceId!,
+      secondaryDeviceId: cfg.secondaryDeviceId,
+      processParams: cfg.processParams ? JSON.stringify(cfg.processParams) : undefined,
     })
   } else {
     const stepKey = Object.entries(API_TO_STEP).find(([, v]) => v === activeStep.value)?.[0] || activeStep.value.toLowerCase()

@@ -307,7 +307,7 @@ const statusTabs = [
   { label: '打印中', value: 3020 },
   { label: '打印完成', value: 3030 },
   { label: '后处理中', value: 4010 },
-  { label: '质检中', value: 5010 },
+  { label: '过程检', value: 5010 },
   { label: '包装中', value: 5050 },
 ]
 

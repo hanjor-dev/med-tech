@@ -622,6 +622,7 @@ const viewingItem = ref<any>(null)
 // 用于新建子项时记住父节点
 let pendingParentId: number | null = null
 let pendingParentType: 'bodyPart' | 'project' | null = null
+let lastOperatedBodyPartId: number | null = null
 
 const partForm = ref<PartForm>({
   name: '',
@@ -805,9 +806,11 @@ const loadData = async () => {
     // error handled by interceptor
   } finally {
     loading.value = false
-    if (bodyPartTableData.value.length > 0) {
+    if (lastOperatedBodyPartId != null) {
+      const targetId = lastOperatedBodyPartId
       nextTick(() => {
-        tableRef.value?.toggleRowExpansion(bodyPartTableData.value[0], true)
+        const row = bodyPartTableData.value.find((bp: any) => bp.id === targetId)
+        if (row) tableRef.value?.toggleRowExpansion(row, true)
       })
     }
   }
@@ -1027,6 +1030,7 @@ const handleSaveProject = async () => {
           await rebuildProjectCreate(payload as any)
           ElMessage.success('创建成功')
         }
+        lastOperatedBodyPartId = projectForm.value.bodyPartId
         projectDialogVisible.value = false
         loadData()
       } catch {
