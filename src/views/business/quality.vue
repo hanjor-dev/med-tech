@@ -38,7 +38,7 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">数据包列表</div>
-            <span class="list-subtitle">共 {{ filteredTableData.length }} 条</span>
+            
             <el-input v-model="headerScanCode"
               placeholder="扫码枪扫描产品编号"
               size="small"
@@ -129,9 +129,9 @@
                 <el-button v-if="row.status !== 5050 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)" v-permission="'quality:Start'">
                   <el-icon><Aim /></el-icon>质检
                 </el-button>
-                <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)" v-permission="'manufacture:packaging'">
+                <!-- <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)" v-permission="'manufacture:packaging'">
                   <el-icon><Box /></el-icon>包装
-                </el-button>
+                </el-button> -->
                 <el-button v-if="row.unqualifiedCount > 0 && row.status !== 5050" link type="warning" size="small" @click="handleOpenReInspect(row)" v-permission="'quality:Again'">
                   <el-icon><Refresh /></el-icon>重新质检
                 </el-button>

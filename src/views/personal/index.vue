@@ -127,29 +127,6 @@
         </div>
       </div>
 
-      <!-- 联系信息 -->
-      <div class="info-section info-section--cyan">
-        <div class="info-section__header">
-          <div class="info-section__line info-section__line--cyan"></div>
-          <h2 class="info-section__title">联系信息</h2>
-          <div class="info-section__icon-wrap info-section__icon-wrap--cyan">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-            </svg>
-          </div>
-        </div>
-        <div class="info-grid">
-          <div class="info-field">
-            <div class="info-field__label">手机号码</div>
-            <div class="info-field__value mono">{{ userInfo?.phone || '-' }}</div>
-          </div>
-          <div class="info-field">
-            <div class="info-field__label">电子邮箱</div>
-            <div class="info-field__value">{{ userInfo?.email || '-' }}</div>
-          </div>
-        </div>
-      </div>
-
       <!-- 机构信息 -->
       <div class="info-section info-section--orange">
         <div class="info-section__header">
@@ -215,6 +192,41 @@
       </div>
     </div>
 
+    <!-- 登录历史 -->
+    <div class="info-section info-section--full login-history" style="margin-top: 18px; position: relative; z-index: 1;">
+      <div class="info-section__header">
+        <div class="info-section__line"></div>
+        <h2 class="info-section__title">登录历史</h2>
+        <div class="info-section__icon-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+      </div>
+      <div style="padding: 0 22px 18px 26px;">
+        <el-table :data="loginHistory" size="small" style="width: 100%" v-loading="historyLoading">
+          <el-table-column type="index" label="#" />
+          <el-table-column prop="loginTime" label="登录时间">
+            <template #default="{ row }">{{ row.loginTime?.replace('T', ' ') }}</template>
+          </el-table-column>
+          <el-table-column prop="ip" label="IP 地址" />
+          <el-table-column prop="location" label="登录地点" />
+          <el-table-column prop="username" label="用户名" />
+          <el-table-column prop="loginType" label="登录方式" />
+          <el-table-column label="浏览器 / 客户端">
+            <template #default="{ row }">
+              <span style="color: var(--clr-text-secondary); font-size: 12px;">{{ parseUA(row.userAgent) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态">
+            <template #default="{ row }">
+              <el-tag :type="row.loginStatus === 1 ? 'success' : 'danger'" size="small">{{ row.loginStatus === 1 ? '成功' : '失败' }}</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+
     <!-- 修改密码弹窗 -->
     <DialogModal
       v-model="pwdDialogVisible"
@@ -244,7 +256,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { getUserInfoApi, changePasswordApi } from '@/api/auth'
+import { getUserInfoApi, changePasswordApi, getLoginHistoryApi, type LoginLogVO } from '@/api/auth'
 import { useUserInfo } from '@/stores/userInfo'
 import {
   User, OfficeBuilding, Message, Iphone,
@@ -252,6 +264,8 @@ import {
 import DialogModal from '@/components/dialogModal.vue'
 
 const storesUserInfo = useUserInfo()
+const loginHistory = ref<LoginLogVO[]>([])
+const historyLoading = ref(false)
 const pwdDialogVisible = ref(false)
 const pwdLoading = ref(false)
 const pwdFormRef = ref<FormInstance>()
@@ -353,6 +367,14 @@ onMounted(async () => {
     userInfo.value = storesUserInfo.userInfos as UserVO
   }
   await loadUserInfo()
+  historyLoading.value = true
+  try {
+    loginHistory.value = await getLoginHistoryApi(30)
+  } catch {
+    // error handled by http interceptor
+  } finally {
+    historyLoading.value = false
+  }
 })
 
 const loadUserInfo = async () => {
@@ -366,6 +388,27 @@ const loadUserInfo = async () => {
 }
 
 // ========== 工具方法 ==========
+const parseUA = (ua: string): string => {
+  if (!ua) return '-'
+  if (/Apifox/.test(ua)) return 'Apifox'
+  const browser = (() => {
+    if (/Edg\//.test(ua)) return 'Edge ' + (ua.match(/Edg\/([\d.]+)/)?.[1] ?? '')
+    if (/Chrome\/([\d.]+)/.test(ua)) return 'Chrome ' + (ua.match(/Chrome\/([\d.]+)/)?.[1] ?? '')
+    if (/Firefox\/([\d.]+)/.test(ua)) return 'Firefox ' + (ua.match(/Firefox\/([\d.]+)/)?.[1] ?? '')
+    if (/Safari\/([\d.]+)/.test(ua)) return 'Safari'
+    return ua.slice(0, 40)
+  })()
+  const os = (() => {
+    if (/Windows NT/.test(ua)) return 'Windows'
+    if (/Mac OS X/.test(ua)) return 'macOS'
+    if (/Android/.test(ua)) return 'Android'
+    if (/iPhone|iPad/.test(ua)) return 'iOS'
+    if (/Linux/.test(ua)) return 'Linux'
+    return ''
+  })()
+  return os ? `${browser} · ${os}` : browser
+}
+
 const getAvatarBg = (name: string): string => {
   const colors = [
     'linear-gradient(135deg, #0d9488, #14b8a6)',

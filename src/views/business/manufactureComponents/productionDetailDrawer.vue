@@ -156,7 +156,7 @@
               </div>
               <div class="dwd-file-card__actions">
                 <el-button size="small" @click="previewFile(detail.instructionFile!.fileUrl, '指令单', 'instruction')">预览</el-button>
-                <el-button size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, '指令单')">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, '指令单.xlsx')">下载</el-button>
               </div>
             </div>
             <div v-if="detail.drawingFile" class="dwd-file-card">
@@ -167,8 +167,8 @@
                 <span class="dwd-file-card__name">图纸</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" @click="previewFile(detail.drawingFile!.fileUrl, '图纸', 'drawing')">预览</el-button>
-                <el-button size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, '图纸')">下载</el-button>
+                <el-button size="small" @click="previewFile(detail.drawingFile!.fileUrl, '图纸.xlsx', 'drawing')">预览</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, '图纸.xlsx')">下载</el-button>
               </div>
             </div>
             <div v-if="detail.dataPackageFile" class="dwd-file-card">
@@ -180,7 +180,7 @@
                 <span v-if="detail.dataPackageFile.fileSize" class="dwd-file-card__size">{{ (detail.dataPackageFile.fileSize / 1024 / 1024).toFixed(1) }} MB</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">下载</el-button>
               </div>
             </div>
             <div v-if="detail.flowCardFile" class="dwd-file-card">
@@ -192,7 +192,7 @@
               </div>
               <div class="dwd-file-card__actions">
                 <el-button size="small" @click="previewFile(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡', 'instruction')">预览</el-button>
-                <el-button size="small" type="primary" @click="triggerDownload(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡')">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡.xlsx')">下载</el-button>
               </div>
             </div>
           </div>
@@ -209,7 +209,7 @@
           <div class="dwd-rebuild-grid">
             <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
               <div class="dwd-rebuild-card__header">
-                <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag>
+                <!-- <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag> -->
                 <div class="dwd-rebuild-card__name">{{ item.fileName }}</div>
               </div>
               <div class="dwd-rebuild-card__reqs">

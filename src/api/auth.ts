@@ -77,6 +77,23 @@ export interface UserInfoRes {
 export const getUserInfoApi = (): Promise<UserInfoRes> =>
   $axios.get<UserInfoRes>('/system/auth/info').then(res => res.data as UserInfoRes);
 
+/** ========== 登录历史 ========== */
+export interface LoginLogVO {
+  id: number
+  userId: number
+  username: string
+  loginType: string
+  ip: string
+  location: string
+  userAgent: string
+  loginTime: string
+  loginStatus: number
+  loginStatusName: string
+  failReason: string | null
+}
+export const getLoginHistoryApi = (limit = 30): Promise<LoginLogVO[]> =>
+  $axios.get('/system/auth/login-history', { params: { limit } })
+
 /** ========== 修改密码 ========== */
 export interface ChangePasswordReq {
   oldPassword: string;

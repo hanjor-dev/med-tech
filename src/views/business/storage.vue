@@ -4,7 +4,7 @@
     page-class="storage-page"
     hero-eyebrow="Storage"
     hero-title="仓储管理"
-    hero-desc="已完成质检并流转至包装的批次列表。"
+    hero-desc="管理产品入库与出库，以流转卡为维度展示库存状态。"
     :stats="[]"
     :filter-inputs="filterInputs"
     :filter-selects="[]"
@@ -15,27 +15,38 @@
     @filter-date-range-change="onFilterChange"
     @filter-reset="handleFilterReset">
 
+    <template #filter-bottom>
+      <div class="segment-tabs" role="tablist">
+        <button v-for="tab in statusTabs" :key="tab.value"
+          class="segment-tabs__btn"
+          :class="{ 'is-active': activeStatus === tab.value }"
+          @click="switchStatus(tab.value)">
+          {{ tab.label }}
+        </button>
+      </div>
+    </template>
+
     <div class="page-body-panel">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
-            <div class="card-title">数据包列表</div>
-            <span style="font-size:12px;color:#64748b">共 {{ filteredData.length }} 条</span>
+            <div class="card-title">流转卡列表</div>
+            <span style="font-size:12px;color:#64748b">共 {{ pageTotal }} 条</span>
           </div>
         </template>
 
         <el-table
-          :data="pagedData"
+          :data="tableData"
           v-loading="loading"
           highlight-current-row
           :header-cell-style="{ background: '#f9fafb' }"
-          row-key="id">
+          row-key="recordId">
 
           <el-table-column type="index" label="序号" width="60" align="center" />
           <el-table-column label="流转卡编号" min-width="160" prop="recordNo" show-overflow-tooltip />
           <el-table-column label="数据包编号" min-width="160" prop="designPackageCode" show-overflow-tooltip />
           <el-table-column label="生产批号" min-width="140" prop="productionBatchNo" show-overflow-tooltip />
-          <el-table-column label="订单号" min-width="130" prop="orderCode" show-overflow-tooltip />
+          <el-table-column label="订单号" min-width="130" prop="orderNo" show-overflow-tooltip />
           <el-table-column label="医院名称" min-width="130" prop="hospitalName" show-overflow-tooltip />
           <el-table-column label="科室" min-width="110" prop="hospitalDeptName" show-overflow-tooltip />
           <el-table-column label="医生" width="90" prop="doctorName" show-overflow-tooltip />
@@ -55,23 +66,40 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip :formatter="row => row.expectedDeliveryDate?.replace('T', ' ')" />
-          <el-table-column label="机构" min-width="110" prop="orgName" show-overflow-tooltip />
-          <el-table-column label="产品数" width="70" align="center" prop="totalProductCount" />
+          <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip
+            :formatter="(row: any) => row.expectedDeliveryDate?.replace('T', ' ')" />
 
-          <el-table-column label="合格/不合格" width="120" align="center">
+          <el-table-column label="产品总数" width="80" align="center" prop="totalCount" />
+
+          <el-table-column label="待入/已入/已出" width="130" align="center">
             <template #default="{ row }">
-              <span style="color:#059669;font-weight:600">{{ row.qualifiedCount || 0 }}</span>
+              <span style="color:#d97706;font-weight:600">{{ row.pendingWarehouseInCount }}</span>
               <span style="color:#cbd5e1"> / </span>
-              <span style="color:#dc2626;font-weight:600">{{ row.unqualifiedCount || 0 }}</span>
+              <span style="color:#059669;font-weight:600">{{ row.warehousedCount }}</span>
+              <span style="color:#cbd5e1"> / </span>
+              <span style="color:#3b82f6;font-weight:600">{{ row.warehouseOutCount }}</span>
             </template>
           </el-table-column>
 
-          <el-table-column label="创建时间" width="160" align="center" prop="createTime" :formatter="row => row.createTime?.replace('T', ' ')" />
+          <el-table-column label="最早入库" width="160" align="center" prop="earliestInTime" show-overflow-tooltip
+            :formatter="(row: any) => row.earliestInTime?.replace('T', ' ') || '—'" />
 
-          <el-table-column label="操作" width="80" align="center" fixed="right">
+          <el-table-column label="最晚出库" width="160" align="center" prop="latestOutTime" show-overflow-tooltip
+            :formatter="(row: any) => row.latestOutTime?.replace('T', ' ') || '—'" />
+
+          <el-table-column label="操作" width="140" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="primary" link @click="openDetail(row.id)" v-permission="'storage:View'">详情</el-button>
+              <el-button
+                v-if="row.pendingWarehouseInCount > 0"
+                size="small" type="primary" link
+                @click="openAction(row, 'in')">入库</el-button>
+              <el-button
+                v-if="row.warehousedCount > 0"
+                size="small" type="warning" link
+                @click="openAction(row, 'out')">出库</el-button>
+              <el-button
+                size="small" type="primary" link
+                @click="openDetail(row.recordId)">详情</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -79,88 +107,267 @@
         <page-box
           :currentPage="pageInfo.currentPage"
           :pageSize="pageInfo.pageSize"
-          :totalCount="filteredData.length"
-          @current-change="val => pageInfo.currentPage = val"
+          :totalCount="pageTotal"
+          @current-change="val => { pageInfo.currentPage = val; loadData() }"
         />
       </el-card>
     </div>
   </list-template>
 
-  <production-detail-drawer v-model="detailVisible" :id="detailId" />
+  <storage-detail-drawer v-model="detailVisible" :record-id="detailId" @refresh="loadData" />
+
+  <!-- 操作弹窗 -->
+  <dialog-modal
+    v-model="actionVisible"
+    :title="actionMode === 'in' ? '产品入库' : actionMode === 'out' ? '产品出库' : '仓储详情'"
+    :subtitle="currentRecord?.recordNo || ''"
+    width="860px"
+    :show-footer="false"
+    @modal-close="actionVisible = false">
+
+    <div v-if="currentRecord" class="wh-dialog-header">
+      <div class="wh-meta-row">
+        <span>{{ currentRecord.hospitalName }}</span>
+        <span class="wh-sep">·</span>
+        <span>{{ currentRecord.hospitalDeptName }}</span>
+        <span class="wh-sep">·</span>
+        <span>医生：{{ currentRecord.doctorName }}</span>
+        <span class="wh-sep">·</span>
+        <span>患者：{{ currentRecord.patientName }}</span>
+        <el-tag v-if="currentRecord.isUrgent === 1" size="small" type="danger" effect="plain" style="margin-left:6px">加急</el-tag>
+        <el-tag v-if="currentRecord.isPostal === 1" size="small" type="info" effect="plain" style="margin-left:4px">邮寄</el-tag>
+      </div>
+      <div class="wh-stat-row">
+        <span class="wh-stat wh-stat--pending">待入库 {{ currentRecord.pendingWarehouseInCount }}</span>
+        <span class="wh-stat wh-stat--in">已入库 {{ currentRecord.warehousedCount }}</span>
+        <span class="wh-stat wh-stat--out">已出库 {{ currentRecord.warehouseOutCount }}</span>
+      </div>
+    </div>
+
+    <el-table
+      :data="products"
+      v-loading="productsLoading"
+      size="small"
+      :header-cell-style="{ background: '#f9fafb' }"
+      max-height="420">
+
+      <el-table-column label="产品编号" min-width="150" prop="productNo" show-overflow-tooltip />
+      <el-table-column label="产品名称" min-width="110" prop="productName" show-overflow-tooltip />
+      <el-table-column label="规格" min-width="80" prop="specName" show-overflow-tooltip />
+      <el-table-column label="材质" min-width="80" prop="materialName" show-overflow-tooltip />
+
+      <el-table-column label="状态" width="90" align="center">
+        <template #default="{ row: p }">
+          <el-tag v-if="p.status === 'warehoused'" size="small" type="success" effect="plain">已入库</el-tag>
+          <el-tag v-else-if="p.status === 'warehouse_out'" size="small" type="info" effect="plain">已出库</el-tag>
+          <el-tag v-else size="small" effect="plain">待入库</el-tag>
+        </template>
+      </el-table-column>
+
+      <el-table-column label="入库时间" width="155" prop="warehouseInTime" show-overflow-tooltip>
+        <template #default="{ row: p }">{{ p.warehouseInTime || '—' }}</template>
+      </el-table-column>
+
+      <el-table-column label="出库时间" width="155" prop="warehouseOutTime" show-overflow-tooltip>
+        <template #default="{ row: p }">{{ p.warehouseOutTime || '—' }}</template>
+      </el-table-column>
+
+      <el-table-column v-if="actionMode !== 'view'" label="操作" width="80" align="center" fixed="right">
+        <template #default="{ row: p }">
+          <el-button
+            v-if="actionMode === 'in' && p.status === 'pending_warehouse_in'"
+            size="small" type="primary" link
+            :loading="actionLoading === p.id"
+            @click="doWarehouseIn(p.id)">入库</el-button>
+          <el-button
+            v-else-if="actionMode === 'out' && p.status === 'warehoused'"
+            size="small" type="warning" link
+            :loading="actionLoading === p.id"
+            @click="doWarehouseOut(p.id)">出库</el-button>
+          <span v-else style="color:#cbd5e1">—</span>
+        </template>
+      </el-table-column>
+    </el-table>
+  </dialog-modal>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
-import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
-import { getProductionRecordList } from '@/api/production'
+import DialogModal from '@/components/dialogModal.vue'
+import StorageDetailDrawer from './manufactureComponents/storageDetailDrawer.vue'
+import { getWarehouseList, getWarehouseDetail, warehouseIn, warehouseOut, type WarehouseRecordVO } from '@/api/warehouse'
 
 const listTemplateRef = ref()
 const loading = ref(false)
-const tableData = ref<any[]>([])
+const tableData = ref<WarehouseRecordVO[]>([])
+const pageTotal = ref(0)
+const filterData = reactive({ keyword: '' })
+const pageInfo = reactive({ currentPage: 1, pageSize: 10 })
+const activeStatus = ref<number | ''>('')
+
+// 详情抽屉
 const detailVisible = ref(false)
 const detailId = ref<number | null>(null)
-
 const openDetail = (id: number) => { detailId.value = id; detailVisible.value = true }
-const filterData = reactive({ productionCode: '', orderNo: '' })
-const pageInfo = reactive({ currentPage: 1, pageSize: 10 })
+
+// 操作弹窗
+const actionVisible = ref(false)
+const actionMode = ref<'in' | 'out' | 'view'>('view')
+const currentRecord = ref<WarehouseRecordVO | null>(null)
+const products = ref<any[]>([])
+const productsLoading = ref(false)
+const actionLoading = ref<number | null>(null)
+
+const statusTabs: { label: string; value: number | '' }[] = [
+  { label: '全部', value: '' },
+  { label: '待入库', value: 6010 },
+  { label: '已入库', value: 6020 },
+  { label: '已出库', value: 6030 },
+]
 
 const filterInputs = computed(() => [
-  { modelKey: 'productionCode', placeholder: '流转卡编号' },
-  { modelKey: 'orderNo', placeholder: '订单号' },
+  { modelKey: 'keyword', placeholder: '流转卡编号 / 订单编号 / 产品编号' },
 ])
 
 const filterDateRanges = computed(() => [
   {
-    modelKey: 'createTime',
-    startPlaceholder: '创建时间开始',
-    endPlaceholder: '结束日期',
+    modelKey: 'warehouseInTime',
+    startPlaceholder: '入库时间开始',
+    endPlaceholder: '入库时间结束',
     valueFormat: 'YYYY-MM-DD',
   },
 ])
 
-const filteredData = computed(() => {
-  const dateRange = listTemplateRef.value?.filterDateRangesData?.createTime
-  return tableData.value.filter(r => {
-    if (filterData.productionCode && !r.recordNo?.toLowerCase().includes(filterData.productionCode.toLowerCase())) return false
-    if (filterData.orderNo && !r.orderCode?.toLowerCase().includes(filterData.orderNo.toLowerCase())) return false
-    if (dateRange?.[0] && r.createTime < dateRange[0]) return false
-    if (dateRange?.[1] && r.createTime > dateRange[1] + ' 23:59:59') return false
-    return true
-  })
-})
-
-const pagedData = computed(() => {
-  const start = (pageInfo.currentPage - 1) * pageInfo.pageSize
-  return filteredData.value.slice(start, start + pageInfo.pageSize)
-})
+const buildQuery = () => {
+  const inRange = listTemplateRef.value?.filterDateRangesData?.warehouseInTime
+  return {
+    page: pageInfo.currentPage,
+    size: pageInfo.pageSize,
+    keyword: filterData.keyword || undefined,
+    status: activeStatus.value !== '' ? activeStatus.value : undefined,
+    warehouseInTimeStart: inRange?.[0] ? inRange[0] + ' 00:00:00' : undefined,
+    warehouseInTimeEnd: inRange?.[1] ? inRange[1] + ' 23:59:59' : undefined,
+  }
+}
 
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await getProductionRecordList({ pageNum: 1, pageSize: 200, status: 8010 }) as any
-    tableData.value = res.records
+    const res = await getWarehouseList(buildQuery()) as any
+    tableData.value = res.records || []
+    pageTotal.value = res.total || 0
   } finally {
     loading.value = false
   }
 }
 
+const openAction = async (row: WarehouseRecordVO, mode: 'in' | 'out' | 'view') => {
+  currentRecord.value = row
+  actionMode.value = mode
+  actionVisible.value = true
+  productsLoading.value = true
+  try {
+    const res = await getWarehouseDetail(row.recordId) as any
+    products.value = res.products || []
+  } finally {
+    productsLoading.value = false
+  }
+}
+
+const refreshProducts = async () => {
+  if (!currentRecord.value) return
+  productsLoading.value = true
+  try {
+    const res = await getWarehouseDetail(currentRecord.value.recordId) as any
+    products.value = res.products || []
+    // 同步列表行统计数据
+    const idx = tableData.value.findIndex(r => r.recordId === currentRecord.value!.recordId)
+    if (idx !== -1) {
+      tableData.value[idx] = { ...tableData.value[idx], ...res }
+      currentRecord.value = tableData.value[idx]
+    }
+  } finally {
+    productsLoading.value = false
+  }
+}
+
+const doWarehouseIn = async (productId: number) => {
+  actionLoading.value = productId
+  try {
+    await warehouseIn(productId)
+    ElMessage.success('入库成功')
+    await refreshProducts()
+  } finally {
+    actionLoading.value = null
+  }
+}
+
+const doWarehouseOut = async (productId: number) => {
+  actionLoading.value = productId
+  try {
+    await warehouseOut(productId)
+    ElMessage.success('出库成功')
+    await refreshProducts()
+  } finally {
+    actionLoading.value = null
+  }
+}
+
+const switchStatus = (val: number | '') => {
+  activeStatus.value = val
+  pageInfo.currentPage = 1
+  loadData()
+}
+
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
   ;(filterData as any)[modelKey] = value
   pageInfo.currentPage = 1
+  loadData()
 }
 
-const onFilterChange = () => { pageInfo.currentPage = 1 }
+const onFilterChange = () => { pageInfo.currentPage = 1; loadData() }
 
 const handleFilterReset = () => {
-  filterData.productionCode = ''
-  filterData.orderNo = ''
+  filterData.keyword = ''
+  activeStatus.value = ''
   pageInfo.currentPage = 1
+  loadData()
 }
 
 onMounted(() => loadData())
 </script>
 
 <style scoped>
+.wh-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 14px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wh-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #475569;
+  flex-wrap: wrap;
+}
+.wh-sep { color: #cbd5e1; }
+.wh-stat-row { display: flex; gap: 8px; }
+.wh-stat {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.wh-stat--pending { background: #fef3c7; color: #d97706; }
+.wh-stat--in { background: #dcfce7; color: #059669; }
+.wh-stat--out { background: #e0f2fe; color: #0284c7; }
 </style>

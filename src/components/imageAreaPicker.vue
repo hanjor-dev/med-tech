@@ -132,10 +132,10 @@ const NAME_TO_SVG: Record<string, string> = {
   '左上肢': 'rightArm.svg',
   '右下肢': 'leftLeg.svg',
   '左下肢': 'rightLeg.svg',
-  '左手': 'leftPalm.svg',
-  '右手': 'rightPalm.svg',
-  '左足': 'leftFoot.svg',
-  '右足': 'rightFoot.svg',
+  '左手': 'rightPalm.svg',
+  '右手': 'leftPalm.svg',
+  '左足': 'rightFoot.svg',
+  '右足': 'leftFoot.svg',
   '盆腔': 'pelvis.svg',
 };
 

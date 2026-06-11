@@ -94,117 +94,74 @@
           @size-change="(v) => { productPageInfo.pageSize = v; productPageInfo.currentPage = 1; fetchProductList() }" />
 
         <div v-if="activeView === 'record'" class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
-          <el-table :data="tableData" v-loading="loading" height="100%"
+          <el-table ref="tableRef" :data="tableData" v-loading="loading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
-            <el-table-column type="index" label="序号" width="60" align="center" />
-
-            <el-table-column label="加急" width="80" align="center">
-              <template #default="{ row }">
-                <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
-                <span v-else style="color:#94a3b8">—</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="流转卡编号" min-width="120">
-              <template #default="{ row }">{{ row.recordNo || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="数据包编号" min-width="180" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.designPackageCode || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="生产批号" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.productionBatchNo || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="当前工序" width="110" align="center">
-              <template #default="{ row }">
-                <el-tag v-if="row.currentProcessName" size="small" :style="processTagStyle(row.currentProcessName)">
-                  {{ row.currentProcessName }}
-                </el-tag>
-                <span v-else style="color:#94a3b8">—</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="生产状态" width="110" align="center">
-              <template #default="{ row }">
-                <el-tag size="small" :style="statusStyle(row.status)" round>
-                  {{ statusLabel(row.status) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="订单类型" width="100" align="center">
-              <template #default="{ row }">
-                <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="产品总数" width="80" align="center">
-              <template #default="{ row }">
-                <span>{{ row.totalProductCount ?? '—' }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="医院名称" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.hospitalName || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="科室名称" min-width="120" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.hospitalDeptName || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="医生姓名" width="90" align="center">
-              <template #default="{ row }">{{ row.doctorName || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="患者姓名" width="90" align="center">
-              <template #default="{ row }">{{ row.patientName || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="邮寄" width="60" align="center">
-              <template #default="{ row }">
-                <el-tag v-if="row.isPostal === 1" size="small" type="primary" effect="light">是</el-tag>
-                <span v-else>否</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="期望交付" width="120" align="center">
-              <template #default="{ row }">{{ row.expectedDeliveryDate?.replace('T', ' ') || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column label="机构名称" min-width="140" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.orgName || '—' }}</template>
-            </el-table-column>
-
-            <el-table-column prop="createTime" label="创建时间" width="160" align="center" :formatter="row => row.createTime?.replace('T', ' ')" />
-
-            <el-table-column label="操作" width="80" align="center" fixed="right">
-              <template #default="{ row }">
-                <el-dropdown trigger="click" @command="handleCommand($event, row)">
-                  <el-button text :icon="MoreFilled" />
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item command="preview" v-permission="'manufacture:View'">
-                        <el-icon><View /></el-icon>详情
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 3010" command="config" v-permission="'manufacture:Device'">
-                        <el-icon><Setting /></el-icon>设备配置
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard" v-permission="'manufacture:Flow'">
-                        <el-icon><Setting /></el-icon>流程卡
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="qrcode" v-permission="'manufacture:QR'">
-                        <el-icon><Grid /></el-icon>流转二维码
-                      </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status >= 3010 && row.status !== 9010" command="excel" v-permission="'manufacture:ProCard'">
-                        <el-icon><Download /></el-icon>生成流转卡
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
-              </template>
-            </el-table-column>
+            <el-table-column type="index" label="序号" width="60" align="center" fixed />
+            <template v-for="col in visibleColumns" :key="col.field">
+              <el-table-column v-if="col.field === 'isUrgent'" :label="col.label" :width="col.width || 80" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
+                  <span v-else style="color:#94a3b8">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'currentProcessName'" :label="col.label" :width="col.width || 110" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="row.currentProcessName" size="small" :style="processTagStyle(row.currentProcessName)">
+                    {{ row.currentProcessName }}
+                  </el-tag>
+                  <span v-else style="color:#94a3b8">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'statusName'" :label="col.label" :width="col.width || 110" align="center">
+                <template #default="{ row }">
+                  <el-tag size="small" :style="statusStyle(row.status)" round>{{ statusLabel(row.status) }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'orderType'" :label="col.label" :width="col.width || 100" align="center">
+                <template #default="{ row }">
+                  <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'isPostal'" :label="col.label" :width="col.width || 60" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="row.isPostal === 1" size="small" type="primary" effect="light">是</el-tag>
+                  <span v-else>否</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 80" align="center" fixed="right">
+                <template #default="{ row }">
+                  <el-dropdown trigger="click" @command="handleCommand($event, row)">
+                    <el-button text :icon="MoreFilled" />
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="preview" v-permission="'manufacture:View'">
+                          <el-icon><View /></el-icon>详情
+                        </el-dropdown-item>
+                        <el-dropdown-item v-if="row.status === 3010" command="config" v-permission="'manufacture:Device'">
+                          <el-icon><Setting /></el-icon>设备配置
+                        </el-dropdown-item>
+                        <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard" v-permission="'manufacture:Flow'">
+                          <el-icon><Setting /></el-icon>流程卡
+                        </el-dropdown-item>
+                        <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="qrcode" v-permission="'manufacture:QR'">
+                          <el-icon><Grid /></el-icon>流转二维码
+                        </el-dropdown-item>
+                        <el-dropdown-item v-if="row.status >= 3010 && row.status !== 9010" command="excel" v-permission="'manufacture:ProCard'">
+                          <el-icon><Download /></el-icon>生成流转卡
+                        </el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                </template>
+              </el-table-column>
+              <el-table-column v-else :prop="col.field" :label="col.label"
+                :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
+                :fixed="col.fixed || undefined" show-overflow-tooltip>
+                <template #default="{ row }">
+                  <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]).replace('T', ' ') : '—' }}</span>
+                </template>
+              </el-table-column>
+            </template>
           </el-table>
         </div>
         <page-box v-if="activeView === 'record'"
@@ -265,22 +222,67 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ElMessage } from 'element-plus'
 import { MoreFilled, View, Setting, Grid, Download } from '@element-plus/icons-vue'
+import Sortable from 'sortablejs'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
 import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
-import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, type ProductionRecordVO, type ProductionProductDetailVO } from '@/api/production'
+import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, type ProductionRecordVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
+import type { ElTable } from 'element-plus'
 
 const loading = ref(false)
 const tableData = ref<ProductionRecordVO[]>([])
+const tableRef = ref<InstanceType<typeof ElTable>>()
 const pageInfo = reactive({ currentPage: 1, pageSize: 20, totalCount: 0 })
 const activeStatus = ref<number | ''>('')
 const totalStats = reactive({ all: 0 })
 const activeView = ref<'record' | 'product'>('record')
+
+// 列配置
+const allColumns = ref<ProductionColumnItem[]>([])
+const visibleColumns = computed(() =>
+  [...allColumns.value].filter(c => c.visible).sort((a, b) => a.sort - b.sort)
+)
+let columnSortable: any = null
+
+const getTableHeaderRow = () => {
+  const el = tableRef.value?.$el as HTMLElement
+  return el?.querySelector('.el-table__header-wrapper thead tr') as HTMLElement | null
+}
+
+const initColumnSortable = () => {
+  const headerRow = getTableHeaderRow()
+  if (!headerRow || columnSortable) return
+  columnSortable = Sortable.create(headerRow, {
+    filter: 'th:nth-child(-n+1), th:nth-last-child(-n+1)',
+    onEnd: ({ oldIndex, newIndex }) => {
+      if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
+      const cols = allColumns.value.slice()
+      const moved = cols.splice(oldIndex - 1, 1)
+      cols.splice(newIndex - 1, 0, ...moved)
+      cols.forEach((c, i) => { c.sort = i + 1 })
+      allColumns.value = cols
+      productionColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
+    },
+  })
+}
+
+const loadColumnConfig = async () => {
+  if (columnSortable) { columnSortable.destroy(); columnSortable = null }
+  try {
+    const res = await productionColumnConfigGet()
+    allColumns.value = (res?.columns ?? []).map((c: ProductionColumnItem) => ({ ...c }))
+  } catch {
+    allColumns.value = []
+  }
+  await nextTick()
+  initColumnSortable()
+}
 
 const productLoading = ref(false)
 const productTableData = ref<ProductionProductDetailVO[]>([])
@@ -294,7 +296,6 @@ const PROCESS_TAG: Record<string, { bg: string; color: string }> = {
   '包装':  { bg: '#dcfce7', color: '#15803d' },
   '入库':  { bg: '#f3e8ff', color: '#7e22ce' },
 }
-const processTagType = (_name: string) => ''
 const processTagStyle = (name: string) => {
   const key = Object.keys(PROCESS_TAG).find(k => name.includes(k))
   const c = key ? PROCESS_TAG[key] : { bg: '#f1f5f9', color: '#64748b' }
@@ -500,7 +501,8 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await loadColumnConfig()
   fetchList()
   document.addEventListener('keydown', handleGlobalKeydown)
 })

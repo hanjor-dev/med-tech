@@ -570,8 +570,27 @@ const currentStepParamFields = computed<{ key: string; label: string; type: stri
 // ─────────────────────────────────────────────────────────────────
 // 设备变更时重置参数
 // ─────────────────────────────────────────────────────────────────
+const getDefaultParams = (paramKey: string) => {
+  const config = processParamsConfig.value[paramKey]
+  if (!config) return {}
+  const defaults: Record<string, any> = {}
+  Object.entries(config).forEach(([key, def]: [string, any]) => {
+    if (def.type === 'switch') {
+      if (def.dependents) {
+        Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
+          if ((dDef as any).default !== undefined) defaults[dKey] = (dDef as any).default
+        })
+      }
+    } else if (def.default !== undefined) {
+      defaults[key] = def.default
+    }
+  })
+  return defaults
+}
+
 const onPrimaryDeviceChange = () => {
-  currentStepConfig.value!.processParams = {}
+  const paramKey = STEP_TO_PARAM_KEY[activeStep.value]
+  currentStepConfig.value!.processParams = paramKey ? getDefaultParams(paramKey) : {}
 }
 
 // 接口工序类型 → 组件工序类型映射

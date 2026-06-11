@@ -304,6 +304,11 @@
                 </el-tag>
                 <el-tag v-else type="info" size="small">未设置</el-tag>
               </div>
+              <div v-if="mirrorBodyPart && !editingProject" style="margin-top: 6px;">
+                <el-checkbox v-model="mirrorChecked">
+                  同时为「{{ mirrorBodyPart.name }}」创建相同项目
+                </el-checkbox>
+              </div>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -369,6 +374,17 @@
                 :precision="1"
                 :step="0.5"
                 placeholder="0.0"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="积分">
+              <el-input-number
+                v-model="projectForm.points"
+                :min="0"
+                :precision="0"
+                placeholder="0"
                 style="width: 100%"
               />
             </el-form-item>
@@ -590,6 +606,7 @@ interface ProjectForm {
   categoryCode: string
   specialty: string
   estimatedHours: number | null
+  points: number | null
   description: string
   formingRequirements: string
   sort: number
@@ -641,6 +658,7 @@ const projectForm = ref<ProjectForm>({
   categoryCode: '',
   specialty: '',
   estimatedHours: null,
+  points: null,
   description: '',
   formingRequirements: '',
   sort: 0,
@@ -757,6 +775,19 @@ const bodyPartTableData = shallowRef<any[]>([])
 const bodyPartSelectOptions = computed(() =>
   bodyPartTableData.value.map((item: any) => ({ id: item.id, name: item.name, code: item.code, imageLocation: item.scope }))
 )
+
+// ========== 镜像部位（左↔右） ==========
+const mirrorChecked = ref(false)
+const mirrorBodyPart = computed(() => {
+  if (!projectForm.value.bodyPartId) return null
+  const current = bodyPartSelectOptions.value.find(p => p.id === projectForm.value.bodyPartId)
+  if (!current) return null
+  let mirrorName = ''
+  if (current.name.includes('左')) mirrorName = current.name.replace('左', '右')
+  else if (current.name.includes('右')) mirrorName = current.name.replace('右', '左')
+  else return null
+  return bodyPartSelectOptions.value.find(p => p.name === mirrorName) ?? null
+})
 
 const onBodyPartImageSelect = (part: any) => {
   if (!part) return
@@ -892,12 +923,14 @@ const handleCreateProject = (parent: any | null) => {
     categoryCode: '',
     specialty: '',
     estimatedHours: null,
+    points: null,
     description: '',
     formingRequirements: '',
     sort: 0,
     enabled: true,
     remark: '',
   }
+  mirrorChecked.value = false
   projectDialogVisible.value = true
 }
 
@@ -927,6 +960,7 @@ const handleEditProject = (project: RebuildProjectVO) => {
     categoryCode: project.categoryCode ?? '',
     specialty: project.specialty ?? '',
     estimatedHours: project.estimatedHours ?? null,
+    points: project.points ?? null,
     description: project.description ?? '',
     formingRequirements: project.formingRequirements ?? '',
     sort: project.sort ?? 0,
@@ -1003,6 +1037,7 @@ const handleSaveProject = async () => {
           categoryCode: projectForm.value.categoryCode || undefined,
           specialty: projectForm.value.specialty || undefined,
           estimatedHours: projectForm.value.estimatedHours ?? undefined,
+          points: projectForm.value.points ?? undefined,
           description: projectForm.value.description || undefined,
           formingRequirements: projectForm.value.formingRequirements || undefined,
           sort: projectForm.value.sort || undefined,
@@ -1019,6 +1054,7 @@ const handleSaveProject = async () => {
             categoryCode: projectForm.value.categoryCode || undefined,
             specialty: projectForm.value.specialty || undefined,
             estimatedHours: projectForm.value.estimatedHours ?? undefined,
+            points: projectForm.value.points ?? undefined,
             description: projectForm.value.description || undefined,
             formingRequirements: projectForm.value.formingRequirements || undefined,
             sort: projectForm.value.sort || undefined,
@@ -1028,9 +1064,13 @@ const handleSaveProject = async () => {
           ElMessage.success('修改成功')
         } else {
           await rebuildProjectCreate(payload as any)
+          if (mirrorChecked.value && mirrorBodyPart.value) {
+            await rebuildProjectCreate({ ...payload, bodyPartId: mirrorBodyPart.value.id } as any)
+          }
           ElMessage.success('创建成功')
         }
         lastOperatedBodyPartId = projectForm.value.bodyPartId
+        mirrorChecked.value = false
         projectDialogVisible.value = false
         loadData()
       } catch {

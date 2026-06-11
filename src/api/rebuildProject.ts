@@ -17,6 +17,7 @@ export interface RebuildProjectVO {
   specialty?: string
   specialtyName?: string
   estimatedHours?: number
+  points?: number
   description?: string
   projectDesc?: string
   formingRequirements?: string
@@ -62,6 +63,7 @@ export interface RebuildProjectDetailVO {
   specialty?: string
   specialtyName?: string
   estimatedHours?: number
+  points?: number
   description?: string
   formingRequirements?: string
   sort?: number
@@ -82,6 +84,7 @@ export interface CreateRebuildProjectDTO {
   categoryCode?: string
   specialty?: string
   estimatedHours?: number
+  points?: number
   description?: string
   formingRequirements?: string
   sort?: number
@@ -99,6 +102,7 @@ export interface UpdateRebuildProjectDTO {
   categoryCode?: string
   specialty?: string
   estimatedHours?: number
+  points?: number
   description?: string
   formingRequirements?: string
   sort?: number

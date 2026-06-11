@@ -362,6 +362,29 @@ export interface ProductionProductDetailVO {
 export const getProductionProductList = (data: { pageNum?: number; pageSize?: number; keyword?: string }) =>
   $axios.post<{ records: ProductionProductDetailVO[]; total: number }>('/production/product/list', data)
 
+// 列配置
+export interface ProductionColumnItem {
+  field: string
+  label: string
+  visible: boolean
+  sort: number
+  width?: number | null
+  fixed?: string | null
+}
+
+export interface ProductionColumnConfigVO {
+  module: string
+  columns: ProductionColumnItem[]
+}
+
+export async function productionColumnConfigGet(): Promise<ProductionColumnConfigVO> {
+  const res: any = await $axios('/production/column-config', { method: 'get' })
+  return (res?.data || res) as ProductionColumnConfigVO
+}
+
+export const productionColumnConfigSave = (data: { columns: ProductionColumnItem[] }) =>
+  $axios.post('/production/column-config', data)
+
 export const fillPackInfo = (recordId: number, data: {
   primaryDeviceId: number
   secondaryDeviceId?: number
