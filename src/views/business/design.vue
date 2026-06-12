@@ -29,12 +29,12 @@
           <div class="card-header">
             <div class="card-title">工单列表</div>
             <div class="header-actions">
-            <!-- <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:BatchExport'">
+            <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:workExport'">
               <el-icon>
                 <Download />
               </el-icon>
               <span>设计师工作量统计</span>
-            </el-button> -->
+            </el-button>
           </div>
           </div>
         </template>
@@ -389,7 +389,7 @@ import {
   Box, Clock, EditPen, CircleCheck,
   Sort, CaretTop, CaretBottom,
   MoreFilled, Upload, Printer,
-  Document, DataAnalysis, Link, User, Remove, Finished
+  Document, DataAnalysis, Link, Remove, Finished, Download
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import dialogModal from '@/components/dialogModal.vue'
@@ -398,7 +398,6 @@ import designFileUploadDialog from './designComponents/fileDialog.vue'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
 import VueQr from 'vue-qr'
-import { useUserInfo } from '@/stores/userInfo'
 import {
   designWorkorderPage,
   designColumnConfigGet,

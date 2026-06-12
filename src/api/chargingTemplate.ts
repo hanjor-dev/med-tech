@@ -83,3 +83,8 @@ export function chargingTemplateUpdate(id: number, data: UpdateChargingTemplateD
 export function chargingTemplateDelete(id: number) {
   return $axios(`/basic/charging-template/${id}`, { method: 'delete' })
 }
+
+export async function chargingTemplateAll(): Promise<ChargingTemplateVO[]> {
+  const res: any = await $axios.get('/basic/charging-template/all')
+  return (res ?? []) as ChargingTemplateVO[]
+}

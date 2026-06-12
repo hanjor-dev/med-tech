@@ -409,11 +409,26 @@ export async function orderCustomExport(params: OrderCustomExportDTO): Promise<{
     body: JSON.stringify(params),
   })
   if (!res.ok) throw new Error(`导出失败: ${res.status}`)
-  const blob = await res.clone().blob()
+
   const cd = res.headers.get('Content-Disposition') || ''
   let fileName = '订单导出.xlsx'
   const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/i)
   if (m) fileName = decodeURIComponent(m[2] || m[3] || fileName)
+
+  const contentType = res.headers.get('Content-Type') || ''
+  if (!/spreadsheet|octet-stream|excel/i.test(contentType)) {
+    const text = await res.text()
+    let errorMsg = '导出失败'
+    try {
+      const json = JSON.parse(text)
+      errorMsg = json.message || json.msg || errorMsg
+    } catch {
+      // not json, keep default message
+    }
+    throw new Error(errorMsg)
+  }
+
+  const blob = await res.blob()
   return { blob, fileName }
 }
 

@@ -56,6 +56,7 @@ export interface UserForm {
   hospitalNames?: string[]
   remark?: string
   assetNumber?: string
+  chargingTemplateId?: number
   centerId?: number
 }
 

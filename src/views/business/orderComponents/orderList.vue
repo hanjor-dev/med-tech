@@ -581,7 +581,7 @@
   </dialog-modal>
 
    <!-- 导出弹框 -->
-   <order-export-dialog ref="orderExportDialogRef" :query-params="queryParams" />
+   <order-export-dialog ref="orderExportDialogRef"/>
 </template>
 
 <script setup lang="ts">
@@ -590,7 +590,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import { CircleCheckFilled, Sort, CaretTop, CaretBottom,
-  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload, User
+  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload, User, Download
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'

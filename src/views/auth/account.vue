@@ -500,6 +500,15 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
+              <el-form-item label="收费模板" prop="chargingTemplateId">
+                <el-select v-model="userForm.chargingTemplateId" placeholder="请选择收费模板" style="width: 100%" clearable
+                  :loading="chargingTemplateLoading">
+                  <el-option v-for="item in chargingTemplateOptions" :key="item.id" :label="item.templateName"
+                    :value="item.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
               <el-form-item label="备注信息" prop="remark">
                 <el-input v-model="userForm.remark" placeholder="备注信息（可选）" clearable />
               </el-form-item>
@@ -737,6 +746,7 @@ import { depAll, deptDetail } from '@/api/dept'
 import { roleAll } from '@/api/role'
 import { hospitalTemplateOptions as getHospitalTemplateOptions, hospitalTemplateDetail, type HospitalTemplateSimpleVO } from '@/api/hospital'
 import { listAllProcessingCenter } from '@/api/basic'
+import { chargingTemplateAll, type ChargingTemplateVO } from '@/api/chargingTemplate'
 import { getDictOptions } from '@/utils/dict'
 import { getConfigDetailByKey } from '@/api/param'
 import uploadFile from '@/components/uploadFile.vue'
@@ -863,6 +873,7 @@ const userForm = ref<UserForm>({
   hospitalIds: [],
   remark: '',
   assetNumber: '',
+  chargingTemplateId: undefined,
   centerId: undefined,
 })
 
@@ -1047,6 +1058,23 @@ const specialtyOptions = ref<{ label: string; value: string }[]>([])
 
 // 结算类型选项
 const settlementTypeOptions = ref<{ label: string; value: number }[]>([])
+
+// 收费模板选项
+const chargingTemplateOptions = ref<ChargingTemplateVO[]>([])
+const chargingTemplateLoading = ref(false)
+
+// 加载收费模板选项列表
+const loadChargingTemplateOptions = async () => {
+  if (chargingTemplateOptions.value.length > 0) return
+  chargingTemplateLoading.value = true
+  try {
+    chargingTemplateOptions.value = await chargingTemplateAll()
+  } catch {
+    chargingTemplateOptions.value = []
+  } finally {
+    chargingTemplateLoading.value = false
+  }
+}
 
 // 加载加工中心选项列表
 const loadProcessingCenterOptions = async () => {
@@ -1328,6 +1356,7 @@ const loadDialogOptions = async () => {
       getConfigDetailByKey('user.username.auto.generate') as any,
       getDictOptions('7'),
       getDictOptions('9'),
+      loadChargingTemplateOptions()
     ])
     hospitalTemplateOptions.value = (((templateRes as any[]) || []))
     if (configPasswordRes?.configValue) {
