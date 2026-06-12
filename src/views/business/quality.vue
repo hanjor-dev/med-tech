@@ -126,15 +126,13 @@
 
             <el-table-column label="操作" width="170" align="center" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status !== 5050 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)" v-permission="'quality:Start'">
+                <el-button v-if="row.status === 5010 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)" v-permission="'quality:Start'">
                   <el-icon><Aim /></el-icon>质检
                 </el-button>
-                <!-- <el-button v-if="row.status === 5050" link type="success" size="small" @click="handleOpenPack(row)" v-permission="'manufacture:packaging'">
-                  <el-icon><Box /></el-icon>包装
-                </el-button> -->
-                <el-button v-if="row.unqualifiedCount > 0 && row.status !== 5050" link type="warning" size="small" @click="handleOpenReInspect(row)" v-permission="'quality:Again'">
+                <el-button v-if="row.status === 5010 && row.unqualifiedCount > 0" link type="warning" size="small" @click="handleOpenReInspect(row)" v-permission="'quality:Again'">
                   <el-icon><Refresh /></el-icon>重新质检
                 </el-button>
+                <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -143,7 +141,7 @@
           <page-box
             :currentPage="pageInfo.currentPage"
             :pageSize="pageInfo.pageSize"
-            :totalCount="filteredTableData.length"
+            :totalCount="pageInfo.totalCount"
             @current-change="currentChange"
           />
         </div>
@@ -532,6 +530,8 @@
       </transition>
     </div>
   </dialog-modal>
+
+  <qc-detail-drawer v-model="detailVisible" :record="detailRecord" />
 </template>
 
 <script setup lang="ts">
@@ -544,6 +544,7 @@ import {
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
 import DialogModal from '@/components/dialogModal.vue'
+import QcDetailDrawer from './manufactureComponents/qcDetailDrawer.vue'
 import {
   getQcList, getQcProducts, markProductPass,
   markProductFail, transferToPack,
@@ -624,24 +625,16 @@ const filterDateRanges = computed(() => [
   },
 ])
 
-const filteredTableData = computed(() => tableData.value.filter(r => {
-  if (filterInputsData.productionCode && !r.recordNo?.toLowerCase().includes(filterInputsData.productionCode.toLowerCase())) return false
-  if (filterInputsData.orderNo && !r.orderCode?.toLowerCase().includes(filterInputsData.orderNo.toLowerCase())) return false
-  return true
-}))
-
-const pagedTableData = computed(() => {
-  const start = (pageInfo.currentPage - 1) * pageInfo.pageSize
-  return filteredTableData.value.slice(start, start + pageInfo.pageSize)
-})
+const filteredTableData = computed(() => tableData.value)
+const pagedTableData = computed(() => tableData.value)
 
 // ========== Methods ==========
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await getQcList({ pageNum: 1, pageSize: 100, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
-    tableData.value = res.records
-    pageInfo.totalCount = res.records.length
+    const res = await getQcList({ pageNum: pageInfo.currentPage, pageSize: pageInfo.pageSize, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
+    tableData.value = res.records ?? []
+    pageInfo.totalCount = res.total ?? 0
   } finally {
     loading.value = false
   }
@@ -649,6 +642,7 @@ const loadData = async () => {
 
 const currentChange = (page: number) => {
   pageInfo.currentPage = page
+  loadData()
 }
 
 const switchStatus = (val: number) => {
@@ -660,10 +654,12 @@ const switchStatus = (val: number) => {
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
   ;(filterInputsData as any)[modelKey] = value
   pageInfo.currentPage = 1
+  loadData()
 }
 
 const onFilterChange = () => {
   pageInfo.currentPage = 1
+  loadData()
 }
 
 const handleFilterReset = () => {
@@ -672,7 +668,13 @@ const handleFilterReset = () => {
   filterDateRangesData.qcStartTime = []
   activeStatus.value = 0
   pageInfo.currentPage = 1
+  loadData()
 }
+
+// ── 详情抽屉 ─────────────────────────────────────────────
+const detailVisible = ref(false)
+const detailRecord = ref<any>(null)
+const openDetail = (row: any) => { detailRecord.value = row; detailVisible.value = true }
 
 // ── 表头扫码 ─────────────────────────────────────────────
 const headerScanCode = ref('')

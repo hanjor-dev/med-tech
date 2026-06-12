@@ -8,7 +8,9 @@ export const STATUS_CONFIG: Record<number, { label: string; bg: string; color: s
   4010: { label: '后处理中',     bg: '#ffedd5', color: '#9a3412' },
   5010: { label: '质检中',       bg: '#f3e8ff', color: '#6b21a8' },
   5050: { label: '包装中',       bg: '#fce7f3', color: '#9d174d' },
-  6010: { label: '入库中',       bg: '#cffafe', color: '#155e75' },
+  6010: { label: '待入库',       bg: '#cffafe', color: '#155e75' },
+  6020: { label: '已入库',       bg: '#d1fae5', color: '#065f46' },
+  6030: { label: '已出库',       bg: '#e0e7ff', color: '#3730a3' },
   8010: { label: '已完成',       bg: '#dcfce7', color: '#14532d' },
   9010: { label: '已取消',       bg: '#f1f5f9', color: '#475569' },
 }

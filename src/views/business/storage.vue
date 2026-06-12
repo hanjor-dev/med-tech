@@ -119,75 +119,102 @@
   <!-- 操作弹窗 -->
   <dialog-modal
     v-model="actionVisible"
-    :title="actionMode === 'in' ? '产品入库' : actionMode === 'out' ? '产品出库' : '仓储详情'"
+    :title="actionMode === 'in' ? '产品入库' : '产品出库'"
     :subtitle="currentRecord?.recordNo || ''"
-    width="860px"
+    width="1000px"
     :show-footer="false"
     @modal-close="actionVisible = false">
 
-    <div v-if="currentRecord" class="wh-dialog-header">
-      <div class="wh-meta-row">
-        <span>{{ currentRecord.hospitalName }}</span>
-        <span class="wh-sep">·</span>
-        <span>{{ currentRecord.hospitalDeptName }}</span>
-        <span class="wh-sep">·</span>
-        <span>医生：{{ currentRecord.doctorName }}</span>
-        <span class="wh-sep">·</span>
-        <span>患者：{{ currentRecord.patientName }}</span>
-        <el-tag v-if="currentRecord.isUrgent === 1" size="small" type="danger" effect="plain" style="margin-left:6px">加急</el-tag>
-        <el-tag v-if="currentRecord.isPostal === 1" size="small" type="info" effect="plain" style="margin-left:4px">邮寄</el-tag>
+    <div v-if="currentRecord" class="wh-op-shell">
+      <!-- 顶部基本信息 -->
+      <div class="wh-op-header">
+        <div class="wh-op-header__left">
+          <div class="wh-op-avatar">{{ currentRecord.patientName?.charAt(0) || '?' }}</div>
+          <div>
+            <div class="wh-op-patient">{{ currentRecord.patientName }}
+              <el-tag v-if="currentRecord.isUrgent === 1" size="small" type="danger" effect="plain" style="margin-left:6px">加急</el-tag>
+              <el-tag v-if="currentRecord.isPostal === 1" size="small" type="info" effect="plain" style="margin-left:4px">邮寄</el-tag>
+            </div>
+            <div class="wh-op-meta">
+              <span>{{ currentRecord.hospitalName }}</span>
+              <span class="wh-op-sep">·</span>
+              <span>{{ currentRecord.hospitalDeptName }}</span>
+              <span class="wh-op-sep">·</span>
+              <span>医生：{{ currentRecord.doctorName }}</span>
+              <span class="wh-op-sep">·</span>
+              <span>订单：{{ currentRecord.orderNo }}</span>
+            </div>
+            <div class="wh-op-meta" style="margin-top:2px">
+              <span>数据包：{{ currentRecord.designPackageCode }}</span>
+              <span class="wh-op-sep">·</span>
+              <span>批号：{{ currentRecord.productionBatchNo }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="wh-op-stats">
+          <div class="wh-op-stat wh-op-stat--pending">
+            <span class="wh-op-stat__num">{{ currentRecord.pendingWarehouseInCount }}</span>
+            <span class="wh-op-stat__label">待入库</span>
+          </div>
+          <div class="wh-op-stat wh-op-stat--in">
+            <span class="wh-op-stat__num">{{ currentRecord.warehousedCount }}</span>
+            <span class="wh-op-stat__label">已入库</span>
+          </div>
+          <div class="wh-op-stat wh-op-stat--out">
+            <span class="wh-op-stat__num">{{ currentRecord.warehouseOutCount }}</span>
+            <span class="wh-op-stat__label">已出库</span>
+          </div>
+          <div class="wh-op-stat">
+            <span class="wh-op-stat__num">{{ currentRecord.totalCount }}</span>
+            <span class="wh-op-stat__label">总数</span>
+          </div>
+        </div>
       </div>
-      <div class="wh-stat-row">
-        <span class="wh-stat wh-stat--pending">待入库 {{ currentRecord.pendingWarehouseInCount }}</span>
-        <span class="wh-stat wh-stat--in">已入库 {{ currentRecord.warehousedCount }}</span>
-        <span class="wh-stat wh-stat--out">已出库 {{ currentRecord.warehouseOutCount }}</span>
+
+      <!-- 产品列表 -->
+      <div v-loading="productsLoading" class="prod-list">
+        <div v-for="p in products" :key="p.id" class="prod-card">
+          <div class="prod-card__top">
+            <div class="prod-card__main">
+              <span class="prod-card__no">{{ p.productNo }}</span>
+              <span class="prod-card__name">{{ p.productName }}</span>
+            </div>
+            <div class="prod-card__tags">
+              <el-tag v-if="p.status === 'warehoused'" size="small" type="success" effect="plain">已入库</el-tag>
+              <el-tag v-else-if="p.status === 'warehouse_out'" size="small" type="info" effect="plain">已出库</el-tag>
+              <el-tag v-else size="small" effect="plain">待入库</el-tag>
+              <el-tag v-if="p.qcResult === 'pass'" size="small" type="success" effect="plain">质检合格</el-tag>
+              <el-tag v-else-if="p.qcResult === 'fail'" size="small" type="danger" effect="plain">质检不合格</el-tag>
+            </div>
+          </div>
+          <div class="prod-card__attrs">
+            <span v-if="p.specName"><label>规格</label>{{ p.specName }}</span>
+            <span v-if="p.materialName"><label>材质</label>{{ p.materialName }}</span>
+            <span v-if="p.colorName"><label>颜色</label>{{ p.colorName }}</span>
+            <span v-if="p.certNo"><label>注册证号</label>{{ p.certNo }}</span>
+            <span v-if="p.udiCode"><label>UDI码</label>{{ p.udiCode }}</span>
+            <span v-if="p.fileName"><label>文件名</label>{{ p.fileName }}</span>
+          </div>
+          <div class="prod-card__bottom">
+            <div class="prod-card__times">
+              <span v-if="p.warehouseInTime">入库：{{ p.warehouseInTime }}</span>
+              <span v-if="p.warehouseOutTime">出库：{{ p.warehouseOutTime }}</span>
+            </div>
+            <el-button
+              v-if="actionMode === 'in' && p.status === 'pending_warehouse_in'"
+              size="small" type="primary"
+              :loading="actionLoading === p.id"
+              @click="doWarehouseIn(p.id)">入库</el-button>
+            <el-button
+              v-else-if="actionMode === 'out' && p.status === 'warehoused'"
+              size="small" type="warning"
+              :loading="actionLoading === p.id"
+              @click="doWarehouseOut(p.id)">出库</el-button>
+          </div>
+        </div>
+        <div v-if="!productsLoading && !products.length" class="prod-list__empty">暂无产品</div>
       </div>
     </div>
-
-    <el-table
-      :data="products"
-      v-loading="productsLoading"
-      size="small"
-      :header-cell-style="{ background: '#f9fafb' }"
-      max-height="420">
-
-      <el-table-column label="产品编号" min-width="150" prop="productNo" show-overflow-tooltip />
-      <el-table-column label="产品名称" min-width="110" prop="productName" show-overflow-tooltip />
-      <el-table-column label="规格" min-width="80" prop="specName" show-overflow-tooltip />
-      <el-table-column label="材质" min-width="80" prop="materialName" show-overflow-tooltip />
-
-      <el-table-column label="状态" width="90" align="center">
-        <template #default="{ row: p }">
-          <el-tag v-if="p.status === 'warehoused'" size="small" type="success" effect="plain">已入库</el-tag>
-          <el-tag v-else-if="p.status === 'warehouse_out'" size="small" type="info" effect="plain">已出库</el-tag>
-          <el-tag v-else size="small" effect="plain">待入库</el-tag>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="入库时间" width="155" prop="warehouseInTime" show-overflow-tooltip>
-        <template #default="{ row: p }">{{ p.warehouseInTime || '—' }}</template>
-      </el-table-column>
-
-      <el-table-column label="出库时间" width="155" prop="warehouseOutTime" show-overflow-tooltip>
-        <template #default="{ row: p }">{{ p.warehouseOutTime || '—' }}</template>
-      </el-table-column>
-
-      <el-table-column v-if="actionMode !== 'view'" label="操作" width="80" align="center" fixed="right">
-        <template #default="{ row: p }">
-          <el-button
-            v-if="actionMode === 'in' && p.status === 'pending_warehouse_in'"
-            size="small" type="primary" link
-            :loading="actionLoading === p.id"
-            @click="doWarehouseIn(p.id)">入库</el-button>
-          <el-button
-            v-else-if="actionMode === 'out' && p.status === 'warehoused'"
-            size="small" type="warning" link
-            :loading="actionLoading === p.id"
-            @click="doWarehouseOut(p.id)">出库</el-button>
-          <span v-else style="color:#cbd5e1">—</span>
-        </template>
-      </el-table-column>
-    </el-table>
   </dialog-modal>
 </template>
 
@@ -341,33 +368,62 @@ onMounted(() => loadData())
 </script>
 
 <style scoped>
-.wh-dialog-header {
+.wh-op-shell { display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 16px; }
+
+.wh-op-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 0 0 14px;
-  border-bottom: 1px solid #f1f5f9;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 16px;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
 }
-.wh-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: #475569;
-  flex-wrap: wrap;
+.wh-op-header__left { display: flex; align-items: flex-start; gap: 12px; }
+.wh-op-avatar {
+  width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 800; color: #fff;
+  box-shadow: 0 4px 12px rgba(14,165,233,0.25);
 }
-.wh-sep { color: #cbd5e1; }
-.wh-stat-row { display: flex; gap: 8px; }
-.wh-stat {
-  font-size: 12px;
-  padding: 2px 10px;
-  border-radius: 20px;
-  font-weight: 600;
+.wh-op-patient { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 4px; display: flex; align-items: center; }
+.wh-op-meta { font-size: 12px; color: #64748b; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.wh-op-sep { color: #cbd5e1; }
+
+.wh-op-stats { display: flex; gap: 8px; flex-shrink: 0; }
+.wh-op-stat {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 14px; border-radius: 10px; background: #f1f5f9; min-width: 58px;
 }
-.wh-stat--pending { background: #fef3c7; color: #d97706; }
-.wh-stat--in { background: #dcfce7; color: #059669; }
-.wh-stat--out { background: #e0f2fe; color: #0284c7; }
+.wh-op-stat--pending { background: #fef3c7; }
+.wh-op-stat--in { background: #dcfce7; }
+.wh-op-stat--out { background: #e0f2fe; }
+.wh-op-stat__num { font-size: 20px; font-weight: 700; color: #1e293b; line-height: 1.2; }
+.wh-op-stat__label { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+.prod-list { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; padding-top: 8px; }
+.prod-list__empty { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
+
+.prod-card {
+  border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px;
+  background: #fff; transition: box-shadow 0.15s;
+}
+.prod-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+.prod-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.prod-card__main { display: flex; flex-direction: column; gap: 2px; }
+.prod-card__no { font-size: 13px; font-weight: 600; color: #1e293b; }
+.prod-card__name { font-size: 12px; color: #64748b; }
+.prod-card__tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+
+.prod-card__attrs {
+  display: flex; flex-wrap: wrap; gap: 6px 16px;
+  font-size: 12px; color: #475569; margin-bottom: 10px;
+}
+.prod-card__attrs label { color: #94a3b8; margin-right: 3px; }
+
+.prod-card__bottom { display: flex; align-items: center; justify-content: space-between; }
+.prod-card__times { display: flex; gap: 12px; font-size: 11px; color: #94a3b8; }
 </style>

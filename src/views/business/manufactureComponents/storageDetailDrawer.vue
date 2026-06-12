@@ -64,30 +64,37 @@
       </div>
 
       <!-- 右侧产品列表 -->
-      <div style="flex:1;min-width:0">
+      <div style="flex:1;min-width:0;padding-top: 10px">
         <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:10px">
           产品列表
           <span style="font-size:12px;font-weight:400;color:#64748b;margin-left:6px">{{ detail.products?.length }} 件</span>
         </div>
-        <el-table :data="detail.products" size="small" :header-cell-style="{ background: '#f9fafb' }" max-height="500">
-          <el-table-column label="产品编号" min-width="150" prop="productNo" show-overflow-tooltip />
-          <el-table-column label="产品名称" min-width="110" prop="productName" show-overflow-tooltip />
-          <el-table-column label="规格" min-width="80" prop="specName" show-overflow-tooltip />
-          <el-table-column label="材质" min-width="80" prop="materialName" show-overflow-tooltip />
-          <el-table-column label="状态" width="90" align="center">
-            <template #default="{ row }">
-              <el-tag v-if="row.status === 'warehoused'" size="small" type="success" effect="plain">已入库</el-tag>
-              <el-tag v-else-if="row.status === 'warehouse_out'" size="small" type="info" effect="plain">已出库</el-tag>
+        <div class="dprod-list">
+          <div v-for="p in detail.products" :key="p.id" class="dprod-card">
+            <div class="dprod-card__top">
+              <div class="dprod-card__main">
+                <span class="dprod-card__no">{{ p.productNo }}</span>
+                <span class="dprod-card__name">{{ p.productName }}</span>
+              </div>
+              <el-tag v-if="p.status === 'warehoused'" size="small" type="success" effect="plain">已入库</el-tag>
+              <el-tag v-else-if="p.status === 'warehouse_out'" size="small" type="info" effect="plain">已出库</el-tag>
               <el-tag v-else size="small" effect="plain">待入库</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="入库时间" width="155" prop="warehouseInTime" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.warehouseInTime || '—' }}</template>
-          </el-table-column>
-          <el-table-column label="出库时间" width="155" prop="warehouseOutTime" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.warehouseOutTime || '—' }}</template>
-          </el-table-column>
-        </el-table>
+            </div>
+            <div class="dprod-card__attrs">
+              <span v-if="p.specName"><label>规格</label>{{ p.specName }}</span>
+              <span v-if="p.materialName"><label>材质</label>{{ p.materialName }}</span>
+              <span v-if="p.colorName"><label>颜色</label>{{ p.colorName }}</span>
+              <span v-if="p.certNo"><label>注册证号</label>{{ p.certNo }}</span>
+              <span v-if="p.udiCode"><label>UDI码</label>{{ p.udiCode }}</span>
+              <span v-if="p.fileName"><label>文件名</label>{{ p.fileName }}</span>
+            </div>
+            <div class="dprod-card__times">
+              <span v-if="p.warehouseInTime">入库：{{ p.warehouseInTime }}</span>
+              <span v-if="p.warehouseOutTime">出库：{{ p.warehouseOutTime }}</span>
+            </div>
+          </div>
+          <div v-if="!detail.products?.length" class="dprod-list__empty">暂无产品</div>
+        </div>
       </div>
     </div>
 
@@ -246,4 +253,26 @@ watch(() => props.modelValue, async (val) => {
 .wh-stat-chip--out { background: #e0f2fe; }
 .wh-stat-chip__num { font-size: 18px; font-weight: 700; line-height: 1.2; color: #1e293b; }
 .wh-stat-chip__label { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+.dprod-list { display: flex; flex-direction: column; gap: 8px; max-height: 500px; overflow-y: auto; padding-top: 8px; }
+.dprod-list__empty { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
+
+.dprod-card {
+  border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;
+  background: #fff; transition: box-shadow 0.15s;
+}
+.dprod-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+.dprod-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.dprod-card__main { display: flex; flex-direction: column; gap: 2px; }
+.dprod-card__no { font-size: 13px; font-weight: 600; color: #1e293b; }
+.dprod-card__name { font-size: 12px; color: #64748b; }
+
+.dprod-card__attrs {
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+  font-size: 12px; color: #475569; margin-bottom: 6px;
+}
+.dprod-card__attrs label { color: #94a3b8; margin-right: 3px; }
+
+.dprod-card__times { display: flex; gap: 12px; font-size: 11px; color: #94a3b8; }
 </style>

@@ -40,9 +40,13 @@ export interface WarehouseProductVO {
   productNo: string
   productName: string
   specName: string
+  certNo: string
   materialName: string
   colorName: string
+  fileName: string
   status: string
+  qcResult: string | null
+  udiCode: string | null
   warehouseInTime: string
   warehouseInRemark: string
   warehouseOutTime: string | null
