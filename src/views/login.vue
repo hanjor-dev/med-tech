@@ -613,12 +613,13 @@ onUnmounted(() => {
     <div class="login-card" :class="{ visible: isVisible }">
       <!-- Left brand panel -->
       <div class="panel-brand">
-        <div class="brand-corner tl" aria-hidden="true" />
-        <div class="brand-corner br" aria-hidden="true" />
+        <!-- <div class="brand-corner tl" aria-hidden="true" />
+        <div class="brand-corner br" aria-hidden="true" /> -->
 
         <div class="brand-inner">
+          <img src="@/assets/ico.png" class="brand-crest" alt="logo" width="120">
           <!-- <i class="iconfont">&#xe606;</i> -->
-          <img src="@/assets/logo.png" alt="logo" width="120">
+          <img src="@/assets/logo.png" alt="logo" width="100">
           <div class="brand-divider" aria-hidden="true">
             <span class="divider-line" />
             <span class="divider-dot" />
@@ -627,19 +628,21 @@ onUnmounted(() => {
 
           <div class="brand-identity">
             <div class="brand-system-name">CTSS</div>
+            <div class="ctss-rule"></div>
             <div class="brand-fullname">
               <span class="brand-fullname-cn">个性化诊疗辅助系统</span>
               <span class="brand-fullname-en">Customized Treatment Support System</span>
             </div>
-            <div class="brand-tagline-cn">数据工程赋能临床诊疗 &middot; 医工交叉实现多维导引</div>
-            <div class="brand-tagline-en">Data engineering empowers clinical diagnosis &amp;
-              treatment<br>Medical-engineering fusion achieves multi-dimensional guidance</div>
+            <div class="taglines">
+              <div class="brand-tagline-cn">数据工程赋能临床诊疗 &middot; 医工交叉实现多维导引</div>
+              <div class="brand-tagline-en">Data engineering empowers clinical diagnosis &amp;
+                treatment<br>Medical-engineering fusion achieves multi-dimensional guidance</div>
+            </div>
           </div>
-
-          <div class="brand-barcode" aria-hidden="true">
+          <!-- <div class="brand-barcode" aria-hidden="true">
             <span v-for="i in 32" :key="i" class="bar-seg"
               :style="{ height: (i % 3 === 0 ? 22 : 14) + 'px', opacity: i % 4 === 0 ? 0.5 : 0.25 }" />
-          </div>
+          </div> -->
         </div>
       </div>
 
@@ -808,12 +811,13 @@ onUnmounted(() => {
               <span class="btn-glow" aria-hidden="true" />
               <span v-if="isLoading" class="btn-ring" aria-hidden="true" />
             </button>
+            <div class="form-footer">
+              <span>还没有账户？</span>
+              <a href="#" class="link-new" @click.prevent>联系管理员开通</a>
+            </div>
           </form>
 
-          <div class="form-footer">
-            <span>还没有账户？</span>
-            <a href="#" class="link-new" @click.prevent>联系管理员开通</a>
-          </div>
+
         </div>
         <p class="ver-tag">MED-TECH v2.0 · BUILD-2026</p>
       </div>
@@ -845,10 +849,12 @@ onUnmounted(() => {
   --c-surface: #ffffff;
   --c-panel: #ffffff;
   --c-form-bg: #f1f5f9;
-  --c-primary: #3b82f6;
-  --c-primary-light: #60a5fa;
-  --c-primary-dark: #2563eb;
-  --c-accent: #06b6d4;
+  --c-primary: #0073AC;
+  --c-primary-light: #3396cc;
+  --c-primary-dark: #005a85;
+  --c-accent: #B8893A;
+  --navy: #2F3D5C;
+  --navy-mid: #4A5878;
   --c-text: #1e293b;
   --c-text-dim: #64748b;
   --c-text-mute: #94a3b8;
@@ -858,6 +864,8 @@ onUnmounted(() => {
   --c-shadow-hover: rgba(0, 0, 0, 0.12);
   --font-d: 'Rajdhani', 'Noto Sans SC', sans-serif;
   --font-b: 'Noto Sans SC', system-ui, sans-serif;
+  --blue: #0073AC;
+  --navy: #2F3D5C;
 
   min-height: 100vh;
   width: 100%;
@@ -1034,7 +1042,7 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-.panel-brand::before {
+/* .panel-brand::before {
   content: '';
   position: absolute;
   top: 0;
@@ -1042,9 +1050,9 @@ onUnmounted(() => {
   right: 0;
   height: 4px;
   background: linear-gradient(90deg, var(--c-primary), var(--c-accent));
-}
+} */
 
-.brand-corner {
+/* .brand-corner {
   position: absolute;
   width: 18px;
   height: 18px;
@@ -1064,7 +1072,7 @@ onUnmounted(() => {
   right: 14px;
   border-bottom: 1px solid var(--c-primary);
   border-right: 1px solid var(--c-primary);
-}
+} */
 
 .brand-inner {
   position: relative;
@@ -1072,8 +1080,13 @@ onUnmounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+}
+
+.brand-crest {
+  width: 68px;
+  margin-bottom: 40px;
+  opacity: 0.92;
 }
 
 .logo-icon {
@@ -1191,11 +1204,20 @@ onUnmounted(() => {
 }
 
 .brand-system-name {
-  font-family: var(--font-d);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  color: var(--c-text-dim);
+  color: #2F3D5C;
+  font-family: 'Times New Roman', 'Cambria', serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 6px;
+  margin-top: 18px;
+  margin-bottom: 4px;
+}
+
+.ctss-rule {
+  width: 28px;
+  height: 2px;
+  background: #B8893A;
+  margin: 0 auto 10px;
 }
 
 .brand-fullname {
@@ -1207,49 +1229,38 @@ onUnmounted(() => {
 
 .brand-fullname-cn {
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--c-text);
+  color: #4A5878;
+  letter-spacing: 3px;
 }
 
 .brand-fullname-en {
-  font-family: var(--font-d);
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  color: var(--c-text-dim);
+  font-size: 10px;
+  color: #8A8A8A;
+  letter-spacing: 2px;
   text-transform: uppercase;
 }
 
+.taglines {
+  margin-top: 25px;
+  padding-top: 24px;
+  border-top: 1px solid #E5E9EE;
+}
+
 .brand-tagline-cn {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--c-text-dim);
+  font-size: 12px;
+  color: #5A5A5A;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
   text-align: center;
 }
 
 .brand-tagline-en {
-  font-family: var(--font-d);
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  color: var(--c-text-mute);
   text-align: center;
   line-height: 1.8;
-}
-
-/* Barcode decoration */
-.brand-barcode {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  margin-top: 40px;
-  opacity: 0.25;
-}
-
-.bar-seg {
-  display: block;
-  width: 3px;
-  background: var(--c-text-mute);
-  border-radius: 1px;
+  font-size: 9.5px;
+  color: #8A8A8A;
+  letter-spacing: 0.5px;
+  line-height: 2.5;
 }
 
 /* === Form panel === */
@@ -1278,11 +1289,10 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-d);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.22em;
-  color: var(--c-primary);
+  letter-spacing: 3px;
+  color: var(--blue);
   margin-bottom: 14px;
 }
 
@@ -1290,69 +1300,53 @@ onUnmounted(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--c-primary);
-  animation: dotBlink 1.8s ease-in-out infinite;
-}
-
-@keyframes dotBlink {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.4;
-  }
+  background: var(--blue);
 }
 
 .form-title {
-  margin: 0 0 8px;
-  font-family: var(--font-d);
-  font-size: 32px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--c-text);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--navy);
+  letter-spacing: 1px;
+  margin-bottom: 8px;
 }
 
 .form-sub {
-  margin: 0 0 20px;
-  font-size: 14px;
-  color: var(--c-text-dim);
   letter-spacing: 0.03em;
+  font-size: 13px;
+  color: #8A8A8A;
+  margin-bottom: 32px;
 }
 
 .login-tabs {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #F7F8FA;
+  border-radius: 4px;
   padding: 4px;
-  background: var(--c-border);
-  border-radius: 10px;
-  margin-bottom: 8px;
   position: absolute;
   top: 145px;
   width: 61%;
 }
 
 .login-tab {
-  flex: 1;
-  height: 36px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  font-family: var(--font-d);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--c-text-dim);
+  padding: 10px;
+  text-align: center;
+  font-size: 13px;
+  color: #8A8A8A;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  border-radius: 3px;
+  transition: all 0.15s;
+  letter-spacing: 1px;
+  border: none;
+  background: transparent;
 }
 
 .login-tab.active {
-  background: var(--c-primary);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  background: #FFFFFF;
+  color: var(--navy);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(47, 61, 92, 0.08);
 }
 
 .login-form {
@@ -1360,7 +1354,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 10px;
   position: absolute;
-  top: 195px;
+  top: 210px;
   width: 61%;
 }
 
@@ -1371,21 +1365,18 @@ onUnmounted(() => {
 }
 
 .field-lbl {
-  font-family: var(--font-d);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  color: var(--c-text-dim);
-  text-transform: uppercase;
+  display: block;
+  font-size: 12px;
+  color: #5A5A5A;
+  /* margin-bottom: 8px; */
+  letter-spacing: 0.5px;
 }
 
 .field-row {
   display: flex;
   align-items: center;
-  border-radius: 10px;
+  border-radius: 4px;
   border: 1px solid var(--c-border);
-  background: var(--c-form-bg);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
   overflow: hidden;
 }
 
@@ -1410,8 +1401,8 @@ onUnmounted(() => {
 
 .field-input {
   flex: 1;
-  height: 50px;
-  padding: 0 12px 0 0;
+  height: 42px;
+  padding: 0 14px 0 0;
   border: none;
   background: transparent;
   font-family: var(--font-b);
@@ -1513,6 +1504,7 @@ onUnmounted(() => {
 .check-label {
   font-size: 12px;
   color: var(--c-text-dim);
+  margin:7px 0;
 }
 
 .link-forgot {
@@ -1547,23 +1539,23 @@ onUnmounted(() => {
 }
 
 .captcha-trigger:hover {
-  border-color: rgba(59, 130, 246, 0.5);
-  background: rgba(59, 130, 246, 0.06);
+  border-color: rgba(0, 115, 172, 0.5);
+  background: rgba(0, 115, 172, 0.06);
   color: var(--c-primary);
 }
 
 .captcha-trigger.verified {
   border-style: solid;
-  border-color: rgba(34, 197, 94, 0.45);
-  background: rgba(34, 197, 94, 0.07);
-  color: #4ade80;
+  border-color: rgba(0, 115, 172, 0.4);
+  background: rgba(0, 115, 172, 0.06);
+  color: var(--c-primary);
   cursor: default;
 }
 
 .captcha-trigger.verified:hover {
-  border-color: rgba(34, 197, 94, 0.45);
-  background: rgba(34, 197, 94, 0.07);
-  color: #4ade80;
+  border-color: rgba(0, 115, 172, 0.4);
+  background: rgba(0, 115, 172, 0.06);
+  color: var(--c-primary);
 }
 
 .captcha-wrap {
@@ -1740,36 +1732,34 @@ onUnmounted(() => {
   -webkit-appearance: none;
   position: relative;
   overflow: hidden;
-  height: 52px;
+  height: 48px;
   width: 100%;
-  border: 1px solid rgba(59, 130, 246, 0.3) !important;
-  border-radius: 8px;
+  border: none !important;
+  border-radius: 4px;
   cursor: pointer;
   font-family: var(--font-d);
   font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  color: var(--c-primary) !important;
-  background: rgba(59, 130, 246, 0.06) !important;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: #ffffff;
+  background: var(--navy);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   transition:
-    background 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    transform 0.18s ease,
-    color 0.25s ease;
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.18s;
 }
 
 .btn-login::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(59, 130, 246, 0.08) 100%);
+  background: rgba(255, 255, 255, 0.06);
   opacity: 0;
-  transition: opacity 0.25s;
+  transition: opacity 0.2s;
 }
 
 .btn-login:hover:not(:disabled)::before {
@@ -1777,21 +1767,12 @@ onUnmounted(() => {
 }
 
 .btn-login:hover:not(:disabled) {
-  border-color: rgba(59, 130, 246, 0.6) !important;
-  box-shadow:
-    0 0 20px rgba(59, 130, 246, 0.22),
-    0 0 40px rgba(59, 130, 246, 0.1),
-    inset 0 0 20px rgba(59, 130, 246, 0.06);
-  transform: translateY(-1px);
-}
-
-.btn-login:active:not(:disabled) {
-  transform: translateY(0);
+  background: var(--navy-mid);
 }
 
 .btn-login:disabled {
   cursor: not-allowed;
-  opacity: 0.75;
+  opacity: 0.6;
 }
 
 .btn-text {
@@ -1803,7 +1784,7 @@ onUnmounted(() => {
   position: relative;
   z-index: 1;
   display: flex;
-  transition: transform 0.25s;
+  transition: transform 0.2s;
 }
 
 .btn-login:hover .btn-arrow {
@@ -1811,31 +1792,14 @@ onUnmounted(() => {
 }
 
 .btn-glow {
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.15), transparent);
-  transform: skewX(-20deg);
-  transition: none;
-}
-
-.btn-login:hover .btn-glow {
-  animation: btnSweep 0.7s ease forwards;
-}
-
-@keyframes btnSweep {
-  to {
-    left: 150%;
-  }
+  display: none;
 }
 
 .btn-ring {
   position: absolute;
   inset: -1px;
-  border-radius: 8px;
-  border: 1px solid var(--c-primary);
+  border-radius: 4px;
+  border: 1px solid var(--navy);
   opacity: 0;
   animation: ringPulse 1s ease-out infinite;
 }
@@ -1854,15 +1818,11 @@ onUnmounted(() => {
 
 /* Footer */
 .form-footer {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(59, 130, 246, 0.06);
+  margin-top: 10px;
   text-align: center;
   font-size: 12px;
   color: var(--c-text-mute);
-  position: absolute;
-  bottom: 50px;
-  width: 61%;
+  width: 100%;
 }
 
 .link-new {
@@ -1870,18 +1830,17 @@ onUnmounted(() => {
   color: var(--c-primary);
   font-weight: 500;
   text-decoration: none;
-  opacity: 0.7;
-  transition: opacity 0.2s;
 }
 
 .link-new:hover {
   opacity: 1;
 }
 
-.privacy-content{
-  max-height:560px;
-  overflow-y: auto; 
+.privacy-content {
+  max-height: 560px;
+  overflow-y: auto;
 }
+
 /* === Privacy dialog === */
 .privacy-meta {
   display: flex;

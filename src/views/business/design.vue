@@ -28,6 +28,14 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">工单列表</div>
+            <div class="header-actions">
+            <!-- <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:BatchExport'">
+              <el-icon>
+                <Download />
+              </el-icon>
+              <span>设计师工作量统计</span>
+            </el-button> -->
+          </div>
           </div>
         </template>
         <div class="roles-list-wrap table-scroll-container" ref="tableScrollRef" @mousedown="onTableScrollMouseDown"
@@ -351,16 +359,17 @@
   <design-document-preview-dialog v-if="showDocumentPreviewDialog" v-model="showDocumentPreviewDialog"
     :order-id="documentPreviewOrderId" :order-code="documentPreviewOrderCode || undefined" @refresh="fetchList" />
 
-  <designer-assign-dialog v-model="showDesignerAssignDialog" :order-id="designerAssignOrderId"
+  <!-- <designer-assign-dialog v-model="showDesignerAssignDialog" :order-id="designerAssignOrderId"
     :order-code="designerAssignOrderCode || undefined" :current-designer-id="designerAssignCurrentDesignerId"
-    @success="fetchList" />
+    @success="fetchList" /> -->
 
   <!-- 二维码弹窗 -->
-  <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px" @modal-close="showQRCodeDialog = false">
+  <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px"
+    @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <vue-qr v-if="qrCodeUrl" :text="qrCodeUrl" :size="200" :margin="8" color-dark="#2563EB" color-light="#ffffff"
         :logo-src="qrLogoDataUrl" :logo-scale="0.3" :logo-margin="4" :logo-corner-radius="8" white-margin />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodePatientName }}</div>
+      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{qrCodeOrderCode}}-{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -371,7 +380,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, nextTick, watch, type Component } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick, type Component } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
@@ -388,13 +397,13 @@ import designWorkorderDetailDialog from './designComponents/designWorkorderDetai
 import designFileUploadDialog from './designComponents/fileDialog.vue'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
-import designerAssignDialog from './designComponents/designerAssignDialog.vue'
 import VueQr from 'vue-qr'
 import { useUserInfo } from '@/stores/userInfo'
 import {
   designWorkorderPage,
   designColumnConfigGet,
   designColumnConfigSave,
+  designWorkorderExport,
   type DesignWorkorderVO,
   type DesignWorkorderQuery,
 } from '@/api/design'
@@ -426,11 +435,13 @@ const pager = reactive({
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
 const qrCodePatientName = ref('')
+const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
 const qrLogoDataUrl = new URL('@/assets/ico.png', import.meta.url).href
 
 const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
   try {
+    qrCodeOrderCode.value = row.orderCode || ''
     qrHospitalName.value = row.hospitalName || ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
@@ -487,16 +498,6 @@ const currentSortOrder = computed(() => (currentQuery as any).sortOrder)
 
 // ── 状态筛选 ─────────────────────────────────────────────────────────
 
-const userStore = useUserInfo()
-
-const isDesignerRole = computed(() => {
-  const code = userStore.userInfos.roleCode
-  // return !code || code === 'designer' || code === 'designer_user'
-  return true
-})
-
-const isManagerRole = computed(() => !isDesignerRole.value)
-
 const activeStatus = ref<string>('all')
 
 const designerSteps = [
@@ -514,12 +515,6 @@ const switchStatus = (val: string) => {
 // ── 统计数据 ────────────────────────────────────────────────────────
 
 const stats = computed(() => {
-  if (isManagerRole.value) {
-    return [
-      { label: '全部工单', value: pager.total > 0 ? pager.total : '—', icon: Box },
-      { label: '待审核', value: '—', icon: Clock },
-    ]
-  }
   return [
     { label: '全部工单', value: pager.total > 0 ? pager.total : '—', icon: Box },
     { label: '待设计', value: '—', icon: Clock },
@@ -620,6 +615,29 @@ const fetchList = async () => {
 const handlePageChange = (page: number) => {
   pager.currentPage = page
   fetchList()
+}
+
+// ── 导出 ──────────────────────────────────────────────────────────
+
+const handleExport = async () => {
+  try {
+    const params: { createTimeStart?: string; createTimeEnd?: string } = {}
+    if (currentQuery.createTimeStart) params.createTimeStart = currentQuery.createTimeStart
+    if (currentQuery.createTimeEnd) params.createTimeEnd = currentQuery.createTimeEnd
+    const { blob, fileName } = await designWorkorderExport(params)
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    a.target = '_blank'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (e: any) {
+    ElMessage.error(e?.message || '导出失败')
+  }
 }
 
 // ── 状态标签类型 ──────────────────────────────────────────────────
@@ -736,17 +754,17 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
   if (status === 9010) {
     return [
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
-      { command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView' },
-      { command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'},
+      { command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView' },
+      { command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' },
     ]
   }
 
   if (status === 2010) {
     return [
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
-      { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
-      { command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
-      { command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'},
+      // { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
+      { command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
+      { command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' },
       { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' },
       { command: 'cancel', label: '订单取消', icon: Remove, permission: 'design:Cancel' },
     ]
@@ -765,8 +783,8 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     // if (hasPrintInfo) {
     //   actions.push({ command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' })
     // }
-    actions.push({ command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true })
-    actions.push({ command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'})
+    actions.push({ command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true })
+    actions.push({ command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' })
     actions.push({ command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' })
     actions.push({ command: 'cancel', label: '订单取消', icon: Remove, permission: 'design:Cancel' })
     return actions
@@ -778,15 +796,15 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     { command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' },
     { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
     { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
-    { command: 'dicomInfoView', label: '影像在线预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
-    { command: 'stlInfoView', label: '在线标注', icon: Finished, permission:'design:StlMark'},
+    { command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
+    { command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' },
     { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' },
     { command: 'cancel', label: '订单取消', icon: Remove, permission: 'design:Cancel' },
   ]
   // 分配设计师：仅在 status === 1030 || status === 2010 时显示
-  if (status === 1030 || status === 2010) {
-    baseActions.splice(1, 0, { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' })
-  }
+  // if (status === 1030 || status === 2010) {
+  //   baseActions.splice(1, 0, { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' })
+  // }
   return baseActions
 }
 
@@ -802,10 +820,10 @@ const printInfoOrderId = ref<number | null>(null)
 const showDocumentPreviewDialog = ref(false)
 const documentPreviewOrderId = ref<number | null>(null)
 const documentPreviewOrderCode = ref<string | null>(null)
-const showDesignerAssignDialog = ref(false)
-const designerAssignOrderId = ref<number | null>(null)
-const designerAssignOrderCode = ref<string | null>(null)
-const designerAssignCurrentDesignerId = ref<number | null>(null)
+// const showDesignerAssignDialog = ref(false)
+// const designerAssignOrderId = ref<number | null>(null)
+// const designerAssignOrderCode = ref<string | null>(null)
+// const designerAssignCurrentDesignerId = ref<number | null>(null)
 
 const handleView = (row: DesignWorkorderVO) => {
   detailWorkorderId.value = row.id
@@ -829,12 +847,12 @@ const handleDocumentPreview = (row: DesignWorkorderVO) => {
   showDocumentPreviewDialog.value = true
 }
 
-const handleAssignDesigner = (row: DesignWorkorderVO) => {
-  designerAssignOrderId.value = row.id
-  designerAssignOrderCode.value = row.orderCode
-  designerAssignCurrentDesignerId.value = row.designerId || null
-  showDesignerAssignDialog.value = true
-}
+// const handleAssignDesigner = (row: DesignWorkorderVO) => {
+//   designerAssignOrderId.value = row.id
+//   designerAssignOrderCode.value = row.orderCode
+//   designerAssignCurrentDesignerId.value = row.designerId || null
+//   showDesignerAssignDialog.value = true
+// }
 const handleDicomView = async (row: DesignWorkorderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
@@ -901,9 +919,9 @@ const handleActionCommand = (cmd: string, row: DesignWorkorderVO) => {
     case 'qrCodeGenerate':
       handleQrCodeGenerate(row)
       break
-    case 'assign':
-      handleAssignDesigner(row)
-      break
+    // case 'assign':
+    //   handleAssignDesigner(row)
+    //   break
     case 'cancel':
       handleCancel(row)
       break
@@ -953,7 +971,6 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-
 .order-code-cell {
   display: flex;
   align-items: center;

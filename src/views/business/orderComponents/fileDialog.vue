@@ -38,7 +38,7 @@ import {
   draftDetail,
   orderDetail,
   orderCreate,
-  orderModifyFull,
+  orderModifyFullV2,
   type DraftDTO,
   type CreateOrderDTO,
   type CreateOrderItemDTO,
@@ -59,7 +59,7 @@ const props = defineProps<{
   draft?: DraftDTO | null
   orderFormData?: DraftDTO | null
   title?: string
-  /** 修改订单 ID（走 orderModifyFull） */
+  /** 修改订单 ID（走 orderModifyFullV2） */
   modifyOrderId?: number | null
   /** 订单ID（修改模式需回显已有文件） */
   orderId?: number | null
@@ -332,7 +332,7 @@ const handleSubmit = async () => {
 
     if (isModifyMode.value && props.modifyOrderId) {
       const payload = buildModifyFullPayload()
-      await orderModifyFull(props.modifyOrderId, payload)
+      await orderModifyFullV2(props.modifyOrderId, payload)
       ElMessage.success('修改成功')
       emit('success', props.modifyOrderId)
     } else {

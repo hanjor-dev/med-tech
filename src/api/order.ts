@@ -326,20 +326,16 @@ export interface CreateOrderItemDTO {
 
 /** 修改申请列表项 */
 export interface ModifyApplyVO {
-  id: number
+  applyId: number
   orderId: number
   orderCode: string
-  hospitalName: string
-  patientName: string
-  applyTypeCodes: string
-  applyTypeNames: string
-  status: string
-  statusText: string
-  rejectReason: string
-  applicantId: number
-  applicantName: string
-  createTime: string
-  reviewTime?: string
+  applyUserName: string
+  applyTime: string
+  expireTime: string
+  status: number
+  statusDesc: string
+  changeCount: number
+  changeSummary: string
 }
 
 /** 修改申请分页响应 */
@@ -355,8 +351,70 @@ export interface ModifyApplyPageVO {
 export interface ModifyApplyQuery {
   pageNum?: number
   pageSize?: number
+  applyTimeStart?: string
+  applyTimeEnd?: string
   orderCode?: string
-  status?: string
+  status?: number
+}
+
+/**
+ * 查询修改申请列表
+ * POST /order/modify/apply/list
+ */
+export async function modifyApplyList(params: ModifyApplyQuery): Promise<ModifyApplyPageVO> {
+  const res: any = await $axios.post('/order/modify/apply/list', params)
+  return res as ModifyApplyPageVO
+}
+
+// ============================================================
+// 导出相关
+// ============================================================
+
+/** 可导出字段项 */
+export interface ExportFieldItem {
+  field: string
+  label: string
+  checked?: boolean
+}
+
+/**
+ * 获取可导出字段列表
+ * GET /order/export/fields
+ */
+export async function orderExportFields(): Promise<ExportFieldItem[]> {
+  const res: any = await $axios('/order/export/fields', { method: 'get' })
+  return (Array.isArray(res) ? res : res?.data ?? []) as ExportFieldItem[]
+}
+
+/** 自定义导出请求参数 */
+export interface OrderCustomExportDTO {
+  createTimeStart?: string
+  createTimeEnd?: string
+  exportFields: string[]
+  fieldLabels?: Record<string, string>
+}
+
+/**
+ * 自定义导出订单（流式返回 Excel）
+ * POST /order/export/custom
+ */
+export async function orderCustomExport(params: OrderCustomExportDTO): Promise<{ blob: Blob; fileName: string }> {
+  const token = Session.get('token') || ''
+  const res = await fetch('/yi/order/export/custom', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      satoken: token,
+    },
+    body: JSON.stringify(params),
+  })
+  if (!res.ok) throw new Error(`导出失败: ${res.status}`)
+  const blob = await res.clone().blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  let fileName = '订单导出.xlsx'
+  const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/i)
+  if (m) fileName = decodeURIComponent(m[2] || m[3] || fileName)
+  return { blob, fileName }
 }
 
 // ============================================================
@@ -636,10 +694,10 @@ export async function modifyApplyDetail(applyId: number): Promise<ModifyApplyDet
  * 审核修改申请
  * PUT /order/modify/apply/{applyId}/audit
  */
-export async function modifyApplyAudit(applyId: number, action: 'APPROVE' | 'REJECT', rejectReason?: string): Promise<void> {
+export async function modifyApplyAudit(applyId: number, flag: 1 | 2, remark?: string): Promise<void> {
   await $axios(`/order/modify/apply/${applyId}/audit`, {
     method: 'put',
-    data: action === 'REJECT' ? { action, rejectReason } : { action },
+    data: {result: flag, remark}
   })
 }
 
@@ -750,7 +808,7 @@ export interface OrderModifyApplyVO {
  * 发起订单修改申请
  * POST /order/modify/{orderId}/apply
  */
-export async function orderModifyApply(orderId: number, dto: OrderModifyApplyDTO): Promise<OrderModifyApplyVO> {
+export async function orderModifyApply(orderId: number, dto: OrderModifyFullDTO): Promise<OrderModifyApplyVO> {
   const res: any = await $axios(`/order/modify/${orderId}/apply`, { method: 'post', data: dto })
   return res as OrderModifyApplyVO
 }
@@ -807,6 +865,10 @@ export interface OrderModifyFullDTO {
 
 export async function orderModifyFull(orderId: number, data: OrderModifyFullDTO): Promise<void> {
   await $axios(`/order/modify/${orderId}/full`, { method: 'put', data })
+}
+export async function orderModifyFullV2(orderId: number, data: OrderModifyFullDTO): Promise<any> {
+  const res: any = await $axios(`/order/modify/${orderId}/full-v2`, { method: 'put', data })
+  return res
 }
 
 // ── 经典案例 ──────────────────────────────────────────────────────────
@@ -882,4 +944,5 @@ export async function classicCaseDetail(orderId: number): Promise<ClassicCaseVO>
   const res: any = await $axios(`/order/classic-case/${orderId}`, { method: 'get' })
   return res as ClassicCaseVO
 }
+
 

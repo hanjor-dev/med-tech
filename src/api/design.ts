@@ -583,3 +583,29 @@ export interface AssignmentHistoryItem {
   operatorName: string
   remark: string | null
 }
+
+/**
+ * 工单导出（流式返回 Excel）
+ * POST /design/workorder/workload/export
+ */
+export async function designWorkorderExport(params: { createTimeStart?: string; createTimeEnd?: string }): Promise<{ blob: Blob; fileName: string }> {
+  const token = Session.get('token') || ''
+  const res = await fetch('/yi/design/workorder/workload/export', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      satoken: token,
+    },
+    body: JSON.stringify(params),
+  })
+  if (!res.ok) throw new Error(`导出失败: ${res.status}`)
+  const blob = await res.clone().blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  let fileName = '工单导出.xlsx'
+  const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/i)
+  if (m) {
+    const raw = m[2] || m[3] || ''
+    try { fileName = decodeURIComponent(raw) } catch { fileName = raw }
+  }
+  return { blob, fileName }
+}

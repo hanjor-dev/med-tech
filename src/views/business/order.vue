@@ -16,6 +16,10 @@
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'classic' }" @click="switchTab('classic')" v-permission="'order:TabCase'">
           经典案例
         </button>
+        <!-- v-permission="'order:ModifyApply'" -->
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'modifyApply' }" @click="switchTab('modifyApply')" >
+          修改申请列表
+        </button>
       </div>
     </template>
     <!-- 筛选栏右侧操作 -->
@@ -49,6 +53,9 @@
     <!-- 经典案例 -->
     <classic-case-list v-else-if="activeTab === 'classic'" ref="classicCaseListRef" :query-params="classicCaseQuery" />
 
+    <!-- 修改申请列表 -->
+    <modify-apply-list v-else-if="activeTab === 'modifyApply'" ref="modifyApplyListRef" :query-params="modifyApplyQuery" />
+
   </list-template>
 
 </template>
@@ -63,6 +70,7 @@ import listTemplate from '@/components/listTemplate.vue'
 import orderDraftList from './orderComponents/draft.vue'
 import orderList from './orderComponents/orderList.vue'
 import classicCaseList from './orderComponents/classicCase.vue'
+import modifyApplyList from './orderComponents/modifyApplyList.vue'
 import { getDictOptions } from '@/utils/dict'
 import type { DraftVO } from '@/api/order'
 
@@ -71,10 +79,11 @@ import type { DraftVO } from '@/api/order'
 const draftListRef = ref<InstanceType<typeof orderDraftList>>()
 const orderListRef = ref<InstanceType<typeof orderList>>()
 const classicCaseListRef = ref<InstanceType<typeof classicCaseList>>()
+const modifyApplyListRef = ref<InstanceType<typeof modifyApplyList>>()
 
 // ── Tab 管理 ─────────────────────────────────────────────────────────
 
-type TabType = 'draft' | 'order' | 'classic'
+type TabType = 'draft' | 'order' | 'classic' | 'modifyApply'
 const activeTab = ref<TabType>('order')
 const listTemplateRef = ref()
 
@@ -90,6 +99,9 @@ const switchTab = (tab: TabType) => {
   if(tab === 'classic') {
     classicCaseListRef.value?.fetchList()
   }
+  if(tab === 'modifyApply') {
+    modifyApplyListRef.value?.fetchList()
+  }
 }
 
 // ── 统计数据 ─────────────────────────────────────────────────────────
@@ -100,12 +112,16 @@ const stats = computed(() => [
 ])
 
 // ── 筛选条件（按 Tab 返回不同配置） ─────────────────────────────────
+
 const filterInputs = computed(() => {
   if (activeTab.value === 'order') {
     return [{ modelKey: 'orderCode', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' }]
   }
   if(activeTab.value === 'classic') {
     return [{ modelKey: 'keyword', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' }]
+  }
+  if(activeTab.value === 'modifyApply') {
+    return [{ modelKey: 'orderCode', placeholder: '搜索订单编号模糊搜索' }]
   }
   return []
 })
@@ -114,6 +130,11 @@ const filterSelects = computed(() => {
   if (activeTab.value === 'order') {
     return [
       { modelKey: 'businessType', placeholder: '全部业务类型', options: businessTypeOptions.value },
+    ]
+  }
+  if(activeTab.value === 'modifyApply') {
+    return [
+      { modelKey: 'status', placeholder: '全部状态', options: statusOptions.value },
     ]
   }
   return []
@@ -126,10 +147,19 @@ const filterDateRanges = computed(() => {
   if(activeTab.value === 'classic') {
     return [{ modelKey: 'classicCaseTime', startPlaceholder: '标记开始', endPlaceholder: '标记结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' }]
   }
+  if(activeTab.value === 'modifyApply') {
+    return [{ modelKey: 'applyTime', startPlaceholder: '申请开始', endPlaceholder: '申请结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' }]
+  }
   return []
 })
 
 const businessTypeOptions = ref<{ label: string; value: string }[]>([])
+const statusOptions = ref<{ label: string; value: string }[]>([
+  { label: '待审核', value: '0' },
+  { label: '已通过', value: '1' },
+  { label: '已驳回', value: '2' },
+  { label: '已过期', value: '3' },
+])
 
 // ── 基础筛选 ─────────────────────────────────────────────────────────
 
@@ -221,6 +251,15 @@ const getDefaultClassicCaseQuery = () => ({
 } as any)
 
 const classicCaseQuery = reactive(getDefaultClassicCaseQuery())
+
+//--修改申请列表 query ──────────────────────────────────────────────
+
+const getDefaultModifyApplyQuery = () => ({
+  pageNum: 1,
+  pageSize: 10,
+} as any)
+
+const modifyApplyQuery = reactive(getDefaultModifyApplyQuery())
 
 // ── 新建订单（委托给 orderList 子组件） ───────────────────────────────
 

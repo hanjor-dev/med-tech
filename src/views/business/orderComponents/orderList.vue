@@ -4,24 +4,21 @@
       <template #header>
         <div class="card-header">
           <div class="card-title">订单列表</div>
-          <!-- <div class="header-actions">
+          <div class="header-actions">
             <el-button link type="primary" size="small" @click="handleExport" v-permission="'order:BatchExport'">
               <el-icon>
                 <Download />
               </el-icon>
-              <span v-if="selectedOrders.length > 0">导出已选({{ selectedOrders.length }})</span>
-              <span v-else>批量导出</span>
+              <span>批量导出</span>
             </el-button>
-          </div> -->
+          </div>
         </div>
       </template>
       <!-- 表格 -->
       <div class="roles-list-wrap table-scroll-container" ref="tableScrollRef" @mousedown="onTableScrollMouseDown"
         @mousemove="onTableScrollMouseMove" @mouseup="onTableScrollMouseUp" @mouseleave="onTableScrollMouseLeave">
         <el-table :data="orderList" v-loading="loading" @sort-change="handleTableSortChange" stripe ref="orderTableRef"
-          :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClass" height="100%"
-          @selection-change="handleSelectionChange">
-          <el-table-column type="selection" width="40" align="center" fixed />
+          :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClass" height="100%">
           <el-table-column type="index" label="序号" width="55" align="center" fixed />
           <!-- 动态列 -->
           <template v-for="col in visibleColumns" :key="col.field">
@@ -346,8 +343,7 @@
                           </el-icon>查看详情
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleModify(row)"
-                        v-if="row.status !== 9010 && row.phase === 10 && (canModifyOrder || row.status === 1020)">
+                      <el-dropdown-item @click.stop="handleModify(row)">
                         <span  class="icon-tag" v-permission="'order:Modify'">
                           <el-icon>
                             <EditPen />
@@ -370,6 +366,14 @@
                           </el-icon>修改历史
                         </span>
                       </el-dropdown-item>
+
+                      <el-dropdown-item @click.stop="handleAssignDesigner(row)" v-if="row.phase === 20 && (row.status === 1030 || row.status === 2010)">
+                        <span class="icon-tag" v-permission="'design:AssignDesigner'">
+                          <el-icon>
+                            <User />
+                          </el-icon>分配设计师
+                        </span>
+                      </el-dropdown-item>
                      
                       <el-dropdown-item @click.stop="handleCancel(row)" v-if="row.status !== 9010">
                         <span class="icon-tag" v-permission="'order:Cancel'">
@@ -382,7 +386,7 @@
                         <span class="icon-tag" v-permission="'order:DicomView'">
                           <el-icon>
                             <Monitor />
-                          </el-icon>影像在线预览
+                          </el-icon>可视化预览
                         </span>
                       </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleEncodeView(row)" v-if="row.status !== 9010">
@@ -458,8 +462,12 @@
   <order-detail-dialog v-model="showOrderDetail" :order="detailOrder" @action="handleOrderAction"
     @audit-success="handleSuccess" />
 
-  <!-- 修改历史弹窗 -->
+  <!-- 分配设计师弹窗 -->
+  <designer-assign-dialog v-model="showDesignerAssignDialog" :order-id="designerAssignOrderId"
+    :order-code="designerAssignOrderCode || undefined" :current-designer-id="designerAssignCurrentDesignerId"
+    @success="handleSuccess" />
 
+  <!-- 修改历史弹窗 -->
   <dialog-modal v-model="showModifyLogDialog" title="修改历史" :subtitle="`订单号：${modifyLogOrder?.orderCode || ''}`"
     width="900px" :show-footer="false" @modal-close="showModifyLogDialog = false">
     <div class="dialog-shell">
@@ -564,13 +572,16 @@
         :logo-scale="0.25"
         logo-background-color="#ffffff"
       />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodePatientName }}</div>
+      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{qrCodeOrderCode}}-{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
       <el-button @click="openUrl">打开链接</el-button>
     </template>
   </dialog-modal>
+
+   <!-- 导出弹框 -->
+   <order-export-dialog ref="orderExportDialogRef" :query-params="queryParams" />
 </template>
 
 <script setup lang="ts">
@@ -578,22 +589,22 @@ import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
-import {
-  Download, CircleCheckFilled, Sort, CaretTop, CaretBottom,
-  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload
+import { CircleCheckFilled, Sort, CaretTop, CaretBottom,
+  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload, User
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
 import FileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
+import orderExportDialog from './orderExportDialog.vue'
 import dialogModal from '@/components/dialogModal.vue'
+import designerAssignDialog from '../designComponents/designerAssignDialog.vue'
 import VueQr from 'vue-qr'
 import { useUserInfo } from '@/stores/userInfo'
 import $axios from '@/utils/http'
 import {
   orderPageQuery,
   orderDetail,
-  orderExport,
   columnConfigSave,
   orderSubmit,
   orderWithdraw,
@@ -633,9 +644,9 @@ const props = defineProps<{
 // ── Refs ──────────────────────────────────────────────────────────────
 
 const orderTableRef = ref<InstanceType<typeof ElTable>>()
+const orderExportDialogRef = ref<InstanceType<typeof orderExportDialog>>()
 const tableScrollRef = ref<HTMLElement>()
 const loading = ref(false)
-const selectedOrders = ref<OrderVO[]>([])
 const orderList = ref<OrderVO[]>([])
 
 const pager = reactive({
@@ -695,7 +706,6 @@ const fetchList = async () => {
     // ElMessage.error('加载订单列表失败')
   } finally {
     loading.value = false
-    selectedOrders.value = []
   }
 }
 
@@ -706,31 +716,10 @@ const handlePageChange = (page: number) => {
   fetchList()
 }
 
-const handleSelectionChange = (rows: OrderVO[]) => {
-  selectedOrders.value = rows
-}
-
 // ── 导出 ─────────────────────────────────────────────────────────────
 
-const handleExport = async () => {
-  const ids = selectedOrders.value.length > 0
-    ? selectedOrders.value.map(o => o.id)
-    : undefined
-  try {
-    const { blob, fileName } = await orderExport({ ...props.queryParams, ids })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = fileName
-    a.target = '_blank'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-    ElMessage.success('导出成功')
-  } catch {
-    ElMessage.error('导出失败')
-  }
+const handleExport = () => {
+  orderExportDialogRef.value?.open()
 }
 
 const handleView = async (row: OrderVO) => {
@@ -979,11 +968,13 @@ const showOrderDetail = ref(false)
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
 const qrCodePatientName = ref('')
+const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
 const qrLogoDataUrl = new URL('@/assets/ico.png', import.meta.url).href
 
 const handleEncodeView = async (row: OrderVO) => {
   try {
+    qrCodeOrderCode.value = row.orderCode || ''
     qrHospitalName.value = row.hospitalName || ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
@@ -1021,6 +1012,20 @@ const openUrl = () => {
 const showModifyLogDialog = ref(false)
 const modifyLogOrder = ref<OrderVO | null>(null)
 const modifyLogList = ref<ModifyLogRecordVO[]>([])
+
+// ── 分配设计师 ──────────────────────────────────────────────────────
+
+const showDesignerAssignDialog = ref(false)
+const designerAssignOrderId = ref<number | null>(null)
+const designerAssignOrderCode = ref<string | null>(null)
+const designerAssignCurrentDesignerId = ref<number | null>(null)
+
+const handleAssignDesigner = (row: OrderVO) => {
+  designerAssignOrderId.value = row.id
+  designerAssignOrderCode.value = row.orderCode
+  designerAssignCurrentDesignerId.value = row.designerId || null
+  showDesignerAssignDialog.value = true
+}
 const modifyLogLoading = ref(false)
 const modifyLogPager = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 })
 

@@ -41,19 +41,11 @@
             </el-col>
             <el-col :span="8" v-if="isTestOrAgent && !isModifyMode">
               <el-form-item label="审批文件" :required="isTestOrAgent">
-                <uploadFile
-                  ref="approvalUploadRef"
-                  :upload-url="'/yi/basic/file/upload-multiple?bizType=10.20'"
-                  :file-name="'files'"
-                  :multiple="true"
-                  :limit="10"
-                  :accept="'.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar'"
-                  :button-text="'上传审批文件'"
-                  :show-tips="false"
-                  :show-progress="true"
-                  @success="handleApprovalSuccess"
-                  @remove="handleApprovalRemove"
-                />
+                <uploadFile ref="approvalUploadRef" :upload-url="'/yi/basic/file/upload-multiple?bizType=10.20'"
+                  :file-name="'files'" :multiple="true" :limit="10"
+                  :accept="'.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar'" :button-text="'上传审批文件'"
+                  :show-tips="false" :show-progress="true" @success="handleApprovalSuccess"
+                  @remove="handleApprovalRemove" />
               </el-form-item>
             </el-col>
             <el-col :span="8">
@@ -173,7 +165,7 @@
                 <span class="rebuild-item-badge">{{ String(idx + 1).padStart(2, '0') }}</span>
                 <span class="rebuild-item-name">{{ item.bodyPartName }} / {{ item.projectName }}</span>
                 <span class="rebuild-item-hours" v-if="item.projectEstimatedHours">{{ item.projectEstimatedHours
-                  }}h</span>
+                }}h</span>
                 <el-button v-if="canEditRebuildItems" link type="danger" size="small"
                   @click="removeRebuildItem(idx)">删除</el-button>
               </div>
@@ -192,7 +184,9 @@
             <div class="rebuild-add-row">
               <div class="body-part-picker-btn" @click="openImageAreaPicker">
                 <span class="picker-btn-label">{{ addForm.bodyPartName || '选择部位' }}</span>
-                <el-icon><ArrowRight /></el-icon>
+                <el-icon>
+                  <ArrowRight />
+                </el-icon>
               </div>
               <el-select v-model="addForm.categoryCode" placeholder="选择分类" size="default" style="width:130px" clearable
                 @change="onAddCategoryChange">
@@ -220,44 +214,39 @@
         :loading="saving">
         下一步，上传附件
       </el-button>
-      <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles" type="primary" @click="handleModifyNext"
-        :loading="saving">
+      <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && !isPhaseDesign" type="primary"
+        @click="handleModifyNext" :loading="saving">
         下一步，修改附件
       </el-button>
-      <el-button class="btn btn-primary" v-if="isModifyMode" type="primary" @click="handleSaveModified" :loading="saving">
+      <el-button class="btn btn-primary" v-if="isModifyMode" type="primary" @click="handleSaveModified"
+        :loading="saving">
         确认修改
       </el-button>
     </template>
   </dialog-modal>
 
   <!-- 部位图形选择器 -->
-  <imageAreaPicker
-    v-model="imageAreaPickerVisible"
-    title="选择扫描部位"
-    :initial-code="addForm.bodyPartId ? String(addForm.bodyPartId) : null"
-    :append-to-body="true"
-    @confirm="onBodyPartConfirm"
-  />
+  <imageAreaPicker v-model="imageAreaPickerVisible" title="选择扫描部位"
+    :initial-code="addForm.bodyPartId ? String(addForm.bodyPartId) : null" :append-to-body="true"
+    @confirm="onBodyPartConfirm" />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, watch, computed, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ArrowRight } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { useUserInfo } from '@/stores/userInfo'
 import {
   draftSave,
-  orderModifyFull,
+  orderModifyFullV2,
+  orderModifyApply,
   type DraftDTO,
   type DraftDetailVO,
   type OrderModifyFullDTO,
   type OrderVO,
 } from '@/api/order'
-import {
-  hasEditableFiles,
-} from './modifyFieldConfig'
 import { orgDetail } from '@/api/org'
 import { doctorList, type DoctorVO } from '@/api/doctor'
 import { myHospitals, type HospitalOptionVO } from '@/api/hospital'
@@ -302,7 +291,7 @@ const dialogTitle = computed(() => {
   return props.draft ? '编辑草稿' : '新建订单'
 })
 const dialogSubtitle = computed(() => {
-  if (isModifyMode.value) return `订单 ${props.orderData?.orderCode || ''}`
+  if (isModifyMode.value) return `订单号：${props.orderData?.orderCode || ''}`
   return props.draft ? `草稿 ${props.draft.id}` : ''
 })
 
@@ -738,7 +727,6 @@ const buildSubmitData = (): DraftDTO => {
   if (dept) {
     form.hospitalDeptName = dept.hospitalDeptName
   }
-  console.log(form, 'form')
   const copy = JSON.parse(JSON.stringify(form)) as DraftDTO
   copy.approvalFileIds = uploadedApprovalFileIds.value
   return copy
@@ -817,12 +805,27 @@ const handleSaveModified = async () => {
 
   saving.value = true
   try {
-    await orderModifyFull(props.orderData.id, buildModifyFullPayload())
+    const res = await orderModifyFullV2(props.orderData.id, buildModifyFullPayload())
+    if (res === -1) {
+      try {
+        await ElMessageBox.confirm('允许修改时间超限，是否提交至设计部门确认？', '提示', {
+          confirmButtonText: '确认',
+          cancelButtonText: '取消',
+          type: 'warning',
+        })
+      } catch {
+        return
+      }
+      await orderModifyApply(props.orderData.id, buildModifyFullPayload())
+      ElMessage.success('已提交至设计部门确认')
+      emit('success')
+      emit('update:modelValue', false)
+      return
+    }
     ElMessage.success('修改成功')
     emit('success')
     emit('update:modelValue', false)
   } catch {
-    // 错误由拦截器处理
   } finally {
     saving.value = false
   }
