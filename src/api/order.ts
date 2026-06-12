@@ -675,10 +675,47 @@ export async function getApplicableTypes(orderId: number): Promise<ApplicableTyp
 
 /** 修改申请详情响应 */
 export interface ModifyApplyDetailVO extends ModifyApplyVO {
-  applyReason: string
-  auditRemark?: string
-  executeTime?: string
-  orderId: number
+  diff: ModifyApplyDiff
+}
+
+/** 变更内容 */
+export interface ModifyApplyDiff {
+  infoFields: ModifyApplyInfoField[]
+  items: ModifyApplyItemsDiff
+  imageData: ModifyApplyImageDiff
+  imageReport: ModifyApplyImageDiff
+}
+
+/** 基础信息字段变更 */
+export interface ModifyApplyInfoField {
+  fieldName: string
+  fieldLabel: string
+  oldValue: string
+  newValue: string
+  oldDisplay: string
+  newDisplay: string
+}
+
+/** 重建项目变更 */
+export interface ModifyApplyItemsDiff {
+  added: ModifyApplyItem[]
+  deleted: ModifyApplyItem[]
+  modified: ModifyApplyItem[]
+  changed: boolean
+}
+
+/** 重建项目条目 */
+export interface ModifyApplyItem {
+  projectName: string
+  bodyPartName: string
+  categoryName: string
+}
+
+/** 图片变更 */
+export interface ModifyApplyImageDiff {
+  added: string[]
+  deleted: string[]
+  changed: boolean
 }
 
 /**

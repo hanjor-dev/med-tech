@@ -41,41 +41,90 @@
         <!-- 基础信息变更 -->
         <div v-if="detail?.diff?.infoFields?.length" class="diff-group">
           <div class="diff-group-title">基础信息</div>
-          <el-table :data="detail?.diff?.infoFields || []" border size="small">
-            <el-table-column prop="fieldLabel" label="字段名称" width="120" />
-            <el-table-column prop="oldValue" label="原值">
+          <el-table :data="detail.diff.infoFields" border size="small">
+            <el-table-column prop="fieldLabel" label="字段名称" width="140" />
+            <el-table-column label="原值">
               <template #default="{ row }">
-                <span class="old-value">{{ row.oldValue || '(空)' }}</span>
+                <span class="old-value">{{ row.oldDisplay || row.oldValue || '(空)' }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="newValue" label="新值">
+            <el-table-column label="新值">
               <template #default="{ row }">
-                <span class="new-value">{{ row.newValue || '(空)' }}</span>
+                <span class="new-value">{{ row.newDisplay || row.newValue || '(空)' }}</span>
               </template>
             </el-table-column>
           </el-table>
         </div>
 
         <!-- 重建项目变更 -->
-        <div v-if="detail?.diff?.rebuildProjectFields?.length" class="diff-group">
+        <div v-if="detail?.diff?.items" class="diff-group">
           <div class="diff-group-title">重建项目</div>
-          <el-table :data="detail?.diff?.rebuildProjectFields || []" border size="small">
-            <el-table-column prop="fieldLabel" label="字段名称" width="120" />
-            <el-table-column prop="oldValue" label="原值">
+          <el-table
+            v-if="(detail.diff.items.added?.length || detail.diff.items.deleted?.length || detail.diff.items.modified?.length)"
+            :data="
+              [
+                ...(detail.diff.items.added || []).map((item: any) => ({ ...item, _changeType: 'added' })),
+                ...(detail.diff.items.deleted || []).map((item: any) => ({ ...item, _changeType: 'deleted' })),
+                ...(detail.diff.items.modified || []).map((item: any) => ({ ...item, _changeType: 'modified' })),
+              ]"
+            border size="small"
+          >
+            <el-table-column label="变更类型" width="100" align="center">
               <template #default="{ row }">
-                <span class="old-value">{{ row.oldValue || '(空)' }}</span>
+                <el-tag :type="getChangeTypeTag(row._changeType)" size="small">
+                  {{ getChangeTypeLabel(row._changeType) }}
+                </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="newValue" label="新值">
-              <template #default="{ row }">
-                <span class="new-value">{{ row.newValue || '(空)' }}</span>
-              </template>
-            </el-table-column>
+            <el-table-column prop="projectName" label="项目名称" width="160" />
+            <el-table-column prop="bodyPartName" label="部位" width="120" />
+            <el-table-column prop="categoryName" label="分类" />
           </el-table>
+          <div v-else class="empty-diff-small">无重建项目变更</div>
+        </div>
+
+        <!-- 图片数据变更 -->
+        <div v-if="detail?.diff?.imageData" class="diff-group">
+          <div class="diff-group-title">影像数据</div>
+          <div v-if="detail.diff.imageData.added?.length || detail.diff.imageData.deleted?.length" class="diff-image-wrap">
+            <div v-if="detail.diff.imageData.added?.length" class="diff-image-section">
+              <div class="diff-image-label">新增</div>
+              <div class="diff-image-list">
+                <span v-for="item in detail.diff.imageData.added" :key="item" class="diff-image-tag is-added">{{ item }}</span>
+              </div>
+            </div>
+            <div v-if="detail.diff.imageData.deleted?.length" class="diff-image-section">
+              <div class="diff-image-label">删除文件</div>
+              <div class="diff-image-list">
+                <span v-for="item in detail.diff.imageData.deleted" :key="item" class="diff-image-tag is-deleted">{{ item }}</span>
+              </div>
+            </div>
+          </div>
+          <div v-else class="empty-diff-small">无图片数据变更</div>
+        </div>
+
+        <!-- 图片报告变更 -->
+        <div v-if="detail?.diff?.imageReport" class="diff-group">
+          <div class="diff-group-title">影像报告</div>
+          <div v-if="detail.diff.imageReport.added?.length || detail.diff.imageReport.deleted?.length" class="diff-image-wrap">
+            <div v-if="detail.diff.imageReport.added?.length" class="diff-image-section">
+              <div class="diff-image-label">新增</div>
+              <div class="diff-image-list">
+                <span v-for="item in detail.diff.imageReport.added" :key="item" class="diff-image-tag is-added">{{ item }}</span>
+              </div>
+            </div>
+            <div v-if="detail.diff.imageReport.deleted?.length" class="diff-image-section">
+              <div class="diff-image-label">删除文件</div>
+              <div class="diff-image-list">
+                <span v-for="item in detail.diff.imageReport.deleted" :key="item" class="diff-image-tag is-deleted">{{ item }}</span>
+              </div>
+            </div>
+          </div>
+          <div v-else class="empty-diff-small">无图片报告变更</div>
         </div>
 
         <!-- 无变更 -->
-        <div v-if="!detail?.diff?.infoFields?.length && !detail?.diff?.rebuildProjectFields?.length" class="empty-diff">
+        <div v-if="isDiffEmpty(detail?.diff)" class="empty-diff">
           暂无变更详情
         </div>
       </div>
@@ -111,13 +160,13 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DialogModal from '@/components/dialogModal.vue'
-import { modifyApplyDetail, modifyApplyAudit, type ModifyApplyVO } from '@/api/order'
+import { modifyApplyDetail, modifyApplyAudit, type ModifyApplyVO, type ModifyApplyDetailVO, type ModifyApplyDiff, type ModifyApplyItem } from '@/api/order'
 import dayjs from 'dayjs'
 
 const props = defineProps<{
   modelValue: boolean
   applyId: number
-  applyData?: ModifyApplyVO | null
+  applyData?: ModifyApplyDetailVO | null
 }>()
 
 const emit = defineEmits<{
@@ -130,7 +179,7 @@ const visible = computed({
   set: (v) => emit('update:modelValue', v),
 })
 
-const detail = ref<any>(null)
+const detail = ref<ModifyApplyDetailVO | null>(null)
 const detailLoading = ref(false)
 const auditRemark = ref('')
 const approveLoading = ref(false)
@@ -142,6 +191,33 @@ const getStatusType = (status?: number) => {
     case 1: return 'success'
     case 2: return 'danger'
     default: return 'info'
+  }
+}
+
+const isDiffEmpty = (diff?: ModifyApplyDiff) => {
+  if (!diff) return true
+  if (diff.infoFields?.length) return false
+  if (diff.items?.added?.length || diff.items?.deleted?.length || diff.items?.modified?.length) return false
+  if (diff.imageData?.added?.length || diff.imageData?.deleted?.length) return false
+  if (diff.imageReport?.added?.length || diff.imageReport?.deleted?.length) return false
+  return true
+}
+
+const getChangeTypeTag = (type?: string) => {
+  switch (type) {
+    case 'added': return 'success'
+    case 'deleted': return 'danger'
+    case 'modified': return 'warning'
+    default: return 'info'
+  }
+}
+
+const getChangeTypeLabel = (type?: string) => {
+  switch (type) {
+    case 'added': return '新增'
+    case 'deleted': return '删除'
+    case 'modified': return '修改'
+    default: return '未知'
   }
 }
 
@@ -315,5 +391,51 @@ const handleReject = async () => {
 
 .remark-section {
   margin-top: 16px;
+}
+
+.diff-image-wrap {
+  display: flex;
+  gap: 24px;
+}
+
+.diff-image-section {
+  flex: 1;
+}
+
+.diff-image-label {
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 8px;
+}
+
+.diff-image-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diff-image-tag {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f5f7fa;
+  color: #606266;
+  word-break: break-all;
+
+  &.is-added {
+    background: #f0f9eb;
+    color: #67c23a;
+  }
+
+  &.is-deleted {
+    background: #fef0f0;
+    color: #f56c6c;
+  }
+}
+
+.empty-diff-small {
+  text-align: center;
+  color: #909399;
+  padding: 18px 0;
 }
 </style>
