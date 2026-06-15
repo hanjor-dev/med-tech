@@ -143,7 +143,9 @@
               <el-select v-if="field.type === 'select'" v-model="currentStepConfig.processParams[field.key]" :placeholder="field.label" size="default" style="width:100%">
                 <el-option v-for="opt in field.options" :key="opt" :label="opt" :value="opt" />
               </el-select>
-              <el-input v-else v-model.number="currentStepConfig.processParams[field.key]" :placeholder="field.label" clearable size="default" />
+              <el-input v-else v-model.number="currentStepConfig.processParams[field.key]" :placeholder="field.label" clearable size="default">
+                <template v-if="field.unit" #suffix>{{ field.unit }}</template>
+              </el-input>
             </div>
           </div>
 
@@ -186,7 +188,7 @@
               <div class="fdc-params">
                 <template v-for="field in currentStepParamFields" :key="field.key">
                   <span v-if="currentStepConfig.processParams[field.key] !== undefined && currentStepConfig.processParams[field.key] !== ''" class="fdc-param-tag">
-                    {{ field.label }}：{{ currentStepConfig.processParams[field.key] }}
+                    {{ field.label }}：{{ currentStepConfig.processParams[field.key] }}{{ field.unit ? ' ' + field.unit : '' }}
                   </span>
                 </template>
               </div>
@@ -221,7 +223,7 @@
             <template v-for="field in currentStepParamFields" :key="field.key">
               <div v-if="currentStepConfig.processParams[field.key] !== undefined && currentStepConfig.processParams[field.key] !== ''" class="fcp-info-item">
                 <el-icon><Setting /></el-icon>
-                {{ field.label }}：{{ currentStepConfig.processParams[field.key] }}
+                {{ field.label }}：{{ currentStepConfig.processParams[field.key] }}{{ field.unit ? ' ' + field.unit : '' }}
               </div>
             </template>
           </div>
@@ -547,7 +549,7 @@ const STEP_TO_PARAM_KEY: Record<string, string> = {
 }
 
 // 当前工序的参数字段列表（来自接口）
-const currentStepParamFields = computed<{ key: string; label: string; type: string; options?: string[]; dependsOn?: string }[]>(() => {
+const currentStepParamFields = computed<{ key: string; label: string; type: string; unit?: string; options?: string[]; dependsOn?: string }[]>(() => {
   const paramKey = STEP_TO_PARAM_KEY[activeStep.value]
   if (!paramKey) return []
   const config = processParamsConfig.value[paramKey]
@@ -557,11 +559,11 @@ const currentStepParamFields = computed<{ key: string; label: string; type: stri
     if (def.type === 'switch') {
       if (def.dependents) {
         Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
-          fields.push({ key: dKey, label: (dDef as any).label, type: (dDef as any).type || 'text', options: (dDef as any).options })
+          fields.push({ key: dKey, label: (dDef as any).label, type: (dDef as any).type || 'text', unit: (dDef as any).unit, options: (dDef as any).options })
         })
       }
     } else {
-      fields.push({ key, label: def.label, type: def.type || 'text', options: def.options })
+      fields.push({ key, label: def.label, type: def.type || 'text', unit: def.unit, options: def.options })
     }
   })
   return fields

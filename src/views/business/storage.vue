@@ -45,6 +45,12 @@
           <el-table-column type="index" label="序号" width="60" align="center" />
           <el-table-column label="流转卡编号" min-width="160" prop="recordNo" show-overflow-tooltip />
           <el-table-column label="数据包编号" min-width="160" prop="designPackageCode" show-overflow-tooltip />
+          <el-table-column label="状态" width="90" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="row.status" size="small" :style="statusStyle(row.status)" round>{{ statusLabel(row.status) }}</el-tag>
+              <span v-else>—</span>
+            </template>
+          </el-table-column>
           <el-table-column label="生产批号" min-width="140" prop="productionBatchNo" show-overflow-tooltip />
           <el-table-column label="订单号" min-width="130" prop="orderNo" show-overflow-tooltip />
           <el-table-column label="医院名称" min-width="130" prop="hospitalName" show-overflow-tooltip />
@@ -132,8 +138,8 @@
           <div class="wh-op-avatar">{{ currentRecord.patientName?.charAt(0) || '?' }}</div>
           <div>
             <div class="wh-op-patient">{{ currentRecord.patientName }}
-              <el-tag v-if="currentRecord.isUrgent === 1" size="small" type="danger" effect="plain" style="margin-left:6px">加急</el-tag>
-              <el-tag v-if="currentRecord.isPostal === 1" size="small" type="info" effect="plain" style="margin-left:4px">邮寄</el-tag>
+              <span v-if="currentRecord.isUrgent === 1" class="wh-badge wh-badge--urgent">加急</span>
+              <span v-if="currentRecord.isPostal === 1" class="wh-badge wh-badge--postal">邮寄</span>
             </div>
             <div class="wh-op-meta">
               <span>{{ currentRecord.hospitalName }}</span>
@@ -171,45 +177,74 @@
         </div>
       </div>
 
-      <!-- 产品列表 -->
+      <!-- 产品列表标题 -->
+      <div class="wh-section-header">
+        <span class="wh-section-num">01</span>
+        <span class="wh-section-line"></span>
+        <span class="wh-section-title">产品列表</span>
+        <span class="wh-section-count">{{ products.length }}</span>
+      </div>
+
+      <!-- 产品网格 -->
       <div v-loading="productsLoading" class="prod-list">
-        <div v-for="p in products" :key="p.id" class="prod-card">
-          <div class="prod-card__top">
-            <div class="prod-card__main">
-              <span class="prod-card__no">{{ p.productNo }}</span>
-              <span class="prod-card__name">{{ p.productName }}</span>
+        <div class="prod-grid">
+          <div v-for="p in products" :key="p.id" class="prod-card">
+            <div class="prod-card__header">
+              <div class="prod-card__name">{{ p.fileName || p.productName }}</div>
+              <div class="prod-card__tags">
+                <span v-if="p.status === 'warehoused'" class="wh-pill wh-pill--in">已入库</span>
+                <span v-else-if="p.status === 'warehouse_out'" class="wh-pill wh-pill--out">已出库</span>
+                <span v-else class="wh-pill wh-pill--pending">待入库</span>
+                <span v-if="p.qcResult === 'pass'" class="wh-pill wh-pill--qc-pass">合格</span>
+                <span v-else-if="p.qcResult === 'fail'" class="wh-pill wh-pill--qc-fail">不合格</span>
+              </div>
             </div>
-            <div class="prod-card__tags">
-              <el-tag v-if="p.status === 'warehoused'" size="small" type="success" effect="plain">已入库</el-tag>
-              <el-tag v-else-if="p.status === 'warehouse_out'" size="small" type="info" effect="plain">已出库</el-tag>
-              <el-tag v-else size="small" effect="plain">待入库</el-tag>
-              <el-tag v-if="p.qcResult === 'pass'" size="small" type="success" effect="plain">质检合格</el-tag>
-              <el-tag v-else-if="p.qcResult === 'fail'" size="small" type="danger" effect="plain">质检不合格</el-tag>
+            <div class="prod-card__rows">
+              <div class="prod-card__row">
+                <span class="prod-card__key">编号</span>
+                <span class="prod-card__val prod-card__val--mono">{{ p.productNo || '—' }}</span>
+              </div>
+              <div v-if="p.specName" class="prod-card__row">
+                <span class="prod-card__key">规格</span>
+                <span class="prod-card__val">{{ p.specName }}</span>
+              </div>
+              <div v-if="p.materialName" class="prod-card__row">
+                <span class="prod-card__key">材质</span>
+                <span class="prod-card__val">{{ p.materialName }}</span>
+              </div>
+              <div v-if="p.colorName" class="prod-card__row">
+                <span class="prod-card__key">颜色</span>
+                <span class="prod-card__val">{{ p.colorName }}</span>
+              </div>
+              <div v-if="p.certNo" class="prod-card__row">
+                <span class="prod-card__key">注册证号</span>
+                <span class="prod-card__val prod-card__val--mono">{{ p.certNo }}</span>
+              </div>
+              <div v-if="p.udiCode" class="prod-card__row">
+                <span class="prod-card__key">UDI</span>
+                <span class="prod-card__val prod-card__val--mono">{{ p.udiCode }}</span>
+              </div>
+              <div v-if="p.warehouseInTime" class="prod-card__row">
+                <span class="prod-card__key">入库</span>
+                <span class="prod-card__val prod-card__val--mono">{{ p.warehouseInTime }}</span>
+              </div>
+              <div v-if="p.warehouseOutTime" class="prod-card__row">
+                <span class="prod-card__key">出库</span>
+                <span class="prod-card__val prod-card__val--mono">{{ p.warehouseOutTime }}</span>
+              </div>
             </div>
-          </div>
-          <div class="prod-card__attrs">
-            <span v-if="p.specName"><label>规格</label>{{ p.specName }}</span>
-            <span v-if="p.materialName"><label>材质</label>{{ p.materialName }}</span>
-            <span v-if="p.colorName"><label>颜色</label>{{ p.colorName }}</span>
-            <span v-if="p.certNo"><label>注册证号</label>{{ p.certNo }}</span>
-            <span v-if="p.udiCode"><label>UDI码</label>{{ p.udiCode }}</span>
-            <span v-if="p.fileName"><label>文件名</label>{{ p.fileName }}</span>
-          </div>
-          <div class="prod-card__bottom">
-            <div class="prod-card__times">
-              <span v-if="p.warehouseInTime">入库：{{ p.warehouseInTime }}</span>
-              <span v-if="p.warehouseOutTime">出库：{{ p.warehouseOutTime }}</span>
+            <div class="prod-card__action">
+              <el-button
+                v-if="actionMode === 'in' && p.status === 'pending_warehouse_in'"
+                size="small" type="primary"
+                :loading="actionLoading === p.id"
+                @click="doWarehouseIn(p.id)">入库</el-button>
+              <el-button
+                v-else-if="actionMode === 'out' && p.status === 'warehoused'"
+                size="small" type="warning"
+                :loading="actionLoading === p.id"
+                @click="doWarehouseOut(p.id)">出库</el-button>
             </div>
-            <el-button
-              v-if="actionMode === 'in' && p.status === 'pending_warehouse_in'"
-              size="small" type="primary"
-              :loading="actionLoading === p.id"
-              @click="doWarehouseIn(p.id)">入库</el-button>
-            <el-button
-              v-else-if="actionMode === 'out' && p.status === 'warehoused'"
-              size="small" type="warning"
-              :loading="actionLoading === p.id"
-              @click="doWarehouseOut(p.id)">出库</el-button>
           </div>
         </div>
         <div v-if="!productsLoading && !products.length" class="prod-list__empty">暂无产品</div>
@@ -226,6 +261,7 @@ import PageBox from '@/components/pageBox.vue'
 import DialogModal from '@/components/dialogModal.vue'
 import StorageDetailDrawer from './manufactureComponents/storageDetailDrawer.vue'
 import { getWarehouseList, getWarehouseDetail, warehouseIn, warehouseOut, type WarehouseRecordVO } from '@/api/warehouse'
+import { statusLabel, statusStyle } from './statusConfig'
 
 const listTemplateRef = ref()
 const loading = ref(false)
@@ -371,14 +407,10 @@ onMounted(() => loadData())
 .wh-op-shell { display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 16px; }
 
 .wh-op-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; padding: 14px 16px;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e8f4fd 100%);
+  border: 1px solid #bae6fd; border-radius: 12px;
 }
 .wh-op-header__left { display: flex; align-items: flex-start; gap: 12px; }
 .wh-op-avatar {
@@ -386,44 +418,72 @@ onMounted(() => loadData())
   background: linear-gradient(135deg, #0ea5e9, #6366f1);
   display: flex; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 800; color: #fff;
-  box-shadow: 0 4px 12px rgba(14,165,233,0.25);
+  box-shadow: 0 4px 12px rgba(14,165,233,0.3);
 }
-.wh-op-patient { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 4px; display: flex; align-items: center; }
+.wh-op-patient { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
 .wh-op-meta { font-size: 12px; color: #64748b; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .wh-op-sep { color: #cbd5e1; }
+
+.wh-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+.wh-badge--urgent { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.wh-badge--postal { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
 
 .wh-op-stats { display: flex; gap: 8px; flex-shrink: 0; }
 .wh-op-stat {
   display: flex; flex-direction: column; align-items: center;
-  padding: 8px 14px; border-radius: 10px; background: #f1f5f9; min-width: 58px;
+  padding: 8px 14px; border-radius: 10px; background: #f8fafc;
+  border: 1px solid #e2e8f0; min-width: 58px;
 }
-.wh-op-stat--pending { background: #fef3c7; }
-.wh-op-stat--in { background: #dcfce7; }
-.wh-op-stat--out { background: #e0f2fe; }
-.wh-op-stat__num { font-size: 20px; font-weight: 700; color: #1e293b; line-height: 1.2; }
-.wh-op-stat__label { font-size: 11px; color: #64748b; margin-top: 2px; }
+.wh-op-stat--pending { background: #fffbeb; border-color: #fde68a; }
+.wh-op-stat--in { background: #f0fdf4; border-color: #86efac; }
+.wh-op-stat--out { background: #eff6ff; border-color: #93c5fd; }
+.wh-op-stat__num { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+.wh-op-stat__label { font-size: 11px; color: #94a3b8; margin-top: 2px; }
 
-.prod-list { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; padding-top: 8px; }
+/* 产品列表标题 */
+.wh-section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.wh-section-num {
+  font-size: 10px; font-weight: 900; color: #fff; background: #0891b2;
+  width: 22px; height: 22px; display: inline-flex; align-items: center;
+  justify-content: center; border-radius: 6px; flex-shrink: 0;
+}
+.wh-section-line { display: block; width: 16px; height: 1px; background: #cbd5e1; }
+.wh-section-title { font-size: 13px; font-weight: 800; color: #1e293b; letter-spacing: 0.5px; flex: 1; }
+.wh-section-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 6px;
+  background: #e0f2fe; border-radius: 20px;
+  font-size: 10px; font-weight: 700; color: #0369a1;
+}
+
+/* 产品网格 */
+.prod-list { max-height: 420px; overflow-y: auto; padding-top: 4px; }
 .prod-list__empty { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
 
+.prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+
 .prod-card {
-  border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px;
-  background: #fff; transition: box-shadow 0.15s;
+  background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px;
+  padding: 12px 14px; transition: all .2s cubic-bezier(.16,1,.3,1);
+  display: flex; flex-direction: column;
+  &:hover { border-color: #0ea5e9; box-shadow: 0 4px 16px rgba(14,165,233,.1); transform: translateY(-1px); }
 }
-.prod-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.prod-card__header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.prod-card__name { font-size: 13px; font-weight: 800; color: #1e293b; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prod-card__tags { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; }
 
-.prod-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.prod-card__main { display: flex; flex-direction: column; gap: 2px; }
-.prod-card__no { font-size: 13px; font-weight: 600; color: #1e293b; }
-.prod-card__name { font-size: 12px; color: #64748b; }
-.prod-card__tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.prod-card__rows { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #f1f5f9; padding-top: 8px; flex: 1; }
+.prod-card__row { display: flex; align-items: flex-start; gap: 6px; }
+.prod-card__key { font-size: 9.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; flex-shrink: 0; padding-top: 1px; }
+.prod-card__val { font-size: 11.5px; color: #475569; line-height: 1.5; word-break: break-all; }
+.prod-card__val--mono { font-family: 'JetBrains Mono', 'SF Mono', monospace; }
 
-.prod-card__attrs {
-  display: flex; flex-wrap: wrap; gap: 6px 16px;
-  font-size: 12px; color: #475569; margin-bottom: 10px;
-}
-.prod-card__attrs label { color: #94a3b8; margin-right: 3px; }
+.prod-card__action { display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 8px; border-top: 1px solid #f1f5f9; }
 
-.prod-card__bottom { display: flex; align-items: center; justify-content: space-between; }
-.prod-card__times { display: flex; gap: 12px; font-size: 11px; color: #94a3b8; }
+.wh-pill { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
+.wh-pill--pending { background: #f1f5f9; color: #64748b; }
+.wh-pill--in { background: #dcfce7; color: #16a34a; }
+.wh-pill--out { background: #dbeafe; color: #2563eb; }
+.wh-pill--qc-pass { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.wh-pill--qc-fail { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 </style>

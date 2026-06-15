@@ -3,103 +3,120 @@
     v-model="visible"
     title="仓储详情"
     :subtitle="detail?.recordNo || ''"
-    width="960px"
+    width="980px"
     :show-footer="false"
     @modal-close="visible = false">
 
-    <div v-if="detail" style="display:flex;gap:20px;align-items:flex-start;padding:0 8px 8px">
-      <!-- 左侧信息 -->
-      <div style="width:220px;flex-shrink:0">
-        <div class="dwd-pt-card">
-          <div class="dwd-pt-avatar"><span>{{ detail.patientName?.charAt(0) || '?' }}</span></div>
-          <div class="dwd-pt-meta">
-            <div class="dwd-pt-name">{{ detail.patientName }}</div>
-            <div class="dwd-pt-tags">
-              <span class="dwd-pt-tag">{{ detail.hospitalName?.slice(0, 6) || '—' }}</span>
-            </div>
+    <div v-if="detail" class="sdd-layout">
+      <!-- 左侧 -->
+      <div class="sdd-sidebar">
+        <!-- 患者卡片 -->
+        <div class="sdd-patient">
+          <div class="sdd-patient__avatar">{{ detail.patientName?.charAt(0) || '?' }}</div>
+          <div class="sdd-patient__info">
+            <div class="sdd-patient__name">{{ detail.patientName }}</div>
+            <div class="sdd-patient__hospital">{{ detail.hospitalName }}</div>
+          </div>
+          <div class="sdd-patient__badges">
+            <span v-if="detail.isUrgent === 1" class="sdd-badge sdd-badge--urgent">加急</span>
+            <span v-if="detail.isPostal === 1" class="sdd-badge sdd-badge--postal">邮寄</span>
           </div>
         </div>
 
-        <div class="dwd-order-grid" style="margin-top:12px">
-          <div class="dwd-order-grid__label">流转卡编号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.recordNo || '—' }}</div>
-          <div class="dwd-order-grid__label">订单编号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.orderNo || '—' }}</div>
-          <div class="dwd-order-grid__label">数据包编号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.designPackageCode || '—' }}</div>
-          <div class="dwd-order-grid__label">生产批号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.productionBatchNo || '—' }}</div>
-          <div class="dwd-order-grid__label">原材料批号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.materialBatchNo || '—' }}</div>
-          <div class="dwd-order-grid__label">医院</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.hospitalName || '—' }}</div>
-          <div class="dwd-order-grid__label">科室</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.hospitalDeptName || '—' }}</div>
-          <div class="dwd-order-grid__label">医生</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.doctorName || '—' }}</div>
-          <div class="dwd-order-grid__label">期望交付</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.expectedDeliveryDate?.replace('T', ' ') || '—' }}</div>
-          <div class="dwd-order-grid__label">加工中心</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.processingCenterName || '—' }}</div>
+        <!-- 统计条 -->
+        <div class="sdd-stats">
+          <div class="sdd-stat">
+            <span class="sdd-stat__num">{{ detail.totalCount }}</span>
+            <span class="sdd-stat__label">总数</span>
+          </div>
+          <div class="sdd-stat sdd-stat--pending">
+            <span class="sdd-stat__num">{{ detail.pendingWarehouseInCount }}</span>
+            <span class="sdd-stat__label">待入库</span>
+          </div>
+          <div class="sdd-stat sdd-stat--in">
+            <span class="sdd-stat__num">{{ detail.warehousedCount }}</span>
+            <span class="sdd-stat__label">已入库</span>
+          </div>
+          <div class="sdd-stat sdd-stat--out">
+            <span class="sdd-stat__num">{{ detail.warehouseOutCount }}</span>
+            <span class="sdd-stat__label">已出库</span>
+          </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px">
-          <div class="wh-stat-chip">
-            <span class="wh-stat-chip__num">{{ detail.totalCount }}</span>
-            <span class="wh-stat-chip__label">总数</span>
-          </div>
-          <div class="wh-stat-chip wh-stat-chip--pending">
-            <span class="wh-stat-chip__num">{{ detail.pendingWarehouseInCount }}</span>
-            <span class="wh-stat-chip__label">待入库</span>
-          </div>
-          <div class="wh-stat-chip wh-stat-chip--in">
-            <span class="wh-stat-chip__num">{{ detail.warehousedCount }}</span>
-            <span class="wh-stat-chip__label">已入库</span>
-          </div>
-          <div class="wh-stat-chip wh-stat-chip--out">
-            <span class="wh-stat-chip__num">{{ detail.warehouseOutCount }}</span>
-            <span class="wh-stat-chip__label">已出库</span>
+        <!-- 字段列表 -->
+        <div class="sdd-fields">
+          <div v-for="field in metaFields" :key="field.label" class="sdd-field">
+            <span class="sdd-field__label">{{ field.label }}</span>
+            <span class="sdd-field__value">{{ field.value || '—' }}</span>
           </div>
         </div>
       </div>
 
       <!-- 右侧产品列表 -->
-      <div style="flex:1;min-width:0;padding-top: 10px">
-        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:10px">
-          产品列表
-          <span style="font-size:12px;font-weight:400;color:#64748b;margin-left:6px">{{ detail.products?.length }} 件</span>
+      <div class="sdd-main">
+        <div class="form-section-header">
+          <span class="form-section-num">01</span>
+          <span class="form-section-line"></span>
+          <span class="form-section-title">产品列表</span>
+          <span class="form-section-count">{{ detail.products?.length }}</span>
         </div>
-        <div class="dprod-list">
-          <div v-for="p in detail.products" :key="p.id" class="dprod-card">
-            <div class="dprod-card__top">
-              <div class="dprod-card__main">
-                <span class="dprod-card__no">{{ p.productNo }}</span>
-                <span class="dprod-card__name">{{ p.productName }}</span>
+        <div class="sdd-prod-list">
+          <div class="sdd-prod-grid">
+            <div v-for="p in detail.products" :key="p.id" class="sdd-prod-card">
+              <div class="sdd-prod-card__header">
+                <div class="sdd-prod-card__name">{{ p.fileName || p.productName }}</div>
+                <div class="sdd-prod-card__tags">
+                  <span class="sdd-pill" :class="`sdd-pill--${prodStatus(p.status)}`">
+                    {{ { warehoused: '已入库', warehouse_out: '已出库' }[p.status] ?? '待入库' }}
+                  </span>
+                  <span v-if="p.qcResult === 'pass'" class="sdd-pill sdd-pill--qc-pass">合格</span>
+                  <span v-else-if="p.qcResult === 'fail'" class="sdd-pill sdd-pill--qc-fail">不合格</span>
+                </div>
               </div>
-              <el-tag v-if="p.status === 'warehoused'" size="small" type="success" effect="plain">已入库</el-tag>
-              <el-tag v-else-if="p.status === 'warehouse_out'" size="small" type="info" effect="plain">已出库</el-tag>
-              <el-tag v-else size="small" effect="plain">待入库</el-tag>
-            </div>
-            <div class="dprod-card__attrs">
-              <span v-if="p.specName"><label>规格</label>{{ p.specName }}</span>
-              <span v-if="p.materialName"><label>材质</label>{{ p.materialName }}</span>
-              <span v-if="p.colorName"><label>颜色</label>{{ p.colorName }}</span>
-              <span v-if="p.certNo"><label>注册证号</label>{{ p.certNo }}</span>
-              <span v-if="p.udiCode"><label>UDI码</label>{{ p.udiCode }}</span>
-              <span v-if="p.fileName"><label>文件名</label>{{ p.fileName }}</span>
-            </div>
-            <div class="dprod-card__times">
-              <span v-if="p.warehouseInTime">入库：{{ p.warehouseInTime }}</span>
-              <span v-if="p.warehouseOutTime">出库：{{ p.warehouseOutTime }}</span>
+              <div class="sdd-prod-card__rows">
+                <div class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">编号</span>
+                  <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.productNo || '—' }}</span>
+                </div>
+                <div v-if="p.specName" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">规格</span>
+                  <span class="sdd-prod-card__val">{{ p.specName }}</span>
+                </div>
+                <div v-if="p.materialName" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">材质</span>
+                  <span class="sdd-prod-card__val">{{ p.materialName }}</span>
+                </div>
+                <div v-if="p.colorName" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">颜色</span>
+                  <span class="sdd-prod-card__val">{{ p.colorName }}</span>
+                </div>
+                <div v-if="p.certNo" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">注册证号</span>
+                  <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.certNo }}</span>
+                </div>
+                <div v-if="p.udiCode" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">UDI</span>
+                  <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.udiCode }}</span>
+                </div>
+                <div v-if="p.warehouseInTime" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">入库</span>
+                  <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.warehouseInTime }}</span>
+                </div>
+                <div v-if="p.warehouseOutTime" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">出库</span>
+                  <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.warehouseOutTime }}</span>
+                </div>
+              </div>
             </div>
           </div>
-          <div v-if="!detail.products?.length" class="dprod-list__empty">暂无产品</div>
+          <div v-if="!detail.products?.length" class="sdd-prod-empty">暂无产品数据</div>
         </div>
       </div>
     </div>
 
-    <div v-else style="text-align:center;padding:60px 0">
-      <el-icon class="is-loading" size="24"><Loading /></el-icon>
+    <div v-else class="sdd-loading">
+      <el-icon class="is-loading" size="22"><Loading /></el-icon>
+      <span>加载中…</span>
     </div>
   </dialog-modal>
 </template>
@@ -123,6 +140,20 @@ const visible = computed({
 
 const detail = ref<WarehouseDetailVO | null>(null)
 
+const prodStatus = (s: string) => ({ warehoused: 'in', warehouse_out: 'out' }[s] ?? 'pending')
+
+const metaFields = computed(() => [
+  { label: '流转卡', value: detail.value?.recordNo },
+  { label: '订单号', value: detail.value?.orderNo },
+  { label: '数据包', value: detail.value?.designPackageCode },
+  { label: '生产批号', value: detail.value?.productionBatchNo },
+  { label: '原料批号', value: detail.value?.materialBatchNo },
+  { label: '科室', value: detail.value?.hospitalDeptName },
+  { label: '医生', value: detail.value?.doctorName },
+  { label: '期望交付', value: detail.value?.expectedDeliveryDate?.replace('T', ' ') },
+  { label: '加工中心', value: detail.value?.processingCenterName },
+])
+
 watch(() => props.modelValue, async (val) => {
   if (!val || !props.recordId) return
   detail.value = null
@@ -132,147 +163,166 @@ watch(() => props.modelValue, async (val) => {
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/style/dialogLeftRight.scss' as *;
+.form-section-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+}
+.form-section-num {
+  font-size: 10px; font-weight: 900; color: #fff; background: #0891b2;
+  letter-spacing: 0.5px; width: 22px; height: 22px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; flex-shrink: 0;
+}
+.form-section-line { display: block; width: 16px; height: 1px; background: #cbd5e1; }
+.form-section-title { font-size: 13px; font-weight: 800; color: #1e293b; letter-spacing: 0.5px; flex: 1; }
+.form-section-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 6px;
+  background: #e0f2fe; border-radius: 20px;
+  font-size: 10px; font-weight: 700; color: #0369a1;
+}
 
-.dwd-pt-card {
-  margin: 10px;
+.sdd-layout {
+  display: flex;
+  gap: 0;
+  min-height: 480px;
+  padding: 15px;
+}
+
+/* ── 左侧 ── */
+.sdd-sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  border-right: 1px solid #f0f4f8;
+  padding: 4px 16px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sdd-patient {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px;
-  background: #fff;
-  border: 1px solid #e8edf5;
-  border-radius: 14px;
-  margin-bottom: 14px;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e8f4fd 100%);
+  border: 1px solid #bae6fd;
+  border-radius: 12px;
   position: relative;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(14, 165, 233, 0.15) 0%, transparent 70%);
-    pointer-events: none;
-  }
 }
-
-.dwd-pt-avatar {
-  width: 40px;
-  height: 40px;
+.sdd-patient__avatar {
+  width: 38px; height: 38px; flex-shrink: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, #0ea5e9, #6366f1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.5px;
-  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3);
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: #fff;
+  box-shadow: 0 3px 10px rgba(14,165,233,0.35);
 }
-
-.dwd-pt-meta { flex: 1; min-width: 0; }
-
-.dwd-pt-name {
-  font-size: 14px;
-  font-weight: 800;
-  color: #1e293b;
-  letter-spacing: 0.3px;
-  margin-bottom: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sdd-patient__info { flex: 1; min-width: 0; }
+.sdd-patient__name {
+  font-size: 14px; font-weight: 700; color: #0f172a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.sdd-patient__hospital { font-size: 11px; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sdd-patient__badges { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
 
-.dwd-pt-tags { display: flex; align-items: center; gap: 3px; }
-
-.dwd-pt-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #64748b;
-  font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+.sdd-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.3px;
 }
+.sdd-badge--urgent { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.sdd-badge--postal { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
 
-.dwd-order-grid {
-  padding: 0 10px;
+.sdd-stats {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0;
-  margin-bottom: 14px;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }
+.sdd-stat {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px 6px; border-radius: 10px; background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.sdd-stat--pending { background: #fffbeb; border-color: #fde68a; }
+.sdd-stat--in { background: #f0fdf4; border-color: #86efac; }
+.sdd-stat--out { background: #eff6ff; border-color: #93c5fd; }
+.sdd-stat__num { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1; }
+.sdd-stat__label { font-size: 10px; color: #94a3b8; margin-top: 3px; font-weight: 500; }
 
-.dwd-order-grid__label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  padding: 6px 0;
+.sdd-fields { display: flex; flex-direction: column; }
+.sdd-field {
+  display: flex; align-items: baseline; gap: 6px;
+  padding: 5px 0;
   border-bottom: 1px solid #f1f5f9;
-  display: flex;
-  align-items: center;
-  &:nth-last-child(-n+2) { border-bottom: none; }
+  &:last-child { border-bottom: none; }
+}
+.sdd-field__label {
+  font-size: 10px; font-weight: 700; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  flex-shrink: 0; width: 52px;
+}
+.sdd-field__value {
+  font-size: 11.5px; font-weight: 600; color: #374151;
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
 }
 
-.dwd-order-grid__value {
-  padding: 6px 8px;
-  border-bottom: 1px solid #f1f5f9;
-  display: flex;
-  align-items: center;
-  &:nth-last-child(-n+2) { border-bottom: none; }
+/* ── 右侧 ── */
+.sdd-main {
+  flex: 1; min-width: 0;
+  padding: 4px 0 8px 20px;
+  display: flex; flex-direction: column;
 }
 
-.dwd-order-grid__value--mono {
-  font-size: 11px;
-  font-weight: 600;
-  color: #475569;
-  font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sdd-prod-list {
+  flex: 1; overflow-y: auto; max-height: 500px;
+}
+.sdd-prod-empty { text-align: center; padding: 48px 0; color: #cbd5e1; font-size: 13px; }
+
+.sdd-prod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.sdd-prod-card {
+  background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;
+  transition: all .2s cubic-bezier(.16,1,.3,1);
+  &:hover { border-color: #0ea5e9; box-shadow: 0 4px 16px rgba(14,165,233,.1); transform: translateY(-1px); }
+}
+.sdd-prod-card__header {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+}
+.sdd-prod-card__name {
+  font-size: 13px; font-weight: 800; color: #1e293b;
+  flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sdd-prod-card__tags { display: flex; gap: 4px; flex-shrink: 0; }
+.sdd-prod-card__rows {
+  display: flex; flex-direction: column; gap: 4px;
+  border-top: 1px solid #f1f5f9; padding-top: 8px;
+}
+.sdd-prod-card__row { display: flex; align-items: flex-start; gap: 6px; }
+.sdd-prod-card__key {
+  font-size: 9.5px; font-weight: 800; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: .5px;
+  white-space: nowrap; flex-shrink: 0; padding-top: 1px;
+}
+.sdd-prod-card__val {
+  font-size: 11.5px; color: #475569; line-height: 1.5; word-break: break-all;
+  &--mono { font-family: 'JetBrains Mono', 'SF Mono', monospace; }
 }
 
-.wh-stat-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  min-width: 52px;
+.sdd-pill {
+  display: inline-block; font-size: 10.5px; font-weight: 600;
+  padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+  &--pending { background: #f1f5f9; color: #64748b; }
+  &--in { background: #dcfce7; color: #16a34a; }
+  &--out { background: #dbeafe; color: #2563eb; }
+  &--qc-pass { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  &--qc-fail { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 }
-.wh-stat-chip--pending { background: #fef3c7; }
-.wh-stat-chip--in { background: #dcfce7; }
-.wh-stat-chip--out { background: #e0f2fe; }
-.wh-stat-chip__num { font-size: 18px; font-weight: 700; line-height: 1.2; color: #1e293b; }
-.wh-stat-chip__label { font-size: 11px; color: #64748b; margin-top: 2px; }
 
-.dprod-list { display: flex; flex-direction: column; gap: 8px; max-height: 500px; overflow-y: auto; padding-top: 8px; }
-.dprod-list__empty { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
-
-.dprod-card {
-  border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;
-  background: #fff; transition: box-shadow 0.15s;
+/* 加载态 */
+.sdd-loading {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 80px 0; color: #94a3b8; font-size: 13px;
 }
-.dprod-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-
-.dprod-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.dprod-card__main { display: flex; flex-direction: column; gap: 2px; }
-.dprod-card__no { font-size: 13px; font-weight: 600; color: #1e293b; }
-.dprod-card__name { font-size: 12px; color: #64748b; }
-
-.dprod-card__attrs {
-  display: flex; flex-wrap: wrap; gap: 4px 14px;
-  font-size: 12px; color: #475569; margin-bottom: 6px;
-}
-.dprod-card__attrs label { color: #94a3b8; margin-right: 3px; }
-
-.dprod-card__times { display: flex; gap: 12px; font-size: 11px; color: #94a3b8; }
 </style>
