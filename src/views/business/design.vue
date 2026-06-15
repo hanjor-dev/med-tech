@@ -29,7 +29,7 @@
           <div class="card-header">
             <div class="card-title">工单列表</div>
             <div class="header-actions">
-            <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:workExport'">
+            <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:WorkExport'">
               <el-icon>
                 <Download />
               </el-icon>
@@ -298,7 +298,13 @@
                       <el-dropdown-menu>
                         <template v-for="action in getRowActions(row)" :key="action.command">
                           <el-dropdown-item :command="action.command" :divided="action.divided">
-                            <span v-if="!action.permission || hasPermission(action.permission)">
+                            <span v-if="action.permission" v-permission="action.permission">
+                              <el-icon>
+                                <component :is="action.icon" />
+                              </el-icon>
+                              {{ action.label }}
+                            </span>
+                            <span v-else>
                               <el-icon>
                                 <component :is="action.icon" />
                               </el-icon>
@@ -410,8 +416,11 @@ import { orderCancel } from '@/api/order'
 import $axios from '@/utils/http'
 import pageBox from '@/components/pageBox.vue'
 import dayjs from 'dayjs'
+import { useUserInfo } from '@/stores/userInfo'
 
 defineOptions({ name: 'DesignView' })
+
+const userInfoStore = useUserInfo()
 
 // ── 常量 ───────────────────────────────────────────────────────────────
 
@@ -742,7 +751,7 @@ interface ActionItem {
 }
 
 const hasPermission = (permission: string): boolean => {
-  return true // 权限判断由 v-permission 指令处理，此处统一返回 true
+  return userInfoStore.hasPermission(permission)
 }
 
 const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
@@ -755,7 +764,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
       { command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView' },
       { command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' },
-    ]
+    ].filter(action => !action.permission || hasPermission(action.permission))
   }
 
   if (status === 2010) {
@@ -786,7 +795,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     actions.push({ command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' })
     actions.push({ command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' })
     actions.push({ command: 'cancel', label: '订单取消', icon: Remove, permission: 'design:Cancel' })
-    return actions
+    return actions.filter(action => !action.permission || hasPermission(action.permission))
   }
 
   // 其他状态默认全部操作（但分配设计师仅在 status === 1030 或 2010 时显示）
@@ -804,7 +813,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
   // if (status === 1030 || status === 2010) {
   //   baseActions.splice(1, 0, { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' })
   // }
-  return baseActions
+  return baseActions.filter(action => !action.permission || hasPermission(action.permission))
 }
 
 // ── 操作 ──────────────────────────────────────────────────────────
