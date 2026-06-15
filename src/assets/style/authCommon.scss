@@ -1,3 +1,5 @@
+@use "sass:color";
+
 /**
  * Auth 模块公共样式
  * 适用于 src/views/auth/ 下所有页面（role.vue / account.vue / resource.vue）
@@ -261,7 +263,7 @@
   padding-bottom: 55px;
 
   .el-table{
-    --el-table-row-hover-bg-color: #{lighten(#2f5bff, 42)};
+    --el-table-row-hover-bg-color: #{color.adjust(#2f5bff, $lightness: 42%)};
     --el-table-current-row-bg-color: #f3f4f6;
     .selected-row {
       // .el-table__cell{

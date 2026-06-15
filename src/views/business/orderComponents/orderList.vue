@@ -367,7 +367,7 @@
                         </span>
                       </el-dropdown-item>
 
-                      <el-dropdown-item @click.stop="handleAssignDesigner(row)" v-if="row.phase === 20 && (row.status === 1030 || row.status === 2010)">
+                      <el-dropdown-item @click.stop="handleAssignDesigner(row)" v-if="row.status === 1030 || row.status === 2010">
                         <span class="icon-tag" v-permission="'design:AssignDesigner'">
                           <el-icon>
                             <User />

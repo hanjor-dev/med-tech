@@ -36,7 +36,7 @@
           </div>
         </template>
 
-        <div v-if="activeView === 'product'" class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
+        <div v-if="activeView === 'product'" class="list-table-wrap">
           <el-table :data="productTableData" v-loading="productLoading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column type="index" label="序号" width="50" align="center" />
@@ -93,7 +93,7 @@
           @current-change="(v) => { productPageInfo.currentPage = v; fetchProductList() }"
           @size-change="(v) => { productPageInfo.pageSize = v; productPageInfo.currentPage = 1; fetchProductList() }" />
 
-        <div v-if="activeView === 'record'" class="list-table-wrap" style="flex:1;min-height:0;overflow:hidden;">
+        <div v-if="activeView === 'record'" class="list-table-wrap">
           <el-table ref="tableRef" :data="tableData" v-loading="loading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
             <el-table-column type="index" label="序号" width="60" align="center" fixed />
@@ -602,8 +602,23 @@ onUnmounted(() => {
   justify-content: space-between;
 }
 .card-title { font-size: 14px; font-weight: 700; color: #0f172a; }
+
 .list-table-wrap {
-  max-height: calc(100% - 60px) !important;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  padding-bottom: 55px;
+
+  .el-table {
+    --el-table-row-hover-bg-color: #e0e7ff;
+    --el-table-current-row-bg-color: #f3f4f6;
+
+    .el-table__body-wrapper {
+      overflow-y: auto;
+    }
+  }
 }
 
 .qr-sheet {

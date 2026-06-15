@@ -16,8 +16,7 @@
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'classic' }" @click="switchTab('classic')" v-permission="'order:TabCase'">
           经典案例
         </button>
-        <!-- v-permission="'order:ModifyApply'" -->
-        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'modifyApply' }" @click="switchTab('modifyApply')" >
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'modifyApply' }" @click="switchTab('modifyApply')" v-permission="'order:ModifyApply'">
           修改申请列表
         </button>
       </div>
