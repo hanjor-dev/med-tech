@@ -970,6 +970,8 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/assets/style/authCommon.scss' as *;
+
 .order-code-cell {
   display: flex;
   align-items: center;
