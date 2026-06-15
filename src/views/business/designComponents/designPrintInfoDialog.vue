@@ -218,7 +218,8 @@
                     <label class="dpid2-field__label">打印模型<span class="dpid2-field__req">*</span></label>
                     <el-select v-model="row.packageFileIds" placeholder="请选择打印模型" size="small" multiple clearable
                       :disabled="pkgFiles.length === 0">
-                      <el-option v-for="f in pkgFiles" :key="f.id" :label="stripExt(f.fileName)" :value="f.id" />
+                      <el-option v-for="f in pkgFiles" :key="f.id" :label="stripExt(f.fileName)" :value="f.id"
+                        :disabled="isFileSelectedByOther(f.id, idx)" />
                     </el-select>
                   </div>
                 </div>
@@ -487,6 +488,14 @@ const getCertNo = (specId?: number) => {
     if (spec) return spec.certNo || ''
   }
   return ''
+}
+
+// 判断文件是否已被其他行选中
+const isFileSelectedByOther = (fileId: number, currentRowIdx: number) => {
+  return productRows.value.some((row, idx) => {
+    if (idx === currentRowIdx) return false
+    return row.packageFileIds?.includes(fileId) ?? false
+  })
 }
 
 // ============================================================
@@ -1222,6 +1231,20 @@ watch(visible, async (val) => {
 
   to {
     transform: rotate(360deg);
+  }
+}
+
+// 打印模型选项：已被其他产品选中的显示为灰色
+:deep(.el-select-dropdown__item.is-disabled) {
+  color: #a8abb2 !important;
+  cursor: not-allowed;
+  background-color: #f5f7fa;
+
+  &::after {
+    content: '(已被其他产品使用)';
+    margin-left: 6px;
+    font-size: 10px;
+    color: #909399;
   }
 }
 </style>

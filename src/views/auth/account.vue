@@ -499,7 +499,7 @@
                 <el-input v-model="userForm.assetNumber" placeholder="资产编号（可选）" clearable />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="12" v-if="showChargingTemplate">
               <el-form-item label="收费模板" prop="chargingTemplateId">
                 <el-select v-model="userForm.chargingTemplateId" placeholder="请选择收费模板" style="width: 100%" clearable
                   :loading="chargingTemplateLoading">
@@ -1113,6 +1113,11 @@ const isDesignerRole = computed(() => {
   return code === 'designer' || code === 'designer-manager'
 })
 
+// 是否显示收费模板（仅业务账户需要）
+const showChargingTemplate = computed(() => {
+  return userForm.value.accountType === '6.2'
+})
+
 // 弹窗：过滤后的模板列表（按关键词搜索）
 const dialogFilteredTemplateList = computed(() => {
   const kw = dialogHospitalSearchKeyword.value.trim().toLowerCase()
@@ -1444,6 +1449,10 @@ const handleRoleChange = async (value: number | undefined) => {
   userForm.value.qualification = ''
   qualificationFileList.value = []
   avatarFileList.value = []
+  // 清空收费模板（非业务账户不需要）
+  if (userForm.value.accountType !== '6.2') {
+    userForm.value.chargingTemplateId = undefined
+  }
 
   // 重置加工中心（角色变更时清空）
   userForm.value.centerId = undefined
