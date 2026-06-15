@@ -50,8 +50,28 @@
           <el-table-column prop="classicCaseByName" label="标记人" width="100" align="center" />
           <el-table-column label="操作" width="100" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button text class="action-btn" @click="handleView(row)" title="查看详情"><span
-                class="iconfont icon-chakan2"></span></el-button>
+              <el-dropdown trigger="click">
+                <el-button text :icon="MoreFilled" />
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click.stop="handleView(row)">
+                      <span class="icon-tag" v-permission="'order:View'">
+                        <el-icon><View /></el-icon>查看详情
+                      </span>
+                    </el-dropdown-item>
+                    <el-dropdown-item @click.stop="handleDicomView(row)" divided>
+                      <span class="icon-tag" v-permission="'order:DicomView'">
+                        <el-icon><Monitor /></el-icon>可视化预览
+                      </span>
+                    </el-dropdown-item>
+                    <el-dropdown-item @click.stop="handleEncodeView(row)">
+                      <span class="icon-tag" v-permission="'order:EncodeView'">
+                        <el-icon><Link /></el-icon>生成二维码
+                      </span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
@@ -69,9 +89,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
+import { MoreFilled, View, Monitor, Link } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import { classicCaseDetail, classicCaseList, ClassicCaseListQuery, type ClassicCaseVO } from '@/api/order'
+import $axios from '@/utils/http'
 import dayjs from 'dayjs'
 
 defineOptions({ name: 'ClassicCaseList' })
@@ -100,6 +122,26 @@ const handleView = async (row: ClassicCaseVO) => {
   const res = await classicCaseDetail(row.id)
   detailOrder.value = res
   showDetailDialog.value = true
+}
+
+const handleDicomView = async (row: ClassicCaseVO) => {
+  try {
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
+    const encoded = btoa(JSON.stringify(res))
+    const url = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    window.open(url, '_blank')
+  } catch {
+  }
+}
+
+const handleEncodeView = async (row: ClassicCaseVO) => {
+  try {
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
+    const encoded = btoa(JSON.stringify(res))
+    const url = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    window.open(url, '_blank')
+  } catch {
+  }
 }
 
 // ── 数据加载 ─────────────────────────────────────────────────────────

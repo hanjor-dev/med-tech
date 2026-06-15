@@ -396,7 +396,7 @@
                           </el-icon>生成二维码
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleMarkClassicCase(row)" v-if="row.phase === 80" divided :disabled="addMarkLoading">
+                      <el-dropdown-item @click.stop="handleMarkClassicCase(row)" v-if="row.phase === 80 || row.status === 6030" divided :disabled="addMarkLoading">
                         <span class="icon-tag" v-permission="'order:MarkCase'">
                           <el-icon>
                             <Star />
