@@ -75,6 +75,16 @@
               </template>
             </el-table-column>
 
+            <el-table-column label="连接状态" width="100" align="center">
+              <template #default="{ row }">
+                <span v-if="row.connectionStatus === 1 || row.connectionStatus === 0" class="status-badge" :class="row.connectionStatus === 1 ? 'status-badge--online' : 'status-badge--offline'">
+                  <span class="status-dot" :class="row.connectionStatus === 1 ? 'status-dot--online' : 'status-dot--offline'" />
+                  {{ row.connectionStatus === 1 ? '在线' : '离线' }}
+                </span>
+                <span v-else>-</span>
+              </template>
+            </el-table-column>
+
             <el-table-column label="状态" width="90" align="center">
               <template #default="{ row }">
                 <span class="status-badge" :class="row.status === 1 ? 'status-badge--active' : 'status-badge--inactive'">
@@ -157,6 +167,16 @@
               <div class="detail-stat">
                 <p class="detail-label">联系电话</p>
                 <p class="detail-value">{{ selectedCenter.contactPhone || '-' }}</p>
+              </div>
+              <div class="detail-stat">
+                <p class="detail-label">连接状态</p>
+                <p class="detail-value">
+                  <span v-if="selectedCenter.connectionStatus === 1 || selectedCenter.connectionStatus === 0" class="status-badge" :class="selectedCenter.connectionStatus === 1 ? 'status-badge--online' : 'status-badge--offline'">
+                    <span class="status-dot" :class="selectedCenter.connectionStatus === 1 ? 'status-dot--online' : 'status-dot--offline'" />
+                    {{ selectedCenter.connectionStatus === 1 ? '在线' : '离线' }}
+                  </span>
+                  <span v-else>-</span>
+                </p>
               </div>
             </div>
 
@@ -643,5 +663,25 @@ onMounted(async () => {
 
 .dialog-shell {
   overflow: auto;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.status-badge--online {
+  background: #e8f8ee;
+  color: #67c23a;
+  .status-dot--online { background: #67c23a; }
+}
+
+.status-badge--offline {
+  background: #f4f4f5;
+  color: #909399;
+  .status-dot--offline { background: #909399; }
 }
 </style>

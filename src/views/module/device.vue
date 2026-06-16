@@ -34,7 +34,7 @@
             :header-cell-style="{ background: '#f9fafb' }"
             stripe
           >
-            <el-table-column label="设备信息" min-width="200">
+            <el-table-column label="设备信息" min-width="180">
               <template #default="{ row }">
                 <div class="device-info-cell">
                   <div class="device-avatar" :style="{ background: getAvatarBg(row.deviceName) }">
@@ -48,7 +48,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="设备类型" width="140" align="center">
+            <el-table-column label="设备类型" width="130" align="center">
               <template #default="{ row }">
                 <el-tag size="small" effect="plain" :type="getDeviceTypeTagType(row.deviceType)">
                   {{ deviceTypeNameMap[row.deviceType] || row.deviceType }}
@@ -56,7 +56,7 @@
               </template>
             </el-table-column>
 
-            <el-table-column label="所属中心" prop="centerName" min-width="140" show-overflow-tooltip>
+            <el-table-column label="所属中心" prop="centerName" min-width="120" show-overflow-tooltip align="center">
               <template #default="{ row }">
                 <span>{{ row.centerName || '-' }}</span>
               </template>
@@ -65,17 +65,8 @@
             <el-table-column label="运行状态" width="100" align="center">
               <template #default="{ row }">
                 <span class="status-badge" :class="getStateBadgeClass(row.state)">
-                  <span class="status-dot" :class="`status-dot--s${row.state}`" />
-                  {{ row.state === 0 ? '空闲' : row.state === 1 ? '占用' : '未知' }}
-                </span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="连接状态" width="100" align="center">
-              <template #default="{ row }">
-                <span class="status-badge" :class="row.connectionStatus === 1 ? 'status-badge--online' : 'status-badge--offline'">
-                  <span class="status-dot" :class="row.connectionStatus === 1 ? 'status-dot--online' : 'status-dot--offline'" />
-                  {{ row.connectionStatus === 1 ? '在线' : '离线' }}
+                  <span class="status-dot" :class="row.state === 0 ? 'status-dot--s0' : 'status-dot--s1'" />
+                  {{ row.state === 0 ? '空闲' : '占用' }}
                 </span>
               </template>
             </el-table-column>
@@ -151,25 +142,14 @@
 
             <div class="detail-code-tag">{{ selectedDevice.deviceId }}</div>
 
-            <div class="detail-stats">
-              <div class="detail-stat">
-                <p class="detail-label">运行状态</p>
-                <p class="detail-value">
-                  <span class="status-badge" :class="getStateBadgeClass(selectedDevice.state)">
-                    <span class="status-dot" :class="`status-dot--s${selectedDevice.state}`" />
-                    {{ selectedDevice.state === 0 ? '空闲' : selectedDevice.state === 1 ? '占用' : '未知' }}
-                  </span>
-                </p>
-              </div>
-              <div class="detail-stat">
-                <p class="detail-label">连接状态</p>
-                <p class="detail-value">
-                  <span class="status-badge" :class="selectedDevice.connectionStatus === 1 ? 'status-badge--online' : 'status-badge--offline'">
-                    <span class="status-dot" :class="selectedDevice.connectionStatus === 1 ? 'status-dot--online' : 'status-dot--offline'" />
-                    {{ selectedDevice.connectionStatus === 1 ? '在线' : '离线' }}
-                  </span>
-                </p>
-              </div>
+            <div class="detail-item">
+              <p class="detail-label">运行状态</p>
+              <p class="detail-value">
+                <span class="status-badge" :class="getStateBadgeClass(selectedDevice.state)">
+                  <span class="status-dot" :class="selectedDevice.state === 0 ? 'status-dot--s0' : 'status-dot--s1'" />
+                  {{ selectedDevice.state === 0 ? '空闲' : '占用' }}
+                </span>
+              </p>
             </div>
 
             <div class="detail-stats">
@@ -289,7 +269,6 @@ import {
 const loading = ref(false)
 const searchText = ref('')
 const filterCenterId = ref<number | null>(null)
-const filterConnectionStatus = ref<number | undefined>()
 const filterState = ref<number | undefined>()
 const filterDeviceType = ref<string | undefined>()
 const selectedDevice = ref<DeviceVO | null>(null)
@@ -353,15 +332,6 @@ const filterSelects = computed(() => [
     ],
   },
   {
-    modelKey: 'connectionStatus',
-    placeholder: '连接状态',
-    options: [
-      { label: '全部', value: '' },
-      { label: '在线', value: 1 },
-      { label: '离线', value: 0 },
-    ],
-  },
-  {
     modelKey: 'state',
     placeholder: '运行状态',
     options: [
@@ -376,7 +346,7 @@ const stats = computed(() => [
   { label: '设备总数', value: pageInfo.totalCount, icon: Monitor },
   { label: '在线设备', value: devices.value.filter(d => d.connectionStatus === 1).length, icon: CircleCheck },
   { label: '空闲设备', value: devices.value.filter(d => d.state === 0).length, icon: VideoPause },
-  { label: '占用设备', value: devices.value.filter(d => d.state === 1).length, icon: Loading },
+  { label: '占用设备', value: devices.value.filter(d => d.state !== 0 && d.state != null).length, icon: Loading },
 ])
 
 // ========== Rules ==========
@@ -401,7 +371,7 @@ const getAvatarText = (name: string): string => {
 const getDeviceTypeTagType = (deviceType: string): any => DEVICE_TYPE_TAG[deviceType] || 'info'
 
 const getStateBadgeClass = (state: number): string =>
-  state === 0 ? 'status-badge--idle' : state === 1 ? 'status-badge--busy' : 'status-badge--offline'
+  state === 0 ? 'status-badge--idle' : 'status-badge--busy'
 
 const loadData = async () => {
   loading.value = true
@@ -411,7 +381,6 @@ const loadData = async () => {
       pageSize: pageInfo.pageSize,
       centerId: filterCenterId.value,
       deviceType: filterDeviceType.value ?? null,
-      connectionStatus: filterConnectionStatus.value ?? null,
       state: filterState.value ?? null,
       deviceId: searchText.value.trim() || null,
     })
@@ -431,7 +400,6 @@ const loadData = async () => {
 const onFilterChange = (key: string, value: any) => {
   if (key === 'deviceType') filterDeviceType.value = value === '' ? undefined : value
   if (key === 'centerId') filterCenterId.value = value === '' ? null : value
-  if (key === 'connectionStatus') filterConnectionStatus.value = value === '' ? undefined : value
   if (key === 'state') filterState.value = value === '' ? undefined : value
 }
 
@@ -439,7 +407,6 @@ const handleReset = () => {
   searchText.value = ''
   filterDeviceType.value = undefined
   filterCenterId.value = null
-  filterConnectionStatus.value = undefined
   filterState.value = undefined
   pageInfo.currentPage = 1
 }
@@ -553,7 +520,7 @@ const openDeviceDialog = () => {
 }
 
 // ========== Watchers ==========
-watch([searchText, filterCenterId, filterDeviceType, filterConnectionStatus, filterState], () => {
+watch([searchText, filterCenterId, filterDeviceType, filterState], () => {
   pageInfo.currentPage = 1
   loadData()
 })
