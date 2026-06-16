@@ -110,8 +110,8 @@ export function userChangeStatus(id: number, status: number) {
 }
 
 /** 重置用户密码 */
-export function userResetPassword(id: number, newPassword: string) {
-  return $axios(`/system/user/${id}/reset-password`, { method: 'put', data: { newPassword } })
+export function userResetPassword(id: number) {
+  return $axios(`/system/user/${id}/reset-password`, { method: 'put' })
 }
 
 /** 查询用户关联的医院列表 */

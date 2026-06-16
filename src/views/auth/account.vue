@@ -685,19 +685,6 @@
     </div>
   </dialog-modal>
 
-  <!-- 重置密码弹窗 -->
-  <dialog-modal v-model="resetPwdDialogVisible" title="重置密码" subtitle="为账户设置新的登录密码" width="480px"
-    :loading="resetPwdDialogLoading" @modal-close="resetPwdDialogVisible = false"
-    @modal-confirm="handleConfirmResetPwd">
-    <div class="dialog-shell">
-      <p class="reset-pwd-tip">将为账户 <strong>{{ resetPwdTargetUser?.realName }}</strong> 重置密码</p>
-      <el-form :model="resetPwdForm" :rules="resetPwdRules" ref="resetPwdFormRef">
-        <el-form-item label="新密码" prop="newPassword">
-          <el-input v-model="resetPwdForm.newPassword" placeholder="请输入新密码（6-20位）" show-password />
-        </el-form-item>
-      </el-form>
-    </div>
-  </dialog-modal>
 </template>
 
 <script setup lang="ts">
@@ -765,10 +752,8 @@ const userDialogVisible = ref(false)
 const userDialogLoading = ref(false)
 const hospitalDialogVisible = ref(false)
 const hospitalDialogLoading = ref(false)
-const resetPwdDialogVisible = ref(false)
 const resetPwdDialogLoading = ref(false)
 const userFormRef = ref<FormInstance>()
-const resetPwdFormRef = ref<FormInstance>()
 const defaultPassword = ref('123456')
 const autoUsernameEnabled = ref(false)
 const usernamePreviewLoading = ref(false)
@@ -815,7 +800,6 @@ const onFilterSearch = (keyword: string) => {
 
 const editingUser = ref<UserVO | null>(null)
 const hospitalTargetUser = ref<UserVO | null>(null)
-const resetPwdTargetUser = ref<UserVO | null>(null)
 // hospital dialog 的打开来源：'userForm' | 'sidebar'
 const hospitalDialogSource = ref<'userForm' | 'sidebar' | null>(null)
 const selectedHospitalIds = ref<number[]>([])
@@ -875,10 +859,6 @@ const userForm = ref<UserForm>({
   assetNumber: '',
   chargingTemplateId: undefined,
   centerId: undefined,
-})
-
-const resetPwdForm = reactive({
-  newPassword: '123456'
 })
 
 // ========== Computed ==========
@@ -1314,13 +1294,6 @@ const userRules: FormRules = {
       },
       trigger: 'change'
     }
-  ]
-}
-
-const resetPwdRules: FormRules = {
-  newPassword: [
-    { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度为 6-20 位', trigger: 'blur' }
   ]
 }
 
@@ -1786,27 +1759,33 @@ const handleSaveHospital = async () => {
   }
 }
 
-const handleResetPwd = (user: UserVO) => {
-  resetPwdTargetUser.value = user
-  resetPwdForm.newPassword = '123456'
-  resetPwdDialogVisible.value = true
+const handleResetPwd = async (user: UserVO) => {
+  resetPwdDialogLoading.value = true
+  let password = '123456'
+  try {
+    const config: any = await getConfigDetailByKey('default.password')
+    password = config?.configValue || '123456'
+    await ElMessageBox.confirm(
+      `是否确认重置密码？重置后的密码为 ${password}。`,
+      '重置密码',
+      {
+        confirmButtonText: '确认',
+        cancelButtonText: '取消',
+        type: 'warning',
+      },
+    )
+    await userResetPassword(user.id)
+    ElMessage.success('密码重置成功')
+  } catch (e: any) {
+    if (e !== 'cancel') {
+      ElMessage.error(e?.message || '重置失败')
+    }
+  } finally {
+    resetPwdDialogLoading.value = false
+  }
 }
 
-const handleConfirmResetPwd = async () => {
-  if (!resetPwdFormRef.value || !resetPwdTargetUser.value) return
-  await resetPwdFormRef.value.validate(async (valid) => {
-    if (valid) {
-      resetPwdDialogLoading.value = true
-      try {
-        await userResetPassword(resetPwdTargetUser.value?.id || 0, resetPwdForm.newPassword)
-        ElMessage.success('密码重置成功')
-        resetPwdDialogVisible.value = false
-      } finally {
-        resetPwdDialogLoading.value = false
-      }
-    }
-  })
-}
+const handleConfirmResetPwd = () => {}
 
 const getAvatarBg = (name: string): string => {
   const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585']
