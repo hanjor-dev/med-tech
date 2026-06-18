@@ -9,6 +9,7 @@
 					</el-icon>
 				</button>
 				<Breadcrumb />
+				<NotificationBell />
 				<User />
 			</div>
 		</div>
@@ -21,6 +22,7 @@ import { storeToRefs } from 'pinia';
 import { useGlobal } from '@/stores/global';
 import Breadcrumb from '../headerView/breadcrumb.vue';
 import User from '../headerView/user.vue';
+import NotificationBell from '@/components/NotificationBell.vue';
 import { Expand, Fold } from '@element-plus/icons-vue';
 
 const globalStore = useGlobal();
@@ -56,5 +58,9 @@ const { toggleAside } = globalStore;
 		background: rgba(0, 0, 0, 0.06);
 		color: #374151;
 	}
+}
+
+.layout-navbars-breadcrumb-index :deep(.notification-bell) {
+	margin-right: 20px;
 }
 </style>
