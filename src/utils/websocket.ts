@@ -15,6 +15,7 @@ export class NotificationWebSocket {
 		const token = Session.get('token');
 		if (!token) return;
 
+		console.log(`[WS] 正在连接: ${this.url}`);
 		this.isManualClose = false;
 		this.ws = new WebSocket(this.url);
 
@@ -28,6 +29,7 @@ export class NotificationWebSocket {
 		this.ws.onmessage = (e) => {
 			try {
 				const data = JSON.parse(e.data);
+				console.log('[WS] 收到消息:', data);
 				this.onMessage(data);
 			} catch (err) {
 				console.error('[WS] 消息解析失败', err);
@@ -43,6 +45,7 @@ export class NotificationWebSocket {
 			this.stopHeartbeat();
 			if (!this.isManualClose) {
 				const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
+				console.log(`[WS] ${delay / 1000}s 后重连 (第${this.reconnectAttempts + 1}次)`);
 				this.reconnectAttempts++;
 				this.reconnectTimer = setTimeout(() => this.connect(), delay);
 			}

@@ -1,85 +1,235 @@
 <template>
-	<el-dialog
-		v-model="visible"
-		:title="currentPopup?.title"
-		width="500px"
-		:close-on-click-modal="false"
-		:show-close="false"
-	>
-		<div v-if="currentPopup">
-			<p v-if="currentPopup.content" style="line-height: 1.6; margin-bottom: 16px; color: #606266;">
-				{{ currentPopup.content }}
-			</p>
+  <Teleport to="body">
+    <Transition name="slide-in">
+      <div v-if="currentPopup" class="notification-card" :style="cardStyle">
+        <div class="card-header" @mousedown="onDragStart">
+          <el-icon class="card-bell"><Bell /></el-icon>
+          <span class="card-title">{{ currentPopup.title }}</span>
+          <span class="card-tag" :style="{ background: categoryInfo.tagBg, color: categoryInfo.tagColor }">{{ categoryLabel }}</span>
+        </div>
 
-			<div v-if="bizData" class="biz-data">
-				<div v-for="(value, key) in bizData" :key="key" class="biz-item">
-					<span class="label">{{ key }}:</span>
-					<span class="value">{{ value }}</span>
-				</div>
-			</div>
-		</div>
+        <div v-if="fields.length" class="card-fields">
+          <div v-for="f in fields" :key="f.key" class="field-row">
+            <span class="field-label">{{ f.label }}</span>
+            <span class="field-value">{{ f.value }}</span>
+          </div>
+        </div>
 
-		<template #footer>
-			<el-button @click="handleViewDetail">查看详情</el-button>
-			<el-button type="primary" @click="handleConfirm">确认</el-button>
-		</template>
-	</el-dialog>
+        <p v-if="remark" class="card-remark">{{ remark }}</p>
+
+        <div class="card-footer">
+          <span v-if="queueLen > 0" class="card-queue">还有 {{ queueLen }} 条待处理</span>
+          <div class="card-actions">
+            <el-button size="small" text @click="handleViewDetail">查看详情</el-button>
+            <el-button size="small" type="primary" @click="handleConfirm">确认</el-button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useRouter } from 'vue-router';
-import { useNotificationStore } from '@/stores/notification';
+import { computed, ref, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { Bell } from '@element-plus/icons-vue'
+import { useNotificationStore } from '@/stores/notification'
+import { storeToRefs } from 'pinia'
 
-const router = useRouter();
-const notificationStore = useNotificationStore();
+const router = useRouter()
+const store = useNotificationStore()
+const { currentPopup, popupQueue } = storeToRefs(store)
 
-const currentPopup = computed(() => notificationStore.currentPopup);
-const visible = computed(() => !!currentPopup.value);
+const CATEGORY_MAP: Record<string, { label: string; tagBg: string; tagColor: string }> = {
+  ORDER:      { label: '订单', tagBg: '#e8f1fd', tagColor: '#1d6fa4' },
+  APPROVAL:   { label: '审核', tagBg: '#fef3e8', tagColor: '#b35c00' },
+  DESIGN:     { label: '设计', tagBg: '#eeecfb', tagColor: '#5046e4' },
+  PRODUCTION: { label: '生产', tagBg: '#edf7ed', tagColor: '#1e7e34' },
+  QC:         { label: '质检', tagBg: '#fdecea', tagColor: '#c62828' },
+  WAREHOUSE:  { label: '仓储', tagBg: '#f0f0f0', tagColor: '#555555' },
+}
 
-const bizData = computed(() => {
-	if (!currentPopup.value?.bizData) return null;
-	try {
-		return JSON.parse(currentPopup.value.bizData);
-	} catch {
-		return null;
-	}
-});
+const categoryInfo = computed(() => CATEGORY_MAP[currentPopup.value?.category ?? ''] ?? { label: '通知', tagBg: '#e8f1fd', tagColor: '#1d6fa4' })
+const categoryLabel = computed(() => categoryInfo.value.label)
+const queueLen = computed(() => popupQueue.value.length)
+
+interface BizField { key: string; label: string; value: string }
+const parsedBizData = computed<{ fields: BizField[]; remark?: string } | null>(() => {
+  if (!currentPopup.value?.content) return null
+  try { return JSON.parse(currentPopup.value.content) } catch { return null }
+})
+const fields = computed<BizField[]>(() => parsedBizData.value?.fields ?? [])
+const remark = computed(() => parsedBizData.value?.remark || '')
 
 function handleViewDetail() {
-	if (currentPopup.value?.jumpUrl) {
-		router.push(currentPopup.value.jumpUrl);
-	}
-	handleConfirm();
+  if (currentPopup.value?.jumpUrl) {
+    try { router.push(currentPopup.value.jumpUrl) } catch {}
+  }
+  store.confirmCurrentPopup()
 }
 
 function handleConfirm() {
-	notificationStore.confirmCurrentPopup();
+  store.confirmCurrentPopup()
 }
+
+const cardTop = ref<number | null>(null)
+const cardStyle = computed(() =>
+  cardTop.value !== null
+    ? { top: cardTop.value + 'px', bottom: 'auto' }
+    : {}
+)
+
+let dragStartY = 0
+let dragStartTop = 0
+
+function onDragStart(e: MouseEvent) {
+  const card = (e.currentTarget as HTMLElement).parentElement!
+  dragStartY = e.clientY
+  dragStartTop = cardTop.value ?? (window.innerHeight - card.offsetHeight - 28)
+  document.addEventListener('mousemove', onDragMove)
+  document.addEventListener('mouseup', onDragEnd)
+  e.preventDefault()
+}
+
+function onDragMove(e: MouseEvent) {
+  const newTop = dragStartTop + (e.clientY - dragStartY)
+  cardTop.value = Math.max(0, Math.min(newTop, window.innerHeight - 80))
+}
+
+function onDragEnd() {
+  document.removeEventListener('mousemove', onDragMove)
+  document.removeEventListener('mouseup', onDragEnd)
+}
+
+onBeforeUnmount(() => {
+  document.removeEventListener('mousemove', onDragMove)
+  document.removeEventListener('mouseup', onDragEnd)
+})
 </script>
 
 <style scoped>
-.biz-data {
-	padding: 12px;
-	background: #f5f7fa;
-	border-radius: 4px;
+.notification-card {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  width: 360px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.04),
+    0 4px 8px rgba(0, 0, 0, 0.05),
+    0 12px 28px rgba(0, 0, 0, 0.1),
+    0 32px 56px rgba(0, 0, 0, 0.06);
+  z-index: 9999;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
 }
 
-.biz-item {
-	margin-bottom: 8px;
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 18px 12px;
+  cursor: grab;
+  user-select: none;
 }
 
-.biz-item:last-child {
-	margin-bottom: 0;
+.card-header:active {
+  cursor: grabbing;
 }
 
-.label {
-	font-weight: 500;
-	color: #303133;
-	margin-right: 8px;
+.card-bell {
+  color: #007aff;
+  flex-shrink: 0;
+  font-size: 16px;
 }
 
-.value {
-	color: #606266;
+.card-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1c1c1e;
+  letter-spacing: -0.2px;
+  line-height: 1.35;
+}
+
+.card-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  letter-spacing: 0.1px;
+}
+
+.card-fields {
+  margin: 0 18px 4px;
+  padding: 12px 14px;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 8px;
+}
+
+.field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.field-label {
+  font-size: 11px;
+  color: rgba(60, 60, 67, 0.5);
+  letter-spacing: 0.1px;
+}
+
+.field-value {
+  font-size: 13px;
+  color: #1c1c1e;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+}
+
+.card-remark {
+  margin: 8px 18px 4px;
+  font-size: 12px;
+  color: rgba(60, 60, 67, 0.6);
+  line-height: 1.5;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 14px;
+  margin-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.card-queue {
+  font-size: 12px;
+  color: rgba(60, 60, 67, 0.4);
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.slide-in-enter-active {
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.slide-in-leave-active {
+  transition: all 0.25s cubic-bezier(0.4, 0, 1, 1);
+}
+.slide-in-enter-from,
+.slide-in-leave-to {
+  opacity: 0;
+  transform: translateX(110%) scale(0.95);
 }
 </style>

@@ -27,6 +27,7 @@ export default defineConfig({
         // target: "http://81.70.104.108:8082/api",
         changeOrigin: true,
         secure: false,
+        ws: true,
         rewrite: (path) => path.replace(/^\/yi/, ""),
       },
     },

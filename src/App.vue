@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue';
+import { watch } from 'vue';
 import { useNotificationStore } from '@/stores/notification';
 import { useUserInfo } from '@/stores/userInfo';
 import NotificationPopup from '@/components/NotificationPopup.vue';
@@ -7,15 +7,17 @@ import NotificationPopup from '@/components/NotificationPopup.vue';
 const notificationStore = useNotificationStore();
 const userStore = useUserInfo();
 
-onMounted(() => {
-	if (userStore.userInfos?.userId) {
-		notificationStore.init();
-	}
-});
-
-onUnmounted(() => {
-	notificationStore.disconnect();
-});
+watch(
+	() => userStore.userInfos?.id,
+	(id) => {
+		if (id) {
+			notificationStore.init();
+		} else {
+			notificationStore.disconnect();
+		}
+	},
+	{ immediate: true }
+);
 </script>
 
 <template>

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { getNotificationList, getUnreadCount, confirmMessage } from '@/api/notification'
 import { NotificationWebSocket } from '@/utils/websocket'
+import $axios from '@/utils/http'
 import type { NotificationMessage, WebSocketMessage } from '@/types/notification'
 
 export const useNotificationStore = defineStore('notification', () => {
@@ -57,7 +58,9 @@ export const useNotificationStore = defineStore('notification', () => {
 
   /** 连接 WebSocket */
   function connectWebSocket() {
-    const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/yi/notification/websocket'
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const base = $axios.defaults.baseURL || '/yi'
+    const wsUrl = import.meta.env.VITE_WS_URL || `${protocol}//${window.location.host}${base}/notification/websocket`
 
     wsInstance = new NotificationWebSocket(wsUrl, handleWebSocketMessage)
     wsInstance.connect()
@@ -112,6 +115,7 @@ export const useNotificationStore = defineStore('notification', () => {
     unreadCount,
     hasUnread,
     currentPopup,
+    popupQueue,
     init,
     refreshUnreadCount,
     confirmCurrentPopup,
