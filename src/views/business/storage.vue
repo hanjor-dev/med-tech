@@ -255,6 +255,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
@@ -400,7 +401,12 @@ const handleFilterReset = () => {
   loadData()
 }
 
-onMounted(() => loadData())
+const route = useRoute()
+onMounted(() => {
+  loadData()
+  const queryDetailId = Number(route.query.detailId)
+  if (queryDetailId) openDetail(queryDetailId)
+})
 </script>
 
 <style scoped>

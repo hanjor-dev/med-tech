@@ -387,6 +387,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, nextTick, type Component } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
@@ -971,10 +972,14 @@ const onTableScrollMouseLeave = () => {
 
 // ── 初始化 ───────────────────────────────────────────────────────
 
+const route = useRoute()
+
 onMounted(async () => {
   await loadColumnConfig()
   // const data = await getOrderStatus(20)
   fetchList()
+  const detailId = Number(route.query.detailId)
+  if (detailId) handleView({ id: detailId } as DesignWorkorderVO)
 })
 </script>
 

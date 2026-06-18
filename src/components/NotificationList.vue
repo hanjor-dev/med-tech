@@ -30,7 +30,7 @@
 						</div>
 					</template>
 					<template v-else>{{ msg.content }}</template>
-					<div v-if="msg.jumpUrl" class="msg-actions">
+					<div v-if="msg.jumpUrl && msg.bizId" class="msg-actions">
 						<el-button size="small" type="primary" text @click.stop="handleView(msg)">查看详情</el-button>
 					</div>
 				</div>
@@ -106,8 +106,8 @@ async function handleClick(msg: NotificationMessage) {
 }
 
 function handleView(msg: NotificationMessage) {
-	if (msg.jumpUrl) {
-		try { router.push(msg.jumpUrl) } catch {}
+	if (msg.jumpUrl && msg.bizId) {
+		try { router.push({ path: msg.jumpUrl, query: { detailId: String(msg.bizId) } }) } catch {}
 	}
 }
 

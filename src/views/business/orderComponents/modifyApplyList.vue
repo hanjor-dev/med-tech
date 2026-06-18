@@ -65,7 +65,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { View } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import modifyApplyDetailDialog from './modifyApplyDetailDialog.vue'
@@ -150,6 +151,16 @@ const handlePageChange = (page: number) => {
 defineExpose({
   fetchList,
 })
+const route = useRoute()
+
+const stopDetailWatch = watch(list, (data) => {
+  if (!data.length) return
+  const detailId = Number(route.query.detailId)
+  if (!detailId) { stopDetailWatch(); return }
+  const row = data.find(r => r.applyId === detailId)
+  if (row) { handleViewDetail(row); stopDetailWatch() }
+})
+
 onMounted(() => {
   fetchList()
 })

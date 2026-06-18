@@ -586,6 +586,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
@@ -1285,10 +1286,14 @@ const openAdvancedFilter = () => {
 
 defineExpose({ fetchList, loadColumnConfig, handleCreate, openAdvancedFilter, openDetail: handleView })
 
+const route = useRoute()
+
 onMounted(() => {
   loadColumnConfig()
   // loadAdvancedFilterOptions()
   fetchList()
+  const detailId = Number(route.query.detailId)
+  if (detailId) handleView({ id: detailId } as OrderVO)
 })
 </script>
 

@@ -22,7 +22,7 @@
         <div class="card-footer">
           <span v-if="queueLen > 0" class="card-queue">还有 {{ queueLen }} 条待处理</span>
           <div class="card-actions">
-            <el-button size="small" text @click="handleViewDetail">查看详情</el-button>
+            <el-button v-if="currentPopup.jumpUrl && currentPopup.bizId" size="small" text @click="handleViewDetail">查看详情</el-button>
             <el-button size="small" type="primary" @click="handleConfirm">确认</el-button>
           </div>
         </div>
@@ -64,8 +64,10 @@ const fields = computed<BizField[]>(() => parsedBizData.value?.fields ?? [])
 const remark = computed(() => parsedBizData.value?.remark || '')
 
 function handleViewDetail() {
-  if (currentPopup.value?.jumpUrl) {
-    try { router.push(currentPopup.value.jumpUrl) } catch {}
+  if (currentPopup.value?.jumpUrl && currentPopup.value?.bizId) {
+    try {
+      router.push({ path: currentPopup.value.jumpUrl, query: { detailId: String(currentPopup.value.bizId) } })
+    } catch {}
   }
   store.confirmCurrentPopup()
 }

@@ -607,7 +607,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, nextTick } from "vue";
+import { ref, reactive, computed, onMounted, nextTick, watch } from "vue";
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   View, Search, CircleCheckFilled, CircleCloseFilled,
@@ -966,6 +967,16 @@ const handleScanFromDetail = () => {
 };
 
 // ── 生命周期 ────────────────────────────────────────────────────
+const route = useRoute()
+
+const stopDetailWatch = watch(tableData, (data) => {
+  if (!data.length) return
+  const detailId = Number(route.query.detailId)
+  if (!detailId) { stopDetailWatch(); return }
+  const row = data.find((r: any) => r.id === detailId)
+  if (row) { handleViewDetail(row); stopDetailWatch() }
+})
+
 onMounted(() => loadData());
 
 // ── Mock 数据 ──────────────────────────────────────────────────
