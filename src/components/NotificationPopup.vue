@@ -15,6 +15,8 @@
           </div>
         </div>
 
+        <p v-if="currentPopup.content && !parsedBizData" class="card-remark">{{ currentPopup.content }}</p>
+
         <p v-if="remark" class="card-remark">{{ remark }}</p>
 
         <div class="card-footer">
@@ -126,6 +128,28 @@ onBeforeUnmount(() => {
   z-index: 9999;
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 0.5px rgba(0, 0, 0, 0.04),
+      0 4px 8px rgba(0, 0, 0, 0.05),
+      0 12px 28px rgba(0, 0, 0, 0.1),
+      0 32px 56px rgba(0, 0, 0, 0.06),
+      inset 0 0 0 0 rgba(220, 50, 50, 0);
+    border-color: rgba(0, 0, 0, 0.06);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1.5px rgba(220, 50, 50, 0.25),
+      0 4px 12px rgba(220, 50, 50, 0.15),
+      0 12px 32px rgba(220, 50, 50, 0.2),
+      0 0 48px rgba(220, 50, 50, 0.12),
+      inset 0 0 20px rgba(220, 50, 50, 0.07);
+    border-color: rgba(220, 50, 50, 0.35);
+  }
 }
 
 .card-header {
@@ -197,7 +221,7 @@ onBeforeUnmount(() => {
 .card-remark {
   margin: 8px 18px 4px;
   font-size: 12px;
-  color: rgba(60, 60, 67, 0.6);
+  color: #52c41a;
   line-height: 1.5;
 }
 

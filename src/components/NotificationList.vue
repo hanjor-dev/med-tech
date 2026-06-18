@@ -25,6 +25,9 @@
 							<span class="field-label">{{ f.label }}</span>
 							<span class="field-value">{{ f.value }}</span>
 						</div>
+						<div v-if="parseContent(msg.content)!.remark" class="msg-remark">
+							{{ parseContent(msg.content)!.remark }}
+						</div>
 					</template>
 					<template v-else>{{ msg.content }}</template>
 					<div v-if="msg.jumpUrl" class="msg-actions">
@@ -205,6 +208,13 @@ onMounted(loadMessages);
 
 .field-value {
 	color: #606266;
+}
+
+.msg-remark {
+	font-size: 12px;
+	color: #52c41a;
+	line-height: 1.5;
+	margin-top: 4px;
 }
 
 .msg-actions {

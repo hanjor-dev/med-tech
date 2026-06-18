@@ -18,16 +18,6 @@ export const useNotificationStore = defineStore('notification', () => {
   async function init() {
     await refreshUnreadCount()
 
-    const saved = localStorage.getItem('notification_popup_queue')
-    if (saved) {
-      try {
-        popupQueue.value = JSON.parse(saved)
-        showNextPopup()
-      } catch (err) {
-        console.error('恢复弹窗队列失败', err)
-      }
-    }
-
     try {
       const res = await getNotificationList({
         messageType: 'POPUP',
@@ -35,14 +25,13 @@ export const useNotificationStore = defineStore('notification', () => {
         pageSize: 100
       })
       if (res.records?.length) {
-        popupQueue.value = res.records
-        localStorage.setItem('notification_popup_queue', JSON.stringify(res.records))
-        showNextPopup()
+        popupQueue.value = res.records.filter(r => r.id !== currentPopup.value?.id)
       }
     } catch (err) {
       console.error('拉取离线弹窗失败', err)
     }
 
+    if (!currentPopup.value) showNextPopup()
     connectWebSocket()
   }
 
@@ -72,10 +61,11 @@ export const useNotificationStore = defineStore('notification', () => {
       refreshUnreadCount()
 
       if (msg.data.messageType === 'POPUP') {
-        popupQueue.value.push(msg.data)
-        localStorage.setItem('notification_popup_queue', JSON.stringify(popupQueue.value))
-        if (!currentPopup.value) {
-          showNextPopup()
+        const id = msg.data.id
+        const isDuplicate = currentPopup.value?.id === id || popupQueue.value.some(p => p.id === id)
+        if (!isDuplicate) {
+          popupQueue.value.push(msg.data)
+          if (!currentPopup.value) showNextPopup()
         }
       }
     }
@@ -85,11 +75,9 @@ export const useNotificationStore = defineStore('notification', () => {
   function showNextPopup() {
     if (popupQueue.value.length === 0) {
       currentPopup.value = null
-      localStorage.removeItem('notification_popup_queue')
       return
     }
     currentPopup.value = popupQueue.value.shift()!
-    localStorage.setItem('notification_popup_queue', JSON.stringify(popupQueue.value))
   }
 
   /** 确认当前弹窗 */
