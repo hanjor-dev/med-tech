@@ -31,7 +31,7 @@
 					</template>
 					<template v-else>{{ msg.content }}</template>
 					<div v-if="msg.jumpUrl && msg.bizId" class="msg-actions">
-						<el-button size="small" type="primary" text @click.stop="handleView(msg)">查看详情</el-button>
+						<el-button size="small" type="primary" text @click.stop="handleView(msg)">查看订单</el-button>
 					</div>
 				</div>
 			</div>

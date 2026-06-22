@@ -11,7 +11,7 @@
         <div v-if="fields.length" class="card-fields">
           <div v-for="f in fields" :key="f.key" class="field-row">
             <span class="field-label">{{ f.label }}</span>
-            <span class="field-value">{{ f.value }}</span>
+            <span class="field-value" :title="f.value">{{ f.value }}</span>
           </div>
         </div>
 
@@ -22,7 +22,7 @@
         <div class="card-footer">
           <span v-if="queueLen > 0" class="card-queue">还有 {{ queueLen }} 条待处理</span>
           <div class="card-actions">
-            <el-button v-if="currentPopup.jumpUrl && currentPopup.bizId" size="small" text @click="handleViewDetail">查看详情</el-button>
+            <el-button v-if="currentPopup.jumpUrl && currentPopup.bizId" size="small" text @click="handleViewDetail">查看订单</el-button>
             <el-button size="small" type="primary" @click="handleConfirm">确认</el-button>
           </div>
         </div>
@@ -188,6 +188,12 @@ onBeforeUnmount(() => {
   color: #1c1c1e;
   letter-spacing: -0.2px;
   line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .card-tag {
@@ -213,6 +219,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .field-label {
@@ -226,6 +233,9 @@ onBeforeUnmount(() => {
   color: #1c1c1e;
   font-weight: 500;
   letter-spacing: -0.1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .card-remark {
@@ -233,6 +243,12 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: #52c41a;
   line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .card-footer {
