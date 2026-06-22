@@ -536,7 +536,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Search, Check, MoreFilled, DArrowRight,
@@ -887,13 +887,16 @@ const handlePackTransfer = async () => {
 
 
 const route = useRoute()
+const router = useRouter()
 
-const stopDetailWatch = watch(tableData, (data) => {
-  if (!data.length) return
-  const detailId = Number(route.query.detailId)
-  if (!detailId) { stopDetailWatch(); return }
-  const row = data.find(r => r.id === detailId)
-  if (row) { openDetail(row); stopDetailWatch() }
+watch(() => route.query.detailId, (detailId) => {
+  if (detailId && tableData.value.length) {
+    const row = tableData.value.find(r => r.id === Number(detailId))
+    if (row) {
+      openDetail(row)
+      router.replace({ query: {} })
+    }
+  }
 })
 
 onMounted(() => loadData())

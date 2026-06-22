@@ -254,8 +254,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
@@ -402,10 +402,17 @@ const handleFilterReset = () => {
 }
 
 const route = useRoute()
+const router = useRouter()
+
+watch(() => route.query.detailId, (queryDetailId) => {
+  if (queryDetailId) {
+    openDetail(Number(queryDetailId))
+    router.replace({ query: {} })
+  }
+})
+
 onMounted(() => {
   loadData()
-  const queryDetailId = Number(route.query.detailId)
-  if (queryDetailId) openDetail(queryDetailId)
 })
 </script>
 

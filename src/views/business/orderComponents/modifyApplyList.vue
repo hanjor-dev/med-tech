@@ -66,7 +66,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { View } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import modifyApplyDetailDialog from './modifyApplyDetailDialog.vue'
@@ -152,13 +152,16 @@ defineExpose({
   fetchList,
 })
 const route = useRoute()
+const router = useRouter()
 
-const stopDetailWatch = watch(list, (data) => {
-  if (!data.length) return
-  const detailId = Number(route.query.detailId)
-  if (!detailId) { stopDetailWatch(); return }
-  const row = data.find(r => r.applyId === detailId)
-  if (row) { handleViewDetail(row); stopDetailWatch() }
+watch(() => route.query.detailId, (detailId) => {
+  if (detailId && list.value.length) {
+    const row = list.value.find(r => r.applyId === Number(detailId))
+    if (row) {
+      handleViewDetail(row)
+      router.replace({ query: {} })
+    }
+  }
 })
 
 onMounted(() => {

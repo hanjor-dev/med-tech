@@ -608,7 +608,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, nextTick, watch } from "vue";
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   View, Search, CircleCheckFilled, CircleCloseFilled,
@@ -968,13 +968,16 @@ const handleScanFromDetail = () => {
 
 // ── 生命周期 ────────────────────────────────────────────────────
 const route = useRoute()
+const router = useRouter()
 
-const stopDetailWatch = watch(tableData, (data) => {
-  if (!data.length) return
-  const detailId = Number(route.query.detailId)
-  if (!detailId) { stopDetailWatch(); return }
-  const row = data.find((r: any) => r.id === detailId)
-  if (row) { handleViewDetail(row); stopDetailWatch() }
+watch(() => route.query.detailId, (detailId) => {
+  if (detailId && tableData.value.length) {
+    const row = tableData.value.find((r: any) => r.id === Number(detailId))
+    if (row) {
+      handleViewDetail(row)
+      router.replace({ query: {} })
+    }
+  }
 })
 
 onMounted(() => loadData());

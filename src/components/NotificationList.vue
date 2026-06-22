@@ -53,12 +53,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import dayjs from 'dayjs';
 import { getNotificationList, markMessageRead } from '@/api/notification';
 import { useNotificationStore } from '@/stores/notification';
 import type { NotificationMessage } from '@/types/notification';
 
+const route = useRoute();
 const router = useRouter();
 const notificationStore = useNotificationStore();
 
@@ -107,7 +108,16 @@ async function handleClick(msg: NotificationMessage) {
 
 function handleView(msg: NotificationMessage) {
 	if (msg.jumpUrl && msg.bizId) {
-		try { router.push({ path: msg.jumpUrl, query: { detailId: String(msg.bizId) } }) } catch {}
+		const targetPath = msg.jumpUrl
+		const targetQuery = { detailId: String(msg.bizId) }
+
+		if (route.path === targetPath) {
+			router.replace({ path: targetPath, query: {} }).then(() => {
+				router.push({ path: targetPath, query: targetQuery })
+			})
+		} else {
+			router.push({ path: targetPath, query: targetQuery })
+		}
 	}
 }
 

@@ -33,11 +33,12 @@
 
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Bell } from '@element-plus/icons-vue'
 import { useNotificationStore } from '@/stores/notification'
 import { storeToRefs } from 'pinia'
 
+const route = useRoute()
 const router = useRouter()
 const store = useNotificationStore()
 const { currentPopup, popupQueue } = storeToRefs(store)
@@ -65,9 +66,16 @@ const remark = computed(() => parsedBizData.value?.remark || '')
 
 function handleViewDetail() {
   if (currentPopup.value?.jumpUrl && currentPopup.value?.bizId) {
-    try {
-      router.push({ path: currentPopup.value.jumpUrl, query: { detailId: String(currentPopup.value.bizId) } })
-    } catch {}
+    const targetPath = currentPopup.value.jumpUrl
+    const targetQuery = { detailId: String(currentPopup.value.bizId) }
+
+    if (route.path === targetPath) {
+      router.replace({ path: targetPath, query: {} }).then(() => {
+        router.push({ path: targetPath, query: targetQuery })
+      })
+    } else {
+      router.push({ path: targetPath, query: targetQuery })
+    }
   }
   store.confirmCurrentPopup()
 }
