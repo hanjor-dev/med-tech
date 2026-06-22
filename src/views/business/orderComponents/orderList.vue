@@ -1294,7 +1294,7 @@ watch(() => route.query.detailId, (detailId) => {
     handleView({ id: Number(detailId) } as OrderVO)
     router.replace({ query: {} })
   }
-})
+}, { immediate: true })
 
 onMounted(() => {
   loadColumnConfig()

@@ -978,7 +978,7 @@ watch(() => route.query.detailId, (detailId) => {
       router.replace({ query: {} })
     }
   }
-})
+}, { immediate: true })
 
 onMounted(() => loadData());
 

@@ -980,7 +980,7 @@ watch(() => route.query.detailId, (detailId) => {
     handleView({ id: Number(detailId) } as DesignWorkorderVO)
     router.replace({ query: {} })
   }
-})
+}, { immediate: true })
 
 onMounted(async () => {
   await loadColumnConfig()

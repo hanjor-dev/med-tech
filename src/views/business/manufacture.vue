@@ -511,7 +511,7 @@ watch(() => route.query.detailId, (queryDetailId) => {
     detailDrawerVisible.value = true
     router.replace({ query: {} })
   }
-})
+}, { immediate: true })
 
 onMounted(async () => {
   await loadColumnConfig()
