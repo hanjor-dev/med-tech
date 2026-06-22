@@ -6,6 +6,8 @@ export class NotificationWebSocket {
 	private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	private isManualClose = false;
 	private reconnectAttempts = 0;
+	private readonly maxReconnectAttempts = 10;
+	private authFailed = false;
 
 	constructor(private url: string, private onMessage: (data: any) => void) {}
 
@@ -14,6 +16,11 @@ export class NotificationWebSocket {
 
 		const token = Session.get('token');
 		if (!token) return;
+
+		if (this.authFailed) {
+			console.error('[WS] 认证失败，停止连接');
+			return;
+		}
 
 		console.log(`[WS] 正在连接: ${this.url}`);
 		this.isManualClose = false;
@@ -30,6 +37,14 @@ export class NotificationWebSocket {
 			try {
 				const data = JSON.parse(e.data);
 				console.log('[WS] 收到消息:', data);
+
+				if (data.type === 'AUTH_FAILED') {
+					console.error('[WS] 认证失败:', data.message || '未授权');
+					this.authFailed = true;
+					this.ws?.close();
+					return;
+				}
+
 				this.onMessage(data);
 			} catch (err) {
 				console.error('[WS] 消息解析失败', err);
@@ -44,6 +59,10 @@ export class NotificationWebSocket {
 			console.log('[WS] 连接关闭');
 			this.stopHeartbeat();
 			if (!this.isManualClose) {
+				if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+					console.error(`[WS] 已达到最大重连次数 (${this.maxReconnectAttempts})，停止重连`);
+					return;
+				}
 				const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
 				console.log(`[WS] ${delay / 1000}s 后重连 (第${this.reconnectAttempts + 1}次)`);
 				this.reconnectAttempts++;
@@ -74,6 +93,7 @@ export class NotificationWebSocket {
 	disconnect() {
 		this.isManualClose = true;
 		this.reconnectAttempts = 0;
+		this.authFailed = false;
 		if (this.reconnectTimer) {
 			clearTimeout(this.reconnectTimer);
 			this.reconnectTimer = null;
