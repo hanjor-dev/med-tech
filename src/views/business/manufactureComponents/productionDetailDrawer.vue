@@ -156,7 +156,7 @@
               </div>
               <div class="dwd-file-card__actions">
                 <el-button size="small" @click="previewFile(detail.instructionFile!.fileUrl, '指令单', 'instruction')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, '指令单.xlsx')">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, (detail.patientName || '') + '指令单.xlsx')">下载</el-button>
               </div>
             </div>
             <div v-if="detail.drawingFile" class="dwd-file-card">
@@ -168,7 +168,7 @@
               </div>
               <div class="dwd-file-card__actions">
                 <el-button size="small" @click="previewFile(detail.drawingFile!.fileUrl, '图纸.xlsx', 'drawing')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, '图纸.xlsx')">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, (detail.patientName || '') + '图纸.xlsx')">下载</el-button>
               </div>
             </div>
             <div v-if="detail.dataPackageFile" class="dwd-file-card">
@@ -192,7 +192,7 @@
               </div>
               <div class="dwd-file-card__actions">
                 <el-button size="small" @click="previewFile(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡', 'instruction')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡.xlsx')">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.flowCardFile!.fileUrl, (detail.patientName || '') + (detail.flowCardFile!.fileName || '流转卡.xlsx'))">下载</el-button>
               </div>
             </div>
           </div>
@@ -335,7 +335,7 @@ const handleDownloadPackage = async () => {
     await downloadDesignPackage(detail.value.designPackageId)
     const file = detail.value.dataPackageFile
     if (file?.fileUrl) {
-      triggerDownload(file.fileUrl, file.fileName || detail.value.designPackageCode || '数据包')
+      triggerDownload(file.fileUrl, (detail.value.patientName || '') + (file.fileName || detail.value.designPackageCode || '数据包'))
     }
     ElMessage.success('下载成功，流转卡状态已更新')
   } catch {
