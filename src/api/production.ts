@@ -393,3 +393,41 @@ export const fillPackInfo = (recordId: number, data: {
 
 export const transferPackToStorage = (recordId: number) =>
   $axios.post(`/production/pack/${recordId}/transfer`)
+
+// 导出产品台账
+import { Session } from '@/utils/storage'
+
+export async function exportProductionProductLedger(params: {
+  recordNo?: string
+  orderCode?: string
+  productNo?: string
+  startTime?: string
+  endTime?: string
+}): Promise<{ blob: Blob; fileName: string }> {
+  const token = Session.get('token') || ''
+  const res = await fetch('/production/record/product-ledger/export', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      satoken: token,
+    },
+    body: JSON.stringify(params),
+  })
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: '导出失败' }))
+    throw new Error(error.message || '导出失败')
+  }
+
+  const contentType = res.headers.get('Content-Type') || ''
+  if (!contentType.includes('spreadsheet') && !contentType.includes('excel')) {
+    throw new Error('返回数据格式错误')
+  }
+
+  const blob = await res.blob()
+  const disposition = res.headers.get('Content-Disposition') || ''
+  const match = disposition.match(/filename\*?=["']?(?:UTF-\d['"]*)?([^;\r\n"']*)["']?/i)
+  const fileName = match?.[1] ? decodeURIComponent(match[1]) : `生产产品台账_${new Date().toISOString().split('T')[0]}.xlsx`
+
+  return { blob, fileName }
+}

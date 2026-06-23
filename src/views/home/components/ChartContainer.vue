@@ -26,6 +26,10 @@ const AXIS = {
 
 function buildOption(chart: ChartVO) {
   const { type, data } = chart
+  // 兼容后端返回的小写 xaxis
+  const xAxisData = data.xAxis || (data as any).xaxis || []
+  const yAxisData = data.yAxis || (data as any).yaxis || []
+
   const base = {
     backgroundColor: '#ffffff',
     textStyle: { color: '#606266' },
@@ -35,7 +39,7 @@ function buildOption(chart: ChartVO) {
     ...base,
     tooltip: { ...base.tooltip, trigger: 'axis' },
     legend: { bottom: 0, textStyle: { color: '#909399' } },
-    xAxis: { type: 'category', data: data.xAxis, ...AXIS, splitLine: { show: false } },
+    xAxis: { type: 'category', data: xAxisData, ...AXIS, splitLine: { show: false } },
     yAxis: { type: 'value', ...AXIS },
     series: data.series?.map((s: any, i: number) => ({
       ...s, type: 'line', smooth: true,
@@ -50,10 +54,10 @@ function buildOption(chart: ChartVO) {
     tooltip: { ...base.tooltip, trigger: 'axis' },
     legend: { bottom: 0, textStyle: { color: '#5a8ab0' } },
     grid: { top: 10, bottom: 40, left: 50, right: 16 },
-    xAxis: { type: 'category', data: data.xAxis, ...AXIS, splitLine: { show: false } },
+    xAxis: { type: 'category', data: xAxisData, ...AXIS, splitLine: { show: false } },
     yAxis: { type: 'value', ...AXIS },
     series: data.series?.map((s: any, i: number) => ({
-      ...s, type: 'bar', barMaxWidth: 40,
+      ...s, type: 'bar', barMaxWidth: 40, barMinHeight: 2,
       itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: COLORS[i] }, { offset: 1, color: COLORS[i] + 'cc' }]), borderRadius: [3, 3, 0, 0] },
     })) ?? []
   }
@@ -74,8 +78,8 @@ function buildOption(chart: ChartVO) {
     ...base,
     tooltip: { ...base.tooltip, trigger: 'item', formatter: (p: any) => `${p.name}: ${p.value[2]}` },
     grid: { left: 50, right: 60, top: 10, bottom: 40 },
-    xAxis: { type: 'category', data: data.xAxis, ...AXIS, splitLine: { show: false } },
-    yAxis: { type: 'category', data: data.yAxis, ...AXIS, splitLine: { show: false } },
+    xAxis: { type: 'category', data: xAxisData, ...AXIS, splitLine: { show: false } },
+    yAxis: { type: 'category', data: yAxisData, ...AXIS, splitLine: { show: false } },
     visualMap: { min: 0, max: 100, calculable: true, orient: 'horizontal', left: 'center', bottom: 0,
       inRange: { color: ['#dbeafe', '#2f5bff'] }, textStyle: { color: '#909399' }, itemHeight: 80 },
     series: [{ type: 'heatmap', data: data.items ?? [], label: { show: false } }]

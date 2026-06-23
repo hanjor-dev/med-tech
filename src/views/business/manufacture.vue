@@ -31,8 +31,15 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">{{ activeView === 'record' ? '工单列表' : '产品明细' }}</div>
-            <el-input v-if="activeView === 'record'" v-model="scanInput" placeholder="输入流转卡编号回车打开流转卡"
-              style="width:260px" clearable @keyup.enter="handleScanFlowCard" />
+            <div v-if="activeView === 'record'" style="display:flex;gap:12px;align-items:center">
+              <el-input v-model="scanInput" placeholder="输入流转卡编号回车打开流转卡"
+                style="width:260px" clearable @keyup.enter="handleScanFlowCard" />
+              <el-button type="primary" size="small"
+                @click="exportDialogVisible = true" v-permission="'manufacture:Export'">
+                <el-icon><Download /></el-icon>
+                导出生产产品台账
+              </el-button>
+            </div>
           </div>
         </template>
 
@@ -175,6 +182,7 @@
   <production-detail-drawer v-model="detailDrawerVisible" :id="detailId" @close="fetchList" />
   <device-config-dialog v-model="deviceConfigVisible" :id="deviceConfigId" @success="handleDeviceConfigSuccess" />
   <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" :order-type="flowCardOrderType" @success="handleDeviceConfigSuccess" />
+  <product-export-dialog v-model="exportDialogVisible" />
 
   <el-dialog v-model="qrCodeVisible" title="流转二维码" width="400px" align-center :close-on-click-modal="false">
     <div class="qr-sheet" ref="qrSheetRef">
@@ -232,6 +240,7 @@ import PageBox from '@/components/pageBox.vue'
 import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
+import ProductExportDialog from './manufactureComponents/productExportDialog.vue'
 import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, type ProductionRecordVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
 import type { ElTable } from 'element-plus'
@@ -392,6 +401,7 @@ const flowCardOrderType = ref<number>(1)
 const qrCodeVisible = ref(false)
 const qrCodeSrc = ref('')
 const qrCodeRow = ref<ProductionRecordVO | null>(null)
+const exportDialogVisible = ref(false)
 
 const scanInput = ref('')
 const handleScanFlowCard = () => {

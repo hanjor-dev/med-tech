@@ -76,35 +76,15 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { Refresh, CaretTop, CaretBottom, FullScreen, Aim } from '@element-plus/icons-vue'
 import { useUserInfo } from '@/stores/userInfo'
-import { type DashboardVO, type DashboardQuery } from '@/api/dashboard'
-import { getMockDashboard } from './mock'
+import { type DashboardVO, type DashboardQuery, getDashboard } from '@/api/dashboard'
 import ChartContainer from './components/ChartContainer.vue'
 import TodoList from './components/TodoList.vue'
 
 const userStore = useUserInfo()
 
-const ROLE_MAP: Record<string, string> = {
-  admin: 'super_admin',
-  salesman: 'salesman',
-  'regional-manager': 'area_manager',
-  designer: 'designer',
-  'designer-manager': 'design_manager',
-  'production-worker': 'production',
-  'qc': 'quality',
-  'qc-manager': 'quality',
-  'warehouse-manager': 'warehouse',
-  finance: 'finance',
-  'production-manager': 'production_manager',
-  'company-admin': 'company_admin',
-}
-
-function getMockRole() {
-  return ROLE_MAP[userStore.userInfos?.roleCode] ?? 'design_manager'
-}
-
-const timeRange = ref<DashboardQuery['timeRange']>('today')
+const timeRange = ref<DashboardQuery['timeRange']>('month')
 const loading = ref(false)
-const data = ref<DashboardVO>(getMockDashboard(getMockRole(), 'today'))
+const data = ref<DashboardVO>({ cards: [], charts: [], todos: [] })
 const currentTime = ref('')
 
 function updateTime() {
@@ -125,7 +105,7 @@ function toggleFullscreen() {
 
 async function load() {
   loading.value = true
-  try { data.value = getMockDashboard(getMockRole(), timeRange.value) }
+  try { data.value = await getDashboard(userStore.userInfos.roleCode, { timeRange: timeRange.value }) }
   finally { loading.value = false }
 }
 

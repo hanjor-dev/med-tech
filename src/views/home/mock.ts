@@ -4,52 +4,44 @@ export function getMockDashboard(roleCode: string, timeRange = 'today'): Dashboa
   const BUILDERS: Record<string, () => DashboardVO> = {
     salesman: () => ({
       cards: [
-        { key: 'totalOrders',      title: '我的订单总数', value: 156, unit: '单', change: '+12.5%', trend: 'up', link: '/order' },
-        { key: 'pendingOrders',    title: '待处理订单',   value: 8,   unit: '单', link: '/order?status=1020,1040' },
-        { key: 'inProgressOrders', title: '进行中订单',   value: 42,  unit: '单', link: '/order?status=2010,2020,2040,3010,3020,4010,5010,5050,6010' },
-        { key: 'completedOrders',  title: '已完成订单',   value: 106, unit: '单', change: '完成率 68%', link: '/order?status=8010' },
+        { key: 'myOrders',         title: '我的订单',     value: 45,  unit: '单', link: '/order' },
+        { key: 'pendingOrders',    title: '待处理订单',   value: 3,   unit: '单', link: '/order?status=pending' },
+        { key: 'inProgressOrders', title: '进行中订单',   value: 28,  unit: '单', link: '/order?status=in_progress' },
+        { key: 'completedOrders',  title: '已完成订单',   value: 14,  unit: '单', link: '/order?status=completed' },
       ],
       charts: [
-        { key: 'orderTrend', title: '订单趋势', type: 'line', data: { xAxis: ['5/12','5/13','5/14','5/15','5/16','5/17','5/18'], series: [
-          { name: '新建订单', data: [12,15,18,14,20,16,22] },
-          { name: '完成订单', data: [8,10,12,11,15,13,18] },
-          { name: '驳回订单', data: [1,2,1,0,2,1,1] },
+        { key: 'orderTrend', title: '订单趋势', type: 'line', data: { xAxis: ['周一','周二','周三','周四','周五','周六','周日'], series: [
+          { name: '订单数', data: [5,8,6,9,7,4,6] },
         ]}},
-        { key: 'phaseDistribution', title: '订单阶段分布', type: 'pie', data: { items: [
-          { name: '待审核', value: 8 }, { name: '设计中', value: 15 },
-          { name: '生产中', value: 12 }, { name: '质检中', value: 8 },
-          { name: '待出库', value: 7 }, { name: '已完成', value: 106 },
+        { key: 'orderPhase', title: '订单阶段分布', type: 'pie', data: { items: [
+          { name: '订单阶段', value: 3 }, { name: '设计阶段', value: 15 },
+          { name: '打印阶段', value: 8 }, { name: '后处理阶段', value: 5 },
+          { name: '质检阶段', value: 3 }, { name: '仓储阶段', value: 2 },
+          { name: '已完成', value: 9 },
         ]}},
       ],
-      todos: [
-        { id: 1, title: '待审核修改申请', count: 3, urgent: true },
-        { id: 2, title: '被驳回需重新提交', count: 2 },
-      ],
+      todos: [],
     }),
 
     designer: () => ({
       cards: [
-        { key: 'totalWorkOrders',    title: '我的工单总数', value: 89, unit: '单', change: '+6.2%', trend: 'up', link: '/design' },
-        { key: 'pendingStartOrders', title: '待开始工单',   value: 5,  unit: '单', link: '/design?status=2010' },
-        { key: 'inDesignOrders',     title: '设计中工单',   value: 12, unit: '单', change: '平均用时 18.5h', link: '/design?status=2020' },
-        { key: 'pendingReviewOrders',title: '待审核工单',   value: 8,  unit: '单', link: '/design?status=2040' },
-        { key: 'completedOrders',    title: '已完成工单',   value: 64, unit: '单', change: '通过率 92%', trend: 'up', link: '/design?status=8010' },
+        { key: 'myWorkorders',       title: '我的工单',     value: 32, unit: '单', link: '/workorder' },
+        { key: 'pendingStart',       title: '待开始工单',   value: 5,  unit: '单', link: '/workorder?status=pending_start' },
+        { key: 'inProgress',         title: '设计中工单',   value: 12, unit: '单', link: '/workorder?status=in_progress' },
+        { key: 'completedWorkorders',title: '已完成',       value: 15, unit: '单', link: '/workorder?status=completed' },
       ],
       charts: [
-        { key: 'workOrderTrend', title: '工单完成趋势', type: 'line', data: { xAxis: ['5/12','5/13','5/14','5/15','5/16','5/17','5/18'], series: [
-          { name: '新接工单', data: [8,10,12,9,14,11,15] },
-          { name: '完成工单', data: [6,8,10,8,11,9,12] },
-          { name: '驳回工单', data: [1,0,1,1,1,0,1] },
+        { key: 'workorderTrend', title: '工单趋势', type: 'line', data: { xAxis: ['周一','周二','周三','周四','周五','周六','周日'], series: [
+          { name: '新接订单', data: [3,5,4,6,5,2,4] },
+          { name: '完成设计', data: [2,4,3,5,4,3,3] },
         ]}},
-        { key: 'statusDistribution', title: '工单状态分布', type: 'pie', data: { items: [
-          { name: '待开始', value: 5 }, { name: '设计中', value: 12 },
-          { name: '待审核', value: 8 }, { name: '已完成', value: 64 },
+        { key: 'workorderPhase', title: '工单阶段分布', type: 'pie', data: { items: [
+          { name: '设计阶段', value: 17 }, { name: '打印阶段', value: 8 },
+          { name: '后处理阶段', value: 4 }, { name: '质检阶段', value: 2 },
+          { name: '已完成', value: 1 },
         ]}},
       ],
-      todos: [
-        { id: 1, title: '加急工单待处理', count: 3, urgent: true },
-        { id: 2, title: '待开始工单', count: 5 },
-      ],
+      todos: [],
     }),
 
     production: () => ({
@@ -142,68 +134,56 @@ export function getMockDashboard(roleCode: string, timeRange = 'today'): Dashboa
 
     area_manager: () => ({
       cards: [
-        { key: 'deptTotalOrders',     title: '部门订单总数', value: 428, unit: '单', change: '+8.3%', trend: 'up' as const, link: '/order' },
-        { key: 'pendingReviewOrders', title: '待审核订单',   value: 15,  unit: '单', link: '/order?status=1020' },
-        { key: 'inProgressOrders',    title: '进行中订单',   value: 126, unit: '单', link: '/order?status=2010,2020,2040,3010,3020,4010,5010,5050,6010' },
-        { key: 'completedOrders',     title: '已完成订单',   value: 287, unit: '单', change: '完成率 67%', link: '/order?status=8010' },
-        { key: 'rejectedOrders',      title: '驳回订单数',   value: 12,  unit: '单', change: '驳回率 2.8%', trend: 'down' as const, link: '/order?status=1040' },
-        { key: 'avgOrdersPerPerson',  title: '人均订单量',   value: 71,  unit: '单/人', change: '6 名业务员', link: '/order' },
+        { key: 'deptOrders',     title: '部门订单',     value: 156,  unit: '单', link: null },
+        { key: 'pendingAudit',   title: '待审核订单',   value: 8,    unit: '单', link: null },
+        { key: 'inProgress',     title: '进行中订单',   value: 89,   unit: '单', link: null },
+        { key: 'completedOrders',title: '已完成',       value: 59,   unit: '单', link: null },
+        { key: 'avgOrders',      title: '人均订单数',   value: '15.6', unit: '单', link: null },
       ],
       charts: [
-        { key: 'deptOrderTrend', title: '部门订单趋势', type: 'line' as const, data: { xAxis: ['5/12','5/13','5/14','5/15','5/16','5/17','5/18'], series: [
-          { name: '新建', data: [45,52,48,55,62,58,68] },
-          { name: '完成', data: [38,42,40,45,50,48,55] },
-          { name: '驳回', data: [2,3,1,2,4,2,3] },
+        { key: 'orderTrend', title: '部门订单趋势', type: 'line' as const, data: { xAxis: ['周一','周二','周三','周四','周五','周六','周日'], series: [
+          { name: '新提订单', data: [18,25,22,28,24,15,20] },
+          { name: '完成订单', data: [12,18,16,20,19,14,16] },
         ]}},
-        { key: 'salesmanPerformance', title: '业务员业绩对比', type: 'bar' as const, data: {
-          xAxis: ['张三','李四','王五','赵六','钱七','孙八'],
+        { key: 'salesmanTop10', title: '业务员TOP10', type: 'bar' as const, data: {
+          xAxis: ['张三','李四','王五','赵六','钱七','孙八','周九','吴十','郑十一','王十二'],
           series: [
-            { name: '完成订单', data: [52,48,45,42,38,35] },
-            { name: '进行中',   data: [18,22,20,25,28,24] },
-            { name: '驳回',     data: [2,1,3,2,4,3] },
+            { name: '进行中', data: [12,11,10,9,8,8,7,6,6,5] },
+            { name: '已完成', data: [8,7,6,6,5,5,4,4,3,3] },
           ],
         }},
-        { key: 'dailyOrderTimeDist', title: '每日提单时间段分析', type: 'bar' as const, data: {
-          xAxis: ['00-02','02-04','04-06','06-08','08-10','10-12','12-14','14-16','16-18','18-20','20-22','22-24'],
-          series: [{ name: '提单数', data: [1,0,1,3,22,38,25,42,35,18,10,5] }],
+        { key: 'dailySubmissions', title: '提单时间分布', type: 'bar' as const, data: {
+          xAxis: ['1日','2日','3日','4日','5日','6日','7日'],
+          series: [{ name: '提单数', data: [15,18,22,20,25,19,17] }],
         }},
       ],
-      todos: [
-        { id: 1, title: '待审核订单', count: 15 },
-        { id: 2, title: '超时未处理订单', count: 4, urgent: true },
-      ],
+      todos: [],
     }),
 
     design_manager: () => ({
       cards: [
-        { key: 'teamTotalOrders',     title: '团队工单总数', value: 342,    unit: '单', change: '+7.8%', trend: 'up' as const, link: '/design' },
-        { key: 'unassignedOrders',    title: '待分配工单',   value: 18,     unit: '单', link: '/design?status=2010' },
-        { key: 'inDesignOrders',      title: '设计中工单',   value: 95,     unit: '单', change: '8 名设计师', link: '/design?status=2020' },
-        { key: 'pendingReviewOrders', title: '待审核工单',   value: 32,     unit: '单', change: '平均等待 4.2h', link: '/design?status=2040' },
-        { key: 'reviewPassRate',      title: '审核通过率',   value: '91%',  change: '+2.5%', trend: 'up' as const, link: '/design' },
-        { key: 'avgCompleteDuration', title: '平均完成时长', value: 22.5,   unit: '小时', change: '-1.8h 环比', trend: 'down' as const, link: '/design' },
+        { key: 'teamTotal',      title: '团队工单总数', value: 128, unit: '单', link: null },
+        { key: 'unassigned',     title: '待分配工单',   value: 12,  unit: '单', link: null },
+        { key: 'designing',      title: '设计中订单',   value: 45,  unit: '单', link: null },
+        { key: 'designCompleted',title: '设计完成订单', value: 71,  unit: '单', link: null },
+        { key: 'pendingAudit',   title: '待审核订单',   value: 8,   unit: '单', link: null },
       ],
       charts: [
-        { key: 'designerWorkload', title: '设计师工作负载对比', type: 'bar' as const, data: {
-          xAxis: ['张三','李四','王五','赵六','钱七','孙八','周九','吴十'],
+        { key: 'designerWorkload', title: '设计师工作负载', type: 'bar' as const, data: {
+          xAxis: ['李设计','王设计','张设计','赵设计','钱设计','孙设计','周设计','吴设计','郑设计','陈设计'],
           series: [
-            { name: '待开始', data: [3,2,4,2,3,2,1,1] },
-            { name: '设计中', data: [8,10,12,14,11,13,15,12] },
-            { name: '已完成', data: [42,38,45,40,43,41,39,44] },
+            { name: '待设计', data: [3,2,2,1,1,1,1,0,0,0] },
+            { name: '设计中', data: [8,7,6,5,4,4,3,3,3,2] },
+            { name: '设计完成', data: [12,10,9,8,7,6,5,5,4,5] },
           ],
         }},
-        { key: 'reviewPassRateTrend', title: '审核通过率趋势', type: 'line' as const, data: { xAxis: ['第1周','第2周','第3周','第4周'], series: [
-          { name: '通过率', data: [88,90,89,91] },
-        ]}},
-        { key: 'orderFlowFunnel', title: '工单流转漏斗', type: 'funnel' as const, data: { items: [
-          { name: '待分配', value: 18 }, { name: '设计中', value: 95 },
-          { name: '待审核', value: 32 }, { name: '已完成', value: 197 },
+        { key: 'workflowFunnel', title: '工单流转漏斗图', type: 'funnel' as const, data: { items: [
+          { name: '待设计', value: 11 },
+          { name: '设计中', value: 45 },
+          { name: '设计完成', value: 71 },
         ]}},
       ],
-      todos: [
-        { id: 1, title: '待分配工单', count: 18 },
-        { id: 2, title: '超时未完成工单', count: 5, urgent: true },
-      ],
+      todos: [],
     }),
 
     production_manager: () => ({
