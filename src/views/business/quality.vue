@@ -726,7 +726,7 @@ const handleOpenQc = async (row: any, autoOpenProduct?: any) => {
   qcDialogVisible.value = true
   productsLoading.value = true
   try {
-    const res = await getQcProducts(row.id) as any[]
+    const res = await getQcProducts(row.id) as any
     currentProducts.value = res
     if (autoOpenProduct) {
       const fresh = res.find((p: any) => p.id === autoOpenProduct.id)
@@ -787,7 +787,7 @@ const openProductQc = (prod: any) => {
 }
 
 const refreshCurrentProducts = async () => {
-  const res = await getQcProducts(currentRecord.value.id) as any[]
+  const res = await getQcProducts(currentRecord.value.id) as any
   currentProducts.value = res
   const record = tableData.value.find(r => r.id === currentRecord.value.id)
   if (record) {
@@ -859,7 +859,7 @@ const handlePackFill = async () => {
       packSealTime: packForm.packSealTime,
       packSterilizationMethod: packForm.packSterilizationMethod || undefined,
       packSterilizationBatchNo: packForm.packSterilizationBatchNo || undefined,
-    })
+    } as any)
     ElMessage.success('包装信息已保存')
     packFilled.value = true
   } finally {

@@ -4,7 +4,7 @@
       <div v-if="currentPopup" class="notification-card" :style="cardStyle">
         <div class="card-header" @mousedown="onDragStart">
           <el-icon class="card-bell"><Bell /></el-icon>
-          <span class="card-title">{{ currentPopup.title }}</span>
+          <span class="card-title-notice">{{ currentPopup.title }}</span>
           <span class="card-tag" :style="{ background: categoryInfo.tagBg, color: categoryInfo.tagColor }">{{ categoryLabel }}</span>
         </div>
 
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
   font-size: 16px;
 }
 
-.card-title {
+.card-title-notice {
   flex: 1;
   font-size: 14px;
   font-weight: 600;

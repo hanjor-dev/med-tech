@@ -22,7 +22,7 @@ import { storeToRefs } from 'pinia';
 import { useGlobal } from '@/stores/global';
 import Breadcrumb from '../headerView/breadcrumb.vue';
 import User from '../headerView/user.vue';
-import NotificationBell from '@/components/NotificationBell.vue';
+import NotificationBell from '@/components/notificationBell.vue';
 import { Expand, Fold } from '@element-plus/icons-vue';
 
 const globalStore = useGlobal();

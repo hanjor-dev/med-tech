@@ -239,16 +239,15 @@ const uploadSingle = (file: FileItem, config: FileTypeConfig) => {
         updateFile({ status: 'success', response: data, fileId: id ?? undefined, uploadProgress: 100 })
         onUploadDone()
       } else {
-        const idx = list.findIndex(f => f.uid === fileUid)
-        if (idx !== -1) {
-          list[idx] = { ...list[idx], status: 'fail', response: data, uploadProgress: undefined }
-        }
+        updateFile({ status: 'fail', response: data, uploadProgress: undefined })
         ElMessage.error(`${file.name} 上传失败: ${data.message || ''}`)
+        removeFailedFile(fileUid, config.type)
         onUploadDone()
       }
     } catch {
       updateFile({ status: 'fail', uploadProgress: undefined })
       ElMessage.error(`${file.name} 上传失败`)
+      removeFailedFile(fileUid, config.type)
       onUploadDone()
     }
   })
@@ -256,6 +255,7 @@ const uploadSingle = (file: FileItem, config: FileTypeConfig) => {
   xhr.addEventListener('error', () => {
     updateFile({ status: 'fail', uploadProgress: undefined })
     ElMessage.error(`${file.name} 上传失败`)
+    removeFailedFile(fileUid, config.type)
     onUploadDone()
   })
 
@@ -341,15 +341,24 @@ const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
         }
       } else {
         markStatus('fail')
+        for (const f of files) {
+          removeFailedFile(f.uid, config.type)
+        }
       }
     } catch {
       markStatus('fail')
+      for (const f of files) {
+        removeFailedFile(f.uid, config.type)
+      }
     }
     uploading.value = Object.values(fileMap.value).some(l => l.some(f => f.status === 'uploading'))
   })
 
   xhr.addEventListener('error', () => {
     markStatus('fail')
+    for (const f of files) {
+      removeFailedFile(f.uid, config.type)
+    }
     uploading.value = Object.values(fileMap.value).some(l => l.some(f => f.status === 'uploading'))
   })
 
@@ -383,6 +392,10 @@ const handleClear = (config: FileTypeConfig) => {
   ensureInitialized(config.type)
   fileMap.value[config.type] = []
   uploadRefs.value[config.type]?.clearFiles()
+}
+
+const removeFailedFile = (uid: number, type: string) => {
+  fileMap.value[type] = (fileMap.value[type] || []).filter(f => f.uid !== uid)
 }
 
 const handleExceed = () => {

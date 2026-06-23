@@ -1296,6 +1296,15 @@ watch(() => route.query.detailId, (detailId) => {
   }
 }, { immediate: true })
 
+watch(
+  () => route.query.detailId,
+  (newId) => {
+    const detailId = Number(newId)
+    if (detailId) handleView({ id: detailId } as OrderVO)
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   loadColumnConfig()
   // loadAdvancedFilterOptions()

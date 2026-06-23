@@ -89,10 +89,10 @@
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.doctorName || '—' }}</div>
 
           <div class="dwd-order-grid__label">期望交付</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.expectedDeliveryDate || '—' }}</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ dayjs(detail.expectedDeliveryDate).format('YYYY-MM-DD HH:mm:ss') || '—' }}</div>
 
           <div class="dwd-order-grid__label">创建时间</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.createTime || '—' }}</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ dayjs(detail.createTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}</div>
         </div>
 
         <!-- Divider -->
@@ -251,6 +251,7 @@ import dialogModal from '@/components/dialogModal.vue'
 import FilePreviewDialog from './filePreviewDialog.vue'
 import { getProductionRecordDetail, downloadDesignPackage, type ProductionRecordDetailVO } from '@/api/production'
 import { statusLabel, statusStyle } from '../statusConfig'
+import dayjs from 'dayjs'
 
 const props = defineProps<{ modelValue: boolean; id: number | null }>()
 const emit = defineEmits<{

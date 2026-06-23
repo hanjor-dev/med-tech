@@ -28,6 +28,17 @@ const LoginRoute: RouteRecordRaw = {
     sort: 15,
   },
 };
+//-- dashboard Route
+const DashboardRoute: RouteRecordRaw = {
+  path: "/dashboard",
+  name: "dashboard",
+  component: () => import("@/views/business/productionDashboard.vue"),
+  meta: {
+    title: "生产大屏",
+    isLink: "",
+    requiredLogin: false,
+  },
+};
 
 // ── Root Layout Route ────────────────────────────────────────────────────────
 const rootRoute: RouteRecordRaw = {
@@ -36,20 +47,7 @@ const rootRoute: RouteRecordRaw = {
   component: () => import("@/layout/index.vue"),
   redirect: "/login",
   meta: { isKeepAlive: true,requiredLogin: true },
-  children: [ 
-    // { path: "/auth/role",
-    // name: "authRole",
-    // component: () => import("@/views/auth/role.vue"),
-    // meta: {
-    //   title: "角色管理",
-    //   isLink: "",
-    //   isHide: false,
-    //   isKeepAlive: true,
-    //   isAffix: false,
-    //   isIframe: false,
-    //   roles: ["admin"],
-    // }} 
-  ],
+  children: [ ],
 };
 
 // ── MenuVO → RouteRecordRaw 转换 ────────────────────────────────────────────
@@ -145,7 +143,7 @@ const generateWholeRoutes = (menus: MenuVO[]): RouteRecordRaw[] => {
 // ── 创建 router ──────────────────────────────────────────────────────────────
 const router = createRouter({
   history: createWebHashHistory(),
-  routes: [rootRoute, LoginRoute],
+  routes: [rootRoute, LoginRoute, DashboardRoute],
 });
 
 // ── 初始化 stores（此时 menus 可能尚未加载，暂不设置路由） ────────────────────────

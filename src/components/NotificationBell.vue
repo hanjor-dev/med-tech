@@ -6,8 +6,8 @@
       </el-icon>
     </el-badge>
 
-    <el-drawer v-model="drawer" title="消息通知" direction="rtl" size="400px">
-      <NotificationList />
+    <el-drawer v-model="drawer" title="消息通知" direction="rtl" size="450px">
+      <notificationList @close="drawer = false" />
     </el-drawer>
   </div>
 </template>
@@ -17,7 +17,7 @@ import { ref } from 'vue'
 import { Bell } from '@element-plus/icons-vue'
 import { useNotificationStore } from '@/stores/notification'
 import { storeToRefs } from 'pinia'
-import NotificationList from './NotificationList.vue'
+import notificationList from './notificationList.vue'
 
 const notificationStore = useNotificationStore()
 const { unreadCount, hasUnread } = storeToRefs(notificationStore)

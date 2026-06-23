@@ -540,6 +540,7 @@ const loadPackages = async () => {
       selectPackage(pkg)
     }
   } catch {
+    packages.value = []
     ElMessage.error('加载数据包列表失败')
   } finally {
     packagesLoading.value = false

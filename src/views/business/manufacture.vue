@@ -91,7 +91,7 @@
             <el-table-column label="期望交付" width="120" align="center">
               <template #default="{ row }">{{ row.expectedDeliveryDate?.replace('T', ' ') || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="160" align="center" :formatter="row => row.createTime?.replace('T', ' ')" />
+            <el-table-column prop="createTime" label="创建时间" width="160" align="center" :formatter="(row: any) => row.createTime?.replace('T', ' ')" />
           </el-table>
         </div>
         <page-box v-if="activeView === 'product'"
@@ -230,7 +230,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { MoreFilled, View, Setting, Grid, Download } from '@element-plus/icons-vue'
@@ -513,16 +513,6 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
 }
 
 const route = useRoute()
-const router = useRouter()
-
-watch(() => route.query.detailId, (queryDetailId) => {
-  if (queryDetailId) {
-    detailId.value = Number(queryDetailId)
-    detailDrawerVisible.value = true
-    router.replace({ query: {} })
-  }
-}, { immediate: true })
-
 onMounted(async () => {
   await loadColumnConfig()
   fetchList()

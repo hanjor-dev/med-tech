@@ -2,7 +2,7 @@
 import { watch } from 'vue';
 import { useNotificationStore } from '@/stores/notification';
 import { useUserInfo } from '@/stores/userInfo';
-import NotificationPopup from '@/components/NotificationPopup.vue';
+import notificationPopup from '@/components/notificationPopup.vue';
 
 const notificationStore = useNotificationStore();
 const userStore = useUserInfo();
@@ -22,5 +22,5 @@ watch(
 
 <template>
 	<router-view />
-	<NotificationPopup />
+	<notificationPopup />
 </template>

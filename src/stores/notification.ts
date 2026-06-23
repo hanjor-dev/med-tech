@@ -7,6 +7,7 @@ import { Session } from '@/utils/storage'
 import $axios from '@/utils/http'
 import router from '@/router'
 import type { NotificationMessage, WebSocketMessage } from '@/types/notification'
+import { MessageType } from '@/types/notification'
 
 export const useNotificationStore = defineStore('notification', () => {
   const unreadCount = ref(0)
@@ -24,12 +25,12 @@ export const useNotificationStore = defineStore('notification', () => {
 
     try {
       const res = await getNotificationList({
-        messageType: 'POPUP',
+        messageType: MessageType.POPUP,
         isConfirmed: 0,
         pageSize: 100
-      })
+      }) as any
       if (res.records?.length) {
-        popupQueue.value = res.records.filter(r => r.id !== currentPopup.value?.id)
+        popupQueue.value = res.records.filter((r: any) => r.id !== currentPopup.value?.id)
       }
     } catch (err) {
       console.error('拉取离线弹窗失败', err)
@@ -42,7 +43,7 @@ export const useNotificationStore = defineStore('notification', () => {
   /** 刷新未读数 */
   async function refreshUnreadCount() {
     try {
-      const res = await getUnreadCount()
+      const res = await getUnreadCount() as any
       unreadCount.value = res.total
     } catch (err) {
       console.error('获取未读数失败', err)

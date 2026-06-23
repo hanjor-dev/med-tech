@@ -34,7 +34,7 @@
               <el-form-item label="业务类型" prop="businessType">
                 <el-select v-model="form.businessType" placeholder="请选择业务类型" style="width: 100%"
                   :disabled="isModifyMode || !canEditBasicInfo">
-                  <el-option v-for="item in businessTypeOptions" :key="item.value" :label="item.label"
+                  <el-option v-for="item in filteredBusinessTypeOptions" :key="item.value" :label="item.label"
                     :value="item.value" />
                 </el-select>
               </el-form-item>
@@ -324,6 +324,20 @@ const canEditOrderType = computed(() => qualificationType.value === 1)
 
 // 当前机构资质类型：1=医疗器械，2=非医疗器械
 const qualificationType = ref<number | null>(null)
+
+// 当前账户是否为经销商（orgType === '1.2'）
+const isDealer = ref(false)
+
+// 经销商不允许选择的业务类型值
+const DEALER_FORBIDDEN_BUSINESS_TYPES = ['11.1', '11.2']
+
+// 过滤后的业务类型选项（经销商隐藏测试/业务类型）
+const filteredBusinessTypeOptions = computed(() => {
+  if (!isDealer.value) return businessTypeOptions.value
+  return businessTypeOptions.value.filter(
+    (opt) => !DEALER_FORBIDDEN_BUSINESS_TYPES.includes(opt.value)
+  )
+})
 
 // ============================================================
 // 表单数据
@@ -988,6 +1002,7 @@ const resetForm = () => {
   originalOrderData.value = null
   deptOptions.value = []
   resetAddForm()
+  isDealer.value = false
 }
 
 // ============================================================
@@ -1017,6 +1032,7 @@ watch(visible, async (val) => {
         try {
           const orgRes = await orgDetail(orgId) as any
           qualificationType.value = orgRes?.qualificationType ?? null
+          isDealer.value = orgRes?.orgType === '1.2'
           if (qualificationType.value === 1 || qualificationType.value === 2) {
             form.orderType = qualificationType.value
           }
