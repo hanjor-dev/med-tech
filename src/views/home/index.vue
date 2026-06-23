@@ -16,13 +16,32 @@
         <div class="title-deco right" />
       </div>
       <div class="header-side header-right">
-        <el-radio-group v-model="timeRange" size="small" @change="load">
-          <el-radio-button value="today">今日</el-radio-button>
-          <el-radio-button value="week">本周</el-radio-button>
-          <el-radio-button value="month">本月</el-radio-button>
-          <el-radio-button value="quarter">本季度</el-radio-button>
-          <el-radio-button value="year">本年</el-radio-button>
-        </el-radio-group>
+        <div class="time-range-wrapper">
+          <el-radio-group v-model="timeRange" size="small" @change="handleTimeRangeChange">
+            <el-radio-button value="today">今日</el-radio-button>
+            <el-radio-button value="week">本周</el-radio-button>
+            <el-radio-button value="month">本月</el-radio-button>
+            <el-radio-button value="quarter">本季度</el-radio-button>
+            <el-radio-button value="year">本年</el-radio-button>
+            <el-radio-button value="custom">自定义</el-radio-button>
+          </el-radio-group>
+          <transition name="date-picker-fade">
+            <div v-if="timeRange === 'custom'" class="date-picker-dropdown">
+              <el-date-picker
+                v-model="customDateRange"
+                type="daterange"
+                size="small"
+                range-separator="至"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                value-format="YYYY-MM-DD"
+                :clearable="false"
+                @change="handleCustomDateChange"
+                class="custom-date-picker"
+              />
+            </div>
+          </transition>
+        </div>
         <el-button :icon="Refresh" :loading="loading" circle size="small" class="refresh-btn" @click="load" />
         <el-button :icon="isFullscreen ? Aim : FullScreen" circle size="small" class="refresh-btn" @click="toggleFullscreen" />
       </div>
@@ -83,6 +102,7 @@ import TodoList from './components/TodoList.vue'
 const userStore = useUserInfo()
 
 const timeRange = ref<DashboardQuery['timeRange']>('month')
+const customDateRange = ref<[string, string] | null>(null)
 const loading = ref(false)
 const data = ref<DashboardVO>({ cards: [], charts: [], todos: [] })
 const currentTime = ref('')
@@ -103,10 +123,32 @@ function toggleFullscreen() {
   }
 }
 
+function handleTimeRangeChange(value: string) {
+  if (value !== 'custom' || customDateRange.value) {
+    load()
+  }
+}
+
+function handleCustomDateChange(dates: [string, string] | null) {
+  if (dates?.[0] && dates?.[1]) {
+    load()
+  }
+}
+
 async function load() {
   loading.value = true
-  try { data.value = await getDashboard(userStore.userInfos.roleCode, { timeRange: timeRange.value }) }
-  finally { loading.value = false }
+  try {
+    const params: DashboardQuery = { timeRange: timeRange.value }
+
+    if (timeRange.value === 'custom' && customDateRange.value) {
+      params.startDate = customDateRange.value[0]
+      params.endDate = customDateRange.value[1]
+    }
+
+    data.value = await getDashboard(userStore.userInfos.roleCode, params)
+  } finally {
+    loading.value = false
+  }
 }
 
 let refreshTimer: ReturnType<typeof setInterval>
@@ -151,7 +193,8 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 }
 
 /* ── 所有内容在网格之上 ── */
-.screen-header, .cards-row, .main-grid { position: relative; z-index: 2; }
+.screen-header { position: relative; z-index: 100; }
+.cards-row, .main-grid { position: relative; z-index: 2; }
 
 /* ── 顶部标题栏 ── */
 .screen-header {
@@ -248,6 +291,40 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 }
 .system-dot.healthy { background: #67c23a; box-shadow: 0 0 6px #67c23a; }
 .system-dot.warning { background: #e6a23c; box-shadow: 0 0 6px #e6a23c; }
+
+/* ── 自定义日期选择器 ── */
+.time-range-wrapper {
+  position: relative;
+  display: inline-block;
+  z-index: 1001;
+}
+
+.date-picker-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1000;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  padding: 8px;
+}
+
+.date-picker-fade-enter-active,
+.date-picker-fade-leave-active {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.date-picker-fade-enter-from {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+.date-picker-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+.custom-date-picker {
+  width: 260px;
+}
 .system-dot.error   { background: #f56c6c; box-shadow: 0 0 6px #f56c6c; }
 
 /* ── Element Plus 覆盖 ── */
