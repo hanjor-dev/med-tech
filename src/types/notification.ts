@@ -8,8 +8,7 @@ export enum MessageCategory {
   APPROVAL = 'APPROVAL',
   DESIGN = 'DESIGN',
   PRODUCTION = 'PRODUCTION',
-  QC = 'QC',
-  WAREHOUSE = 'WAREHOUSE'
+  SYSTEM = 'SYSTEM'
 }
 
 export interface NotificationMessage {

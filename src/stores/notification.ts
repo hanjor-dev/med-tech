@@ -1,14 +1,18 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { getNotificationList, getUnreadCount, confirmMessage } from '@/api/notification'
 import { NotificationWebSocket } from '@/utils/websocket'
+import { Session } from '@/utils/storage'
 import $axios from '@/utils/http'
+import router from '@/router'
 import type { NotificationMessage, WebSocketMessage } from '@/types/notification'
 
 export const useNotificationStore = defineStore('notification', () => {
   const unreadCount = ref(0)
   const popupQueue = ref<NotificationMessage[]>([])
   const currentPopup = ref<NotificationMessage | null>(null)
+  const isKickedOut = ref(false)
 
   let wsInstance: NotificationWebSocket | null = null
 
@@ -56,7 +60,26 @@ export const useNotificationStore = defineStore('notification', () => {
   }
 
   /** WebSocket 消息处理 */
-  function handleWebSocketMessage(msg: WebSocketMessage) {
+  function handleWebSocketMessage(msg: WebSocketMessage | any) {
+    // 会话踢出特殊处理
+    if (msg.type === 'SESSION_KICKOUT') {
+      isKickedOut.value = true
+      ElMessageBox.alert(msg.content || '您的账号在另一台设备登录', msg.title || '账号在另一处登录', {
+        confirmButtonText: '重新登录',
+        showClose: false,
+        closeOnClickModal: false,
+        closeOnPressEscape: false,
+        type: 'warning'
+      }).then(() => {
+        Session.clear()
+        disconnect()
+        router.replace('/login').catch(() => {
+          window.location.href = '/login'
+        })
+      })
+      return
+    }
+
     if (msg.type === 'NEW_MESSAGE') {
       refreshUnreadCount()
 
@@ -95,6 +118,7 @@ export const useNotificationStore = defineStore('notification', () => {
 
   /** 断开 WebSocket */
   function disconnect() {
+    isKickedOut.value = false
     wsInstance?.disconnect()
     wsInstance = null
   }
@@ -104,6 +128,7 @@ export const useNotificationStore = defineStore('notification', () => {
     hasUnread,
     currentPopup,
     popupQueue,
+    isKickedOut,
     init,
     refreshUnreadCount,
     confirmCurrentPopup,

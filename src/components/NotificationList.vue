@@ -5,6 +5,7 @@
 			<el-tab-pane label="订单" name="ORDER" />
 			<el-tab-pane label="审核" name="APPROVAL" />
 			<el-tab-pane label="生产" name="PRODUCTION" />
+			<el-tab-pane label="系统" name="SYSTEM" />
 		</el-tabs>
 
 		<el-scrollbar v-loading="loading" height="calc(100vh - 200px)">
