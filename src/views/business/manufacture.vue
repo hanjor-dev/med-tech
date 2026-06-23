@@ -230,7 +230,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { MoreFilled, View, Setting, Grid, Download } from '@element-plus/icons-vue'
@@ -513,6 +513,13 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
 }
 
 const route = useRoute()
+watch(() => route.query.detailId, (queryDetailId) => {
+  if (queryDetailId) {
+    detailId.value = Number(queryDetailId)
+    detailDrawerVisible.value = true
+  }
+}, { immediate: true })
+
 onMounted(async () => {
   await loadColumnConfig()
   fetchList()
