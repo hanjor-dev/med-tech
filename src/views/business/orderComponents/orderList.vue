@@ -1301,6 +1301,7 @@ watch(
   (newId) => {
     const detailId = Number(newId)
     if (detailId) handleView({ id: detailId } as OrderVO)
+    router.replace({ query: {} })
   },
   { immediate: true }
 )

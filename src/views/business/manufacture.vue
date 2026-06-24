@@ -515,10 +515,12 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
 }
 
 const route = useRoute()
+const router = useRouter()
 watch(() => route.query.detailId, (queryDetailId) => {
   if (queryDetailId) {
     detailId.value = Number(queryDetailId)
     detailDrawerVisible.value = true
+    router.replace({ query: {} })
   }
 }, { immediate: true })
 
