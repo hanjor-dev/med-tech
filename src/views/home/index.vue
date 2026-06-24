@@ -9,6 +9,14 @@
     <header class="screen-header">
       <div class="header-side">
         <div class="status-dot" /><span class="header-time">{{ currentTime }}</span>
+        <span class="refresh-label">刷新频率</span>
+        <el-select v-model="refreshInterval" size="small" class="refresh-select" @change="handleRefreshIntervalChange">
+          <el-option label="15秒" :value="15000" />
+          <el-option label="30秒" :value="30000" />
+          <el-option label="1分钟" :value="60000" />
+          <el-option label="3分钟" :value="180000" />
+          <el-option label="5分钟" :value="300000" />
+        </el-select>
       </div>
       <div class="header-center">
         <div class="title-deco left" />
@@ -101,11 +109,12 @@ import TodoList from './components/TodoList.vue'
 
 const userStore = useUserInfo()
 
-const timeRange = ref<DashboardQuery['timeRange']>('month')
+const timeRange = ref<DashboardQuery['timeRange']>('today')
 const customDateRange = ref<[string, string] | null>(null)
 const loading = ref(false)
 const data = ref<DashboardVO>({ cards: [], charts: [], todos: [] })
 const currentTime = ref('')
+const refreshInterval = ref(300000)
 
 function updateTime() {
   currentTime.value = new Date().toLocaleString('zh-CN', { hour12: false })
@@ -135,6 +144,11 @@ function handleCustomDateChange(dates: [string, string] | null) {
   }
 }
 
+function handleRefreshIntervalChange() {
+  clearInterval(refreshTimer)
+  refreshTimer = setInterval(load, refreshInterval.value)
+}
+
 async function load() {
   loading.value = true
   try {
@@ -155,7 +169,7 @@ let refreshTimer: ReturnType<typeof setInterval>
 let clockTimer: ReturnType<typeof setInterval>
 onMounted(() => {
   updateTime(); load()
-  refreshTimer = setInterval(load, 300000)
+  refreshTimer = setInterval(load, refreshInterval.value)
   clockTimer = setInterval(updateTime, 1000)
   document.addEventListener('fullscreenchange', () => {
     isFullscreen.value = !!document.fullscreenElement
@@ -226,6 +240,8 @@ onUnmounted(() => { clearInterval(refreshTimer); clearInterval(clockTimer) })
 }
 @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
 .header-time { font-size: 12px; color: #909399; letter-spacing: 1px; }
+.refresh-label { font-size: 12px; color: #909399; margin-left: 16px; }
+.refresh-select { width: 70px; }
 .refresh-btn { background: transparent !important; border-color: #dcdfe6 !important; color: #909399 !important; }
 
 /* ── 数据卡片 ── */
