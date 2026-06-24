@@ -108,15 +108,15 @@
                 <el-dropdown trigger="click" @command="(cmd: OrgCommand) => handleCommand(cmd, row)">
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item command="edit" v-permission="'org:Edit'">
+                      <el-dropdown-menu>
+                      <el-dropdown-item v-if="userInfoStore.hasPermission('org:Edit')" command="edit">
                         <el-icon><Edit /></el-icon>编辑机构
                       </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true" v-permission="'org:Status'">
+                      <el-dropdown-item v-if="userInfoStore.hasPermission('org:Status')" command="toggle" :divided="true">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用机构' : '启用机构' }}
                       </el-dropdown-item>
-                      <el-dropdown-item command="delete" divided v-permission="'org:Delete'">
+                      <el-dropdown-item v-if="userInfoStore.hasPermission('org:Delete')" command="delete" divided>
                         <span style="color: #e11d48">
                           <el-icon><Delete /></el-icon>删除机构
                         </span>
@@ -542,8 +542,11 @@ import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, o
 import { fileDetail, fileDownload } from '@/api/file'
 import { getSelectOptions } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
+import { useUserInfo } from '@/stores/userInfo'
 
 export type OrgCommand = 'edit' | 'view' | 'toggle' | 'delete'
+
+const userInfoStore = useUserInfo()
 
 // ========== Data ==========
 // ── Types ──

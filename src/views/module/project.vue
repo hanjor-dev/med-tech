@@ -107,15 +107,15 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <template v-if="row.entityType === 'bodyPart'">
-                        <el-dropdown-item command="addChild" v-permission="'project:Add'">
+                        <el-dropdown-item v-if="hasPermission('project:Add')" command="addChild">
                           <el-icon><Plus /></el-icon>新建重建项目
                         </el-dropdown-item>
                       </template>
                       <template v-else>
-                        <el-dropdown-item command="edit" v-permission="'project:Edit'">
+                        <el-dropdown-item v-if="hasPermission('project:Edit')" command="edit">
                           <el-icon><Edit /></el-icon>编辑项目
                         </el-dropdown-item>
-                        <el-dropdown-item command="delete" divided v-permission="'project:Delete'">
+                        <el-dropdown-item v-if="hasPermission('project:Delete')" command="delete" divided>
                           <span style="color: #e11d48"><el-icon><Delete /></el-icon>删除项目</span>
                         </el-dropdown-item>
                       </template>
@@ -587,6 +587,9 @@ import {
   type RebuildProjectVO,
 } from '@/api/rebuildProject'
 import { getDictOptions } from '@/utils/dict'
+import { useUserInfo } from '@/stores/userInfo'
+
+const { hasPermission } = useUserInfo()
 
 // ========== 统一树节点类型 ==========
 type TreeNode = BodyPartVO | RebuildProjectVO

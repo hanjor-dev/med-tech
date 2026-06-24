@@ -72,14 +72,14 @@
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item command="edit" v-permission="'chargingTemplate:Edit'">
+                      <el-dropdown-item v-if="hasPermission('chargingTemplate:Edit')" command="edit">
                         <el-icon><Edit /></el-icon>编辑模板
                       </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true" v-permission="'chargingTemplate:Status'">
+                      <el-dropdown-item v-if="hasPermission('chargingTemplate:Status')" command="toggle" :divided="true">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用模板' : '启用模板' }}
                       </el-dropdown-item>
-                      <el-dropdown-item command="delete" divided v-permission="'chargingTemplate:Delete'">
+                      <el-dropdown-item v-if="hasPermission('chargingTemplate:Delete')" command="delete" divided>
                         <span style="color: #e11d48"><el-icon><Delete /></el-icon>删除模板</span>
                       </el-dropdown-item>
                     </el-dropdown-menu>
@@ -278,6 +278,9 @@ import {
 import { rebuildProjectByBodyPart, rebuildProjectTree, type RebuildProjectVO } from '@/api/rebuildProject'
 import imageAreaPicker from '@/components/imageAreaPicker.vue'
 import { ArrowRight } from '@element-plus/icons-vue'
+import { useUserInfo } from '@/stores/userInfo'
+
+const { hasPermission } = useUserInfo()
 
 export type ChargeCommand = 'edit' | 'toggle' | 'delete'
 

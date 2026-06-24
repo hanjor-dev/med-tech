@@ -126,14 +126,14 @@
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item command="edit" v-permission="'department:Edit'">
+                      <el-dropdown-item v-if="userInfoStore.hasPermission('department:Edit')" command="edit">
                         <el-icon><Edit /></el-icon>编辑部门
                       </el-dropdown-item>
-                      <el-dropdown-item command="toggle" :divided="true" v-permission="'department:Status'">
+                      <el-dropdown-item v-if="userInfoStore.hasPermission('department:Status')" command="toggle" :divided="true">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用部门' : '启用部门' }}
                       </el-dropdown-item>
-                      <el-dropdown-item command="delete" divided v-permission="'department:Delete'">
+                      <el-dropdown-item v-if="userInfoStore.hasPermission('department:Delete')" command="delete" divided>
                         <span style="color: #e11d48">
                           <el-icon><Delete /></el-icon>删除部门
                         </span>
@@ -401,6 +401,7 @@ import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeSta
 import { orgAll, orgDetail } from '@/api/org'
 import { getConfigDetail,getConfigDetailByKey } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
+import { useUserInfo } from '@/stores/userInfo'
 
 export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 
@@ -415,6 +416,7 @@ interface DeptForm {
 }
 
 // ========== 状态 ==========
+const userInfoStore = useUserInfo()
 const loading = ref(false)
 const orgLoading = ref(false)
 const searchText = ref('')

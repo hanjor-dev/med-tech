@@ -141,19 +141,19 @@
                     <el-button text :icon="MoreFilled" />
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item command="preview" v-permission="'manufacture:View'">
+                        <el-dropdown-item v-if="userInfoStore.hasPermission('manufacture:View')" command="preview">
                           <el-icon><View /></el-icon>详情
                         </el-dropdown-item>
-                        <el-dropdown-item v-if="row.status === 3010" command="config" v-permission="'manufacture:Device'">
+                        <el-dropdown-item v-if="row.status === 3010 && userInfoStore.hasPermission('manufacture:Device')" command="config">
                           <el-icon><Setting /></el-icon>设备配置
                         </el-dropdown-item>
-                        <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="flowcard" v-permission="'manufacture:Flow'">
+                        <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010 && userInfoStore.hasPermission('manufacture:Flow')" command="flowcard">
                           <el-icon><Setting /></el-icon>流程卡
                         </el-dropdown-item>
-                        <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010" command="qrcode" v-permission="'manufacture:QR'">
+                        <el-dropdown-item v-if="row.status >= 3020 && row.status !== 9010 && userInfoStore.hasPermission('manufacture:QR')" command="qrcode">
                           <el-icon><Grid /></el-icon>流转二维码
                         </el-dropdown-item>
-                        <el-dropdown-item v-if="row.status >= 3010 && row.status !== 9010" command="excel" v-permission="'manufacture:ProCard'">
+                        <el-dropdown-item v-if="row.status >= 3010 && row.status !== 9010 && userInfoStore.hasPermission('manufacture:ProCard')" command="excel">
                           <el-icon><Download /></el-icon>生成流转卡
                         </el-dropdown-item>
                       </el-dropdown-menu>
@@ -243,8 +243,10 @@ import ProductionFlowCardDialog from './manufactureComponents/productionFlowCard
 import ProductExportDialog from './manufactureComponents/productExportDialog.vue'
 import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, type ProductionRecordVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
+import { useUserInfo } from '@/stores/userInfo'
 import type { ElTable } from 'element-plus'
 
+const userInfoStore = useUserInfo()
 const loading = ref(false)
 const tableData = ref<ProductionRecordVO[]>([])
 const tableRef = ref<InstanceType<typeof ElTable>>()
