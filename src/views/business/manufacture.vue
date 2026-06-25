@@ -531,10 +531,20 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
 
 const route = useRoute()
 const router = useRouter()
-watch(() => route.query.detailId, (queryDetailId) => {
+watch(() => route.query.detailId, async (queryDetailId) => {
   if (queryDetailId) {
-    detailId.value = Number(queryDetailId)
-    detailDrawerVisible.value = true
+    const id = Number(queryDetailId)
+    const action = (route.query.action as string) || 'preview'
+
+    // 等待 DOM 更新，确保子组件已挂载
+    await nextTick()
+
+    // 构造一个临时的 row 对象用于调用 handleCommand
+    const tempRow = { id, orderType: 1 } as ProductionRecordVO
+    handleCommand(action, tempRow)
+
+    // 再次等待，确保状态更新完成
+    await nextTick()
     router.replace({ query: {} })
   }
 }, { immediate: true })
