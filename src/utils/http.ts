@@ -86,5 +86,14 @@ service.interceptors.response.use(
 	}
 );
 
+// 处理文件下载响应
+export function handleBlobResponse(response: any): { blob: Blob; fileName: string } {
+	const blob = response.data || response;
+	const disposition = response.headers?.['content-disposition'] || '';
+	const match = disposition.match(/filename\*?=["']?(?:UTF-\d['"]*)?([^;\r\n"']*)["']?/i);
+	const fileName = match?.[1] ? decodeURIComponent(match[1]) : `download_${new Date().toISOString().split('T')[0]}.xlsx`;
+	return { blob, fileName };
+}
+
 // 导出 axios 实例
 export default service;

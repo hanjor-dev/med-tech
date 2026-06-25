@@ -135,6 +135,21 @@
                   <span v-else>否</span>
                 </template>
               </el-table-column>
+              <el-table-column v-else-if="col.field === 'productionStartTime'" :label="col.label" :width="col.width || 160" align="center">
+                <template #default="{ row }">
+                  <span>{{ row.productionStartTime ? row.productionStartTime.replace('T', ' ') : '—' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'productionEndTime'" :label="col.label" :width="col.width || 160" align="center">
+                <template #default="{ row }">
+                  <span>{{ row.productionEndTime ? row.productionEndTime.replace('T', ' ') : '—' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'createTime'" :label="col.label" :width="col.width || 160" align="center">
+                <template #default="{ row }">
+                  <span>{{ row.createTime ? row.createTime.replace('T', ' ') : '—' }}</span>
+                </template>
+              </el-table-column>
               <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 80" align="center" fixed="right">
                 <template #default="{ row }">
                   <el-dropdown trigger="click" @command="handleCommand($event, row)">

@@ -302,6 +302,110 @@
               </template>
             </el-table-column>
 
+            <!-- 设计开始时间 -->
+            <el-table-column v-else-if="col.field === 'designStartTime'" :prop="col.field" :label="col.label"
+              :width="col.width" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ row.designStartTime ? dayjs(row.designStartTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 设计结束时间 -->
+            <el-table-column v-else-if="col.field === 'designSubmitTime'" :prop="col.field" :label="col.label"
+              :width="col.width" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 生产开始时间 -->
+            <el-table-column v-else-if="col.field === 'productionStartTime'" :prop="col.field" :label="col.label"
+              :width="col.width" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ row.productionStartTime ? dayjs(row.productionStartTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
+              </template>
+            </el-table-column>
+
+            <!-- 生产结束时间 -->
+            <el-table-column v-else-if="col.field === 'productionEndTime'" :prop="col.field" :label="col.label"
+              :width="col.width" show-overflow-tooltip>
+              <template #header>
+                <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
+                  @click="handleColumnSort(col)">
+                  {{ col.label }}
+                  <span v-if="col.sortField" class="th-sort-icon"
+                    :class="{ 'th-sort-icon--active': currentSortField === col.sortField }">
+                    <el-icon v-if="currentSortField === col.sortField && currentSortOrder === 'DESC'">
+                      <CaretBottom />
+                    </el-icon>
+                    <el-icon v-else-if="currentSortField === col.sortField && currentSortOrder === 'ASC'">
+                      <CaretTop />
+                    </el-icon>
+                    <el-icon v-else class="th-sort-icon--inactive">
+                      <Sort />
+                    </el-icon>
+                  </span>
+                </span>
+              </template>
+              <template #default="{ row }">
+                <span>{{ row.productionEndTime ? dayjs(row.productionEndTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
+              </template>
+            </el-table-column>
+
             <!-- 创建时间 -->
             <el-table-column v-else-if="col.field === 'createTime'" :prop="col.field" :label="col.label"
               :width="col.width" show-overflow-tooltip>

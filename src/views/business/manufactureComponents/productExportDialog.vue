@@ -2,17 +2,17 @@
   <el-dialog v-model="visible" title="导出产品台账" width="500px" :close-on-click-modal="false" @close="handleClose">
     <el-form :model="form" label-width="100px">
       <el-form-item label="流转卡编号">
-        <el-input v-model="form.recordNo" placeholder="支持模糊查询" clearable />
+        <el-input v-model="form.recordNo" placeholder="支持模糊查询" clearable style="width: 280px" />
       </el-form-item>
       <el-form-item label="订单编号">
-        <el-input v-model="form.orderCode" placeholder="支持模糊查询" clearable />
+        <el-input v-model="form.orderCode" placeholder="支持模糊查询" clearable style="width: 280px" />
       </el-form-item>
       <el-form-item label="产品编号">
-        <el-input v-model="form.productNo" placeholder="支持模糊查询" clearable />
+        <el-input v-model="form.productNo" placeholder="支持模糊查询" clearable style="width: 280px" />
       </el-form-item>
       <el-form-item label="创建时间">
         <el-date-picker v-model="timeRange" type="datetimerange" range-separator="至"
-          start-placeholder="开始时间" end-placeholder="结束时间" value-format="YYYY-MM-DDTHH:mm:ss" />
+          start-placeholder="开始时间" end-placeholder="结束时间" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 280px" />
       </el-form-item>
     </el-form>
     <template #footer>
