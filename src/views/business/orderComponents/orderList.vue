@@ -566,10 +566,14 @@
         v-if="qrCodeUrl"
         :text="qrCodeUrl"
         :size="200"
+        :margin="15"
+        :dotScale="1"
+        :correctLevel="1" 
         color-dark="#2563EB"
         color-light="transparent"
         :logo-src="qrLogoDataUrl"
         :logo-scale="0.25"
+        :logo-margin="2"
         logo-background-color="#ffffff"
       />
       <div v-if="qrCodePatientName" class="qrcode-patient-name">{{qrCodeOrderCode}}-{{ qrCodePatientName }}</div>

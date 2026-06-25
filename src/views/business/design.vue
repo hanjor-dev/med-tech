@@ -29,13 +29,13 @@
           <div class="card-header">
             <div class="card-title">工单列表</div>
             <div class="header-actions">
-            <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:WorkExport'">
-              <el-icon>
-                <Download />
-              </el-icon>
-              <span>设计师工作量统计</span>
-            </el-button>
-          </div>
+              <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:WorkExport'">
+                <el-icon>
+                  <Download />
+                </el-icon>
+                <span>设计师工作量统计</span>
+              </el-button>
+            </div>
           </div>
         </template>
         <div class="roles-list-wrap table-scroll-container" ref="tableScrollRef" @mousedown="onTableScrollMouseDown"
@@ -373,9 +373,19 @@
   <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px"
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
-      <vue-qr v-if="qrCodeUrl" :text="qrCodeUrl" :size="200" :margin="8" color-dark="#2563EB" color-light="#ffffff"
-        :logo-src="qrLogoDataUrl" :logo-scale="0.3" :logo-margin="4" :logo-corner-radius="8" white-margin />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{qrCodeOrderCode}}-{{ qrCodePatientName }}</div>
+      <vue-qr v-if="qrCodeUrl" 
+        :text="qrCodeUrl" 
+        :size="200"
+        :margin="15"
+        :dotScale="1"
+        :correctLevel="1" 
+        color-dark="#2563EB" 
+        color-light="#ffffff"
+        :logo-src="qrLogoDataUrl" 
+        :logo-scale="0.25" 
+        :logo-margin="2"  
+        logo-background-color="#ffffff" />
+      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -1334,6 +1344,7 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   padding: 0 0 10px;
+  margin-top: 10px;
 }
 
 .qrcode-patient-name {
