@@ -11,6 +11,10 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">账户列表</div>
+            <el-button link type="primary" size="small" @click="handleExport">
+              <el-icon><Download /></el-icon>
+              导出
+            </el-button>
           </div>
         </template>
         <div class="roles-list-wrap">
@@ -707,6 +711,7 @@ import {
   ArrowRight,
   WarningFilled,
   User,
+  Download,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -723,6 +728,7 @@ import {
   userHospitals,
   userAssignHospitals,
   usernamePreview,
+  exportUserList,
   type UserVO,
   type UserForm,
   type UserQuery,
@@ -1536,6 +1542,23 @@ const handleCreate = async () => {
   showHospitalConfig.value = false
   await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
   userDialogVisible.value = true
+}
+
+const handleExport = async () => {
+  try {
+    const { blob, fileName } = await exportUserList()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (error) {
+    ElMessage.error('导出失败')
+  }
 }
 
 const handleEdit = async (user: UserVO) => {

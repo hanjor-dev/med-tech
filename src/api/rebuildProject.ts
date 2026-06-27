@@ -1,4 +1,4 @@
-import $axios from "@/utils/http";
+import $axios, { handleBlobResponse } from "@/utils/http";
 
 // ========== 数据结构 ==========
 
@@ -221,4 +221,14 @@ export function rebuildProjectDelete(id: number) {
  */
 export function rebuildProjectChangeStatus(id: number, status: number) {
   return $axios(`/basic/rebuild-project/${id}/status?status=${status}`, { method: 'put' })
+}
+
+/** 导出重建项目列表 */
+export const exportRebuildProjectList = async () => {
+  const res = await $axios('/basic/rebuild-project/export', { method: 'get', responseType: 'blob' })
+  const result = handleBlobResponse(res)
+  if (result.fileName.startsWith('download_')) {
+    result.fileName = `重建项目导出_${new Date().toISOString().split('T')[0]}.xlsx`
+  }
+  return result
 }

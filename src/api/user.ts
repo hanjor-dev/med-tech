@@ -1,4 +1,4 @@
-import $axios from "@/utils/http";
+import $axios, { handleBlobResponse } from "@/utils/http";
 
 export interface UserVO {
   id: number
@@ -135,4 +135,14 @@ export function userTemplateHospitals(){
 /** 预览自动生成的账号 */
 export function usernamePreview(orgId: number) {
   return $axios<string>(`/system/user/username/preview?orgId=${orgId}`, { method: 'get' })
+}
+
+/** 导出用户列表 */
+export const exportUserList = async () => {
+  const res = await $axios('/system/user/export', { method: 'get', responseType: 'blob' })
+  const result = handleBlobResponse(res)
+  if (result.fileName.startsWith('download_')) {
+    result.fileName = `账户导出_${new Date().toISOString().split('T')[0]}.xlsx`
+  }
+  return result
 }

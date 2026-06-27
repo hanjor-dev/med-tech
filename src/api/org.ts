@@ -1,4 +1,4 @@
-import $axios from "@/utils/http";
+import $axios, { handleBlobResponse } from "@/utils/http";
 
 // ========== 数据结构 ==========
 
@@ -189,4 +189,14 @@ export async function orgHospitalChangeCheck(id: number, hospitalOrgIds: number[
  */
 export function orgAll() {
   return $axios('/system/org/all', { method: 'get'})
+}
+
+/** 导出机构列表 */
+export const exportOrgList = async () => {
+  const res = await $axios('/system/org/export', { method: 'get', responseType: 'blob' })
+  const result = handleBlobResponse(res)
+  if (result.fileName.startsWith('download_')) {
+    result.fileName = `机构导出_${new Date().toISOString().split('T')[0]}.xlsx`
+  }
+  return result
 }

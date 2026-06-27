@@ -41,6 +41,10 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">机构列表</div>
+            <el-button link type="primary" size="small" @click="handleExport">
+              <el-icon><Download /></el-icon>
+              导出
+            </el-button>
           </div>
         </template>
 
@@ -538,7 +542,7 @@ import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import uploadFile from '@/components/uploadFile.vue'
-import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
+import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, exportOrgList, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
 import { fileDetail, fileDownload } from '@/api/file'
 import { getSelectOptions } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
@@ -898,6 +902,23 @@ const handleCreate = () => {
     remark: '',
   }
   orgDialogVisible.value = true
+}
+
+const handleExport = async () => {
+  try {
+    const { blob, fileName } = await exportOrgList()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (error) {
+    ElMessage.error('导出失败')
+  }
 }
 
 const handleEdit = async (org: OrgVO) => {

@@ -20,9 +20,10 @@
           <div class="card-header">
             <span class="card-title">部位与重建项目</span>
             <div class="card-actions">
-              <!-- <el-button type="primary" :icon="Plus" size="small" @click="handleCreatePart">
-                新建部位
-              </el-button> -->
+              <el-button link type="primary" size="small" @click="handleExport">
+                <el-icon><Download /></el-icon>
+                导出
+              </el-button>
               <el-button :icon="Plus" size="small" plain @click="handleCreateProject(null)" v-permission="'project:Add'">
                 新建重建项目
               </el-button>
@@ -571,6 +572,7 @@ import {
   MoreFilled,
   OfficeBuilding,
   CircleCheck,
+  Download,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -584,6 +586,7 @@ import {
   rebuildProjectDelete,
   rebuildProjectChangeStatus,
   rebuildProjectTree,
+  exportRebuildProjectList,
   type RebuildProjectVO,
 } from '@/api/rebuildProject'
 import { getDictOptions } from '@/utils/dict'
@@ -935,6 +938,23 @@ const handleCreateProject = (parent: any | null) => {
   }
   mirrorChecked.value = false
   projectDialogVisible.value = true
+}
+
+const handleExport = async () => {
+  try {
+    const { blob, fileName } = await exportRebuildProjectList()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (error) {
+    ElMessage.error('导出失败')
+  }
 }
 
 const handleCreateChild = (row: any) => {
