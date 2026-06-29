@@ -2386,7 +2386,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 260px;
+  max-height: 320px;
 
   &::-webkit-scrollbar {
     width: 3px;
@@ -2682,7 +2682,6 @@ onMounted(async () => {
   background: #fff;
   border: 1px solid #e4e4e0;
   border-radius: 10px;
-  overflow: hidden;
   cursor: pointer;
   transition: all 0.2s;
 
