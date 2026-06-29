@@ -335,8 +335,8 @@
           </el-col>
         </el-row>
 
-        <!-- 关联医院（仅经销商1.2可见） -->
-        <el-row :gutter="16" v-if="orgForm.orgType === '1.2'">
+        <!-- 关联医院（经销商1.2 & 服务商1.4可见） -->
+        <el-row :gutter="16" v-if="orgForm.orgType === '1.2' || orgForm.orgType === '1.4'">
           <el-col :span="12">
             <el-form-item label="关联医疗机构">
               <el-select
@@ -982,7 +982,7 @@ const handleSave = async () => {
     if (valid) {
       try {
         if (editingOrg.value) {
-          const isDistributor = editingOrg.value.orgType === '1.2'
+          const isDistributor = editingOrg.value.orgType === '1.2' || editingOrg.value.orgType === '1.4'
           const originalHospitalIds = editingOrg.value.hospitalOrgIds || []
           const newHospitalIds = orgForm.value.hospitalOrgIds
 
@@ -1170,7 +1170,7 @@ const validateQualificationFile = (_rule: any, value: string, callback: any) => 
 }
 
 const validateUsernamePrefix = (_rule: any, _value: any, callback: any) => {
-  if (orgForm.value.orgType === '1.2' && !orgForm.value.usernamePrefix) {
+  if ((orgForm.value.orgType === '1.2' || orgForm.value.orgType === '1.4') && !orgForm.value.usernamePrefix) {
     callback(new Error('经销商账号前缀不能为空'))
   } else {
     callback()
