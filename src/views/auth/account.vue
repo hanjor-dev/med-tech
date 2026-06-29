@@ -415,7 +415,7 @@
               </span>
               <span class="hospital-permission-header-title">医院权限分配</span>
               <el-button type="primary" link size="small" class="hospital-assign-btn"
-                @click="handleOpenUserFormHospitalDialog" v-if="!editingUser">
+                @click="handleOpenUserFormHospitalDialog">
                 {{ displayedHospitalNames.length ? '修改' : '去选择' }}
               </el-button>
             </div>
