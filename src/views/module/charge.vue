@@ -72,14 +72,14 @@
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item v-if="hasPermission('chargingTemplate:Edit')" command="edit">
+                      <el-dropdown-item command="edit">
                         <el-icon><Edit /></el-icon>编辑模板
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="hasPermission('chargingTemplate:Status')" command="toggle" :divided="true">
+                      <el-dropdown-item command="toggle" :divided="true">
                         <el-icon><Switch /></el-icon>
                         {{ row.status === 1 ? '停用模板' : '启用模板' }}
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="hasPermission('chargingTemplate:Delete')" command="delete" divided>
+                      <el-dropdown-item command="delete" divided>
                         <span style="color: #e11d48"><el-icon><Delete /></el-icon>删除模板</span>
                       </el-dropdown-item>
                     </el-dropdown-menu>
