@@ -594,7 +594,7 @@
       flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
+      white-space: wrap;
     }
 
     .detail-hospital-edit {
@@ -836,6 +836,7 @@
 
   .hospital-panel--right {
     background: #f8f7ff;
+    max-height: 542px;
 
     .hospital-panel-header {
       background: #eeeefd;

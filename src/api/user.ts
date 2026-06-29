@@ -45,6 +45,7 @@ export interface UserForm {
   sex?: string
   avatar?: string
   accountType: string
+  dataScopeType: string
   orgId?: number
   deptId?: number
   roleId?: number

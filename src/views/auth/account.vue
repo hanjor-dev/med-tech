@@ -12,7 +12,9 @@
           <div class="card-header">
             <div class="card-title">账户列表</div>
             <el-button link type="primary" size="small" @click="handleExport">
-              <el-icon><Download /></el-icon>
+              <el-icon>
+                <Download />
+              </el-icon>
               导出
             </el-button>
           </div>
@@ -137,7 +139,7 @@
             </div>
 
             <span class="role-code-tag" style="margin: 6px 0 12px; display: inline-block;">{{ selectedUser.username
-              }}</span>
+            }}</span>
 
             <div class="detail-stats">
               <div class="detail-stat">
@@ -187,15 +189,12 @@
                 </div>
               </div>
             </div>
-            <div class="detail-stats" v-if="showHospitalConfig">
-              <div class="detail-stat">
-                <p class="detail-label">分配医院</p>
-                <div class="detail-hospital-row">
-                  <span class="detail-hospital-names">{{ selectedUser.hospitalNames || '暂未分配' }}</span>
-                </div>
+            <div class="detail-item" v-if="showHospitalConfig">
+              <p class="detail-label">分配医院</p>
+              <div class="detail-hospital-row">
+                <span class="detail-hospital-names">{{ selectedUser.hospitalNames || '暂未分配' }}</span>
               </div>
             </div>
-
             <div class="detail-item" v-if="selectedUser.remark">
               <p class="detail-label">备注</p>
               <p class="detail-value">{{ selectedUser.remark }}</p>
@@ -343,13 +342,14 @@
             <el-col :span="12" v-if="showProcessingCenter">
               <el-form-item label="加工中心" prop="centerId">
                 <el-select v-model="userForm.centerId" placeholder="请选择加工中心" style="width: 100%" clearable>
-                  <el-option v-for="item in processingCenterOptions" :key="item.value" :label="item.label" :value="item.value" />
+                  <el-option v-for="item in processingCenterOptions" :key="item.value" :label="item.label"
+                    :value="item.value" />
                 </el-select>
               </el-form-item>
             </el-col>
 
-            <!-- 内部用户：机构由角色决定（禁用），部门独立可选 -->
-            <template v-if="userForm.accountType === '6.1'">
+            <!-- 机构由角色决定（禁用），部门独立可选 -->
+            <template v-if="userForm.dataScopeType !== 'hospitals'">
               <el-col :span="12">
                 <el-form-item label="关联企业（机构）">
                   <el-select v-model="userForm.orgId" placeholder="由角色关联配置自动带出" style="width: 100%" disabled>
@@ -367,7 +367,7 @@
                 </el-form-item>
               </el-col>
             </template>
-            <!-- 外部用户：先选部门 → 自动带出关联机构 -->
+            <!-- 先选部门 → 自动带出关联机构 -->
             <template v-else>
               <el-col :span="12">
                 <el-form-item label="所属部门">
@@ -612,6 +612,7 @@
               </el-icon>
               <p class="hospital-empty-hint">请从左侧选择模板<br>查看并勾选医院</p>
             </div>
+            
             <div class="hospital-list" v-else-if="activeTemplateHospitals.length === 0">
               <div class="hospital-perm-empty">
                 <el-icon class="hospital-perm-empty__icon">
@@ -620,7 +621,9 @@
                 <p class="hospital-perm-empty__text">该模板下暂无医院</p>
               </div>
             </div>
+            
             <div class="hospital-list" v-else>
+           
               <div v-for="hospital in activeTemplateHospitals" :key="hospital.id" class="hospital-item" :class="{
                 'hospital-item--selected': selectedHospitalIds.includes(hospital.id),
                 'hospital-item--assigned': hospital.assigned,
@@ -672,7 +675,7 @@
           <div class="hospital-tags" v-if="dialogSelectedHospitalsDisplay.length > 0">
             <div v-for="item in dialogSelectedHospitalsDisplay" :key="item.id" class="hospital-tag-item">
               <span class="hospital-tag-name">{{ item.hospitalName }}</span>
-              <el-icon class="hospital-tag-remove" @click.stop="toggleHospital(item.id)">
+              <el-icon class="hospital-tag-remove" @click.stop="handleHospitalTagRemove(item.id)">
                 <Close />
               </el-icon>
             </div>
@@ -732,7 +735,6 @@ import {
   type UserVO,
   type UserForm,
   type UserQuery,
-  userHospitalsByOrgId
 } from '@/api/user'
 import { orgAll, orgDetail } from '@/api/org'
 import { depAll, deptDetail } from '@/api/dept'
@@ -853,6 +855,7 @@ const userForm = ref<UserForm>({
   sex: undefined,
   avatar: '',
   accountType: '6.1',
+  dataScopeType: '',
   orgId: undefined,
   deptId: undefined,
   roleId: undefined,
@@ -1127,7 +1130,6 @@ const activateTemplate = async (template: HospitalTemplateSimpleVO) => {
 
   activeTemplateLoading.value = true
   try {
-    const { hospitalTemplateDetail } = await import('@/api/hospital')
     const res: any = await hospitalTemplateDetail(template.id)
     const details = res?.details || []
     const hospitals = details.map((d: any) => ({
@@ -1237,8 +1239,18 @@ const toggleHospital = (id: number, isAvailable?: boolean) => {
 // 弹窗：清空已选医院
 const clearSelectedHospitals = () => {
   selectedHospitalIds.value = []
-  if (hospitalDialogSource.value === 'userForm') {
+  if (hospitalDialogSource.value === 'userForm' && dialogUserSelectedHospitals.value) {
     dialogUserSelectedHospitals.value = []
+  }
+}
+//删除已选医院
+const handleHospitalTagRemove = (id: number) => {
+  const idx = selectedHospitalIds.value.indexOf(id)
+  if (idx > -1) {
+    selectedHospitalIds.value.splice(idx, 1)
+  }
+  if (hospitalDialogSource.value === 'userForm' && dialogUserSelectedHospitals.value) {
+    dialogUserSelectedHospitals.value = dialogUserSelectedHospitals.value.filter(h => h.id !== id)
   }
 }
 
@@ -1268,8 +1280,8 @@ const userRules: FormRules = {
   orgId: [
     {
       validator: (_rule: any, _value: any, callback: any) => {
-        if (userForm.value.accountType === '6.2' && !_value) {
-          callback(new Error('外部用户必须选择所属机构'))
+        if (userForm.value.dataScopeType === 'hospitals' && !_value) {
+          callback(new Error('请先选择所属部门以带出机构'))
         } else {
           callback()
         }
@@ -1318,7 +1330,7 @@ const loadData = async () => {
     users.value = (res.records || []).map((u: any) => {
       const roleCode = roleOptions.value.find((r: any) => r.value === u.roleId)?.roleCode || ''
       const dataScopeType = roleOptions.value.find((r: any) => r.value === u.roleId)?.dataScopeType || ''
-      const hospitalNames = u.hospitalNames.join(', ') || (dataScopeType === 'hospitals' ? '' : '全部医院')
+      const hospitalNames = u.hospitalNames.join(', ')
       return { ...u, roleCode, dataScopeType, hospitalNames }
     })
     pageInfo.totalCount = res.total || 0
@@ -1396,12 +1408,13 @@ const handleRoleChange = async (value: number | undefined) => {
     return
   }
   const selectedRole = roleOptions.value.find((r: any) => r.value === value)
-  // 根据角色类型自动切换 accountType
+  // 根据角色类型自动切换 accountType 并记录 dataScopeType
   if (selectedRole?.accountType) {
     userForm.value.accountType = selectedRole.accountType
   } else {
     userForm.value.accountType = '6.1' // 默认内部
   }
+  userForm.value.dataScopeType = selectedRole?.dataScopeType || ''
   // 根据角色 dataScopeType 决定是否显示医院权限配置
   showHospitalConfig.value = selectedRole?.dataScopeType === 'hospitals'
   // 重置组织架构字段
@@ -1411,11 +1424,11 @@ const handleRoleChange = async (value: number | undefined) => {
   // 统一加载部门列表（内部/外部均使用同一接口）
   await loadDeptOptions()
 
-  // accountType 为 1（内部用户）：机构由角色关联配置自动带出，部门独立可选
-  if (userForm.value.accountType === '6.1') {
+  // dataScopeType 不为 hospitals：机构由角色关联配置自动带出，部门独立可选
+  if (userForm.value.dataScopeType !== 'hospitals') {
     await handleInnerLoadDefaultOrg()
   }
-  // 外部用户：机构由部门带出（等待用户选择部门后触发）
+  // dataScopeType 为 hospitals：机构由部门带出（等待用户选择部门后触发）
 
   // 重置专业方向（设计师角色变更时清空）
   userForm.value.specialtyList = []
@@ -1521,6 +1534,7 @@ const handleCreate = async () => {
     sex: undefined,
     avatar: '',
     accountType: '6.1',
+    dataScopeType: '',
     orgId: undefined,
     deptId: undefined,
     roleId: undefined,
@@ -1578,17 +1592,21 @@ const handleEdit = async (user: UserVO) => {
     avatarFileList.value = detail.avatar
       ? [{ name: '头像', url: detail.avatar, status: 'success' as const }]
       : []
-    // 外部用户：部门已带回机构，通过部门变更加载机构
-    if (detail.accountType === '6.2' && detail.deptId) {
+    const dataScopeType = roleOptions.value.find((r: any) => r.value === detail.roleId)?.dataScopeType || ''
+    userForm.value.dataScopeType = dataScopeType
+    // dataScopeType 为 hospitals：部门已带回机构，通过部门变更加载机构
+    if (dataScopeType === 'hospitals' && detail.deptId) {
       await handleOuterDeptChange(detail.deptId)
-    } else if (detail.accountType === '6.1' && detail.orgId) {
-      // 内部用户：机构已带回，需回显到下拉
-      try {
-        const orgRes: any = await orgDetail(detail.orgId)
-        if (orgRes) {
-          orgOptionsList.value = [{ label: orgRes.orgName, value: orgRes.id }]
-        }
-      } catch { /* ignore */ }
+    } else {
+      // dataScopeType 不为 hospitals：机构由角色关联配置自动带出
+      if (detail.orgId) {
+        try {
+          const orgRes: any = await orgDetail(detail.orgId)
+          if (orgRes) {
+            orgOptionsList.value = [{ label: orgRes.orgName, value: orgRes.id }]
+          }
+        } catch { /* ignore */ }
+      }
     }
     if (detail.roleId) {
       await loadUserHospitals(detail.id)
@@ -1718,14 +1736,18 @@ const handleAssignHospital = async (user: UserVO) => {
   // 加载模板选项和可分配的医院列表
   const templateRes = await getHospitalTemplateOptions() as any
   hospitalTemplateOptions.value = (templateRes || [])
-  const hospitalRes = await userHospitalsByOrgId(templateRes[0].id, user.orgId) as any
-  const rawHospitals = hospitalRes.details || []
-  dialogUserSelectedHospitals.value = rawHospitals.map((h: any) => ({
-    id: h.id,
-    hospitalName: h.orgName,
-    province: h.areaName,
-    isAvailable: h.isAvailable,
-  }))
+  activeTemplateLoading.value = true
+  activateTemplate(templateRes[0])
+  // const hospitalRes = await hospitalTemplateDetail(templateRes[0].id) as any
+  activeTemplateLoading.value = false
+  activeTemplateId.value = templateRes[0].id
+  // const rawHospitals = hospitalRes.details || []
+  // dialogUserSelectedHospitals.value = rawHospitals.map((h: any) => ({
+  //   id: h.id,
+  //   hospitalName: h.orgName,
+  //   province: h.areaName,
+  //   isAvailable: h.isAvailable,
+  // }))
   hospitalDialogVisible.value = true
 }
 
@@ -1808,7 +1830,7 @@ const handleResetPwd = async (user: UserVO) => {
   }
 }
 
-const handleConfirmResetPwd = () => {}
+const handleConfirmResetPwd = () => { }
 
 const getAvatarBg = (name: string): string => {
   const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#c71585']
@@ -2386,7 +2408,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 320px;
+  max-height: 450px;
 
   &::-webkit-scrollbar {
     width: 3px;

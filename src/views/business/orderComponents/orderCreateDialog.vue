@@ -327,16 +327,28 @@ const qualificationType = ref<number | null>(null)
 
 // 当前账户是否为经销商（orgType === '1.2'）
 const isDealer = ref(false)
+// 当前账户是否为服务商（orgType === '1.4'）
+const isServiceProvider = ref(false)
 
 // 经销商不允许选择的业务类型值
 const DEALER_FORBIDDEN_BUSINESS_TYPES = ['11.1', '11.2']
+// 服务商不允许选择的业务类型值
+const SERVICE_PROVIDER_FORBIDDEN_BUSINESS_TYPES = ['11.2']
 
-// 过滤后的业务类型选项（经销商隐藏测试/业务类型）
+// 过滤后的业务类型选项（经销商/服务商隐藏对应业务类型）
 const filteredBusinessTypeOptions = computed(() => {
-  if (!isDealer.value) return businessTypeOptions.value
-  return businessTypeOptions.value.filter(
-    (opt) => !DEALER_FORBIDDEN_BUSINESS_TYPES.includes(opt.value)
-  )
+  let options = businessTypeOptions.value
+  if (isDealer.value) {
+    options = options.filter(
+      (opt) => !DEALER_FORBIDDEN_BUSINESS_TYPES.includes(opt.value)
+    )
+  }
+  if (isServiceProvider.value) {
+    options = options.filter(
+      (opt) => !SERVICE_PROVIDER_FORBIDDEN_BUSINESS_TYPES.includes(opt.value)
+    )
+  }
+  return options
 })
 
 // ============================================================
@@ -1003,6 +1015,7 @@ const resetForm = () => {
   deptOptions.value = []
   resetAddForm()
   isDealer.value = false
+  isServiceProvider.value = false
 }
 
 // ============================================================
@@ -1033,6 +1046,7 @@ watch(visible, async (val) => {
           const orgRes = await orgDetail(orgId) as any
           qualificationType.value = orgRes?.qualificationType ?? null
           isDealer.value = orgRes?.orgType === '1.2'
+          isServiceProvider.value = orgRes?.orgType === '1.4'
           if (qualificationType.value === 1 || qualificationType.value === 2) {
             form.orderType = qualificationType.value
           }

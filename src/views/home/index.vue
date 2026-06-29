@@ -159,7 +159,7 @@ async function load() {
       params.endDate = customDateRange.value[1]
     }
 
-    data.value = await getDashboard(userStore.userInfos.roleCode, params)
+    data.value = await getDashboard(userStore.userInfos.roleCode || '', params)
   } finally {
     loading.value = false
   }

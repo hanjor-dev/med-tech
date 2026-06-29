@@ -773,6 +773,7 @@ const allColumns = ref<Array<{
   width?: number
   sortField?: string
   fixed?: string
+  sort?: number
 }>>([])
 
 const visibleColumns = computed(() => allColumns.value.filter(c => c.visible))
@@ -870,68 +871,29 @@ const getTableHeaderRow = () => {
   return el?.querySelector('.el-table__header-wrapper thead tr') as HTMLElement | null
 }
 
-const getTableBody = () => {
-  const el = orderTableRef.value?.$el as HTMLElement
-  return el?.querySelector('.el-table__body-wrapper tbody') as HTMLElement | null
-}
-
-// 计算可拖拽列在 allColumns 中的索引（排除 序号 和 操作）
-const getDraggableColumnIndices = () => {
-  const exclude = new Set(['action', 'orderCode'])
-  return allColumns.value
-    .map((col, idx) => ({ col, idx }))
-    .filter(({ col }) => !exclude.has(col.field))
-    .map(({ idx }) => idx)
-}
-
 const initColumnSortable = () => {
   const headerRow = getTableHeaderRow()
-  const body = getTableBody()
-  if (!headerRow || !body || columnSortable) return
-
-  const sortableCols = getDraggableColumnIndices()
-
-  // header 拖拽：更新 allColumns 顺序并同步 body DOM
+  if (!headerRow || columnSortable) return
   columnSortable = Sortable.create(headerRow, {
+    filter: 'th:nth-child(-n+1), th:nth-last-child(-n+1)',
     onEnd: ({ oldIndex, newIndex }) => {
       if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
-      const fromActual = sortableCols[oldIndex]
-      const toActual = sortableCols[newIndex]
       const cols = allColumns.value.slice()
-      const [moved] = cols.splice(fromActual, 1)
-      cols.splice(toActual, 0, moved)
+      const moved = cols.splice(oldIndex - 1, 1)
+      cols.splice(newIndex - 1, 0, ...moved)
+      cols.forEach((c, i) => { c.sort = i + 1 })
       allColumns.value = cols
-      syncBodyCells(body, sortableCols, fromActual, toActual)
       columnConfigSave({
-        columns: allColumns.value.map((c, idx) => ({
+        columns: allColumns.value.map(c => ({
           key: c.field,
           label: c.label,
           field: c.field,
           visible: c.visible,
           width: c.width,
-          sort: idx,
+          sort: c.sort,
         })),
       }).catch(() => ElMessage.error('列顺序保存失败'))
     },
-  })
-}
-
-// 将 body tbody 中对应列的 td 移动到新位置
-const syncBodyCells = (tbody: HTMLElement, sortableCols: number[], fromIdx: number, toIdx: number) => {
-  const trs = tbody.querySelectorAll('tr')
-  trs.forEach(tr => {
-    const tds = Array.from(tr.querySelectorAll('td'))
-    const fromActual = fromIdx
-    const toActual = toIdx
-    const movableTds = sortableCols.map(i => tds[i])
-    const fromTd = movableTds[sortableCols.indexOf(fromActual)]
-    const toTd = movableTds[sortableCols.indexOf(toActual)]
-    if (!fromTd || !toTd) return
-    if (fromActual < toActual) {
-      toTd.after(fromTd)
-    } else {
-      toTd.before(fromTd)
-    }
   })
 }
 
