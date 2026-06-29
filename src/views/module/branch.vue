@@ -264,7 +264,7 @@
                 />
               </el-select>
               <!-- 外部部门：可选择经销商 -->
-                <el-select
+              <el-select
                 v-else-if="deptForm.deptType === '6.2'"
                 v-model="deptForm.orgIds"
                 multiple
@@ -488,7 +488,7 @@ const internalAllOrgOptions = computed(() => {
 })
 
 const filteredOrgOptions = computed(() =>
-  orgOptions.value.filter(org => org.orgType === '1.2' || org.orgType === '1.3')
+  orgOptions.value.filter(org => org.orgType === '1.2')
 )
 
 // ========== 内部部门专用：默认生产企业 ==========
