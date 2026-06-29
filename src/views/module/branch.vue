@@ -236,7 +236,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="部门类型" prop="deptType">
-              <el-select v-model="deptForm.deptType" placeholder="请选择部门类型" clearable style="width: 100%">
+              <el-select v-model="deptForm.deptType" placeholder="请选择部门类型" clearable style="width: 100%" @change="onDeptTypeChange">
                 <el-option v-for="opt in deptTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
               </el-select>
             </el-form-item>
@@ -496,16 +496,22 @@ const filteredOrgOptions = computed(() =>
 
 const prevInternalOrgIds = ref<number[]>([])
 
-const handleInternalOrgChange = (newIds: number[]) => {
+const handleInternalOrgChange = async (newIds: number[]) => {
   const manufacturerId = manufacturerOrg.value?.id
   if (manufacturerId && newIds.includes(manufacturerId) && newIds.length > 1) {
     const justAdded = newIds.find(id => !prevInternalOrgIds.value.includes(id))
-    if (justAdded === manufacturerId) {
-      deptForm.value.orgIds = [manufacturerId]
-      ElMessage.info('已取消其他机构的选择')
-    } else {
-      deptForm.value.orgIds = newIds.filter(id => id !== manufacturerId)
-      ElMessage.info('已取消默认企业的选择')
+    const isManufacturerJustAdded = justAdded === manufacturerId
+    const msg = isManufacturerJustAdded
+      ? '选择默认企业将取消其他机构的选择，是否继续？'
+      : '选择其他机构将取消默认企业的选择，是否继续？'
+    try {
+      await ElMessageBox.confirm(msg, '提示', { type: 'warning' })
+      deptForm.value.orgIds = isManufacturerJustAdded
+        ? [manufacturerId]
+        : newIds.filter(id => id !== manufacturerId)
+    } catch {
+      deptForm.value.orgIds = [...prevInternalOrgIds.value]
+      return
     }
   }
   prevInternalOrgIds.value = [...deptForm.value.orgIds]
@@ -613,10 +619,10 @@ watch(manufacturerOrg, (val) => {
   }
 })
 
-watch(() => deptForm.value.deptType, (val) => {
+const onDeptTypeChange = (val: string | null) => {
   deptForm.value.orgIds = val === '6.1' && manufacturerOrg.value ? [manufacturerOrg.value.id] : []
   prevInternalOrgIds.value = [...deptForm.value.orgIds]
-})
+}
 
 // ========== 工具函数 ==========
 const formatDate = (dateStr: string | undefined) => {
@@ -749,7 +755,6 @@ const handleEdit = (dept: DeptVO) => {
     remark: dept.remark || '',
   }
   prevInternalOrgIds.value = [...deptForm.value.orgIds]
-  manufacturerOrg.value = null
   if (dept.deptType === '6.1') {
     loadManufacturerOrg()
   }
