@@ -246,22 +246,27 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="关联机构">
-              <!-- 内部部门：单选，包含默认生产企业和 orgType=1.4 的机构 -->
+              <!-- 内部部门：多选，默认生产企业与其他机构互斥 -->
               <el-select
                 v-if="deptForm.deptType === '6.1'"
-                v-model="deptForm.orgId"
+                v-model="deptForm.orgIds"
+                multiple
                 placeholder="请选择关联机构"
                 clearable
                 filterable
                 style="width: 100%"
                 :loading="orgLoading || manufacturerOrgLoading"
+                @change="handleInternalOrgChange"
               >
                 <el-option
                   v-for="org in internalAllOrgOptions"
                   :key="org.id"
                   :label="org.orgName"
                   :value="org.id"
-                />
+                >
+                  <span>{{ org.orgName }}</span>
+                  <span v-if="org.id === manufacturerOrg?.id" style="color: #909399; font-size: 12px; margin-left: 6px">（默认企业）</span>
+                </el-option>
               </el-select>
               <!-- 外部部门：可选择经销商 -->
               <el-select
@@ -415,7 +420,6 @@ export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 interface DeptForm {
   deptName: string
   deptType: string | null
-  orgId: number | null
   orgIds: number[]
   leaderUser: string
   remark: string
@@ -448,7 +452,6 @@ const pageInfo = reactive<PageProps>({
 const deptForm = ref<DeptForm>({
   deptName: '',
   deptType: null,
-  orgId: null,
   orgIds: [],
   leaderUser: '',
   remark: '',
@@ -490,6 +493,23 @@ const internalAllOrgOptions = computed(() => {
 const filteredOrgOptions = computed(() =>
   orgOptions.value.filter(org => org.orgType === '1.2')
 )
+
+const prevInternalOrgIds = ref<number[]>([])
+
+const handleInternalOrgChange = (newIds: number[]) => {
+  const manufacturerId = manufacturerOrg.value?.id
+  if (manufacturerId && newIds.includes(manufacturerId) && newIds.length > 1) {
+    const justAdded = newIds.find(id => !prevInternalOrgIds.value.includes(id))
+    if (justAdded === manufacturerId) {
+      deptForm.value.orgIds = [manufacturerId]
+      ElMessage.info('已取消其他机构的选择')
+    } else {
+      deptForm.value.orgIds = newIds.filter(id => id !== manufacturerId)
+      ElMessage.info('已取消默认企业的选择')
+    }
+  }
+  prevInternalOrgIds.value = [...deptForm.value.orgIds]
+}
 
 // ========== 内部部门专用：默认生产企业 ==========
 const manufacturerOrg = ref<OrgOption | null>(null)
@@ -588,14 +608,14 @@ watch(() => pageInfo.currentPage, () => {
 })
 
 watch(manufacturerOrg, (val) => {
-  if (val && deptForm.value.deptType === '6.1' && !deptForm.value.orgId) {
-    deptForm.value.orgId = val.id
+  if (val && deptForm.value.deptType === '6.1' && !deptForm.value.orgIds.length) {
+    deptForm.value.orgIds = [val.id]
   }
 })
 
 watch(() => deptForm.value.deptType, (val) => {
-  deptForm.value.orgId = val === '6.1' && manufacturerOrg.value ? manufacturerOrg.value.id : null
-  deptForm.value.orgIds = []
+  deptForm.value.orgIds = val === '6.1' && manufacturerOrg.value ? [manufacturerOrg.value.id] : []
+  prevInternalOrgIds.value = [...deptForm.value.orgIds]
 })
 
 // ========== 工具函数 ==========
@@ -708,12 +728,12 @@ const handleCreate = () => {
   deptForm.value = {
     deptName: '',
     deptType: null,
-    orgId: null,
     orgIds: [],
     leaderUser: '',
     status: 1,
     remark: '',
   }
+  prevInternalOrgIds.value = []
   manufacturerOrg.value = null
   loadManufacturerOrg()
   deptDialogVisible.value = true
@@ -724,11 +744,11 @@ const handleEdit = (dept: DeptVO) => {
   deptForm.value = {
     deptName: dept.deptName,
     deptType: dept.deptType ?? null,
-    orgId: dept.deptType === '6.1' ? (dept.orgs?.[0]?.id ?? null) : null,
-    orgIds: dept.deptType !== '6.1' ? (dept.orgs?.map(o => o.id) ?? []) : [],
+    orgIds: dept.orgs?.map(o => o.id) ?? [],
     leaderUser: dept.leaderUser || '',
     remark: dept.remark || '',
   }
+  prevInternalOrgIds.value = [...deptForm.value.orgIds]
   manufacturerOrg.value = null
   if (dept.deptType === '6.1') {
     loadManufacturerOrg()
@@ -756,10 +776,7 @@ const handleSave = async () => {
   await deptFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
-        const isInternal = deptForm.value.deptType === '6.1'
-        const orgIds = isInternal
-          ? (deptForm.value.orgId ? [deptForm.value.orgId] : [])
-          : deptForm.value.orgIds
+        const orgIds = deptForm.value.orgIds
 
         if (editingDept.value) {
           const data: UpdateDeptDTO = {

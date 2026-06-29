@@ -958,6 +958,7 @@ const handleDeleteSpec = async (row: ProductTreeNode) => {
     if (selectedItem.value?.id === row.id) {
       selectedItem.value = null
     }
+    lastOperatedProductId = row.productId ?? null
     loadData()
   } catch {
     // user cancel or error
