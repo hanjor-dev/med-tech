@@ -246,17 +246,23 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="关联机构">
-              <!-- 内部部门：自动带出默认生产企业，不允许修改 -->
-              <div v-if="deptForm.deptType === '6.1'" class="manufacturer-org-tag">
-                <el-tag v-if="manufacturerOrgLoading" type="info">加载中...</el-tag>
-                <el-tag v-else-if="manufacturerOrg" type="success" style="display:flex">
-                  <span style="display:flex; align-items: center;">
-                    <el-icon style="margin-right: 4px"><Lock /></el-icon>
-                    {{ manufacturerOrg.orgName }}
-                  </span>
-                </el-tag>
-                <el-tag v-else type="danger">未配置默认生产企业（系统配置ID=34）</el-tag>
-              </div>
+              <!-- 内部部门：单选，包含默认生产企业和 orgType=1.4 的机构 -->
+              <el-select
+                v-if="deptForm.deptType === '6.1'"
+                v-model="deptForm.orgId"
+                placeholder="请选择关联机构"
+                clearable
+                filterable
+                style="width: 100%"
+                :loading="orgLoading || manufacturerOrgLoading"
+              >
+                <el-option
+                  v-for="org in internalAllOrgOptions"
+                  :key="org.id"
+                  :label="org.orgName"
+                  :value="org.id"
+                />
+              </el-select>
               <!-- 外部部门：可选择经销商 -->
                 <el-select
                 v-else-if="deptForm.deptType === '6.2'"
@@ -409,6 +415,7 @@ export type DeptCommand = 'edit' | 'view' | 'toggle' | 'delete'
 interface DeptForm {
   deptName: string
   deptType: string | null
+  orgId: number | null
   orgIds: number[]
   leaderUser: string
   remark: string
@@ -441,6 +448,7 @@ const pageInfo = reactive<PageProps>({
 const deptForm = ref<DeptForm>({
   deptName: '',
   deptType: null,
+  orgId: null,
   orgIds: [],
   leaderUser: '',
   remark: '',
@@ -471,16 +479,17 @@ const currentBoundOrgIds = computed(() => {
   return new Set((editingDept.value.orgs || []).map(o => o.id))
 })
 
-const filteredOrgOptions = computed(() => {
-  if (!deptForm.value.deptType) return []
-  const filtered = orgOptions.value.filter(org => {
-    if (org.orgType !== '1.2') return false
-    // 已绑定且不在当前部门的已有绑定中 → 过滤掉
-    if (org.isBound && !currentBoundOrgIds.value.has(org.id)) return false
-    return true
-  })
-  return filtered.length > 0 ? filtered : orgOptions.value.filter(o => currentBoundOrgIds.value.has(o.id))
+const internalAllOrgOptions = computed(() => {
+  const opts = orgOptions.value.filter(o => o.orgType === '1.4')
+  if (manufacturerOrg.value && !opts.find(o => o.id === manufacturerOrg.value!.id)) {
+    return [manufacturerOrg.value, ...opts]
+  }
+  return opts
 })
+
+const filteredOrgOptions = computed(() =>
+  orgOptions.value.filter(org => org.orgType === '1.2' || org.orgType === '1.3')
+)
 
 // ========== 内部部门专用：默认生产企业 ==========
 const manufacturerOrg = ref<OrgOption | null>(null)
@@ -578,7 +587,14 @@ watch(() => pageInfo.currentPage, () => {
   loadData()
 })
 
-watch(() => deptForm.value.deptType, () => {
+watch(manufacturerOrg, (val) => {
+  if (val && deptForm.value.deptType === '6.1' && !deptForm.value.orgId) {
+    deptForm.value.orgId = val.id
+  }
+})
+
+watch(() => deptForm.value.deptType, (val) => {
+  deptForm.value.orgId = val === '6.1' && manufacturerOrg.value ? manufacturerOrg.value.id : null
   deptForm.value.orgIds = []
 })
 
@@ -692,6 +708,7 @@ const handleCreate = () => {
   deptForm.value = {
     deptName: '',
     deptType: null,
+    orgId: null,
     orgIds: [],
     leaderUser: '',
     status: 1,
@@ -707,7 +724,8 @@ const handleEdit = (dept: DeptVO) => {
   deptForm.value = {
     deptName: dept.deptName,
     deptType: dept.deptType ?? null,
-    orgIds: dept.orgs ? dept.orgs.map(o => o.id) : [],
+    orgId: dept.deptType === '6.1' ? (dept.orgs?.[0]?.id ?? null) : null,
+    orgIds: dept.deptType !== '6.1' ? (dept.orgs?.map(o => o.id) ?? []) : [],
     leaderUser: dept.leaderUser || '',
     remark: dept.remark || '',
   }
@@ -739,10 +757,9 @@ const handleSave = async () => {
     if (valid) {
       try {
         const isInternal = deptForm.value.deptType === '6.1'
-        // 内部部门：强制使用默认生产企业ID；外部部门：使用用户选择的ID
         const orgIds = isInternal
-          ? (manufacturerOrg.value ? [manufacturerOrg.value.id] : [])
-          : (deptForm.value.orgIds.length > 0 ? deptForm.value.orgIds : [])
+          ? (deptForm.value.orgId ? [deptForm.value.orgId] : [])
+          : deptForm.value.orgIds
 
         if (editingDept.value) {
           const data: UpdateDeptDTO = {
