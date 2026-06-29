@@ -33,23 +33,32 @@
             v-loading="loading"
             :header-cell-style="{ background: '#f9fafb' }"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+            @expand-change="handleExpandChange"
             stripe
           >
             <el-table-column label="名称" >
               <template #default="{ row }">
-                <div class="product-tree-name-cell">
+                <div v-if="row.isLoading" class="product-tree-name-cell">
+                  <span class="product-tree-name-cell__label" style="color:#999">加载中...</span>
+                </div>
+                <div v-else-if="row.isEmpty" class="product-tree-name-cell">
+                  <span class="product-tree-name-cell__label" style="color:#999">暂无数据</span>
+                </div>
+                <div v-else class="product-tree-name-cell">
                   <i class="iconfont product-tree-icon" :class="getTreeIconClass(row)">&#xe641;</i>
                   <span class="product-tree-name-cell__label">{{ row.name }}</span>
                   <el-tag v-if="row.code" size="small" effect="plain" class="product-tree-code-tag">{{ row.code }}</el-tag>
-                  <span v-if="row.level === 1 && row.children?.length" class="product-tree-name-cell__count">{{ row.children.length }}</span>
+                  <span v-if="row.level === 1 && row.children?.filter(c => !c.isEmpty).length" class="product-tree-name-cell__count">{{ row.children.filter(c => !c.isEmpty).length }}</span>
                 </div>
               </template>
             </el-table-column>
 
             <el-table-column label="分类"  align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.categoryName" size="small" effect="plain" type="warning">{{ row.categoryName }}</el-tag>
-                <el-tag v-else size="small" effect="plain" :type="row.level === 1 ? 'primary' : 'success'">{{ getLevelLabel(row.level) }}</el-tag>
+                <template v-if="!row.isEmpty">
+                  <el-tag v-if="row.categoryName" size="small" effect="plain" type="warning">{{ row.categoryName }}</el-tag>
+                  <el-tag v-else size="small" effect="plain" :type="row.level === 1 ? 'primary' : 'success'">{{ getLevelLabel(row.level) }}</el-tag>
+                </template>
               </template>
             </el-table-column>
 
@@ -91,7 +100,7 @@
                     </template>
                   </el-dropdown>
                 </template>
-                <template v-else>
+                <template v-else-if="!row.isEmpty">
                   <el-dropdown trigger="click" @command="(cmd) => handleSpecCommand(cmd, row)">
                     <el-button text :icon="MoreFilled" />
                     <template #dropdown>
@@ -421,6 +430,8 @@ interface ProductTreeNode {
   certNo?: string
   certName?: string
   sort?: number
+  isEmpty?: boolean
+  isLoading?: boolean
   children: ProductTreeNode[]
 }
 
@@ -469,6 +480,7 @@ const loading = ref(false)
 const certLoading = ref(false)
 const searchText = ref('')
 let lastOperatedProductId: number | null = null
+const expandedProductIds = new Set<number>()
 const filterCategory = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
 const selectedItem = ref<ProductTreeNode | null>(null)
@@ -643,49 +655,50 @@ const loadData = async () => {
     products.value = productList
     pageInfo.totalCount = res.total || 0
 
-    // 并行获取每个产品下的型号列表
-    const specResults = await Promise.all(
-      productList.map(p => productSpecList(p.id).catch(() => []))
-    )
+    // 保留其他已展开产品的子项，避免重新请求
+    const savedChildren = new Map<number, ProductTreeNode[]>()
+    for (const row of productTreeData.value) {
+      if (expandedProductIds.has(row.id) && row.id !== lastOperatedProductId && row.children.some(c => !c.isLoading)) {
+        savedChildren.set(row.id, row.children)
+      }
+    }
 
     // 构建树形结构
-    productTreeData.value = productList.map((p, idx) => {
-      const specs: any[] = Array.isArray(specResults[idx]) ? specResults[idx] : []
-      return {
-        uid: `product_${p.id}`,
-        id: p.id,
-        name: p.productName,
-        level: 1 as const,
-        category: p.category,
-        categoryName: p.categoryName || p.category,
-        status: p.status,
-        statusName: p.statusName,
-        remark: p.remark,
-        createTime: p.createTime,
-        children: specs.map((s: any) => ({
-          uid: `spec_${s.id}`,
-          id: s.id,
-          name: s.specName,
-          level: 2 as const,
-          productId: p.id,
-          productName: p.productName,
-          certId: s.certId,
-          certNo: s.certNo,
-          certName: validCerts.value.find(c => c.id === s.certId)?.certName,
-          sort: s.sort,
-          status: s.status,
-          statusName: s.statusName,
-          remark: s.remark,
-          createTime: s.createTime,
-          children: [],
-        })),
-      }
-    })
+    productTreeData.value = productList.map((p) => ({
+      uid: `product_${p.id}`,
+      id: p.id,
+      name: p.productName,
+      level: 1 as const,
+      category: p.category,
+      categoryName: p.categoryName || p.category,
+      status: p.status,
+      statusName: p.statusName,
+      remark: p.remark,
+      createTime: p.createTime,
+      hasChildren: true,
+      children: savedChildren.has(p.id)
+        ? savedChildren.get(p.id)!
+        : [{ uid: `ph_${p.id}`, id: -1, name: '', level: 2 as const, isEmpty: true, isLoading: true, status: 0, statusName: '', hasChildren: false, children: [] }],
+    }))
 
     if (lastOperatedProductId != null) {
-      const targetId = lastOperatedProductId
-      const row = productTreeData.value.find(p => p.id === targetId)
-      if (row) nextTick(() => tableRef.value?.toggleRowExpansion(row, true))
+      const opId = lastOperatedProductId
+      lastOperatedProductId = null
+      const opRow = productTreeData.value.find(p => p.id === opId)
+      if (opRow) {
+        const specs: any[] = await productSpecList(opRow.id).catch(() => [])
+        opRow.children = specs.length > 0
+          ? specs.map((s: any) => ({
+              uid: `spec_${s.id}`, id: s.id, name: s.specName, level: 2 as const,
+              productId: opRow.id, productName: opRow.name, certId: s.certId, certNo: s.certNo,
+              certName: validCerts.value.find(c => c.id === s.certId)?.certName,
+              sort: s.sort, status: s.status, statusName: s.statusName,
+              remark: s.remark, createTime: s.createTime, hasChildren: false, children: [],
+            }))
+          : [{ uid: `empty_${opRow.id}`, id: -1, name: '', level: 2 as const, isEmpty: true, status: 0, statusName: '', hasChildren: false, children: [] }]
+        productTreeData.value = [...productTreeData.value]
+        nextTick(() => tableRef.value?.toggleRowExpansion(opRow, true))
+      }
     } else if (!selectedItem.value && productTreeData.value.length > 0) {
       selectedItem.value = productTreeData.value[0]
       tableRef.value?.setCurrentRow(productTreeData.value[0])
@@ -711,6 +724,39 @@ const currentChange = (val: number) => {
 
 const handleCurrentChange = (row: ProductTreeNode | null) => {
   selectedItem.value = row
+}
+
+const handleExpandChange = async (row: ProductTreeNode, expanded: boolean) => {
+  if (row.level !== 1) return
+  if (!expanded) { expandedProductIds.delete(row.id); return }
+  expandedProductIds.add(row.id)
+  try {
+    const specs: any[] = await productSpecList(row.id)
+    row.children = specs.length > 0
+      ? specs.map((s: any) => ({
+          uid: `spec_${s.id}`,
+          id: s.id,
+          name: s.specName,
+          level: 2 as const,
+          productId: row.id,
+          productName: row.name,
+          certId: s.certId,
+          certNo: s.certNo,
+          certName: validCerts.value.find(c => c.id === s.certId)?.certName,
+          sort: s.sort,
+          status: s.status,
+          statusName: s.statusName,
+          remark: s.remark,
+          createTime: s.createTime,
+          hasChildren: false,
+          children: [],
+        }))
+      : [{ uid: `empty_${row.id}`, id: -1, name: '', level: 2 as const, isEmpty: true, status: 0, statusName: '', hasChildren: false, children: [] }]
+    productTreeData.value = [...productTreeData.value]
+  } catch {
+    row.children = []
+    productTreeData.value = [...productTreeData.value]
+  }
 }
 
 const getRowClassName = ({ row }: { row: ProductTreeNode }) => {
