@@ -278,9 +278,6 @@ import {
 import { rebuildProjectByBodyPart, rebuildProjectTree, type RebuildProjectVO } from '@/api/rebuildProject'
 import imageAreaPicker from '@/components/imageAreaPicker.vue'
 import { ArrowRight } from '@element-plus/icons-vue'
-import { useUserInfo } from '@/stores/userInfo'
-
-const { hasPermission } = useUserInfo()
 
 export type ChargeCommand = 'edit' | 'toggle' | 'delete'
 

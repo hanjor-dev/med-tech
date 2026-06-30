@@ -234,12 +234,11 @@
   </list-template>
 
   <!-- 新建/编辑机构弹窗 -->
-  <dialog-modal
+  <float-dialog
     v-model="orgDialogVisible"
     :title="editingOrg ? '编辑机构' : '新建机构'"
     subtitle="配置机构基本信息"
     width="680px"
-    :minimizable="true"
     @modal-close="handleClose"
     @modal-confirm="handleSave"
   >
@@ -398,7 +397,7 @@
         </el-row>
       </el-form>
     </div>
-  </dialog-modal>
+  </float-dialog>
 
   <!-- 机构详情弹窗 -->
   <dialog-modal
@@ -539,6 +538,7 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
+import floatDialog from '@/components/floatDialog.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import uploadFile from '@/components/uploadFile.vue'
