@@ -89,9 +89,11 @@
               <template #default="{ row }">{{ row.patientName || '—' }}</template>
             </el-table-column>
             <el-table-column label="期望交付" width="120" align="center">
-              <template #default="{ row }">{{ row.expectedDeliveryDate?.replace('T', ' ') || '—' }}</template>
+              <template #default="{ row }">{{ formatDateTime(row.expectedDeliveryDate) || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="160" align="center" :formatter="(row: any) => row.createTime?.replace('T', ' ')" />
+            <el-table-column prop="createTime" label="创建时间" width="160" align="center">
+              <template #default="{ row }">{{ formatDateTime(row.createTime) || '—' }}</template>
+            </el-table-column>
           </el-table>
         </div>
         <page-box v-if="activeView === 'product'"
@@ -137,17 +139,17 @@
               </el-table-column>
               <el-table-column v-else-if="col.field === 'productionStartTime'" :label="col.label" :width="col.width || 160" align="center">
                 <template #default="{ row }">
-                  <span>{{ row.productionStartTime ? row.productionStartTime.replace('T', ' ') : '—' }}</span>
+                  <span>{{ formatDateTime(row.productionStartTime) || '—' }}</span>
                 </template>
               </el-table-column>
               <el-table-column v-else-if="col.field === 'productionEndTime'" :label="col.label" :width="col.width || 160" align="center">
                 <template #default="{ row }">
-                  <span>{{ row.productionEndTime ? row.productionEndTime.replace('T', ' ') : '—' }}</span>
+                  <span>{{ formatDateTime(row.productionEndTime) || '—' }}</span>
                 </template>
               </el-table-column>
               <el-table-column v-else-if="col.field === 'createTime'" :label="col.label" :width="col.width || 160" align="center">
                 <template #default="{ row }">
-                  <span>{{ row.createTime ? row.createTime.replace('T', ' ') : '—' }}</span>
+                  <span>{{ formatDateTime(row.createTime) || '—' }}</span>
                 </template>
               </el-table-column>
               <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 80" align="center" fixed="right">
@@ -180,7 +182,7 @@
                 :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
                 :fixed="col.fixed || undefined" show-overflow-tooltip>
                 <template #default="{ row }">
-                  <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]).replace('T', ' ') : '—' }}</span>
+                  <span>{{ (row as any)[col.field] != null ? formatDateTime((row as any)[col.field]) || String((row as any)[col.field]) : '—' }}</span>
                 </template>
               </el-table-column>
             </template>
@@ -233,7 +235,7 @@
         </div>
         <div class="qr-info-row" v-if="qrCodeRow.expectedDeliveryDate">
           <span class="qr-info-label">期望交付</span>
-          <span class="qr-info-value">{{ qrCodeRow.expectedDeliveryDate?.replace('T', ' ') }}</span>
+          <span class="qr-info-value">{{ formatDateTime(qrCodeRow.expectedDeliveryDate) }}</span>
         </div>
       </div>
     </div>
@@ -259,6 +261,7 @@ import ProductExportDialog from './manufactureComponents/productExportDialog.vue
 import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, type ProductionRecordVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
 import { useUserInfo } from '@/stores/userInfo'
+import { formatDateTime } from '@/utils/format'
 import type { ElTable } from 'element-plus'
 
 const userInfoStore = useUserInfo()

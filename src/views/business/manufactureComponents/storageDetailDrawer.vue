@@ -1,7 +1,7 @@
 <template>
   <dialog-modal
     v-model="visible"
-    title="仓储详情"
+    :title="modalTitle"
     :subtitle="detail?.recordNo || ''"
     width="980px"
     :show-footer="false"
@@ -107,6 +107,18 @@
                   <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.warehouseOutTime }}</span>
                 </div>
               </div>
+              <div v-if="mode && mode !== 'view'" class="sdd-prod-card__action">
+                <el-button
+                  v-if="mode === 'in' && p.status === 'pending_warehouse_in'"
+                  size="small" type="primary"
+                  :loading="actionLoading === p.id"
+                  @click="doWarehouseIn(p.id)">入库</el-button>
+                <el-button
+                  v-else-if="mode === 'out' && p.status === 'warehoused'"
+                  size="small" type="warning"
+                  :loading="actionLoading === p.id"
+                  @click="doWarehouseOut(p.id)">出库</el-button>
+              </div>
             </div>
           </div>
           <div v-if="!detail.products?.length" class="sdd-prod-empty">暂无产品数据</div>
@@ -124,10 +136,15 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
-import { getWarehouseDetail, type WarehouseDetailVO } from '@/api/warehouse'
+import { getWarehouseDetail, warehouseIn, warehouseOut, type WarehouseDetailVO } from '@/api/warehouse'
 
-const props = defineProps<{ modelValue: boolean; recordId: number | null }>()
+const props = defineProps<{
+  modelValue: boolean
+  recordId: number | null
+  mode?: 'view' | 'in' | 'out'
+}>()
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'refresh'): void
@@ -139,8 +156,45 @@ const visible = computed({
 })
 
 const detail = ref<WarehouseDetailVO | null>(null)
+const actionLoading = ref<number | null>(null)
+
+const modalTitle = computed(() => {
+  if (props.mode === 'in') return '产品入库'
+  if (props.mode === 'out') return '产品出库'
+  return '仓储详情'
+})
 
 const prodStatus = (s: string) => ({ warehoused: 'in', warehouse_out: 'out' }[s] ?? 'pending')
+
+const refreshProducts = async () => {
+  if (!props.recordId) return
+  const res = await getWarehouseDetail(props.recordId) as any
+  detail.value = res
+}
+
+const doWarehouseIn = async (productId: number) => {
+  actionLoading.value = productId
+  try {
+    await warehouseIn(productId)
+    ElMessage.success('入库成功')
+    await refreshProducts()
+    emit('refresh')
+  } finally {
+    actionLoading.value = null
+  }
+}
+
+const doWarehouseOut = async (productId: number) => {
+  actionLoading.value = productId
+  try {
+    await warehouseOut(productId)
+    ElMessage.success('出库成功')
+    await refreshProducts()
+    emit('refresh')
+  } finally {
+    actionLoading.value = null
+  }
+}
 
 const metaFields = computed(() => [
   { label: '流转卡', value: detail.value?.recordNo },
@@ -308,6 +362,11 @@ watch(() => props.modelValue, async (val) => {
 .sdd-prod-card__val {
   font-size: 11.5px; color: #475569; line-height: 1.5; word-break: break-all;
   &--mono { font-family: 'JetBrains Mono', 'SF Mono', monospace; }
+}
+
+.sdd-prod-card__action {
+  display: flex; justify-content: flex-end;
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid #f1f5f9;
 }
 
 .sdd-pill {

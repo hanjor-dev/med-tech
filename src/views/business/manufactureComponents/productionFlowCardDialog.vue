@@ -36,11 +36,11 @@
         </div>
         <div class="fbi-item">
           <span class="fbi-label">3D打印开始</span>
-          <span class="fbi-value mono">{{ flowCardData.printStartTime || '—' }}</span>
+          <span class="fbi-value mono">{{ formatDateTime(flowCardData.printStartTime) || '—' }}</span>
         </div>
         <div class="fbi-item">
           <span class="fbi-label">3D打印结束</span>
-          <span class="fbi-value mono">{{ flowCardData.printFinishTime || '—' }}</span>
+          <span class="fbi-value mono">{{ formatDateTime(flowCardData.printFinishTime) || '—' }}</span>
         </div>
         <div class="fbi-item">
           <span class="fbi-label">原材料批号</span>
@@ -178,7 +178,7 @@
                 </div>
                 <div class="fdc-info-item">
                   <span class="fdc-info-label">开始时间</span>
-                  <span class="fdc-info-value fdc-time">{{ currentStepConfig.startTime || '—' }}</span>
+                  <span class="fdc-info-value fdc-time">{{ formatDateTime(currentStepConfig.startTime) || '—' }}</span>
                 </div>
               </div>
               <div v-if="currentStepConfig.secondaryDeviceId" class="fdc-info-item">
@@ -206,11 +206,11 @@
           <div class="fcp-done-info">
             <div class="fcp-info-item">
               <el-icon color="#059669"><Clock /></el-icon>
-              开始时间：{{ currentStepConfig.startTime || '—' }}
+              开始时间：{{ formatDateTime(currentStepConfig.startTime) || '—' }}
             </div>
             <div class="fcp-info-item">
               <el-icon color="#059669"><Check /></el-icon>
-              完成时间：{{ currentStepConfig.finishTime || '—' }}
+              完成时间：{{ formatDateTime(currentStepConfig.finishTime) || '—' }}
             </div>
             <div class="fcp-info-item">
               <el-icon><Monitor /></el-icon>
@@ -293,6 +293,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Check, VideoPlay, Monitor, Clock, Setting, WarningFilled, CloseBold } from '@element-plus/icons-vue'
 import { getProductionRecordDetail, getProcessList, getDevicesByCenter, getProcessParamsConfig, startProcess, finishProcess, fillPackInfo, transferPackToStorage, type CenterDeviceVO, type CenterDeviceGroupVO } from '@/api/production'
+import { formatDateTime } from '@/utils/format'
 
 // ─────────────────────────────────────────────────────────────────
 // 标准工序步骤定义（文档 5.3 第 4.9 节）
@@ -725,7 +726,7 @@ const handleProcessStart = async () => {
   }
 
   cfg.status = 1
-  cfg.startTime = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+  cfg.startTime = formatDateTime(new Date())
   cfg.primaryDeviceName = getDeviceNameById(cfg.primaryDeviceId)
   if (activeStep.value === 'ULTRASONIC') cfg.secondaryDeviceName = getDeviceNameById(cfg.secondaryDeviceId)
   if (activeStep.value === 'PRINT') flowCardData.printStartTime = cfg.startTime
@@ -748,7 +749,7 @@ const handleProcessFinish = async () => {
   }
 
   cfg.status = 2
-  cfg.finishTime = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+  cfg.finishTime = formatDateTime(new Date())
   if (activeStep.value === 'PRINT') flowCardData.printFinishTime = cfg.finishTime
 
   if (activeStep.value !== 'ULTRASONIC') {
