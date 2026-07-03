@@ -902,7 +902,7 @@ const handleDicomView = async (row: DesignWorkorderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    const url = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
   }
@@ -920,11 +920,11 @@ const handleStlView = async (row: DesignWorkorderVO) => {
 const handleCancel = async (row: DesignWorkorderVO) => {
   try {
     await ElMessageBox.confirm(
-      `确定要取消订单「${row.orderCode}」吗？\n\n订单取消后将无法恢复，请确认操作。`,
+      `确定要提交订单「${row.orderCode}」的取消申请吗？`,
       '取消订单',
       {
-        confirmButtonText: '确定取消',
-        cancelButtonText: '暂不取消',
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
         type: 'warning',
         confirmButtonClass: 'el-button--danger',
       }

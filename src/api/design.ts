@@ -188,6 +188,7 @@ export interface ModelListItem {
   id: number
   orderId: number
   fileId: string
+  modelId: string
   fileName: string
   fileUrl: string
   fileSize: number
@@ -487,16 +488,16 @@ export async function designPackageDelete(packageId: number, orderId: number): P
  * 删除可视化模型
  * DELETE /design/model/{modelId}?orderId={orderId}
  */
-export async function designModelDelete(modelId: number, orderId: number): Promise<void> {
-  await $axios(`/design/model/${modelId}?orderId=${orderId}`, { method: 'delete' })
+export async function designModelDelete(id: string, orderId: number): Promise<void> {
+  await $axios(`/design/model/${id}?orderId=${orderId}`, { method: 'delete' })
 }
 
 /**
  * 删除设计报告
  * DELETE /design/report/{fileId}?orderId={orderId}
  */
-export async function designReportDelete(fileId: number, orderId: number): Promise<void> {
-  await $axios(`/design/report/${fileId}?orderId=${orderId}`, { method: 'delete' })
+export async function designReportDelete(id: string, orderId: number): Promise<void> {
+  await $axios(`/design/report/${id}?orderId=${orderId}`, { method: 'delete' })
 }
 
 /**

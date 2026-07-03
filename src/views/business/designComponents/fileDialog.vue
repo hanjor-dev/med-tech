@@ -141,8 +141,10 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     initExisting: async () => {
       if (!props.orderId) return []
       const list = await designModelList(props.orderId)
-      return list.map((m: ModelListItem): FileItem => ({
+      console.log(list, 'list')
+      return list.map((m: ModelListItem): FileItem  => ({
         uid: -m.id,
+        id: m.id,
         name: m.fileName,
         fileName: m.fileName,
         status: 'success',
@@ -155,8 +157,12 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       }))
     },
     onDelete: async (file: FileItem) => {
-      if (!props.orderId || !file.fileId) return
-      await designModelDelete(Number(file.fileId), props.orderId)
+      if (!props.orderId || !file.id) return
+      designModelDelete(file.id as string, props.orderId).then(() => {
+        ElMessage.success('删除成功')
+      }).catch(() => {
+        ElMessage.error('删除失败')
+      })
     },
   },
   {
@@ -179,6 +185,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       if (!report) return []
       return [{
         uid: -Number(report.id),
+        id: report.id,
         name: report.fileName,
         fileName: report.fileName,
         status: 'success',
@@ -191,8 +198,12 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
       }]
     },
     onDelete: async (file: FileItem) => {
-      if (!props.orderId || !file.fileId) return
-      await designReportDelete(Number(file.fileId), props.orderId)
+      if (!props.orderId || !file.id) return
+      designReportDelete(file.id as string, props.orderId).then(() => {
+        ElMessage.success('删除成功')
+      }).catch(() => {
+        ElMessage.error('删除失败')
+      })
     },
   },
 ])

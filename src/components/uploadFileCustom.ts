@@ -13,6 +13,7 @@ export interface FileUploadResponse {
 export type FileMap = Record<string, FileItem[]>
 
 export interface FileItem extends UploadFile {
+  id?: number | string
   packageId?: number | string
   fileId?: number | string
   fileName?: string

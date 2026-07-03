@@ -48,6 +48,7 @@ const emit = defineEmits<{
 // ─────────────────────────────────────────────────────────────────
 const maxFiles = ref(20)
 const maxFileSize = 500 * 1024 * 1024
+const exceededUids = ref(new Set<string | number>())
 const submitting = ref(false)
 const uploading = ref(false)
 
@@ -140,6 +141,17 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
   const existingUids = new Set((fileMap.value[config.type] || []).map(f => f.uid))
   const newRawFiles = (files || []).filter(f => f.raw && !existingUids.has(f.uid))
 
+  // 手动截断超出的文件（不再依赖 el-upload :limit，避免拦截弹窗卡顿）
+  const currentCount = (fileMap.value[config.type] || []).filter(f => !f.raw || f.status !== 'uploading').length
+  const maxAddable = maxFiles.value - currentCount
+  if (newRawFiles.length > maxAddable) {
+    const excess = newRawFiles.splice(maxAddable)
+    excess.forEach(f => exceededUids.value.add(f.uid))
+    ElMessage.warning(`每次最多上传 ${maxFiles.value} 个文件，已忽略 ${excess.length} 个超出文件`)
+  }
+
+  if (newRawFiles.length === 0) return
+
   if (newRawFiles.length > 0) {
     fileMap.value[config.type] = [
       ...(fileMap.value[config.type] || []),
@@ -147,14 +159,17 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
     ]
   }
 
-  if (!beforeUpload(file.raw as UploadRawFile, config)) {
-    fileMap.value[config.type] = (fileMap.value[config.type] || []).filter(f => f.uid !== file.uid)
-    return
+  const filteredFiles = newRawFiles.filter(f => !exceededUids.value.has(f.uid))
+  for (const f of filteredFiles) {
+    if (!beforeUpload(f.raw as UploadRawFile, config)) {
+      fileMap.value[config.type] = (fileMap.value[config.type] || []).filter(item => item.uid !== f.uid)
+      return
+    }
   }
 
   if (config.uploadBatch !== false) {
     const debounceMs = config.uploadDebounce ?? 150
-    for (const f of newRawFiles) {
+    for (const f of filteredFiles) {
       if (!uploadPending.value[config.type].some(p => p.uid === f.uid)) {
         uploadPending.value[config.type].push(f)
       }
@@ -169,7 +184,7 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
       }
     }, debounceMs)
   } else {
-    for (const f of newRawFiles) {
+    for (const f of filteredFiles) {
       uploadSingle(f, config)
     }
   }
@@ -388,8 +403,24 @@ const handleRemove = async (config: FileTypeConfig, file: FileItem) => {
   fileMap.value[config.type] = list.filter(f => f.uid !== file.uid)
 }
 
-const handleClear = (config: FileTypeConfig) => {
+const handleClear = async (config: FileTypeConfig) => {
   ensureInitialized(config.type)
+  const list = fileMap.value[config.type] || []
+
+  // 对已有文件逐个调用删除接口，失败仅提示不中断整体清空
+  if (config.onDelete) {
+    const existingFiles = list.filter(f => f.isExisting)
+    if (existingFiles.length > 0) {
+      await Promise.allSettled(
+        existingFiles.map((f) =>
+          config.onDelete!(f, props.extra).catch(() => {
+            // 单个删除失败不影响其余文件清空
+          })
+        )
+      )
+    }
+  }
+
   fileMap.value[config.type] = []
   uploadRefs.value[config.type]?.clearFiles()
 }
@@ -643,9 +674,7 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
             <el-upload
               :ref="(el: any) => { uploadRefs[config.type] = el }"
               :headers="uploadHeaders"
-              :file-list="fileMap[config.type] || []"
               :multiple="true"
-              :limit="maxFiles"
               :accept="config.accept"
               :auto-upload="false"
               :on-change="(file: any, files: any[]) => handleFileChange(file, files, config)"

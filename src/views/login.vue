@@ -611,21 +611,10 @@ onUnmounted(() => {
 
     <!-- Main card -->
     <div class="login-card" :class="{ visible: isVisible }">
+
       <!-- Left brand panel -->
       <div class="panel-brand">
-        <!-- <div class="brand-corner tl" aria-hidden="true" />
-        <div class="brand-corner br" aria-hidden="true" /> -->
-
         <div class="brand-inner">
-          <img src="@/assets/ico.png" class="brand-crest" alt="logo" width="120">
-          <!-- <i class="iconfont">&#xe606;</i> -->
-          <img src="@/assets/logo.png" alt="logo" width="100">
-          <div class="brand-divider" aria-hidden="true">
-            <span class="divider-line" />
-            <span class="divider-dot" />
-            <span class="divider-line" />
-          </div>
-
           <div class="brand-identity">
             <div class="brand-system-name">CTSS</div>
             <div class="ctss-rule"></div>
@@ -633,16 +622,24 @@ onUnmounted(() => {
               <span class="brand-fullname-cn">个性化诊疗辅助系统</span>
               <span class="brand-fullname-en">Customized Treatment Support System</span>
             </div>
-            <div class="taglines">
-              <div class="brand-tagline-cn">数据工程赋能临床诊疗 &middot; 医工交叉实现多维导引</div>
-              <div class="brand-tagline-en">Data engineering empowers clinical diagnosis &amp;
-                treatment<br>Medical-engineering fusion achieves multi-dimensional guidance</div>
-            </div>
+
           </div>
-          <!-- <div class="brand-barcode" aria-hidden="true">
-            <span v-for="i in 32" :key="i" class="bar-seg"
-              :style="{ height: (i % 3 === 0 ? 22 : 14) + 'px', opacity: i % 4 === 0 ? 0.5 : 0.25 }" />
-          </div> -->
+          <img src="@/assets/logo.png" alt="logo" width="100">
+          <div class="brand-divider" aria-hidden="true">
+            <span class="divider-line" />
+            <span class="divider-dot" />
+            <span class="divider-line" />
+          </div>
+          <div class="brand-platform">
+            <span>医工交互平台</span>
+            <span>www.yigongbao.com</span>
+          </div>
+          <div class="taglines">
+            <div class="brand-tagline-cn">数据工程赋能临床诊疗 &middot; 医工交叉实现多维导引</div>
+            <div class="brand-tagline-en">Data engineering empowers clinical diagnosis &amp;
+              treatment<br>Medical-engineering fusion achieves multi-dimensional guidance</div>
+          </div>
+
         </div>
       </div>
 
@@ -1178,7 +1175,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin-top: 20px;
+  margin-bottom: 40px;
 }
 
 /* Logo ↔ identity divider */
@@ -1187,7 +1184,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   width: 80%;
-  margin-top: 16px;
+  margin-top: 25px;
 }
 
 .divider-line {
@@ -1239,9 +1236,18 @@ onUnmounted(() => {
   letter-spacing: 2px;
   text-transform: uppercase;
 }
+.brand-platform{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+  color: #2e86c4;
+  letter-spacing: 1px;
+  margin-top: 25px;
+}
 
 .taglines {
-  margin-top: 25px;
+  margin-top: 50px;
   padding-top: 24px;
   border-top: 1px solid #E5E9EE;
 }
@@ -1504,7 +1510,7 @@ onUnmounted(() => {
 .check-label {
   font-size: 12px;
   color: var(--c-text-dim);
-  margin:7px 0;
+  margin: 7px 0;
 }
 
 .link-forgot {
