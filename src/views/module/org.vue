@@ -356,7 +356,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="账号前缀" prop="usernamePrefix">
-              <el-input v-model="orgForm.usernamePrefix" placeholder="英文字母和数字，2-16位" maxlength="16" />
+              <el-input v-model="orgForm.usernamePrefix" placeholder="英文字母和数字，2-16位" :disabled="!!editingOrg" maxlength="16" />
             </el-form-item>
           </el-col>
         </el-row>
