@@ -667,18 +667,16 @@
   <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px" @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <vue-qr
-        v-if="qrCodeUrl"
+        ref="qrRef"
+        v-if="qrCodeUrl && !finalQrUrl"
         :text="qrCodeUrl"
         :size="240"
         :margin="15"
         :dotScale="1"
-        :correctLevel="1" 
-        :logo-src="qrLogoDataUrl"
-        :logo-scale="0.13"
-        :logo-margin="4"
-        :logo-corner-radius="0"
-        logo-background-color="#ffffff"
-      />
+        :correctLevel="1"
+        @generated="onQrGenerated"
+        style="display: none;" />
+      <img v-if="finalQrUrl" :src="finalQrUrl" alt="QR Code with Text" class="final-qr" />
       <div v-if="qrCodePatientName" class="qrcode-patient-name">{{qrCodeOrderCode}}-{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
@@ -1080,12 +1078,13 @@ const qrCodeUrl = ref('')
 const qrCodePatientName = ref('')
 const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
-const qrLogoDataUrl = new URL('@/assets/code_logo.png', import.meta.url).href
+const finalQrUrl = ref('')
 
 const handleEncodeView = async (row: OrderVO) => {
   try {
     qrCodeOrderCode.value = row.orderCode || ''
     qrHospitalName.value = row.hospitalName || ''
+    finalQrUrl.value = ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
     const param = {
       token: res.token,
@@ -1098,6 +1097,41 @@ const handleEncodeView = async (row: OrderVO) => {
     qrCodePatientName.value = row.patientName || ''
     showQRCodeDialog.value = true
   } catch {
+  }
+}
+
+const onQrGenerated = (qrUrl: string) => {
+  const img = new Image()
+  img.crossOrigin = 'Anonymous'
+  img.src = qrUrl
+
+  img.onload = () => {
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const width = img.width
+    const height = img.height
+    canvas.width = width
+    canvas.height = height
+    ctx.drawImage(img, 0, 0, width, height)
+
+    const centerText = 'JOYE'
+    const fontSize = 20
+    const padding = 4
+    ctx.font = `bold ${fontSize}px Fira Code`
+    const textMetrics = ctx.measureText(centerText)
+    const textWidth = textMetrics.width
+    const boxWidth = textWidth + padding * 2
+    const boxHeight = fontSize + padding * 2
+    const x = (width - boxWidth) / 2
+    const y = (height - boxHeight) / 2
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(x, y, boxWidth, boxHeight)
+    ctx.fillStyle = '#dbb96c'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(centerText, width / 2, height / 2)
+    finalQrUrl.value = canvas.toDataURL('image/png')
   }
 }
 
@@ -1542,6 +1576,11 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   padding: 0 0 10px;
+}
+
+.final-qr {
+  width: 240px;
+  height: 240px;
 }
 
 .qrcode-patient-name {
