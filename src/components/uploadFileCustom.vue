@@ -46,9 +46,7 @@ const emit = defineEmits<{
 // ─────────────────────────────────────────────────────────────────
 // Upload refs & state
 // ─────────────────────────────────────────────────────────────────
-const maxFiles = ref(20)
 const maxFileSize = 500 * 1024 * 1024
-const exceededUids = ref(new Set<string | number>())
 const submitting = ref(false)
 const uploading = ref(false)
 
@@ -141,17 +139,6 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
   const existingUids = new Set((fileMap.value[config.type] || []).map(f => f.uid))
   const newRawFiles = (files || []).filter(f => f.raw && !existingUids.has(f.uid))
 
-  // 手动截断超出的文件（不再依赖 el-upload :limit，避免拦截弹窗卡顿）
-  const currentCount = (fileMap.value[config.type] || []).filter(f => !f.raw || f.status !== 'uploading').length
-  const maxAddable = maxFiles.value - currentCount
-  if (newRawFiles.length > maxAddable) {
-    const excess = newRawFiles.splice(maxAddable)
-    excess.forEach(f => exceededUids.value.add(f.uid))
-    ElMessage.warning(`每次最多上传 ${maxFiles.value} 个文件，已忽略 ${excess.length} 个超出文件`)
-  }
-
-  if (newRawFiles.length === 0) return
-
   if (newRawFiles.length > 0) {
     fileMap.value[config.type] = [
       ...(fileMap.value[config.type] || []),
@@ -159,8 +146,7 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
     ]
   }
 
-  const filteredFiles = newRawFiles.filter(f => !exceededUids.value.has(f.uid))
-  for (const f of filteredFiles) {
+  for (const f of newRawFiles) {
     if (!beforeUpload(f.raw as UploadRawFile, config)) {
       fileMap.value[config.type] = (fileMap.value[config.type] || []).filter(item => item.uid !== f.uid)
       return
@@ -169,7 +155,7 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
 
   if (config.uploadBatch !== false) {
     const debounceMs = config.uploadDebounce ?? 150
-    for (const f of filteredFiles) {
+    for (const f of newRawFiles) {
       if (!uploadPending.value[config.type].some(p => p.uid === f.uid)) {
         uploadPending.value[config.type].push(f)
       }
@@ -184,7 +170,7 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
       }
     }, debounceMs)
   } else {
-    for (const f of filteredFiles) {
+    for (const f of newRawFiles) {
       uploadSingle(f, config)
     }
   }
@@ -429,9 +415,6 @@ const removeFailedFile = (uid: number, type: string) => {
   fileMap.value[type] = (fileMap.value[type] || []).filter(f => f.uid !== uid)
 }
 
-const handleExceed = () => {
-  ElMessage.warning(`最多只能上传 ${maxFiles.value} 个文件`)
-}
 
 const formatFileSize = (bytes: number): string => {
   if (!bytes) return ''
@@ -679,7 +662,6 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
               :auto-upload="false"
               :on-change="(file: any, files: any[]) => handleFileChange(file, files, config)"
               :on-remove="() => {}"
-              :on-exceed="handleExceed"
               :show-file-list="false"
               drag
               class="fup-dragger-wrap"

@@ -401,15 +401,14 @@
     <div class="qrcode-wrapper">
       <vue-qr v-if="qrCodeUrl" 
         :text="qrCodeUrl" 
-        :size="200"
+        :size="240"
         :margin="15"
         :dotScale="1"
         :correctLevel="1" 
-        color-dark="#2563EB" 
-        color-light="#ffffff"
         :logo-src="qrLogoDataUrl" 
-        :logo-scale="0.25" 
-        :logo-margin="2"  
+        :logo-scale="0.13" 
+        :logo-margin="4"
+        :logo-corner-radius="0" 
         logo-background-color="#ffffff" />
       <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
     </div>
@@ -482,14 +481,20 @@ const qrCodeUrl = ref('')
 const qrCodePatientName = ref('')
 const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
-const qrLogoDataUrl = new URL('@/assets/ico.png', import.meta.url).href
+const qrLogoDataUrl = new URL('@/assets/code_logo.png', import.meta.url).href
 
 const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
   try {
     qrCodeOrderCode.value = row.orderCode || ''
     qrHospitalName.value = row.hospitalName || ''
-    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
-    const encoded = btoa(JSON.stringify(res))
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
+    const param = {
+      token: res.token,
+      paths: {
+        stlList: res.paths.stlList,
+      }
+    }
+    const encoded = btoa(JSON.stringify(param))
     qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
     qrCodePatientName.value = row.patientName || ''
     showQRCodeDialog.value = true
