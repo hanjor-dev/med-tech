@@ -23,8 +23,7 @@
           <!-- 动态列 -->
           <template v-for="col in visibleColumns" :key="col.field">
             <!-- 订单编号-->
-            <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" :width="col.width"
-              :min-width="!col.width ? 170 : undefined">
+            <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" width="130">
               <template #header>
                 <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
                   @click="handleColumnSort(col)">
@@ -100,8 +99,8 @@
               </template>
             </el-table-column>
             <!-- 加急 -->
-            <el-table-column v-else-if="col.field === 'isUrgent'" :prop="col.field" :label="col.label"
-              :width="col.width" align="center">
+            <el-table-column v-else-if="col.field === 'isUrgent'" :prop="col.field" :label="col.label" width="col.width"
+              align="center">
               <template #header>
                 <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
                   @click="handleColumnSort(col)">
@@ -295,7 +294,7 @@
               </template>
               <template #default="{ row }">
                 <div class="status-cell">
-                  <el-tag size="small" :type="orderStatusTagType(row.status)" effect="light">
+                  <el-tag size="small" :type="orderStatusTagType(row.statusName)" effect="light">
                     {{ row.statusName }}
                   </el-tag>
                 </div>
@@ -350,7 +349,8 @@
                 </span>
               </template>
               <template #default="{ row }">
-                <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
+                <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—'
+                }}</span>
               </template>
             </el-table-column>
 
@@ -376,7 +376,8 @@
                 </span>
               </template>
               <template #default="{ row }">
-                <span>{{ row.productionStartTime ? dayjs(row.productionStartTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
+                <span>{{ row.productionStartTime ? dayjs(row.productionStartTime).format('YYYY-MM-DD HH:mm:ss') : '—'
+                }}</span>
               </template>
             </el-table-column>
 
@@ -402,7 +403,8 @@
                 </span>
               </template>
               <template #default="{ row }">
-                <span>{{ row.productionEndTime ? dayjs(row.productionEndTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
+                <span>{{ row.productionEndTime ? dayjs(row.productionEndTime).format('YYYY-MM-DD HH:mm:ss') : '—'
+                }}</span>
               </template>
             </el-table-column>
 
@@ -447,14 +449,13 @@
                           </el-icon>查看详情
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleModify(row)">
-                        <span  class="icon-tag" v-permission="'order:Modify'">
+                      <el-dropdown-item @click.stop="handleModify(row)" v-if="row.status !== 9010">
+                        <span class="icon-tag" v-permission="'order:Modify'">
                           <el-icon>
                             <EditPen />
                           </el-icon>修改订单
                         </span>
                       </el-dropdown-item>
-
                       <el-dropdown-item @click.stop="handleResubmit(row)" v-if="row.status === 1040">
                         <span class="icon-tag" v-permission="'order:Review'">
                           <el-icon>
@@ -462,23 +463,30 @@
                           </el-icon>重新提交订单
                         </span>
                       </el-dropdown-item>
-
+                      <el-dropdown-item @click.stop="handleRecreateOrder(row)" divided>
+                        <span class="icon-tag" v-permission="'order:Add'">
+                          <el-icon>
+                            <CirclePlus />
+                          </el-icon>再来一单
+                        </span>
+                      </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-if="row.status !== 9010">
-                        <span  class="icon-tag" v-permission="'order:ModifyHistory'">
+                        <span class="icon-tag" v-permission="'order:ModifyHistory'">
                           <el-icon>
                             <Edit />
                           </el-icon>修改历史
                         </span>
                       </el-dropdown-item>
 
-                      <el-dropdown-item @click.stop="handleAssignDesigner(row)" v-if="row.status === 1030 || row.status === 2010">
+                      <el-dropdown-item @click.stop="handleAssignDesigner(row)"
+                        v-if="row.status === 1030 || row.status === 2010">
                         <span class="icon-tag" v-permission="'design:AssignDesigner'">
                           <el-icon>
                             <User />
                           </el-icon>分配设计师
                         </span>
                       </el-dropdown-item>
-                     
+
                       <el-dropdown-item @click.stop="handleCancel(row)" v-if="row.status !== 9010">
                         <span class="icon-tag" v-permission="'order:Cancel'">
                           <el-icon>
@@ -500,7 +508,9 @@
                           </el-icon>生成二维码
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleMarkClassicCase(row)" v-if="row.phase === 80 || row.status === 6030" divided :disabled="addMarkLoading">
+
+                      <el-dropdown-item @click.stop="handleMarkClassicCase(row)"
+                        v-if="row.phase === 80 || row.status === 6030" divided :disabled="addMarkLoading">
                         <span class="icon-tag" v-permission="'order:MarkCase'">
                           <el-icon>
                             <Star />
@@ -548,7 +558,7 @@
 
   <!-- 新建订单弹窗 -->
   <order-create-dialog v-model="showCreateDialog" @success="handleCreateSuccess"
-    @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" />
+    @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" :re-create="true"/>
 
   <!-- 新建订单 - 文件上传 -->
   <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
@@ -664,20 +674,13 @@
   </dialog-modal>
 
   <!-- 二维码弹窗 -->
-  <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px" @modal-close="showQRCodeDialog = false">
+  <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px"
+    @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
-      <vue-qr
-        ref="qrRef"
-        v-if="qrCodeUrl && !finalQrUrl"
-        :text="qrCodeUrl"
-        :size="240"
-        :margin="15"
-        :dotScale="1"
-        :correctLevel="1"
-        @generated="onQrGenerated"
-        style="display: none;" />
+      <vue-qr ref="qrRef" v-if="qrCodeUrl && !finalQrUrl" :text="qrCodeUrl" :size="240" :margin="15" :dotScale="1"
+        :correctLevel="1" @generated="onQrGenerated" style="display: none;" />
       <img v-if="finalQrUrl" :src="finalQrUrl" alt="QR Code with Text" class="final-qr" />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{qrCodeOrderCode}}-{{ qrCodePatientName }}</div>
+      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -685,8 +688,8 @@
     </template>
   </dialog-modal>
 
-   <!-- 导出弹框 -->
-   <order-export-dialog ref="orderExportDialogRef"/>
+  <!-- 导出弹框 -->
+  <order-export-dialog ref="orderExportDialogRef" />
 </template>
 
 <script setup lang="ts">
@@ -695,8 +698,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
-import { CircleCheckFilled, Sort, CaretTop, CaretBottom,
-  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload, User, Download
+import {
+  CircleCheckFilled, Sort, CaretTop, CaretBottom,
+  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload, User, Download, CirclePlus
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
@@ -936,12 +940,12 @@ const loadColumnConfig = async () => {
 
 // ── 辅助 ──────────────────────────────────────────────────────────────
 
-const orderStatusTagType = (status: number) => {
-  if (status >= 1000 && status < 2000) return 'warning'
-  if (status >= 2000 && status < 3000) return 'primary'
-  if (status >= 3000 && status < 4000) return 'success'
-  if (status >= 4000) return 'info'
-  return ''
+const orderStatusTagType = (statusName: string) => {
+  if (statusName.includes('中')) return 'primary'
+  if (statusName.includes('完成')) return 'success'
+  if (statusName.includes('驳回')) return 'warning'
+  if (statusName.includes('取消')) return 'info'
+  return 'info'
 }
 
 const tableRowClass = () => ''
@@ -991,6 +995,46 @@ const prevFormData = ref<DraftDTO | null>(null)
 const handleCreate = () => {
   prevFormData.value = null
   showCreateDialog.value = true
+}
+
+const buildRestoredOrderForm = (row: OrderVO): DraftDTO => {
+  return {
+    orderType: row.orderType,
+    needsPhysicalDelivery: row.needsPhysicalDelivery,
+    businessType: row.businessType,
+    orgId: row.orgId,
+    orgName: row.orgName,
+    operatorName: row.operatorName,
+    operatorPhone: (row as any).operatorPhone || '',
+    hospitalId: row.hospitalId,
+    hospitalName: row.hospitalName,
+    hospitalDeptId: row.hospitalDeptId,
+    hospitalDeptName: row.hospitalDeptName,
+    doctorId: row.doctorId,
+    doctorName: row.doctorName,
+    doctorPhone: (row as any).doctorPhone || '',
+    patientName: '',
+    patientAge: undefined,
+    patientGender: '',
+    isUrgent: row.isUrgent,
+    isPostal: row.isPostal,
+    postalAddress: row.postalAddress,
+    expectedDeliveryDate: row.expectedDeliveryDate,
+    items: [],
+    approvalFileIds: undefined,
+  }
+}
+
+const handleRecreateOrder = async (row: OrderVO) => {
+  try {
+    const detail = (await orderDetail(row.id)) as any
+    const source = detail || row
+    prevFormData.value = buildRestoredOrderForm(source)
+    showCreateDialog.value = true
+    // nextTick(() => { prevFormData.value = null })
+  } catch {
+    ElMessage.error('加载订单详情失败，请重试')
+  }
 }
 
 const handleCreateSuccess = () => {
@@ -1597,6 +1641,7 @@ onMounted(() => {
   text-align: center;
   max-width: 100%;
 }
+
 .icon-tag {
   display: flex;
   align-items: center;

@@ -194,8 +194,8 @@ export interface OrderVO {
   areaId: number
   areaName: string
   fullAreaName: string
-  deptId: number
-  deptName: string
+  hospitalDeptId: number
+  hospitalDeptName: string
   doctorId: number
   doctorName: string
   patientName: string

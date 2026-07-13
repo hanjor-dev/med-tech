@@ -15,7 +15,7 @@
             <el-col :span="8">
               <el-form-item label="订单类型" prop="orderType">
                 <el-select v-model="form.orderType" placeholder="请选择订单类型" style="width: 100%"
-                  :disabled="isModifyMode || !canEditOrderType">
+                  :disabled="!canEditOrderTypeInModify">
                   <el-option v-if="qualificationType === 1" label="医疗器械" :value="1" />
                   <el-option label="非医疗器械" :value="2" />
                 </el-select>
@@ -24,7 +24,7 @@
             <el-col :span="8">
               <el-form-item label="是否需要实体交付" prop="needsPhysicalDelivery">
                 <el-select v-model="form.needsPhysicalDelivery" placeholder="请选择" style="width: 100%"
-                  :disabled="isModifyMode || !canEditBasicInfo">
+                  :disabled="!canEditNeedsPhysicalDelivery">
                   <el-option label="是（需要实体交付）" :value="1" />
                   <el-option label="否（仅设计服务）" :value="0" />
                 </el-select>
@@ -33,7 +33,7 @@
             <el-col :span="8">
               <el-form-item label="业务类型" prop="businessType">
                 <el-select v-model="form.businessType" placeholder="请选择业务类型" style="width: 100%"
-                  :disabled="isModifyMode || !canEditBasicInfo">
+                  :disabled="!canEditBusinessTypeInModify">
                   <el-option v-for="item in filteredBusinessTypeOptions" :key="item.value" :label="item.label"
                     :value="item.value" />
                 </el-select>
@@ -266,6 +266,7 @@ const props = defineProps<{
   orderData?: OrderVO | null
   /** 上一步返回时恢复的表单数据（优先级高于 draft / 新建） */
   restoredFormData?: DraftDTO | null
+  reCreate?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -299,7 +300,7 @@ const dialogSubtitle = computed(() => {
 // 修改模式 - 可编辑区域判断（由订单阶段决定）
 // ====================================
 // 订单阶段（phase === 10）：可编辑全部区域
-// 设计阶段（phase === 20）：只能编辑重建项目内容
+// 设计阶段（phase === 20）：可编辑基础信息（订单类型/是否实体交付/业务类型）+ 重建项目内容
 const isPhaseOrder = computed(() => isModifyMode.value && (props.orderData as any)?.phase === 10)
 const isPhaseDesign = computed(() => isModifyMode.value && (props.orderData as any)?.phase === 20)
 
@@ -316,6 +317,19 @@ const canEditRebuildItems = computed(() => {
   return isPhaseOrder.value || isPhaseDesign.value
 })
 const canEditFiles = computed(() => isModifyMode.value)
+
+const canEditOrderTypeInModify = computed(() => {
+  if (!isModifyMode.value) return canEditOrderType.value
+  return (isPhaseOrder.value || isPhaseDesign.value) && canEditOrderType.value
+})
+const canEditNeedsPhysicalDelivery = computed(() => {
+  if (!isModifyMode.value) return true
+  return isPhaseOrder.value || isPhaseDesign.value
+})
+const canEditBusinessTypeInModify = computed(() => {
+  if (!isModifyMode.value) return true
+  return isPhaseOrder.value || isPhaseDesign.value
+})
 
 // 新建订单时订单类型由机构资质决定：
 // - qualificationType === 1：可选医疗器械或非医疗器械，允许编辑
@@ -1023,10 +1037,14 @@ const resetForm = () => {
 // ============================================================
 watch(visible, async (val) => {
   if (val) {
-    if (props.restoredFormData) {
+    if (props.restoredFormData && !props.reCreate) {
       // 上一步返回：直接用恢复的数据，不走新建/草稿逻辑
       initFormFromDraftDTO(props.restoredFormData)
       await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+    } else if(props.restoredFormData && props.reCreate){
+      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      qualificationType.value = props.restoredFormData.orderType ?? null
+      initFormFromOrder(props.restoredFormData)
     } else if (isModifyMode.value && props.orderData) {
       // 修改模式：先加载字典和医院，再初始化表单
       await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
