@@ -85,6 +85,19 @@ const formatFileSize = (bytes: number): string => {
 // ─────────────────────────────────────────────────────────────────
 // File type config
 // ─────────────────────────────────────────────────────────────────
+const buildPackageNameRule = (orderCode: string | undefined) => {
+  if (!orderCode) return undefined
+  const safePrefix = orderCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(`^${safePrefix}-\\d+$`)
+  return (fileName: string) => {
+    const base = fileName.includes('.') ? fileName.slice(0, fileName.lastIndexOf('.')) : fileName
+    if (!pattern.test(base)) {
+      return `打印文件（数据包）文件名格式不正确，需为：${orderCode}-{数字}`
+    }
+    return null
+  }
+}
+
 const fileTypes = computed<FileTypeConfig[]>(() => [
   {
     type: 'printPackage',
@@ -101,6 +114,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     uploadBatch: false,
     uploadFileField: 'file',
     uploadExtraParams: { orderId: props.orderId ?? undefined },
+    validateFileName: buildPackageNameRule(props.orderCode),
     initExisting: async () => {
       if (!props.orderId) return []
       const list = await designPackageList(props.orderId)

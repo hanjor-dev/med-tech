@@ -122,14 +122,36 @@ const beforeUpload = (file: UploadRawFile, config: FileTypeConfig): boolean => {
   const ext = '.' + file.name.split('.').pop()?.toLowerCase()
   const allowedExts = config.accept.split(',').map(e => e.trim().toLowerCase())
   if (!allowedExts.includes(ext)) {
-    ElMessage.warning(`不支持的文件格式，请上传 ${config.accept} 格式`)
     return false
   }
   if (file.size > maxFileSize) {
-    ElMessage.warning('文件大小不能超过 500MB')
     return false
   }
+  if (typeof config.validateFileName === 'function') {
+    const msg = config.validateFileName(file.name)
+    if (msg) {
+      return false
+    }
+  }
   return true
+}
+
+const validateUploadFile = (file: UploadRawFile, config: FileTypeConfig): string | null => {
+  const ext = '.' + file.name.split('.').pop()?.toLowerCase()
+  const allowedExts = config.accept.split(',').map(e => e.trim().toLowerCase())
+  if (!allowedExts.includes(ext)) {
+    return `不支持的文件格式，请上传 ${config.accept} 格式`
+  }
+  if (file.size > maxFileSize) {
+    return '文件大小不能超过 500MB'
+  }
+  if (typeof config.validateFileName === 'function') {
+    const msg = config.validateFileName(file.name)
+    if (msg) {
+      return msg
+    }
+  }
+  return null
 }
 
 const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeConfig) => {
@@ -137,20 +159,53 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
 
   // 增量合并：保留已有文件（成功/失败），只追加本次新来的 raw 文件
   const existingUids = new Set((fileMap.value[config.type] || []).map(f => f.uid))
-  const newRawFiles = (files || []).filter(f => f.raw && !existingUids.has(f.uid))
+  const seenRawKeys = new Set(
+    (fileMap.value[config.type] || [])
+      .filter(f => f.raw)
+      .map(f => {
+        const raw = f.raw as UploadRawFile
+        return `${raw.name}|${raw.size}|${raw.lastModified}`
+      })
+  )
 
-  if (newRawFiles.length > 0) {
-    fileMap.value[config.type] = [
-      ...(fileMap.value[config.type] || []),
-      ...newRawFiles,
-    ]
+  const newRawFiles: FileItem[] = []
+  const seenNewKeys = new Set<string>()
+  for (const f of files || []) {
+    if (!f.raw) continue
+    if (existingUids.has(f.uid)) continue
+    const raw = f.raw as UploadRawFile
+    const rawKey = `${raw.name}|${raw.size}|${raw.lastModified}`
+    if (seenRawKeys.has(rawKey) || seenNewKeys.has(rawKey)) continue
+    seenNewKeys.add(rawKey)
+    newRawFiles.push(f)
   }
 
-  for (const f of newRawFiles) {
-    if (!beforeUpload(f.raw as UploadRawFile, config)) {
-      fileMap.value[config.type] = (fileMap.value[config.type] || []).filter(item => item.uid !== f.uid)
-      return
+  const validRawFiles: FileItem[] = []
+  const firstInvalidMsg = newRawFiles.find(f => {
+    const raw = f.raw as UploadRawFile
+    const err = validateUploadFile(raw, config)
+    if (err) {
+      ElMessage.warning(err)
+      return true
     }
+    validRawFiles.push(f)
+    return false
+  })
+
+  if (firstInvalidMsg) {
+    return
+  }
+
+  if (validRawFiles.length > 0) {
+    fileMap.value[config.type] = [
+      ...(fileMap.value[config.type] || []),
+      ...validRawFiles,
+    ]
+    uploadRefs.value[config.type]?.clearFiles?.()
+  }
+
+  if (validRawFiles.length === 0) {
+    return
   }
 
   if (config.uploadBatch !== false) {
@@ -413,6 +468,7 @@ const handleClear = async (config: FileTypeConfig) => {
 
 const removeFailedFile = (uid: number, type: string) => {
   fileMap.value[type] = (fileMap.value[type] || []).filter(f => f.uid !== uid)
+  uploadRefs.value[type]?.clearFiles?.()
 }
 
 
