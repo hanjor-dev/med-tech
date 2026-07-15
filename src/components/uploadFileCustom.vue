@@ -146,7 +146,8 @@ const validateUploadFile = (file: UploadRawFile, config: FileTypeConfig): string
     return '文件大小不能超过 500MB'
   }
   if (typeof config.validateFileName === 'function') {
-    const msg = config.validateFileName(file.name)
+    const pureName = file.name.split('/').pop()?.split('\\').pop() || file.name
+    const msg = config.validateFileName(pureName)
     if (msg) {
       return msg
     }
