@@ -348,27 +348,8 @@
               </el-form-item>
             </el-col>
 
-            <!-- 机构由角色决定（禁用），部门独立可选 -->
-            <template v-if="userForm.dataScopeType !== 'hospitals'">
-              <el-col :span="12">
-                <el-form-item label="关联企业（机构）">
-                  <el-select v-model="userForm.orgId" placeholder="由角色关联配置自动带出" style="width: 100%" disabled>
-                    <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label"
-                      :value="item.value" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label="所属部门">
-                  <el-select v-model="userForm.deptId" placeholder="选择部门（可选）" style="width: 100%" clearable>
-                    <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label"
-                      :value="item.value" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-            </template>
-            <!-- 先选部门 → 自动带出关联机构 -->
-            <template v-else>
+            <!-- 业务账户/医院权限账户：先选部门 → 自动带出关联机构 -->
+            <template v-if="userForm.accountType === '6.2' || (userForm.accountType === '6.1' && userForm.dataScopeType === 'hospitals')">
               <el-col :span="12">
                 <el-form-item label="所属部门">
                   <el-select v-model="userForm.deptId" placeholder="请选择部门" style="width: 100%" clearable
@@ -382,6 +363,25 @@
                 <el-form-item label="所属机构">
                   <el-select v-model="userForm.orgId" placeholder="由部门自动带出" style="width: 100%">
                     <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label"
+                      :value="item.value" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </template>
+            <!-- 其他情况：先选关联企业（机构），再选所属部门 -->
+            <template v-else>
+              <el-col :span="12">
+                <el-form-item label="关联企业（机构）">
+                  <el-select v-model="userForm.orgId" placeholder="由角色关联配置自动带出" style="width: 100%" disabled>
+                    <el-option v-for="item in orgOptionsList" :key="item.value" :label="item.label"
+                      :value="item.value" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="所属部门">
+                  <el-select v-model="userForm.deptId" placeholder="选择部门（可选）" style="width: 100%" clearable>
+                    <el-option v-for="item in deptOptionsList" :key="item.value" :label="item.label"
                       :value="item.value" />
                   </el-select>
                 </el-form-item>
@@ -1424,11 +1424,11 @@ const handleRoleChange = async (value: number | undefined) => {
   // 统一加载部门列表（内部/外部均使用同一接口）
   await loadDeptOptions()
 
-  // dataScopeType 不为 hospitals：机构由角色关联配置自动带出，部门独立可选
-  if (userForm.value.dataScopeType !== 'hospitals') {
+  const isDeptFirstOrg = userForm.value.accountType === '6.2' || (userForm.value.accountType === '6.1' && userForm.value.dataScopeType === 'hospitals')
+  if (!isDeptFirstOrg) {
     await handleInnerLoadDefaultOrg()
   }
-  // dataScopeType 为 hospitals：机构由部门带出（等待用户选择部门后触发）
+  // 先选部门再自动带出关联机构（等待用户选择部门后触发）
 
   // 重置专业方向（设计师角色变更时清空）
   userForm.value.specialtyList = []

@@ -973,7 +973,7 @@ const handleCancel = async (row: DesignWorkorderVO) => {
     return
   }
   try {
-    await orderCancel(row.id)
+    await orderCancel(row.id, row.version)
     ElMessage.success('订单已取消')
     fetchList()
   } catch {

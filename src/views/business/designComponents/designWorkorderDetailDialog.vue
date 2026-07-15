@@ -652,7 +652,7 @@ const handleStartDesign = async () => {
   if (!workorder.value) return
   try {
     startingDesign.value = true
-    await designWorkorderStart(workorder.value.id)
+    await designWorkorderStart(workorder.value.id, workorder.value.version)
     ElMessage.success('已进入设计阶段')
     visible.value = false
     emit('refresh')
@@ -666,7 +666,7 @@ const handleCompleteDesign = async () => {
   if (!workorder.value) return
   try {
     completingDesign.value = true
-    await designWorkorderCompleteDesign(workorder.value.id)
+    await designWorkorderCompleteDesign(workorder.value.id, workorder.value.version)
     ElMessage.success('设计已完成')
     visible.value = false
     emit('refresh')

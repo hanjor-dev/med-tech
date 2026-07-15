@@ -219,6 +219,7 @@ export interface OrderVO {
   pendingModifyApplyStatus?: string | null
   /** 有申请时的申请ID */
   pendingModifyApplyId?: number | null
+  version: number
 }
 
 /** 订单分页响应 */
@@ -574,8 +575,8 @@ export async function orderAuditReject(id: number, version: number, remark: stri
  * 手动完成订单
  * POST /order/main/{orderId}/manual-complete
  */
-export async function orderManualComplete(orderId: number): Promise<void> {
-  await $axios(`/order/${orderId}/manual-complete`, { method: 'post' })
+export async function orderManualComplete(orderId: number, version: number): Promise<void> {
+  await $axios(`/order/${orderId}/manual-complete`, { method: 'post', data: { version } })
 }
 
 /**
@@ -599,16 +600,16 @@ export async function orderDelete(id: number): Promise<void> {
  * 取消订单
  * POST /order/{id}/cancel
  */
-export async function orderCancel(id: number): Promise<void> {
-  await $axios(`/order/${id}/cancel`, { method: 'post' })
+export async function orderCancel(id: number, version: number): Promise<void> {
+  await $axios(`/order/${id}/cancel`, { method: 'post', data: { version } })
 }
 
 /**
  * 重新提交订单
  * POST /order/{id}/resubmit
  */
-export async function orderResubmit(id: number): Promise<void> {
-  await $axios(`/order/${id}/resubmit`, { method: 'post' })
+export async function orderResubmit(id: number, version: number): Promise<void> {
+  await $axios(`/order/${id}/resubmit`, { method: 'post', data: { version } })
 }
 
 /**

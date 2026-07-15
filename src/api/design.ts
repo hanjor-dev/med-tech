@@ -62,6 +62,7 @@ export interface DesignWorkorderVO {
   operatorPhone: string
   rejectReason: string | null
   hasPrintInfo: number
+  version: number
 }
 
 /** 设计工单分页响应 */
@@ -279,16 +280,16 @@ export async function designWorkorderDetail(orderId: number): Promise<DesignWork
   return (res?.data || res) as DesignWorkorderDetailVO
 }
 
-export async function designWorkorderStart(orderId: number): Promise<void> {
-  await $axios(`/design/workorder/${orderId}/start-design`, { method: 'post' })
+export async function designWorkorderStart(orderId: number, version: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/start-design`, { method: 'post', data: { version } })
 }
 
 /**
  * 完成设计
  * POST /design/workorder/{orderId}/complete-design
  */
-export async function designWorkorderCompleteDesign(orderId: number): Promise<void> {
-  await $axios(`/design/workorder/${orderId}/complete-design`, { method: 'post' })
+export async function designWorkorderCompleteDesign(orderId: number, version: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/complete-design`, { method: 'post', data: { version } })
 }
 
 /** 获取当前用户列配置 */

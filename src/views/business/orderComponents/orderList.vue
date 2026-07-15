@@ -1239,7 +1239,7 @@ const handleCancel = async (row: OrderVO) => {
     return
   }
   try {
-    await orderCancel(row.id)
+    await orderCancel(row.id, row.version)
     ElMessage.success('订单已取消')
     fetchList()
   } catch {
@@ -1258,7 +1258,7 @@ const handleResubmit = async (row: OrderVO) => {
     return
   }
   try {
-    await orderResubmit(row.id)
+    await orderResubmit(row.id, row.version)
     ElMessage.success('订单已重新提交')
     fetchList()
   } catch {

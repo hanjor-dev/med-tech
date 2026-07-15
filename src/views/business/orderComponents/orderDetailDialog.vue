@@ -504,7 +504,7 @@ const handleManualComplete = async () => {
   if (!order) return
   try {
     completeLoading.value = true
-    await orderManualComplete(order.id)
+    await orderManualComplete(order.id, order.version)
     ElMessage.success('订单已完成')
     emit('audit-success')
     emit('update:modelValue', false)
