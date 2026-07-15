@@ -147,6 +147,11 @@
                   <span>{{ formatDateTime(row.productionEndTime) || '—' }}</span>
                 </template>
               </el-table-column>
+              <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :label="col.label" :width="col.width || 160" align="center">
+                <template #default="{ row }">
+                  <span>{{ formatDateTime(row.expectedDeliveryDate) || '—' }}</span>
+                </template>
+              </el-table-column>
               <el-table-column v-else-if="col.field === 'createTime'" :label="col.label" :width="col.width || 160" align="center">
                 <template #default="{ row }">
                   <span>{{ formatDateTime(row.createTime) || '—' }}</span>
@@ -182,7 +187,7 @@
                 :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
                 :fixed="col.fixed || undefined" show-overflow-tooltip>
                 <template #default="{ row }">
-                  <span>{{ (row as any)[col.field] != null ? formatDateTime((row as any)[col.field]) || String((row as any)[col.field]) : '—' }}</span>
+                  <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
                 </template>
               </el-table-column>
             </template>
