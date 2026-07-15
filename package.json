@@ -24,7 +24,7 @@
     "sortablejs": "^1.15.7",
     "vue": "^3.5.30",
     "vue-qr": "^5.0.3",
-    "vue-router": "^4.6.4",
+    "vue-router": "^4.2.5",
     "vuedraggable": "^4.1.0",
     "xlsx": "^0.18.5"
   },
