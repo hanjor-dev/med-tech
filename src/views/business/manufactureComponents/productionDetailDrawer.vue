@@ -73,7 +73,7 @@
           </div>
 
           <div class="dwd-order-grid__label">当前工序</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.currentProcess || '—' }}</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.currentProcessName || '—' }}</div>
 
           <div class="dwd-order-grid__label">产品总数</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.totalProductCount ?? '—' }}</div>
@@ -229,9 +229,30 @@
                   <span class="dwd-rebuild-req__tag">规格</span>
                   <span class="dwd-rebuild-req__text">{{ item.specName }}</span>
                 </div>
-                <div v-if="item.udiCode" class="dwd-rebuild-req">
+                <div v-if="item.udiCode || canEditUdi" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">UDI</span>
-                  <span class="dwd-rebuild-req__text">{{ item.udiCode }}</span>
+                  <div v-if="editingProductId === item.id" style="display:flex;align-items:center;gap:6px;flex:1">
+                    <el-input v-model="editingUdiCode" size="small" placeholder="请输入UDI" style="flex:1" />
+                    <el-button size="small" type="primary" :loading="savingUdi" @click="saveUdi(item.id)">保存</el-button>
+                    <el-button size="small" @click="cancelEditUdi">取消</el-button>
+                  </div>
+                  <div v-else style="display:flex;align-items:center;gap:6px;flex:1">
+                    <span class="dwd-rebuild-req__text">{{ item.udiCode || '—' }}</span>
+                    <svg
+                      v-if="canEditUdi"
+                      @click="startEditUdi(item.id, item.udiCode || '')"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      style="cursor:pointer;color:#0ea5e9;flex-shrink:0"
+                      class="udi-edit-icon">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
@@ -249,7 +270,7 @@ import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import FilePreviewDialog from './filePreviewDialog.vue'
-import { getProductionRecordDetail, downloadDesignPackage, type ProductionRecordDetailVO } from '@/api/production'
+import { getProductionRecordDetail, downloadDesignPackage, batchUpdateUdi, type ProductionRecordDetailVO } from '@/api/production'
 import { statusLabel, statusStyle } from '../statusConfig'
 import dayjs from 'dayjs'
 
@@ -267,6 +288,14 @@ const visible = computed({
 const loading = ref(false)
 const downloading = ref(false)
 const detail = ref<ProductionRecordDetailVO | null>(null)
+
+const editingProductId = ref<number | null>(null)
+const editingUdiCode = ref('')
+const savingUdi = ref(false)
+
+const canEditUdi = computed(() => {
+  return detail.value && detail.value.status >= 3020 && detail.value.status !== 9010
+})
 
 
 const progressSteps = computed(() => {
@@ -342,6 +371,41 @@ const handleDownloadPackage = async () => {
     ElMessage.error('下载失败')
   } finally {
     downloading.value = false
+  }
+}
+
+const startEditUdi = (productId: number, currentUdi: string) => {
+  editingProductId.value = productId
+  editingUdiCode.value = currentUdi || ''
+}
+
+const cancelEditUdi = () => {
+  editingProductId.value = null
+  editingUdiCode.value = ''
+}
+
+const saveUdi = async (productId: number) => {
+  if (!detail.value?.id) return
+
+  savingUdi.value = true
+  try {
+    await batchUpdateUdi({
+      recordId: detail.value.id,
+      products: [{ productId, udiCode: editingUdiCode.value }]
+    })
+
+    // 更新本地数据
+    const product = detail.value.products?.find(p => p.id === productId)
+    if (product) {
+      product.udiCode = editingUdiCode.value
+    }
+
+    ElMessage.success('UDI更新成功')
+    cancelEditUdi()
+  } catch {
+    ElMessage.error('UDI更新失败')
+  } finally {
+    savingUdi.value = false
   }
 }
 </script>
@@ -840,5 +904,19 @@ const handleDownloadPackage = async () => {
 
   svg { opacity: 0.4; }
   span { font-size: 12px; font-weight: 600; }
+}
+
+// ── UDI Edit Icon ─────────────────────────────────────────────────────────────
+.udi-edit-icon {
+  transition: all 0.2s;
+
+  &:hover {
+    color: #0284c7;
+    transform: scale(1.1);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
 }
 </style>

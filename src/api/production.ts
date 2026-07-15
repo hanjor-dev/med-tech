@@ -146,6 +146,9 @@ export const assignDevice = (id: number, data: { deviceId: number; material?: st
 export const submitBatchNo = (id: number, data: { productionBatchNo: string; materialBatchNo?: string }) =>
   $axios.post(`/production/record/${id}/submit-batch-no`, data)
 
+export const batchUpdateUdi = (data: { recordId: number; products: Array<{ productId: number; udiCode: string }> }) =>
+  $axios.post('/production/qc/batch-update-udi', data)
+
 // ── 流程卡 ────────────────────────────────────────────────────────────────
 
 export interface FlowCardProductItem {

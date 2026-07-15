@@ -94,6 +94,19 @@
             <el-table-column prop="createTime" label="创建时间" width="160" align="center">
               <template #default="{ row }">{{ formatDateTime(row.createTime) || '—' }}</template>
             </el-table-column>
+            <el-table-column label="UDI" min-width="160" align="center">
+              <template #default="{ row }">
+                <div style="display:flex;align-items:center;gap:8px;justify-content:center">
+                  <span>{{ row.udiCode || '—' }}</span>
+                  <el-button
+                    v-if="row.recordStatus >= 3020 && row.recordStatus !== 9010"
+                    size="small"
+                    :icon="Edit"
+                    circle
+                    @click="startEditProductUdi(row)" />
+                </div>
+              </template>
+            </el-table-column>
           </el-table>
         </div>
         <page-box v-if="activeView === 'product'"
@@ -137,14 +150,14 @@
                   <span v-else>否</span>
                 </template>
               </el-table-column>
-              <el-table-column v-else-if="col.field === 'productionStartTime'" :label="col.label" :width="col.width || 160" align="center">
+              <el-table-column v-else-if="col.field === 'printStartTime'" :label="col.label" :width="col.width || 160" align="center">
                 <template #default="{ row }">
-                  <span>{{ formatDateTime(row.productionStartTime) || '—' }}</span>
+                  <span>{{ formatDateTime(row.printStartTime) || '—' }}</span>
                 </template>
               </el-table-column>
-              <el-table-column v-else-if="col.field === 'productionEndTime'" :label="col.label" :width="col.width || 160" align="center">
+              <el-table-column v-else-if="col.field === 'postProcessingEndTime'" :label="col.label" :width="col.width || 160" align="center">
                 <template #default="{ row }">
-                  <span>{{ formatDateTime(row.productionEndTime) || '—' }}</span>
+                  <span>{{ formatDateTime(row.postProcessingEndTime) || '—' }}</span>
                 </template>
               </el-table-column>
               <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :label="col.label" :width="col.width || 160" align="center">
@@ -249,13 +262,39 @@
       <el-button type="primary" @click="printQrCode">打印</el-button>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="udiDialogVisible" title="修改UDI" width="500px" :close-on-click-modal="false">
+    <div v-if="editingProduct" style="display:flex;flex-direction:column;padding:8px">
+      <div class="udi-info-row">
+        <span class="udi-info-label">产品名称</span>
+        <span class="udi-info-value">{{ editingProduct.productName || '—' }}</span>
+      </div>
+      <div class="udi-info-row">
+        <span class="udi-info-label">文件名</span>
+        <span class="udi-info-value">{{ editingProduct.fileName || '—' }}</span>
+      </div>
+      <div class="udi-info-row">
+        <span class="udi-info-label">流转卡编号</span>
+        <span class="udi-info-value">{{ editingProduct.recordNo || '—' }}</span>
+      </div>
+      <el-form label-width="80px" style="margin-top:8px">
+        <el-form-item label="UDI编码">
+          <el-input v-model="editingProductUdiCode" placeholder="请输入UDI编码" clearable />
+        </el-form-item>
+      </el-form>
+    </div>
+    <template #footer>
+      <el-button @click="cancelEditProductUdi">取消</el-button>
+      <el-button type="primary" :loading="savingProductUdi" @click="saveProductUdi">保存</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { MoreFilled, View, Setting, Grid, Download } from '@element-plus/icons-vue'
+import { MoreFilled, View, Setting, Grid, Download, Edit } from '@element-plus/icons-vue'
 import Sortable from 'sortablejs'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
@@ -263,7 +302,7 @@ import ProductionDetailDrawer from './manufactureComponents/productionDetailDraw
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
 import ProductExportDialog from './manufactureComponents/productExportDialog.vue'
-import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, type ProductionRecordVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
+import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, batchUpdateUdi, type ProductionRecordVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
 import { useUserInfo } from '@/stores/userInfo'
 import { formatDateTime } from '@/utils/format'
@@ -322,6 +361,11 @@ const loadColumnConfig = async () => {
 const productLoading = ref(false)
 const productTableData = ref<ProductionProductDetailVO[]>([])
 const productPageInfo = reactive({ currentPage: 1, pageSize: 20, totalCount: 0 })
+
+const udiDialogVisible = ref(false)
+const editingProduct = ref<ProductionProductDetailVO | null>(null)
+const editingProductUdiCode = ref('')
+const savingProductUdi = ref(false)
 
 
 const PROCESS_TAG: Record<string, { bg: string; color: string }> = {
@@ -516,6 +560,41 @@ const switchView = (view: 'record' | 'product') => {
   if (view === 'product') {
     productPageInfo.currentPage = 1
     fetchProductList()
+  }
+}
+
+const startEditProductUdi = (row: ProductionProductDetailVO) => {
+  editingProduct.value = row
+  editingProductUdiCode.value = row.udiCode || ''
+  udiDialogVisible.value = true
+}
+
+const cancelEditProductUdi = () => {
+  udiDialogVisible.value = false
+  editingProduct.value = null
+  editingProductUdiCode.value = ''
+}
+
+const saveProductUdi = async () => {
+  if (!editingProduct.value?.productionRecordId) {
+    ElMessage.warning('缺少流转卡ID')
+    return
+  }
+
+  savingProductUdi.value = true
+  try {
+    await batchUpdateUdi({
+      recordId: editingProduct.value.productionRecordId,
+      products: [{ productId: editingProduct.value.id, udiCode: editingProductUdiCode.value }]
+    })
+
+    editingProduct.value.udiCode = editingProductUdiCode.value
+    ElMessage.success('UDI更新成功')
+    cancelEditProductUdi()
+  } catch {
+    ElMessage.error('UDI更新失败')
+  } finally {
+    savingProductUdi.value = false
   }
 }
 
@@ -752,5 +831,28 @@ onUnmounted(() => {
   color: #0f172a;
   font-weight: 500;
   &--bold { font-weight: 700; font-size: 15px; color: #0d9488; }
+}
+
+.udi-info-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  gap: 12px;
+}
+.udi-info-label {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 600;
+  min-width: 80px;
+  flex-shrink: 0;
+}
+.udi-info-value {
+  font-size: 13px;
+  color: #0f172a;
+  font-weight: 500;
+  flex: 1;
+  word-break: break-all;
 }
 </style>
