@@ -355,13 +355,13 @@ const triggerDownload = async (url: string, name: string) => {
 }
 
 const handleDownloadPackage = async () => {
-  if (!detail.value?.designPackageId) {
+  if (!detail.value?.id) {
     ElMessage.warning('暂无设计数据包ID，请联系管理员')
     return
   }
   downloading.value = true
   try {
-    await downloadDesignPackage(detail.value.designPackageId)
+    await downloadDesignPackage(detail.value.id)
     const file = detail.value.dataPackageFile
     if (file?.fileUrl) {
       triggerDownload(file.fileUrl, (detail.value.patientName || '') + (file.fileName || detail.value.designPackageCode || '数据包'))
