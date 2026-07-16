@@ -139,7 +139,7 @@
                   <el-tag size="small" :style="statusStyle(row.status)" round>{{ statusLabel(row.status) }}</el-tag>
                 </template>
               </el-table-column>
-              <el-table-column v-else-if="col.field === 'orderType'" :label="col.label" :width="col.width || 100" align="center">
+              <el-table-column v-else-if="col.field === 'orderTypeName'" :label="col.label" :width="col.width || 100" align="center">
                 <template #default="{ row }">
                   <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
                 </template>
