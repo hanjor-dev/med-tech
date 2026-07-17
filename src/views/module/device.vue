@@ -166,11 +166,11 @@
             <div class="detail-stats">
               <div class="detail-stat">
                 <p class="detail-label">最后心跳</p>
-                <p class="detail-value mono">{{ selectedDevice.lastHeartbeat || '-' }}</p>
+                <p class="detail-value mono">{{ formatDateTime(selectedDevice.lastHeartbeat) }}</p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">创建时间</p>
-                <p class="detail-value">{{ selectedDevice.createTime || '-' }}</p>
+                <p class="detail-value">{{ formatDateTime(selectedDevice.createTime) }}</p>
               </div>
             </div>
 
@@ -372,6 +372,14 @@ const getDeviceTypeTagType = (deviceType: string): any => DEVICE_TYPE_TAG[device
 
 const getStateBadgeClass = (state: number): string =>
   state === 0 ? 'status-badge--idle' : 'status-badge--busy'
+
+const formatDateTime = (val: string | number | undefined): string => {
+  if (!val) return '-'
+  const d = new Date(val)
+  if (isNaN(d.getTime())) return String(val)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
 
 const loadData = async () => {
   loading.value = true

@@ -190,7 +190,7 @@
     :title="editingTemplate ? '编辑模板' : '新建模板'"
     subtitle="配置模板基本信息与关联医院"
     width="720px"
-    @modal-close="templateDialogVisible = false"
+    @modal-close="handleDialogClose"
     @modal-confirm="handleSaveTemplate"
   >
     <div class="dialog-shell">
@@ -424,6 +424,7 @@ const detailDialogVisible = ref(false)
 const templateFormRef = ref<FormInstance>()
 const editingTemplate = ref<HospitalGroupTemplateVO | null>(null)
 const viewingTemplate = ref<HospitalGroupTemplateVO | null>(null)
+const isClosingDialog = ref(false)
 
 const pageInfo = reactive<PageProps>({
   totalCount: 0,
@@ -574,6 +575,9 @@ const getHospitalNameById = (id: number): string => {
 }
 
 const onTagClose = (id: number) => {
+  // 防止在关闭弹窗时触发标签关闭事件
+  if (isClosingDialog.value) return
+
   if (assignedHospitalIds.value.has(id)) {
     const h = allHospitalCache.find(h => h.id === id)
     ElMessageBox.confirm(
@@ -648,6 +652,15 @@ const emitDropdownCommand = (cmd: any, row: HospitalGroupTemplateVO) => {
   handleCommand(cmd, row)
 }
 
+const handleDialogClose = () => {
+  isClosingDialog.value = true
+  templateDialogVisible.value = false
+  // 延迟重置标志，确保所有标签关闭事件已处理
+  setTimeout(() => {
+    isClosingDialog.value = false
+  }, 100)
+}
+
 const handleCreate = async () => {
   editingTemplate.value = null
   templateForm.value = {
@@ -659,6 +672,7 @@ const handleCreate = async () => {
   }
   hospitalOptionsList.value = []
   await loadHospitalOptions()
+  isClosingDialog.value = false
   templateDialogVisible.value = true
 }
 
@@ -686,6 +700,7 @@ const handleEdit = async (tpl: HospitalGroupTemplateVO) => {
       ...h,
       assigned: selectedIds.includes(h.id),
     }))
+    isClosingDialog.value = false
     templateDialogVisible.value = true
   } catch {
     // error handled by http interceptor
@@ -731,7 +746,11 @@ const handleSaveTemplate = async () => {
           await hospitalTemplateCreate(data)
           ElMessage.success('创建成功')
         }
+        isClosingDialog.value = true
         templateDialogVisible.value = false
+        setTimeout(() => {
+          isClosingDialog.value = false
+        }, 100)
         loadData()
       } catch {
         // error handled by http interceptor

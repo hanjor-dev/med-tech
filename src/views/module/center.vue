@@ -202,11 +202,11 @@
             <div class="detail-stats">
               <div class="detail-stat">
                 <p class="detail-label">创建时间</p>
-                <p class="detail-value">{{ selectedCenter.createTime || '-' }}</p>
+                <p class="detail-value">{{ formatDateTime(selectedCenter.createTime) }}</p>
               </div>
               <div class="detail-stat">
                 <p class="detail-label">更新时间</p>
-                <p class="detail-value">{{ selectedCenter.updateTime || '-' }}</p>
+                <p class="detail-value">{{ formatDateTime(selectedCenter.updateTime) }}</p>
               </div>
             </div>
 
@@ -614,7 +614,7 @@ onMounted(async () => {
 }
 
 .range-text {
-  font-size: 11px;
+  font-size: 13px;
   color: #6366f1;
   font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
 }
