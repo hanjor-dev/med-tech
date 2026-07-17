@@ -494,6 +494,13 @@
                           </el-icon>订单取消
                         </span>
                       </el-dropdown-item>
+                      <el-dropdown-item @click.stop="handleCancelHistory(row)">
+                        <span class="icon-tag" v-permission="'order:CancelHistory'">
+                          <el-icon>
+                            <Clock />
+                          </el-icon>查看取消历史
+                        </span>
+                      </el-dropdown-item>
                       <el-dropdown-item @click.stop="handleDicomView(row)" divided>
                         <span class="icon-tag" v-permission="'order:DicomView'">
                           <el-icon>
@@ -690,6 +697,9 @@
 
   <!-- 导出弹框 -->
   <order-export-dialog ref="orderExportDialogRef" />
+
+  <!-- 取消申请历史弹框 -->
+  <cancel-apply-history-dialog v-model="showCancelHistoryDialog" :order-id="currentCancelOrderId" />
 </template>
 
 <script setup lang="ts">
@@ -700,7 +710,7 @@ import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
   CircleCheckFilled, Sort, CaretTop, CaretBottom,
-  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload, User, Download, CirclePlus
+  MoreFilled, View, Edit, EditPen, Remove, Monitor, Link, Star, Upload, User, Download, CirclePlus, Clock
 } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import orderCreateDialog from './orderCreateDialog.vue'
@@ -708,6 +718,7 @@ import FileUploadDialog from './fileDialog.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import orderExportDialog from './orderExportDialog.vue'
 import dialogModal from '@/components/dialogModal.vue'
+import cancelApplyHistoryDialog from './cancelApplyHistoryDialog.vue'
 import designerAssignDialog from '../designComponents/designerAssignDialog.vue'
 import VueQr from 'vue-qr'
 import { useUserInfo } from '@/stores/userInfo'
@@ -1225,26 +1236,32 @@ const modifyLogPager = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 })
 
 const handleCancel = async (row: OrderVO) => {
   try {
-    await ElMessageBox.confirm(
-      `确定要取消订单「${row.orderCode}」吗？\n\n订单取消后将无法恢复，请确认操作。`,
+    const res = await ElMessageBox.prompt(
+      `确定要取消订单「${row.orderCode}」吗？\n\n订单取消后将由设计师管理员审核，请确认操作。`,
       '取消订单',
       {
         confirmButtonText: '确定取消',
         cancelButtonText: '暂不取消',
         type: 'warning',
         confirmButtonClass: 'el-button--danger',
+        inputPlaceholder: '请输入取消原因（选填）',
       }
     )
-  } catch {
-    return
-  }
-  try {
-    await orderCancel(row.id, row.version)
+    const reason = (res as any)?.value || ''
+    await orderCancel(row.id, row.version, reason)
     ElMessage.success('订单已取消')
     fetchList()
   } catch {
-    // error handled by interceptor
+    // user cancelled or error handled by interceptor
   }
+}
+
+const showCancelHistoryDialog = ref(false)
+const currentCancelOrderId = ref<number>(0)
+
+const handleCancelHistory = (row: OrderVO) => {
+  currentCancelOrderId.value = row.id
+  showCancelHistoryDialog.value = true
 }
 
 const handleResubmit = async (row: OrderVO) => {

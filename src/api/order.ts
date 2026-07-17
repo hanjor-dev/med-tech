@@ -597,11 +597,144 @@ export async function orderDelete(id: number): Promise<void> {
 }
 
 /**
- * 取消订单
+ * 提交取消订单的申请
  * POST /order/{id}/cancel
  */
-export async function orderCancel(id: number, version: number): Promise<void> {
-  await $axios(`/order/${id}/cancel`, { method: 'post', data: { version } })
+export async function orderCancel(orderId: number, version: number,reason: string): Promise<void> {
+  await $axios(`/order/cancel-apply`, { method: 'post', data: { orderId, version,reason } })
+}
+
+// ============================================================
+// 取消申请相关
+// ============================================================
+
+/** 取消申请查询参数 */
+export interface CancelApplyQuery {
+  pageNum?: number
+  pageSize?: number
+  orderId?: number
+  orderCode?: string
+  hospitalId?: number
+  areaId?: number
+  doctorName?: string
+  patientName?: string
+  businessType?: string
+  createTimeStart?: string
+  createTimeEnd?: string
+  bodyPartIds?: number[]
+  projectIds?: number[]
+  operatorId?: number
+  status?: number
+  phase?: number
+  sortField?: string
+  sortOrder?: string
+}
+
+/** 取消申请列表项 */
+export interface CancelApplyVO {
+  id: number
+  orderId: number
+  orderCode: string
+  applyByName: string
+  createTime: string
+  applyReason: string
+  auditStatus: number
+  auditReason: string
+}
+
+/** 取消申请分页响应 */
+export interface CancelApplyPageVO {
+  records: CancelApplyVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
+/**
+ * 查询取消申请列表
+ * POST /order/cancel-apply/pending/list
+ */
+export async function cancelApplyList(params: CancelApplyQuery): Promise<CancelApplyPageVO> {
+  const res: any = await $axios('/order/cancel-apply/pending/list', { method: 'post', data: params })
+  return res as CancelApplyPageVO
+}
+
+/**
+ * 查询取消申请详情
+ * GET /order/cancel-apply/{applyId}
+ */
+export async function cancelApplyDetail(applyId: number): Promise<CancelApplyVO> {
+  const res: any = await $axios(`/order/cancel-apply/${applyId}`, { method: 'get' })
+  return res as CancelApplyVO
+}
+
+/**
+ * 审核取消申请
+ * POST /order/cancel-apply/{applyId}/audit
+ */
+export async function cancelApplyAudit(applyId: number, approved: boolean, reason?: string): Promise<void> {
+  await $axios(`/order/cancel-apply/${applyId}/audit`, {
+    method: 'post',
+    data: { approved, reason }
+  })
+}
+
+/** 取消申请历史记录 */
+export interface CancelApplyHistoryItem {
+  id: number
+  orderId: number
+  orderCode: string
+  applyByName: string
+  createTime: string
+  applyReason: string
+  auditStatus: number
+  auditTime: string
+  auditByName: string
+  rejectReason: string
+}
+
+/**
+ * 查询取消申请历史记录
+ * GET /order/cancel-apply/order/{orderId}/history
+ */
+export async function cancelApplyHistory(orderId: number): Promise<CancelApplyHistoryItem[]> {
+  const res: any = await $axios(`/order/cancel-apply/order/${orderId}/history`, { method: 'get' })
+  return res as CancelApplyHistoryItem[]
+}
+
+/** 我的取消申请记录 */
+export interface MyCancelApplyVO {
+  id: number
+  orderId: number
+  orderCode: string
+  applyBy: number
+  applyByName: string
+  applyReason: string
+  auditStatus: number
+  auditBy: number
+  auditByName: string
+  auditReason: string
+  auditTime: string
+  createTime: string
+}
+
+/** 我的取消申请分页响应 */
+export interface MyCancelApplyPageVO {
+  records: MyCancelApplyVO[]
+  total: number
+  size: number
+  current: number
+  pages: number
+}
+
+/**
+ * 查询我的取消申请列表
+ * POST /order/cancel-apply/my-applies
+ */
+export async function myCancelApplyList(params: { pageNum?: number; pageSize?: number }): Promise<MyCancelApplyPageVO> {
+  const res: any = await $axios('/order/cancel-apply/my-applies', { method: 'post', data: params })
+  return res as MyCancelApplyPageVO
 }
 
 /**

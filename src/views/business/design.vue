@@ -258,7 +258,8 @@
                   </span>
                 </template>
                 <template #default="{ row }">
-                  <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—' }} </span>
+                  <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}
+                  </span>
                 </template>
               </el-table-column>
 
@@ -324,13 +325,13 @@
                       <el-dropdown-menu>
                         <template v-for="action in getRowActions(row)" :key="action.command">
                           <el-dropdown-item :command="action.command" :divided="action.divided">
-                            <span v-if="action.permission" v-permission="action.permission">
+                            <span class="icon-tag" v-if="action.permission" v-permission="action.permission">
                               <el-icon>
                                 <component :is="action.icon" />
                               </el-icon>
                               {{ action.label }}
                             </span>
-                            <span v-else>
+                            <span class="icon-tag" v-else>
                               <el-icon>
                                 <component :is="action.icon" />
                               </el-icon>
@@ -399,16 +400,8 @@
   <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px"
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
-      <vue-qr
-        ref="qrRef"
-        v-if="qrCodeUrl && !finalQrUrl"
-        :text="qrCodeUrl"
-        :size="240"
-        :margin="15"
-        :dotScale="1"
-        :correctLevel="1"
-        @generated="onQrGenerated"
-        style="display: none;" />
+      <vue-qr ref="qrRef" v-if="qrCodeUrl && !finalQrUrl" :text="qrCodeUrl" :size="240" :margin="15" :dotScale="1"
+        :correctLevel="1" @generated="onQrGenerated" style="display: none;" />
       <img v-if="finalQrUrl" :src="finalQrUrl" alt="QR Code with Text" class="final-qr" />
       <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
     </div>
@@ -862,12 +855,6 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
       { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
       { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' }
     ]
-    // if (pkgCount > 0) {
-    //   actions.push({ command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' })
-    // }
-    // if (hasPrintInfo) {
-    //   actions.push({ command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' })
-    // }
     actions.push({ command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true })
     actions.push({ command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' })
     actions.push({ command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' })
@@ -959,25 +946,23 @@ const handleStlView = async (row: DesignWorkorderVO) => {
 
 const handleCancel = async (row: DesignWorkorderVO) => {
   try {
-    await ElMessageBox.confirm(
-      `确定要提交订单「${row.orderCode}」的取消申请吗？`,
+    const res = await ElMessageBox.prompt(
+      `确定要取消订单「${row.orderCode}」吗？\n\n订单取消后将由设计师管理员审核，请确认操作。`,
       '取消订单',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: '确定取消',
+        cancelButtonText: '暂不取消',
         type: 'warning',
         confirmButtonClass: 'el-button--danger',
+        inputPlaceholder: '请输入取消原因（选填）',
       }
     )
-  } catch {
-    return
-  }
-  try {
-    await orderCancel(row.id, row.version)
+    const reason = (res as any)?.value || ''
+    await orderCancel(row.id, row.version, reason)
     ElMessage.success('订单已取消')
     fetchList()
   } catch {
-    // error handled by interceptor
+    // user cancelled or error handled by interceptor
   }
 }
 
@@ -1074,6 +1059,39 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 7px;
+}
+.view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid rgba(59,130,246,.2);
+  box-shadow: 0 2px 8px rgba(59,130,246,.12), inset 0 1px 0 rgba(255,255,255,.8);
+
+  &__btn {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3b82f6;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: transparent;
+    transition: color .18s, background .18s, box-shadow .18s;
+    white-space: nowrap;
+
+    &:hover { color: #1d4ed8; background: rgba(255,255,255,.5); }
+
+    &.is-active {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(59,130,246,.35);
+    }
+  }
 }
 
 .patient-name {
@@ -1417,5 +1435,10 @@ onMounted(async () => {
   font-size: 14px;
   font-weight: 500;
   color: #374151;
+}
+
+.icon-tag {
+  display: flex;
+  align-items: center;
 }
 </style>

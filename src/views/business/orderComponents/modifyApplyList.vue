@@ -61,7 +61,7 @@
 
   <!-- 修改申请详情弹窗 -->
   <modify-apply-detail-dialog v-model="showDetailDialog" :apply-id="currentApplyId"
-    :apply-data="currentApply" @success="handleAuditSuccess" />
+     @success="handleAuditSuccess" />
 </template>
 
 <script setup lang="ts">

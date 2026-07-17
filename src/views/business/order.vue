@@ -16,8 +16,14 @@
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'classic' }" @click="switchTab('classic')" v-permission="'order:TabCase'">
           经典案例
         </button>
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'myCancel' }" @click="switchTab('myCancel')" v-permission="'order:TabMyCancel'">
+          我的取消
+        </button>
         <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'modifyApply' }" @click="switchTab('modifyApply')" v-permission="'order:ModifyApply'">
           修改申请列表
+        </button>
+        <button class="segment-tabs__btn" :class="{ 'is-active': activeTab === 'cancelApply' }" @click="switchTab('cancelApply')" v-permission="'order:CancelApply'">
+          取消申请列表
         </button>
       </div>
     </template>
@@ -55,6 +61,12 @@
     <!-- 修改申请列表 -->
     <modify-apply-list v-else-if="activeTab === 'modifyApply'" ref="modifyApplyListRef" :query-params="modifyApplyQuery" />
 
+    <!-- 取消申请列表 -->
+    <cancel-apply-list v-else-if="activeTab === 'cancelApply'" ref="cancelApplyListRef" :query-params="cancelApplyQuery" mode="list"/>
+
+    <!-- 我的取消申请 -->
+    <cancel-apply-list v-else-if="activeTab === 'myCancel'" ref="cancelApplyListRef" :query-params="cancelApplyQuery" mode="myApplies"/>
+
   </list-template>
 
 </template>
@@ -70,6 +82,7 @@ import orderDraftList from './orderComponents/draft.vue'
 import orderList from './orderComponents/orderList.vue'
 import classicCaseList from './orderComponents/classicCase.vue'
 import modifyApplyList from './orderComponents/modifyApplyList.vue'
+import cancelApplyList from './orderComponents/cancelApplyList.vue'
 import { getDictOptions } from '@/utils/dict'
 import type { DraftVO } from '@/api/order'
 
@@ -79,10 +92,11 @@ const draftListRef = ref<InstanceType<typeof orderDraftList>>()
 const orderListRef = ref<InstanceType<typeof orderList>>()
 const classicCaseListRef = ref<InstanceType<typeof classicCaseList>>()
 const modifyApplyListRef = ref<InstanceType<typeof modifyApplyList>>()
+const cancelApplyListRef = ref<InstanceType<typeof cancelApplyList>>()
 
 // ── Tab 管理 ─────────────────────────────────────────────────────────
 
-type TabType = 'draft' | 'order' | 'classic' | 'modifyApply'
+type TabType = 'draft' | 'order' | 'classic' | 'myCancel' | 'modifyApply' | 'cancelApply'
 const activeTab = ref<TabType>('order')
 const listTemplateRef = ref()
 
@@ -100,6 +114,9 @@ const switchTab = (tab: TabType) => {
   }
   if(tab === 'modifyApply') {
     modifyApplyListRef.value?.fetchList()
+  }
+  if(tab === 'cancelApply' || tab === 'myCancel') {
+    cancelApplyListRef.value?.fetchList()
   }
 }
 
@@ -122,6 +139,9 @@ const filterInputs = computed(() => {
   if(activeTab.value === 'modifyApply') {
     return [{ modelKey: 'orderCode', placeholder: '搜索订单编号模糊搜索' }]
   }
+  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
+    return [{ modelKey: 'orderCode', placeholder: '搜索订单编号模糊搜索' }]
+  }
   return []
 })
 
@@ -134,6 +154,11 @@ const filterSelects = computed(() => {
   if(activeTab.value === 'modifyApply') {
     return [
       { modelKey: 'status', placeholder: '全部状态', options: statusOptions.value },
+    ]
+  }
+  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
+    return [
+      { modelKey: 'status', placeholder: '全部状态', options: cancelApplyStatusOptions.value },
     ]
   }
   return []
@@ -149,6 +174,9 @@ const filterDateRanges = computed(() => {
   if(activeTab.value === 'modifyApply') {
     return [{ modelKey: 'applyTime', startPlaceholder: '申请开始', endPlaceholder: '申请结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' }]
   }
+  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
+    return [{ modelKey: 'applyTime', startPlaceholder: '申请开始', endPlaceholder: '申请结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' }]
+  }
   return []
 })
 
@@ -160,6 +188,12 @@ const statusOptions = ref<{ label: string; value: string }[]>([
   { label: '已过期', value: '3' },
 ])
 
+const cancelApplyStatusOptions = ref<{ label: string; value: string }[]>([
+  { label: '待审核', value: '0' },
+  { label: '已通过', value: '1' },
+  { label: '已驳回', value: '2' },
+])
+
 // ── 基础筛选 ─────────────────────────────────────────────────────────
 
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
@@ -168,6 +202,9 @@ const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: str
   }
   if(activeTab.value === 'classic') {
     ; (classicCaseQuery as any)[modelKey] = value || undefined
+  }
+  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
+    ; (cancelApplyQuery as any)[modelKey] = value || undefined
   }
 }
 
@@ -180,6 +217,10 @@ const onFilterInputTrigger = ({ modelKey, value }: { modelKey: string; value: st
     ; (classicCaseQuery as any)[modelKey] = value || undefined
     classicCaseListRef.value?.fetchList()
   }
+  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
+    ; (cancelApplyQuery as any)[modelKey] = value || undefined
+    cancelApplyListRef.value?.fetchList()
+  }
 }
 
 const onFilterChange = (key: string, value: any) => {
@@ -190,6 +231,10 @@ const onFilterChange = (key: string, value: any) => {
   if(activeTab.value === 'classic') {
     ; (classicCaseQuery as any)[key] = value || undefined
     classicCaseListRef.value?.fetchList()
+  }
+  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
+    ; (cancelApplyQuery as any)[key] = value || undefined
+    cancelApplyListRef.value?.fetchList()
   }
 }
 
@@ -211,6 +256,10 @@ const handleFilterReset = () => {
   if(activeTab.value === 'classic') {
     Object.assign(classicCaseQuery, getDefaultClassicCaseQuery())
     classicCaseListRef.value?.fetchList()
+  }
+  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
+    Object.assign(cancelApplyQuery, getDefaultCancelApplyQuery())
+    cancelApplyListRef.value?.fetchList()
   }
 }
 
@@ -259,6 +308,15 @@ const getDefaultModifyApplyQuery = () => ({
 } as any)
 
 const modifyApplyQuery = reactive(getDefaultModifyApplyQuery())
+
+//--取消申请列表 query ──────────────────────────────────────────────
+
+const getDefaultCancelApplyQuery = () => ({
+  pageNum: 1,
+  pageSize: 10,
+} as any)
+
+const cancelApplyQuery = reactive(getDefaultCancelApplyQuery())
 
 // ── 新建订单（委托给 orderList 子组件） ───────────────────────────────
 

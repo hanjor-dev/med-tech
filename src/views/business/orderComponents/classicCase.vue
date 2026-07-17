@@ -11,7 +11,7 @@
         <el-table :data="list" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }"
            height="100%">
           <el-table-column type="index" label="序号" width="55" align="center" fixed />
-          <el-table-column prop="orderCode" label="订单编号" min-width="120">
+          <el-table-column prop="orderCode" label="订单编号" min-width="140">
             <template #default="{ row }">
               <span class="cc-code">{{ row.orderCode }}</span>
             </template>
@@ -42,7 +42,7 @@
               <el-tag size="small" type="success" effect="plain">{{ row.statusName }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="classicCaseTime" label="标记时间" min-width="120">
+          <el-table-column prop="classicCaseTime" label="标记时间" min-width="160">
             <template #default="{ row }">
               {{ row.classicCaseTime ? dayjs(row.classicCaseTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}
             </template>

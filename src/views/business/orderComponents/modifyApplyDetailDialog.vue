@@ -297,20 +297,6 @@ const handleReject = async () => {
 </script>
 
 <style scoped lang="scss">
-.dialog-shell {
-  max-height: 60vh;
-  overflow-y: auto;
-  padding-right: 4px;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #dcdfe6;
-    border-radius: 2px;
-  }
-}
 
 .info-section {
   background: #f9fafb;
