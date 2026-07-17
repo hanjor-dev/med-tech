@@ -29,3 +29,4 @@ pnpm-debug.log*
 *.sw?
 /ui-preview
 /document
+*.zip

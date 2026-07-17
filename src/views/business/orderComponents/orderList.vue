@@ -517,7 +517,7 @@
                       </el-dropdown-item>
 
                       <el-dropdown-item @click.stop="handleMarkClassicCase(row)"
-                        v-if="row.phase === 80 || row.status === 6030" divided :disabled="addMarkLoading">
+                        v-if="(row.needsPhysicalDelivery === 1 && (row.phase === 80 || row.status === 6030 || row.status === 8081)) || (row.needsPhysicalDelivery !== 1 && row.status >= 2030)" divided :disabled="addMarkLoading">
                         <span class="icon-tag" v-permission="'order:MarkCase'">
                           <el-icon>
                             <Star />
