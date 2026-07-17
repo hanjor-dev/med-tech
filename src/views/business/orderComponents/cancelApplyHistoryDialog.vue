@@ -25,13 +25,8 @@
           </template>
         </el-table-column>
         <el-table-column prop="auditByName" label="审核人" align="center" />
-        <el-table-column prop="rejectReason" label="驳回原因" show-overflow-tooltip>
-          <template #default="{ row }">
-            {{ row.rejectReason || '—' }}
-          </template>
-        </el-table-column>
+        <el-table-column prop="auditReason" label="驳回原因" show-overflow-tooltip/>
       </el-table>
-
     </div>
   </dialog-modal>
 </template>

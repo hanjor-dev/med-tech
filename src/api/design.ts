@@ -541,6 +541,21 @@ export function designFileDownload(fileId: string): string {
 }
 
 /**
+ * 上传工单二维码图片
+ * POST /api/design/workorder/{orderId}/qr-image
+ * Content-Type: multipart/form-data
+ */
+export async function designWorkorderUploadQrImage(orderId: number, file: File): Promise<void> {
+  const formData = new FormData()
+  formData.append('file', file)
+  await $axios(`/design/workorder/${orderId}/qr-image`, {
+    method: 'post',
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+/**
  * 删除单条打印信息
  * DELETE /api/design/workorder/{orderId}/package/{packageId}/print-info/{printInfoId}
  */

@@ -8,9 +8,8 @@
       </template>
       <!-- 表格 -->
       <div class="roles-list-wrap table-scroll-container">
-        <el-table :data="list" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }"
-           height="100%">
-          <el-table-column type="index" label="序号" align="center" fixed  min-width="55"/>
+        <el-table :data="list" v-loading="loading" :header-cell-style="{ background: '#f9fafb' }" height="100%">
+          <el-table-column type="index" label="序号" align="center" fixed min-width="55" />
           <el-table-column prop="orderCode" label="订单编号">
             <template #default="{ row }">
               <span class="apply-code">{{ row.orderCode }}</span>
@@ -37,7 +36,9 @@
           <el-table-column label="操作" align="center" fixed="right">
             <template #default="{ row }">
               <el-button text class="action-btn" @click="handleViewDetail(row)" title="查看详情">
-                <el-icon><View /></el-icon>
+                <el-icon>
+                  <View />
+                </el-icon>
               </el-button>
             </template>
           </el-table-column>
@@ -126,29 +127,21 @@ const handleAuditSuccess = () => {
 const fetchList = async () => {
   loading.value = true
   try {
-    if (props.mode === 'myApplies') {
-      const res = await myCancelApplyList({
-        pageNum: pager.currentPage,
-        pageSize: pager.pageSize,
-      })
-      list.value = res.records
-      pager.totalCount = res.total
-    } else {
-      const params: CancelApplyQuery = {
-        ...props.queryParams,
-        pageNum: pager.currentPage,
-        pageSize: pager.pageSize,
-      }
-      const dateRange = (props.queryParams as any).applyTime
-      if (dateRange && dateRange.length === 2) {
-        params.createTimeStart = `${dateRange[0]}`
-        params.createTimeEnd = `${dateRange[1]}`
-      }
-      delete (params as any).applyTime
-      const res = await cancelApplyList(params)
-      list.value = res.records
-      pager.totalCount = res.total
+    const params: CancelApplyQuery = {
+      ...props.queryParams,
+      pageNum: pager.currentPage,
+      pageSize: pager.pageSize,
     }
+    const dateRange = (props.queryParams as any).applyTime
+    if (dateRange && dateRange.length === 2) {
+      params.createTimeStart = `${dateRange[0]}`
+      params.createTimeEnd = `${dateRange[1]}`
+    }
+    delete (params as any).applyTime
+    const func = props.mode === 'myApplies' ? myCancelApplyList : cancelApplyList
+    const res = await func(params)
+    list.value = res.records
+    pager.totalCount = res.total
   } finally {
     loading.value = false
   }
@@ -161,6 +154,7 @@ const handlePageChange = (page: number) => {
 
 defineExpose({
   fetchList,
+  openDetail: handleViewDetail,
 })
 const route = useRoute()
 const router = useRouter()

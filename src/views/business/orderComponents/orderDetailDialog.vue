@@ -343,7 +343,7 @@
             <span class="action-label">审核驳回</span>
           </div>
         </div>
-        <el-button v-if="(props.order as any).status === 2030" type="primary" :loading="completeLoading"
+        <el-button v-if="(props.order as any).status === 2030 && (props.order as any).needsPhysicalDelivery !== 1" type="primary" :loading="completeLoading"
           @click="handleManualComplete">
           完成订单
         </el-button>

@@ -1249,7 +1249,7 @@ const handleCancel = async (row: OrderVO) => {
     )
     const reason = (res as any)?.value || ''
     await orderCancel(row.id, row.version, reason)
-    ElMessage.success('订单已取消')
+    ElMessage.success('取消申请已提交,等待管理员审核')
     fetchList()
   } catch {
     // user cancelled or error handled by interceptor
@@ -1500,21 +1500,16 @@ const route = useRoute()
 const router = useRouter()
 
 watch(() => route.query.detailId, (detailId) => {
-  if (detailId) {
-    handleView({ id: Number(detailId) } as OrderVO)
+  if (detailId && typeof detailId === 'string') {
+    const jumpUrl = route.query.jumpUrl as string | undefined
+    if (jumpUrl === '/order/cancel-apply/audit') {
+      emit('redirect-cancel-apply', detailId)
+    } else {
+      handleView({ id: Number(detailId) } as OrderVO)
+    }
     router.replace({ query: {} })
   }
 }, { immediate: true })
-
-watch(
-  () => route.query.detailId,
-  (newId) => {
-    const detailId = Number(newId)
-    if (detailId) handleView({ id: detailId } as OrderVO)
-    router.replace({ query: {} })
-  },
-  { immediate: true }
-)
 
 onMounted(() => {
   loadColumnConfig()

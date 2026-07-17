@@ -433,11 +433,13 @@ import designFileUploadDialog from './designComponents/fileDialog.vue'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
 import VueQr from 'vue-qr'
+import * as QRCode from 'qrcode'
 import {
   designWorkorderPage,
   designColumnConfigGet,
   designColumnConfigSave,
   designWorkorderExport,
+  designWorkorderUploadQrImage,
   type DesignWorkorderVO,
   type DesignWorkorderQuery,
 } from '@/api/design'
@@ -475,11 +477,14 @@ const qrCodePatientName = ref('')
 const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
 const finalQrUrl = ref('')
+const qrCodeCurrentRow = ref<DesignWorkorderVO | null>(null)
 
 const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
   try {
+    qrCodeCurrentRow.value = row
     qrCodeOrderCode.value = row.orderCode || ''
     qrHospitalName.value = row.hospitalName || ''
+    finalQrUrl.value = ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
     const param = {
       token: res.token,
@@ -527,6 +532,11 @@ const onQrGenerated = (qrUrl: string) => {
     ctx.textBaseline = 'middle'
     ctx.fillText(centerText, width / 2, height / 2)
     finalQrUrl.value = canvas.toDataURL('image/png')
+  }
+
+  img.onerror = () => {
+    console.error('二维码图片加载失败')
+    ElMessage.error('二维码图片加载失败')
   }
 }
 
@@ -913,10 +923,76 @@ const handlePrintInfo = (row: DesignWorkorderVO) => {
   showPrintInfoDialog.value = true
 }
 
-const handleDocumentPreview = (row: DesignWorkorderVO) => {
+const handleDocumentPreview = async (row: DesignWorkorderVO) => {
   documentPreviewOrderId.value = row.id
   documentPreviewOrderCode.value = row.orderCode
-  showDocumentPreviewDialog.value = true
+  // 生成二维码并上传
+  try {
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
+    const param = {
+      token: res.token,
+      paths: {
+        stlList: res.paths.stlList,
+      }
+    }
+    const encoded = btoa(JSON.stringify(param))
+    const qrUrl = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    // 使用 qrcode 生成二维码
+    const base64Data = await QRCode.toDataURL(qrUrl, {
+      width: 240,
+      margin: 2,
+      errorCorrectionLevel: 'M'
+    })
+    // 在二维码中心添加 JOYE 文字
+    const img = new Image()
+    img.src = base64Data
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('Canvas context failed'))
+          return
+        }
+        canvas.width = img.width
+        canvas.height = img.height
+        ctx.drawImage(img, 0, 0)
+        const centerText = 'JOYE'
+        const fontSize = Math.round(img.width * 0.08)
+        const padding = Math.round(fontSize * 0.2)
+        ctx.font = `bold ${fontSize}px Arial`
+        const textMetrics = ctx.measureText(centerText)
+        const textWidth = textMetrics.width
+        const boxWidth = textWidth + padding * 2
+        const boxHeight = fontSize + padding * 2
+        const x = (canvas.width - boxWidth) / 2
+        const y = (canvas.height - boxHeight) / 2
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(x, y, boxWidth, boxHeight)
+        ctx.fillStyle = '#dbb96c'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(centerText, canvas.width / 2, canvas.height / 2)
+        finalQrUrl.value = canvas.toDataURL('image/png')
+        resolve()
+      }
+      img.onerror = () => reject(new Error('Image load failed'))
+    })
+    // 上传二维码
+    const uploadBase64 = finalQrUrl.value.split(',')[1]
+    const binaryString = atob(uploadBase64)
+    const bytes = new Uint8Array(binaryString.length)
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i)
+    }
+    const file = new File([bytes], `qr_${row.orderCode}.png`, { type: 'image/png' })
+    await designWorkorderUploadQrImage(row.id, file)
+    showDocumentPreviewDialog.value = true
+    // ElMessage.success('二维码已上传')
+  } catch (e) {
+    // console.error('二维码上传失败:', e)
+    // ElMessage.error('二维码上传失败')
+  }
 }
 
 // const handleAssignDesigner = (row: DesignWorkorderVO) => {
@@ -959,7 +1035,7 @@ const handleCancel = async (row: DesignWorkorderVO) => {
     )
     const reason = (res as any)?.value || ''
     await orderCancel(row.id, row.version, reason)
-    ElMessage.success('订单已取消')
+    ElMessage.success('取消申请已提交,等待管理员审核')
     fetchList()
   } catch {
     // user cancelled or error handled by interceptor

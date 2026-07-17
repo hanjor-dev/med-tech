@@ -13,6 +13,7 @@ export interface OrderListEmits {
   (e: 'apply-modify', row: OrderVO): void
   (e: 'execute-modify', row: OrderVO): void
   (e: 'sort-change', payload: { sortField?: string; sortOrder?: string }): void
+  (e: 'redirect-cancel-apply', applyId: number | string): void
 }
 
 // 数据审核组件 emit 事件

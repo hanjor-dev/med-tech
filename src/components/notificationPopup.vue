@@ -66,8 +66,12 @@ const remark = computed(() => parsedBizData.value?.remark || '')
 
 function handleViewDetail() {
   if (currentPopup.value?.jumpUrl && currentPopup.value?.bizId) {
-    const targetPath = currentPopup.value.jumpUrl
-    const targetQuery = { detailId: String(currentPopup.value.bizId) }
+    const isCancelApply = currentPopup.value.jumpUrl === '/order/cancel-apply/audit'
+    const targetPath = isCancelApply ? '/order' : currentPopup.value.jumpUrl
+    const targetQuery: Record<string, string> = { detailId: String(currentPopup.value.bizId) }
+    if (isCancelApply) {
+      targetQuery.jumpUrl = currentPopup.value.jumpUrl
+    }
 
     if (route.path === targetPath) {
       router.replace({ path: targetPath, query: {} }).then(() => {

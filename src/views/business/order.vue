@@ -53,7 +53,7 @@
       
     <!-- 订单列表 -->
     <order-list v-else-if="activeTab === 'order'" ref="orderListRef" :query-params="orderQuery"
-      @sort-change="onSortChange" />
+      @sort-change="onSortChange" @redirect-cancel-apply="onRedirectCancelApply" />
 
     <!-- 经典案例 -->
     <classic-case-list v-else-if="activeTab === 'classic'" ref="classicCaseListRef" :query-params="classicCaseQuery" />
@@ -72,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   EditPen, List, Plus
@@ -120,6 +120,14 @@ const switchTab = (tab: TabType) => {
   }
 }
 
+// 取消申请审核通知跳转：切换到取消申请列表 Tab 并打开详情
+const onRedirectCancelApply = (applyId: number | string) => {
+  switchTab('cancelApply')
+  nextTick(() => {
+    cancelApplyListRef.value?.openDetail({ id: Number(applyId) } as any)
+  })
+}
+
 // ── 统计数据 ─────────────────────────────────────────────────────────
 
 const stats = computed(() => [
@@ -156,11 +164,6 @@ const filterSelects = computed(() => {
       { modelKey: 'status', placeholder: '全部状态', options: statusOptions.value },
     ]
   }
-  if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
-    return [
-      { modelKey: 'status', placeholder: '全部状态', options: cancelApplyStatusOptions.value },
-    ]
-  }
   return []
 })
 
@@ -188,10 +191,10 @@ const statusOptions = ref<{ label: string; value: string }[]>([
   { label: '已过期', value: '3' },
 ])
 
-const cancelApplyStatusOptions = ref<{ label: string; value: string }[]>([
-  { label: '待审核', value: '0' },
-  { label: '已通过', value: '1' },
-  { label: '已驳回', value: '2' },
+const cancelApplyStatusOptions = ref<{ label: string; value: number }[]>([
+  { label: '待审核', value: 1 },
+  { label: '已通过', value: 2 },
+  { label: '已驳回', value: 3 },
 ])
 
 // ── 基础筛选 ─────────────────────────────────────────────────────────

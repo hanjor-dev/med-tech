@@ -194,6 +194,7 @@ const handleFileChange = (file: FileItem, files: FileItem[], config: FileTypeCon
   })
 
   if (firstInvalidMsg) {
+    uploadRefs.value[config.type]?.clearFiles?.()
     return
   }
 

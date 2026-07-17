@@ -135,7 +135,13 @@ async function handleClick(msg: NotificationMessage) {
 
 function handleView(msg: NotificationMessage) {
 	if (msg.jumpUrl && msg.bizId) {
-		try { router.push({ path: msg.jumpUrl, query: { detailId: String(msg.bizId) } }) } catch { }
+		const isCancelApply = msg.jumpUrl === '/order/cancel-apply/audit'
+		const targetPath = isCancelApply ? '/order' : msg.jumpUrl
+		const query: Record<string, string> = { detailId: String(msg.bizId) }
+		if (isCancelApply) {
+			query.jumpUrl = msg.jumpUrl
+		}
+		try { router.push({ path: targetPath, query }) } catch { }
 		emit('close')
 	}
 }
