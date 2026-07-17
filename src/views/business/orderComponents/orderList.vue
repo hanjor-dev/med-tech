@@ -350,7 +350,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                }}</span>
+                  }}</span>
               </template>
             </el-table-column>
 
@@ -377,7 +377,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.productionStartTime ? dayjs(row.productionStartTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                }}</span>
+                  }}</span>
               </template>
             </el-table-column>
 
@@ -404,7 +404,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.productionEndTime ? dayjs(row.productionEndTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                }}</span>
+                  }}</span>
               </template>
             </el-table-column>
 
@@ -517,7 +517,8 @@
                       </el-dropdown-item>
 
                       <el-dropdown-item @click.stop="handleMarkClassicCase(row)"
-                        v-if="(row.needsPhysicalDelivery === 1 && (row.phase === 80 || row.status === 6030 || row.status === 8081)) || (row.needsPhysicalDelivery !== 1 && row.status >= 2030)" divided :disabled="addMarkLoading">
+                        v-if="(row.needsPhysicalDelivery === 1 && (row.phase === 80 || row.status === 6030 || row.status === 8081)) || (row.needsPhysicalDelivery !== 1 && (row.status === 2030 || row.status === 8010))"
+                        divided :disabled="addMarkLoading">
                         <span class="icon-tag" v-permission="'order:MarkCase'">
                           <el-icon>
                             <Star />
@@ -565,7 +566,7 @@
 
   <!-- 新建订单弹窗 -->
   <order-create-dialog v-model="showCreateDialog" @success="handleCreateSuccess"
-    @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" :re-create="true"/>
+    @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" :re-create="true" />
 
   <!-- 新建订单 - 文件上传 -->
   <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
