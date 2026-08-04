@@ -37,7 +37,7 @@
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
-            <div class="card-title">数据包列表</div>
+            <div class="card-title">产品检验列表</div>
             
             <el-input v-model="headerScanCode"
               placeholder="扫码枪扫描产品编号"
@@ -608,8 +608,8 @@ const pendingOf = (r: any) =>
 
 const statusTabs = [
   { label: '全部', value: 0 },
-  { label: '质检中', value: 5010 },
-  { label: '包装中', value: 5050 },
+  { label: '过程检验', value: 5010 },
+  { label: '出厂检验', value: 5050 },
 ]
 
 const filterInputs = computed(() => [

@@ -921,5 +921,8 @@ const deptRules: FormRules = {
   align-items: center;
 }
 
-
+.dialog-shell {
+  max-height: 600px;
+  overflow: auto;
+}
 </style>

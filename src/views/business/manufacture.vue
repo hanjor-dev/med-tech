@@ -30,7 +30,7 @@
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
-            <div class="card-title">{{ activeView === 'record' ? '工单列表' : '产品明细' }}</div>
+            <div class="card-title">{{ activeView === 'record' ? '生产列表' : '产品明细' }}</div>
             <div v-if="activeView === 'record'" style="display:flex;gap:12px;align-items:center">
               <el-input v-model="scanInput" placeholder="输入流转卡编号回车打开流转卡"
                 style="width:260px" clearable @keyup.enter="handleScanFlowCard" />

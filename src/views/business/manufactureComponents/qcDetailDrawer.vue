@@ -102,6 +102,18 @@
                   <span class="dwd-rebuild-req__tag">规格</span>
                   <span class="dwd-rebuild-req__text">{{ item.specName }}</span>
                 </div>
+                <div v-if="item.colorName" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">颜色</span>
+                  <span class="dwd-rebuild-req__text">{{ item.colorName }}</span>
+                </div>
+                <div v-if="item.certNo" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">注册证号</span>
+                  <span class="dwd-rebuild-req__text dwd-rebuild-req__text--mono">{{ item.certNo }}</span>
+                </div>
+                <div v-if="item.statusName" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">状态</span>
+                  <span class="dwd-rebuild-req__text">{{ item.statusName }}</span>
+                </div>
                 <div v-if="item.udiCode" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">UDI</span>
                   <span class="dwd-rebuild-req__text">{{ item.udiCode }}</span>
@@ -194,4 +206,5 @@ watch(() => props.modelValue, async (val) => {
 .dwd-rebuild-req { display: flex; align-items: flex-start; gap: 6px; }
 .dwd-rebuild-req__tag { font-size: 9.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; flex-shrink: 0; padding-top: 1px; }
 .dwd-rebuild-req__text { font-size: 11.5px; color: #475569; line-height: 1.5; word-break: break-all; }
+.dwd-rebuild-req__text--mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #7c3aed; }
 </style>
