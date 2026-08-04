@@ -350,7 +350,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                  }}</span>
+                }}</span>
               </template>
             </el-table-column>
 
@@ -377,7 +377,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.productionStartTime ? dayjs(row.productionStartTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                  }}</span>
+                }}</span>
               </template>
             </el-table-column>
 
@@ -404,7 +404,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.productionEndTime ? dayjs(row.productionEndTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                  }}</span>
+                }}</span>
               </template>
             </el-table-column>
 
@@ -680,14 +680,12 @@
       <el-button type="primary" @click="onAdvancedSearch">开始筛选</el-button>
     </template>
   </dialog-modal>
-
+  
   <!-- 二维码弹窗 -->
   <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px"
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
-      <vue-qr ref="qrRef" v-if="qrCodeUrl && !finalQrUrl" :text="qrCodeUrl" :size="240" :margin="15" :dotScale="1"
-        :correctLevel="1" @generated="onQrGenerated" style="display: none;" />
-      <img v-if="finalQrUrl" :src="finalQrUrl" alt="QR Code with Text" class="final-qr" />
+      <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="二维码" class="qrcode-img" />
       <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
     </div>
     <template #footer-btn>
@@ -721,7 +719,7 @@ import orderExportDialog from './orderExportDialog.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import cancelApplyHistoryDialog from './cancelApplyHistoryDialog.vue'
 import designerAssignDialog from '../designComponents/designerAssignDialog.vue'
-import VueQr from 'vue-qr'
+import QRCode from 'qrcode'
 import { useUserInfo } from '@/stores/userInfo'
 import $axios from '@/utils/http'
 import {
@@ -1134,61 +1132,75 @@ const qrCodeUrl = ref('')
 const qrCodePatientName = ref('')
 const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
-const finalQrUrl = ref('')
+const qrCodeShareImage = ref('')
 
 const handleEncodeView = async (row: OrderVO) => {
   try {
     qrCodeOrderCode.value = row.orderCode || ''
     qrHospitalName.value = row.hospitalName || ''
-    finalQrUrl.value = ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
     const param = {
-      token: res.token,
-      paths: {
-        stlList: res.paths.stlList,
-      }
+      paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
     qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
     qrCodePatientName.value = row.patientName || ''
+    qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
+      width: 240,
+      margin: 3,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#000000',
+      },
+    })
+    await nextTick()
+    await buildShareQrImage(qrCodeShareImage.value)
     showQRCodeDialog.value = true
   } catch {
   }
 }
 
-const onQrGenerated = (qrUrl: string) => {
-  const img = new Image()
-  img.crossOrigin = 'Anonymous'
-  img.src = qrUrl
+const buildShareQrImage = async (qrDataUrl: string) => {
+  const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = qrDataUrl
+  })
 
-  img.onload = () => {
-    const canvas = document.createElement('canvas')
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const width = img.width
-    const height = img.height
-    canvas.width = width
-    canvas.height = height
-    ctx.drawImage(img, 0, 0, width, height)
+  const padding = 12
+  const width = qrImg.width
+  const height = qrImg.height + padding * 2
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
 
-    const centerText = 'JOYE'
-    const fontSize = 20
-    const padding = 4
-    ctx.font = `bold ${fontSize}px Fira Code`
-    const textMetrics = ctx.measureText(centerText)
-    const textWidth = textMetrics.width
-    const boxWidth = textWidth + padding * 2
-    const boxHeight = fontSize + padding * 2
-    const x = (width - boxWidth) / 2
-    const y = (height - boxHeight) / 2
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(x, y, boxWidth, boxHeight)
-    ctx.fillStyle = '#dbb96c'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(centerText, width / 2, height / 2)
-    finalQrUrl.value = canvas.toDataURL('image/png')
-  }
+  const qrX = (width - qrImg.width) / 2
+  const qrY = padding
+  ctx.drawImage(qrImg, qrX, qrY, qrImg.width, qrImg.height)
+
+  const cx = width / 2
+  const cy = qrY + qrImg.height / 2
+  const label = 'JOYE'
+  const labelFont = 'bold 20px Fira Code'
+  ctx.font = labelFont
+  const metrics = ctx.measureText(label)
+  const labelW = metrics.width + 16
+  const labelH = 28
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
+  ctx.fill()
+  ctx.fillStyle = '#dbb96c'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(label, cx, cy)
+
+  qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
 
 const copyUrl = async () => {
@@ -1635,9 +1647,9 @@ onMounted(() => {
   padding: 0 0 10px;
 }
 
-.final-qr {
-  width: 240px;
-  height: 240px;
+.qrcode-img {
+  display: block;
+  max-width: 100%;
 }
 
 .qrcode-patient-name {
@@ -1645,7 +1657,6 @@ onMounted(() => {
   font-weight: 500;
   color: #374151;
 }
-
 .qrcode-url {
   margin-top: 12px;
   font-size: 12px;

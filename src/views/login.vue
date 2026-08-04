@@ -19,6 +19,7 @@ const isCaptchaVerified = ref(false)
 const pendingCaptchaAction = ref<'login' | 'sendSms' | null>(null)
 const privacyAgreed = ref(false)
 const privacyDialogVisible = ref(false)
+const captchaTriggeredByUser = ref(false) // 用户是否主动点击了滑动验证按钮
 
 const showPrivacyDialog = () => {
   privacyDialogVisible.value = true
@@ -203,6 +204,12 @@ const initCaptcha = () => {
       pendingCaptchaAction.value = null
       if (action === 'sendSms') {
         doSendSms()
+      } else if (action === 'login') {
+        // 只有先点登录按钮触发的验证才自动登录
+        if (!captchaTriggeredByUser.value) {
+          performLogin()
+        }
+        captchaTriggeredByUser.value = false
       }
     },
   }
@@ -251,6 +258,7 @@ const performLogin = async () => {
       }
 
       const targetPath = findFirstLeaf(routesStore.menuRoutes) ?? '/home'
+      console.log('targetPath', targetPath)
       router.replace(targetPath)
     } else {
       router.replace('/home')
@@ -277,11 +285,9 @@ const handleLogin = async () => {
     const msg = validatePasswordMode()
     if (msg) { formError.value = msg; return }
     if (!isCaptchaVerified.value) {
-      formError.value = '请先完成滑动验证'
       if (!pendingCaptchaAction.value) {
         captchaTrigger('login')
       }
-
       return
     }
     performLogin()
@@ -765,22 +771,10 @@ onUnmounted(() => {
             </div> -->
 
             <div v-if="loginType === 'PASSWORD'" class="captcha-wrap">
-              <button type="button" class="captcha-trigger" :class="{ verified: isCaptchaVerified }"
-                @click="!isCaptchaVerified && captchaTrigger('login')">
-                <!-- <span class="ct-icon">
-                  <svg v-if="!isCaptchaVerified" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2.5">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                </span> -->
+              <!-- <button type="button" class="captcha-trigger" :class="{ verified: isCaptchaVerified }"
+                @click="!isCaptchaVerified && (captchaTriggeredByUser = true, captchaTrigger('login'))">
                 <span class="ct-text">{{ isCaptchaVerified ? '已通过安全验证' : '点击进行滑动验证' }}</span>
-                <!-- <span v-if="!isCaptchaVerified" class="ct-badge">必填</span> -->
-              </button>
+              </button> -->
               <div id="captcha-div" class="captcha-active" />
             </div>
 

@@ -104,7 +104,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { Refresh, CaretTop, CaretBottom, FullScreen, Aim } from '@element-plus/icons-vue'
 import { useUserInfo } from '@/stores/userInfo'
 import { type DashboardVO, type DashboardQuery, getDashboard } from '@/api/dashboard'
-import ChartContainer from './components/ChartContainer.vue'
+import ChartContainer from './components/chartContainer.vue'
 import TodoList from './components/TodoList.vue'
 
 const userStore = useUserInfo()
