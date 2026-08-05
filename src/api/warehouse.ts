@@ -1,4 +1,5 @@
 import $axios from '@/utils/http'
+import type { ProductionColumnItem, ProductionColumnConfigVO } from './production'
 
 export interface WarehouseListQuery {
   page?: number
@@ -11,10 +12,48 @@ export interface WarehouseListQuery {
   warehouseOutTimeEnd?: string
 }
 
+export interface WarehouseListProductVO {
+  id: number
+  productNo: string
+  productName: string
+  specName: string
+  certNo: string
+  materialName: string
+  colorName: string
+  fileName: string
+  status: string
+  statusName: string
+  qcResult: string | null
+  udiCode?: string
+}
+
 export interface WarehouseRecordVO {
-  recordId: number
+  id: number
   recordNo: string
-  orderNo: string
+  orderId: number
+  orderCode: string
+  orderType: number
+  designPackageId: number
+  designPackageCode: string
+  productId: number
+  productName: string
+  productCategory: string
+  productCategoryName: string
+  productionBatchNo: string
+  material: string
+  materialBatchNo: string
+  printDeviceId: number
+  printDeviceCode: string
+  printDeviceName: string
+  totalProductCount: number
+  qualifiedCount: number
+  unqualifiedCount: number
+  status: number
+  qrCodeUrl: string
+  printStartTime: string
+  printFinishTime: string
+  postProcessingEndTime: string
+  createTime: string
   hospitalName: string
   hospitalDeptName: string
   doctorName: string
@@ -22,17 +61,23 @@ export interface WarehouseRecordVO {
   isUrgent: number
   isPostal: number
   expectedDeliveryDate: string
-  processingCenterName: string
-  designPackageCode: string
-  productionBatchNo: string
-  materialBatchNo: string
-  totalCount: number
-  pendingWarehouseInCount: number
-  warehousedCount: number
-  warehouseOutCount: number
-  status: number
-  earliestInTime: string
-  latestOutTime: string
+  orderStatus: number
+  orderPhase: number
+  orgName: string
+  operatorName: string
+  operatorPhone: string
+  areaName: string
+  operatorDeptName: string
+  patientAge: number
+  patientGender: string
+  postalAddress: string
+  designerName: string
+  producerId: number
+  producerName: string
+  products: WarehouseListProductVO[]
+  earliestInTime?: string
+  latestOutTime?: string
+  actualCompleteTime?: string
 }
 
 export interface WarehouseProductVO {
@@ -54,9 +99,32 @@ export interface WarehouseProductVO {
 }
 
 export interface WarehouseDetailVO {
-  recordId: number
+  id: number
   recordNo: string
-  orderNo: string
+  orderId: number
+  orderCode: string
+  orderType: number
+  designPackageId: number
+  designPackageCode: string
+  productId: number
+  productName: string
+  productCategory: string
+  productCategoryName: string
+  productionBatchNo: string
+  material: string
+  materialBatchNo: string
+  printDeviceId: number
+  printDeviceCode: string
+  printDeviceName: string
+  totalProductCount: number
+  qualifiedCount: number
+  unqualifiedCount: number
+  status: number
+  qrCodeUrl: string
+  printStartTime: string
+  printFinishTime: string
+  postProcessingEndTime: string
+  createTime: string
   hospitalName: string
   hospitalDeptName: string
   doctorName: string
@@ -64,17 +132,23 @@ export interface WarehouseDetailVO {
   isUrgent: number
   isPostal: number
   expectedDeliveryDate: string
-  processingCenterName: string
-  designPackageCode: string
-  productionBatchNo: string
-  materialBatchNo: string
-  status: number
-  totalCount: number
-  pendingWarehouseInCount: number
-  warehousedCount: number
-  warehouseOutCount: number
-  cancelledCount: number
+  orderStatus: number
+  orderPhase: number
+  orgName: string
+  operatorName: string
+  operatorPhone: string
+  areaName: string
+  operatorDeptName: string
+  patientAge: number
+  patientGender: string
+  postalAddress: string
+  designerName: string
+  producerId: number
+  producerName: string
   products: WarehouseProductVO[]
+  earliestInTime?: string
+  latestOutTime?: string
+  actualCompleteTime?: string
 }
 
 export const getWarehouseList = (data: WarehouseListQuery) =>
@@ -90,3 +164,13 @@ export const warehouseIn = (productId: number, remark?: string) =>
 
 export const warehouseOut = (productId: number, remark?: string) =>
   $axios.post(`/production/warehouse/out/products/${productId}`, { remark })
+
+// ── 仓储列配置 ──────────────────────────────────────────────────────────────
+
+export async function warehouseColumnConfigGet(): Promise<ProductionColumnConfigVO> {
+  const res: any = await $axios('/production/warehouse/column-config', { method: 'get' })
+  return (res?.data || res) as ProductionColumnConfigVO
+}
+
+export const warehouseColumnConfigSave = (data: { columns: ProductionColumnItem[] }) =>
+  $axios.post('/production/warehouse/column-config', data)

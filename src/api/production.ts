@@ -140,7 +140,15 @@ export const getPrinterList = () =>
 export const generateBatchNo = (id: number) =>
   $axios.get<string>(`/production/record/${id}/generate-batch-no`)
 
-export const assignDevice = (id: number, data: { deviceId: number; material?: string }) =>
+export const assignDevice = (
+  id: number,
+  data: {
+    deviceId: number
+    productWeights?: Array<{ productId: number; weight: number | null }>
+    material?: string
+    printParams?: string
+  },
+) =>
   $axios.post(`/production/record/${id}/assign-device`, data)
 
 export const submitBatchNo = (id: number, data: { productionBatchNo: string; materialBatchNo?: string }) =>
@@ -387,6 +395,14 @@ export async function productionColumnConfigGet(): Promise<ProductionColumnConfi
 
 export const productionColumnConfigSave = (data: { columns: ProductionColumnItem[] }) =>
   $axios.post('/production/column-config', data)
+
+export async function qualityColumnConfigGet(): Promise<ProductionColumnConfigVO> {
+  const res: any = await $axios('/production/qc/column-config', { method: 'get' })
+  return (res?.data || res) as ProductionColumnConfigVO
+}
+
+export const qualityColumnConfigSave = (data: { columns: ProductionColumnItem[] }) =>
+  $axios.post('/production/qc/column-config', data)
 
 export const fillPackInfo = (recordId: number, data: {
   primaryDeviceId: number

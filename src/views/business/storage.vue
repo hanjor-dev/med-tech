@@ -36,78 +36,89 @@
         </template>
 
         <el-table
+          ref="tableRef"
           :data="tableData"
           v-loading="loading"
           highlight-current-row
           :header-cell-style="{ background: '#f9fafb' }"
-          row-key="recordId">
+          row-key="id">
 
           <el-table-column type="index" label="序号" width="60" align="center" />
-          <el-table-column label="流转卡编号" min-width="160" prop="recordNo" show-overflow-tooltip />
-          <el-table-column label="数据包编号" min-width="160" prop="designPackageCode" show-overflow-tooltip />
-          <el-table-column label="状态" width="90" align="center">
-            <template #default="{ row }">
-              <el-tag v-if="row.status" size="small" :style="statusStyle(row.status)" round>{{ statusLabel(row.status) }}</el-tag>
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="生产批号" min-width="140" prop="productionBatchNo" show-overflow-tooltip />
-          <el-table-column label="订单号" min-width="130" prop="orderNo" show-overflow-tooltip />
-          <el-table-column label="医院名称" min-width="130" prop="hospitalName" show-overflow-tooltip />
-          <el-table-column label="科室" min-width="110" prop="hospitalDeptName" show-overflow-tooltip />
-          <el-table-column label="医生" width="90" prop="doctorName" show-overflow-tooltip />
-          <el-table-column label="患者" width="90" prop="patientName" show-overflow-tooltip />
-
-          <el-table-column label="加急" width="65" align="center">
-            <template #default="{ row }">
-              <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="plain">加急</el-tag>
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="邮寄" width="65" align="center">
-            <template #default="{ row }">
-              <el-tag v-if="row.isPostal === 1" size="small" type="info" effect="plain">邮寄</el-tag>
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip
-            :formatter="(row: any) => row.expectedDeliveryDate?.replace('T', ' ')" />
-
-          <el-table-column label="产品总数" width="80" align="center" prop="totalCount" />
-
-          <el-table-column label="待入/已入/已出" width="130" align="center">
-            <template #default="{ row }">
-              <span style="color:#d97706;font-weight:600">{{ row.pendingWarehouseInCount }}</span>
-              <span style="color:#cbd5e1"> / </span>
-              <span style="color:#059669;font-weight:600">{{ row.warehousedCount }}</span>
-              <span style="color:#cbd5e1"> / </span>
-              <span style="color:#3b82f6;font-weight:600">{{ row.warehouseOutCount }}</span>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="最早入库" width="160" align="center" prop="earliestInTime" show-overflow-tooltip
-            :formatter="(row: any) => row.earliestInTime?.replace('T', ' ') || '—'" />
-
-          <el-table-column label="最晚出库" width="160" align="center" prop="latestOutTime" show-overflow-tooltip
-            :formatter="(row: any) => row.latestOutTime?.replace('T', ' ') || '—'" />
-
-          <el-table-column label="操作" width="140" align="center" fixed="right">
-            <template #default="{ row }">
-              <el-button
-                v-if="row.pendingWarehouseInCount > 0"
-                size="small" type="primary" link
-                @click="openAction(row, 'in')">入库</el-button>
-              <el-button
-                v-if="row.warehousedCount > 0"
-                size="small" type="warning" link
-                @click="openAction(row, 'out')">出库</el-button>
-              <el-button
-                size="small" type="primary" link
-                @click="openDetail(row.recordId)">详情</el-button>
-            </template>
-          </el-table-column>
+          <template v-for="col in visibleColumns" :key="col.field">
+            <!-- 加急 -->
+            <el-table-column v-if="col.field === 'isUrgent'" :label="col.label" :width="col.width || 65" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="plain">加急</el-tag>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <!-- 邮寄 -->
+            <el-table-column v-else-if="col.field === 'isPostal'" :label="col.label" :width="col.width || 65" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.isPostal === 1" size="small" type="info" effect="plain">邮寄</el-tag>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <!-- 期望交付 -->
+            <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :label="col.label" :width="col.width || 110" align="center">
+              <template #default="{ row }">
+                <span>{{ row.expectedDeliveryDate?.replace('T', ' ') || '—' }}</span>
+              </template>
+            </el-table-column>
+            <!-- 待入/已入/已出 -->
+            <el-table-column v-else-if="col.field === 'warehouseCountSummary'" :label="col.label" :width="col.width || 130" align="center">
+              <template #default="{ row }">
+                <span style="color:#d97706;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'pending_warehouse_in').length ?? 0 }}</span>
+                <span style="color:#cbd5e1"> / </span>
+                <span style="color:#059669;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'warehoused').length ?? 0 }}</span>
+                <span style="color:#cbd5e1"> / </span>
+                <span style="color:#3b82f6;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'warehouse_out').length ?? 0 }}</span>
+              </template>
+            </el-table-column>
+            <!-- 状态 -->
+            <el-table-column v-else-if="col.field === 'status'" :label="col.label" :width="col.width || 90" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.status" size="small" :style="statusStyle(row.status)" round>{{ statusLabel(row.status) }}</el-tag>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <!-- 最早入库 -->
+            <el-table-column v-else-if="col.field === 'earliestInTime'" :label="col.label" :width="col.width || 160" align="center">
+              <template #default="{ row }">
+                <span>{{ row.earliestInTime?.replace('T', ' ') || '—' }}</span>
+              </template>
+            </el-table-column>
+            <!-- 最晚出库 -->
+            <el-table-column v-else-if="col.field === 'latestOutTime'" :label="col.label" :width="col.width || 160" align="center">
+              <template #default="{ row }">
+                <span>{{ row.latestOutTime?.replace('T', ' ') || '—' }}</span>
+              </template>
+            </el-table-column>
+            <!-- 操作 -->
+            <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 140" align="center" :fixed="col.fixed || undefined">
+              <template #default="{ row }">
+                <el-button
+                  v-if="row.products?.some((p: any) => p.status === 'pending_warehouse_in')"
+                  size="small" type="primary" link
+                  @click="openAction(row, 'in')">入库</el-button>
+                <el-button
+                  v-if="row.products?.some((p: any) => p.status === 'warehoused')"
+                  size="small" type="warning" link
+                  @click="openAction(row, 'out')">出库</el-button>
+                <el-button
+                  size="small" type="primary" link
+                  @click="openDetail(row.id)">详情</el-button>
+              </template>
+            </el-table-column>
+            <!-- 通用列 -->
+            <el-table-column v-else :prop="col.field" :label="col.label"
+              :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
+              :fixed="col.fixed || undefined" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
+              </template>
+            </el-table-column>
+          </template>
         </el-table>
 
         <page-box
@@ -125,21 +136,92 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import Sortable from 'sortablejs'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
 import StorageDetailDrawer from './manufactureComponents/storageDetailDrawer.vue'
-import { getWarehouseList, type WarehouseRecordVO } from '@/api/warehouse'
+import {
+  getWarehouseList,
+  warehouseColumnConfigGet,
+  warehouseColumnConfigSave,
+  type WarehouseRecordVO,
+} from '@/api/warehouse'
+import type { ProductionColumnItem } from '@/api/production'
+import { ElMessage } from 'element-plus'
 import { statusLabel, statusStyle } from './statusConfig'
+import type { ElTable } from 'element-plus'
+
+const DEFAULT_WAREHOUSE_COLUMNS: ProductionColumnItem[] = [
+  { field: 'recordNo', label: '流转卡编号', visible: true, sort: 1, width: 160, fixed: null },
+  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 160, fixed: null },
+  { field: 'status', label: '状态', visible: true, sort: 3, width: 90, fixed: null },
+  { field: 'productionBatchNo', label: '生产批号', visible: true, sort: 4, width: 140, fixed: null },
+  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 130, fixed: null },
+  { field: 'hospitalDeptName', label: '科室', visible: true, sort: 6, width: 110, fixed: null },
+  { field: 'doctorName', label: '医生', visible: true, sort: 7, width: 90, fixed: null },
+  { field: 'patientName', label: '患者', visible: true, sort: 8, width: 90, fixed: null },
+  { field: 'isUrgent', label: '加急', visible: true, sort: 9, width: 65, fixed: null },
+  { field: 'isPostal', label: '邮寄', visible: true, sort: 10, width: 65, fixed: null },
+  { field: 'expectedDeliveryDate', label: '期望交付', visible: true, sort: 11, width: 110, fixed: null },
+  { field: 'totalProductCount', label: '产品总数', visible: true, sort: 12, width: 80, fixed: null },
+  { field: 'warehouseCountSummary', label: '待入/已入/已出', visible: true, sort: 13, width: 130, fixed: null },
+  { field: 'latestOutTime', label: '最晚出库', visible: true, sort: 14, width: 160, fixed: null },
+  { field: 'earliestInTime', label: '最早入库', visible: true, sort: 15, width: 160, fixed: null },
+  { field: 'orderCode', label: '订单号', visible: true, sort: 16, width: 130, fixed: null },
+  { field: 'action', label: '操作', visible: true, sort: 17, width: 140, fixed: 'right' },
+]
 
 const listTemplateRef = ref()
+const tableRef = ref<InstanceType<typeof ElTable>>()
 const loading = ref(false)
 const tableData = ref<WarehouseRecordVO[]>([])
 const pageTotal = ref(0)
 const filterData = reactive({ keyword: '' })
 const pageInfo = reactive({ currentPage: 1, pageSize: 10 })
 const activeStatus = ref<number | ''>('')
+
+// 列配置
+const allColumns = ref<ProductionColumnItem[]>([])
+const visibleColumns = computed(() =>
+  [...allColumns.value].filter(c => c.visible).sort((a, b) => a.sort - b.sort)
+)
+let columnSortable: any = null
+
+const getTableHeaderRow = () => {
+  const el = tableRef.value?.$el as HTMLElement
+  return el?.querySelector('.el-table__header-wrapper thead tr') as HTMLElement | null
+}
+
+const initColumnSortable = () => {
+  const headerRow = getTableHeaderRow()
+  if (!headerRow || columnSortable) return
+  columnSortable = Sortable.create(headerRow, {
+    filter: 'th:nth-child(-n+2), th:nth-last-child(-n+1)',
+    onEnd: ({ oldIndex, newIndex }) => {
+      if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
+      const cols = allColumns.value.slice()
+      const moved = cols.splice(oldIndex - 1, 1)
+      cols.splice(newIndex - 1, 0, ...moved)
+      cols.forEach((c, i) => { c.sort = i + 1 })
+      allColumns.value = cols
+      warehouseColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
+    },
+  })
+}
+
+const loadColumnConfig = async () => {
+  if (columnSortable) { columnSortable.destroy(); columnSortable = null }
+  try {
+    const res = await warehouseColumnConfigGet()
+    allColumns.value = (res?.columns ?? []).map((c: ProductionColumnItem) => ({ ...c }))
+  } catch {
+    allColumns.value = DEFAULT_WAREHOUSE_COLUMNS.map(c => ({ ...c }))
+  }
+  await nextTick()
+  initColumnSortable()
+}
 
 // 详情抽屉
 const detailVisible = ref(false)
@@ -195,7 +277,7 @@ const loadData = async () => {
 }
 
 const openAction = (row: WarehouseRecordVO, mode: 'in' | 'out') => {
-  actionRecordId.value = row.recordId
+  actionRecordId.value = row.id
   actionMode.value = mode
   actionVisible.value = true
 }
@@ -231,8 +313,13 @@ watch(() => route.query.detailId, (queryDetailId) => {
   }
 }, { immediate: true })
 
-onMounted(() => {
+onMounted(async () => {
+  await loadColumnConfig()
   loadData()
+})
+
+onUnmounted(() => {
+  if (columnSortable) { columnSortable.destroy(); columnSortable = null }
 })
 </script>
 

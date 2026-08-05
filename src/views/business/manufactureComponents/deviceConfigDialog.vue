@@ -3,7 +3,7 @@
     v-model="visible"
     title="设备配置"
     :subtitle="config?.recordNo || ''"
-    width="640px"
+    width="680px"
     :loading="loading"
     :show-footer="false"
     @modal-close="visible = false"
@@ -88,14 +88,79 @@
         </el-select>
         <div class="dcfg-step-footer">
           <el-button @click="visible = false">取消</el-button>
-          <el-button type="primary" :disabled="!selectedPrinterId" @click="currentStep = 2">
+          <el-button type="primary" :disabled="!selectedPrinterId" @click="goToStep(2)">
+            下一步：打印配置 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+          </el-button>
+        </div>
+      </div>
+
+      <!-- 步骤2：打印配置 & 产品重量 -->
+      <div v-show="currentStep === 2" class="dcfg-step-content">
+        <div class="dcfg-section-title">打印参数配置</div>
+        <el-form label-position="top" class="dcfg-form">
+          <el-form-item label="打印材质">
+            <el-input v-model="form.material" placeholder="请输入打印材质，如：树脂" clearable />
+          </el-form-item>
+        </el-form>
+
+        <!-- 动态打印参数（来自接口配置） -->
+        <div v-if="printParamFields.length" class="dcfg-params">
+          <div v-for="field in printParamFields" :key="field.key" class="dcfg-param-field">
+            <label class="dcfg-param-field__label">{{ field.label }}</label>
+            <el-select
+              v-if="field.type === 'select'"
+              v-model="printParams[field.key]"
+              :placeholder="field.label"
+              clearable>
+              <el-option v-for="opt in field.options" :key="opt" :label="opt" :value="opt" />
+            </el-select>
+            <el-input
+              v-else
+              v-model.number="printParams[field.key]"
+              :placeholder="field.label"
+              clearable>
+              <template v-if="field.unit" #suffix><span class="dcfg-param-field__unit">{{ field.unit }}</span></template>
+            </el-input>
+          </div>
+        </div>
+
+        <div class="dcfg-section-title" style="margin-top: 20px">产品重量</div>
+        <div class="dcfg-product-list" v-if="productList.length">
+          <div class="dcfg-product-header">
+            <span class="dcfg-product-header__file">打印文件</span>
+            <span class="dcfg-product-header__spec">规格</span>
+            <span class="dcfg-product-header__weight">重量（单位：g）</span>
+          </div>
+          <div
+            v-for="product in productList"
+            :key="product.id"
+            class="dcfg-product-row">
+            <span class="dcfg-product-row__file" :title="product.fileName || product.productName">
+              {{ product.fileName || product.productName }}
+            </span>
+            <span class="dcfg-product-row__spec">{{ product.specName || '—' }}</span>
+            <div class="dcfg-product-row__weight">
+              <el-input
+                v-model="weightInputs[product.id]"
+                placeholder="请输入"
+                clearable
+                class="dcfg-weight-input" />
+              <span class="dcfg-product-row__unit">g</span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="dcfg-empty">暂无产品数据</div>
+
+        <div class="dcfg-step-footer">
+          <el-button @click="currentStep = 1"><el-icon><ArrowLeft /></el-icon>返回</el-button>
+          <el-button type="primary" @click="goToStep(3)">
             下一步：填写批号 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
           </el-button>
         </div>
       </div>
 
-      <!-- 步骤2：填写批号并提交 -->
-      <div v-show="currentStep === 2" class="dcfg-step-content">
+      <!-- 步骤3：填写批号并提交 -->
+      <div v-show="currentStep === 3" class="dcfg-step-content">
         <div class="dcfg-section-title">填写生产信息</div>
         <el-form label-position="top" class="dcfg-form">
           <el-form-item label="生产批号" required>
@@ -123,7 +188,7 @@
           </el-form-item>
         </el-form>
         <div class="dcfg-step-footer">
-          <el-button @click="currentStep = 1"><el-icon><ArrowLeft /></el-icon>返回</el-button>
+          <el-button @click="currentStep = 2"><el-icon><ArrowLeft /></el-icon>返回</el-button>
           <el-button type="primary" :disabled="!form.productionNo" :loading="submitLoading" @click="handleSubmit">
             确认提交
           </el-button>
@@ -134,12 +199,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, toRaw } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
-import { getDeviceConfig, getPrinterList, generateBatchNo, assignDevice, submitBatchNo } from '@/api/production'
-import type { DeviceConfigVO, PrinterVO } from '@/api/production'
+import {
+  getDeviceConfig,
+  getPrinterList,
+  generateBatchNo,
+  assignDevice,
+  submitBatchNo,
+  getProductionRecordDetail,
+  getProcessParamsConfig,
+} from '@/api/production'
+import type { DeviceConfigVO, PrinterVO, ProductionProductVO } from '@/api/production'
 
 const props = defineProps<{ modelValue: boolean; id: number | null }>()
 const emit = defineEmits<{
@@ -159,40 +232,111 @@ const autoGenLoading = ref(false)
 const currentStep = ref(1)
 const steps = [
   { value: 1, label: '选择打印机' },
-  { value: 2, label: '填写批号' },
+  { value: 2, label: '打印配置' },
+  { value: 3, label: '填写批号' },
 ]
 
 const lineWidth = computed(() => {
-  return currentStep.value === 1 ? '0%' : '50%'
+  const maxWidth = 66 // 两条线段总宽度百分比
+  const segments = 2
+  const progress = currentStep.value - 1
+  return `${(progress / segments) * maxWidth}%`
 })
 
 const config = ref<DeviceConfigVO | null>(null)
 const printerList = ref<PrinterVO[]>([])
 const selectedPrinterId = ref<number | null>(null)
+const productList = ref<ProductionProductVO[]>([])
+const weightInputs = reactive<Record<number, string>>({})
+const processParamsConfig = ref<Record<string, any>>({})
+const printParams = reactive<Record<string, any>>({})
+
+const printParamFields = computed<{ key: string; label: string; type: string; unit?: string; options?: string[] }[]>(() => {
+  const config = processParamsConfig.value['print']
+  if (!config) return []
+  const fields: any[] = []
+  Object.entries(config).forEach(([key, def]: [string, any]) => {
+    if (def.type === 'switch' && def.dependents) {
+      Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
+        fields.push({
+          key: dKey,
+          label: (dDef as any).label,
+          type: (dDef as any).type || 'text',
+          unit: (dDef as any).unit,
+          options: (dDef as any).options,
+        })
+      })
+    } else {
+      fields.push({
+        key,
+        label: def.label,
+        type: def.type || 'text',
+        unit: def.unit,
+        options: def.options,
+      })
+    }
+  })
+  return fields
+})
 
 const form = reactive({
   productionNo: '',
   materialBatchNo: '',
+  material: '',
 })
 
 const loadData = async () => {
   if (!props.id) return
   loading.value = true
   try {
-    const [cfgRes, printerRes] = await Promise.all([
+    const [cfgRes, printerRes, detailRes, paramsRes] = await Promise.all([
       getDeviceConfig(props.id),
       getPrinterList(),
+      getProductionRecordDetail(props.id),
+      getProcessParamsConfig(),
     ])
     config.value = (cfgRes as any).data ?? cfgRes
+
     const groups = (printerRes as any).data ?? printerRes
     printerList.value = Array.isArray(groups)
       ? groups.flatMap((g: any) => g.printers ?? [])
       : []
+
     if (config.value?.printDeviceId) selectedPrinterId.value = config.value.printDeviceId
     if (config.value?.productionBatchNo) form.productionNo = config.value.productionBatchNo
+
+    const detail = (detailRes as any).data ?? detailRes
+    if (detail?.products) {
+      productList.value = detail.products
+      detail.products.forEach((p: ProductionProductVO) => {
+        weightInputs[p.id] = p.weight != null ? String(p.weight) : ''
+      })
+    }
+
+    processParamsConfig.value = (paramsRes as any).data ?? paramsRes
+    initPrintParamDefaults()
   } finally {
     loading.value = false
   }
+}
+
+const goToStep = (step: number) => {
+  currentStep.value = step
+}
+
+const initPrintParamDefaults = () => {
+  const config = processParamsConfig.value['print']
+  if (!config) return
+  Object.keys(printParams).forEach((k) => delete printParams[k])
+  Object.entries(config).forEach(([key, def]: [string, any]) => {
+    if (def.type === 'switch' && def.dependents) {
+      Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
+        if ((dDef as any).default !== undefined) printParams[dKey] = (dDef as any).default
+      })
+    } else if (def.default !== undefined) {
+      printParams[key] = def.default
+    }
+  })
 }
 
 const handleAutoGen = async () => {
@@ -206,11 +350,25 @@ const handleAutoGen = async () => {
   }
 }
 
+const parseWeight = (val: string): number | null => {
+  if (val === '' || val == null) return null
+  const num = parseFloat(val)
+  return isNaN(num) ? null : num
+}
+
 const handleSubmit = async () => {
   if (!props.id || !selectedPrinterId.value || !form.productionNo) return
   submitLoading.value = true
   try {
-    await assignDevice(props.id, { deviceId: selectedPrinterId.value })
+    await assignDevice(props.id, {
+      deviceId: selectedPrinterId.value,
+      productWeights: productList.value.map((p) => ({
+        productId: p.id,
+        weight: parseWeight(weightInputs[p.id]),
+      })),
+      material: form.material || undefined,
+      printParams: Object.keys(printParams).length ? JSON.stringify(toRaw(printParams)) : undefined,
+    })
     await submitBatchNo(props.id, {
       productionBatchNo: form.productionNo,
       materialBatchNo: form.materialBatchNo || undefined,
@@ -228,12 +386,15 @@ const handleConfirm = () => {
 }
 
 watch(() => props.modelValue, (val) => {
-  visible.value = val
   if (val) {
     currentStep.value = 1
     selectedPrinterId.value = null
     form.productionNo = ''
     form.materialBatchNo = ''
+    form.material = ''
+    productList.value = []
+    Object.keys(weightInputs).forEach((k) => delete weightInputs[Number(k)])
+    Object.keys(printParams).forEach((k) => delete printParams[k])
     loadData()
   }
 })
@@ -337,9 +498,9 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   &__line {
     position: absolute;
     top: 20px;
-    left: 25%;
+    left: 17%;
     height: 2px;
-    width: 50%;
+    width: 66%;
     background: #0ea5e9;
     border-radius: 1px;
     transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -387,14 +548,6 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 }
 
 // ── Printer List ───────────────────────────────────────────────────────────
-.dcfg-printer-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 280px;
-  overflow-y: auto;
-}
-
 .dcfg-printer-opt {
   display: flex;
   align-items: center;
@@ -415,16 +568,6 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   }
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-
-  &.s-0 { background: #ef4444; }
-  &.s-1 { background: #10b981; }
-}
-
 // ── Form ───────────────────────────────────────────────────────────────────
 .dcfg-form {
   .el-form-item { margin-bottom: 4px; }
@@ -438,6 +581,123 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 
 .dcfg-batch-input {
   flex: 1;
+}
+
+// ── Dynamic Print Params ────────────────────────────────────────────────────
+.dcfg-params {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 14px;
+  margin-top: 4px;
+}
+
+.dcfg-param-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  &__unit {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+}
+
+// ── Product Weight List ────────────────────────────────────────────────────
+.dcfg-product-list {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dcfg-product-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+
+  &__file {
+    flex: 2;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  &__spec {
+    flex: 1;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  &__weight {
+    width: 170px;
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+}
+
+.dcfg-product-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f1f5f9;
+
+  &:last-child { border-bottom: none; }
+
+  &__file {
+    flex: 2;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__spec {
+    flex: 1;
+    font-size: 12px;
+    color: #64748b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__weight {
+    width: 170px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__unit {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+}
+
+.dcfg-weight-input {
+  width: 130px;
 }
 
 // ── Step Footer ─────────────────────────────────────────────────────────────

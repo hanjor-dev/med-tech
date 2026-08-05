@@ -52,89 +52,80 @@
 
         <div class="roles-list-wrap">
           <el-table
+            ref="tableRef"
             :data="pagedTableData"
             v-loading="loading"
             highlight-current-row
             :header-cell-style="{ background: '#f9fafb' }"
             row-key="id">
 
-            <el-table-column type="index" label="序号" width="60" align="center" />
-
-            <el-table-column label="流转卡编号" min-width="160" prop="recordNo" show-overflow-tooltip />
-
-            <el-table-column label="数据包编号" min-width="160" prop="designPackageCode" show-overflow-tooltip />
-
-            <el-table-column label="生产批号" min-width="140" prop="productionBatchNo" show-overflow-tooltip />
-
-            <el-table-column label="订单号" min-width="130" prop="orderCode" show-overflow-tooltip />
-
-            <el-table-column label="医院名称" min-width="130" prop="hospitalName" show-overflow-tooltip />
-
-            <el-table-column label="科室" min-width="110" prop="hospitalDeptName" show-overflow-tooltip />
-
-            <el-table-column label="医生" width="90" prop="doctorName" show-overflow-tooltip />
-
-            <el-table-column label="患者" width="90" prop="patientName" show-overflow-tooltip />
-
-            <el-table-column label="加急" width="65" align="center">
-              <template #default="{ row }">
-                <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="plain">加急</el-tag>
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="邮寄" width="65" align="center">
-              <template #default="{ row }">
-                <el-tag v-if="row.isPostal === 1" size="small" type="info" effect="plain">邮寄</el-tag>
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="期望交付" width="110" align="center" prop="expectedDeliveryDate" show-overflow-tooltip :formatter="row => row.expectedDeliveryDate?.replace('T', ' ')" />
-
-            <el-table-column label="机构" min-width="110" prop="orgName" show-overflow-tooltip />
-
-            <el-table-column label="产品数" width="70" align="center" prop="totalProductCount" />
-
-            <el-table-column label="合格" width="60" align="center">
-              <template #default="{ row }">
-                <span style="color:#059669;font-weight:600">{{ row.qualifiedCount || 0 }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="不合格" width="70" align="center">
-              <template #default="{ row }">
-                <span v-if="row.unqualifiedCount > 0" style="color:#dc2626;font-weight:600">{{ row.unqualifiedCount }}</span>
-                <span v-else style="color:#cbd5e1">—</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="待检" width="60" align="center">
-              <template #default="{ row }">
-                <span v-if="(row.totalProductCount || 0) - (row.qualifiedCount || 0) - (row.unqualifiedCount || 0) > 0" style="color:#d97706;font-weight:600">{{ (row.totalProductCount || 0) - (row.qualifiedCount || 0) - (row.unqualifiedCount || 0) }}</span>
-                <span v-else style="color:#cbd5e1">—</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="状态" width="100" align="center">
-              <template #default="{ row }">
-                <el-tag size="small" :style="statusStyle(row.status)">
-                  {{ statusLabel(row.status) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="创建时间" width="160" align="center" prop="createTime" :formatter="row => row.createTime?.replace('T', ' ')" />
-
-            <el-table-column label="操作" width="170" align="center" fixed="right">
-              <template #default="{ row }">
-                <el-button v-if="row.status === 5010 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)" v-permission="'quality:Start'">
-                  <el-icon><Aim /></el-icon>质检
-                </el-button>
-                <el-button v-if="row.status === 5010 && row.unqualifiedCount > 0" link type="warning" size="small" @click="handleOpenReInspect(row)" v-permission="'quality:Again'">
-                  <el-icon><Refresh /></el-icon>重新质检
-                </el-button>
-                <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
-              </template>
-            </el-table-column>
+            <el-table-column type="index" label="序号" width="60" align="center" fixed />
+            <template v-for="col in visibleColumns" :key="col.field">
+              <el-table-column v-if="col.field === 'isUrgent'" :label="col.label" :width="col.width || 65" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="plain">加急</el-tag>
+                  <span v-else>—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'isPostal'" :label="col.label" :width="col.width || 65" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="row.isPostal === 1" size="small" type="info" effect="plain">邮寄</el-tag>
+                  <span v-else>—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'expectedDeliveryDate'" :label="col.label" :width="col.width || 110" align="center">
+                <template #default="{ row }">
+                  <span>{{ row.expectedDeliveryDate?.replace('T', ' ') || '—' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'qualifiedCount'" :label="col.label" :width="col.width || 60" align="center">
+                <template #default="{ row }">
+                  <span style="color:#059669;font-weight:600">{{ row.qualifiedCount || 0 }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'unqualifiedCount'" :label="col.label" :width="col.width || 70" align="center">
+                <template #default="{ row }">
+                  <span v-if="row.unqualifiedCount > 0" style="color:#dc2626;font-weight:600">{{ row.unqualifiedCount }}</span>
+                  <span v-else style="color:#cbd5e1">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'pendingCount'" :label="col.label" :width="col.width || 60" align="center">
+                <template #default="{ row }">
+                  <span v-if="(row.totalProductCount || 0) - (row.qualifiedCount || 0) - (row.unqualifiedCount || 0) > 0" style="color:#d97706;font-weight:600">{{ (row.totalProductCount || 0) - (row.qualifiedCount || 0) - (row.unqualifiedCount || 0) }}</span>
+                  <span v-else style="color:#cbd5e1">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'status'" :label="col.label" :width="col.width || 100" align="center">
+                <template #default="{ row }">
+                  <el-tag size="small" :style="statusStyle(row.status)">
+                    {{ statusLabel(row.status) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'createTime'" :label="col.label" :width="col.width || 160" align="center">
+                <template #default="{ row }">
+                  <span>{{ row.createTime?.replace('T', ' ') || '—' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 170" align="center" :fixed="col.fixed || undefined">
+                <template #default="{ row }">
+                  <el-button v-if="row.status === 5010 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)" v-permission="'quality:Start'">
+                    <el-icon><Aim /></el-icon>质检
+                  </el-button>
+                  <el-button v-if="row.status === 5010 && row.unqualifiedCount > 0" link type="warning" size="small" @click="handleOpenReInspect(row)" v-permission="'quality:Again'">
+                    <el-icon><Refresh /></el-icon>重新质检
+                  </el-button>
+                  <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
+                </template>
+              </el-table-column>
+              <el-table-column v-else :prop="col.field" :label="col.label"
+                :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
+                :fixed="col.fixed || undefined" show-overflow-tooltip>
+                <template #default="{ row }">
+                  <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
+                </template>
+              </el-table-column>
+            </template>
           </el-table>
 
           <!-- 分页 -->
@@ -535,13 +526,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Search, Check, MoreFilled, DArrowRight,
   DataLine, Aim, WarningFilled, Box, Refresh
 } from '@element-plus/icons-vue'
+import Sortable from 'sortablejs'
 import listTemplate from '@/components/listTemplate.vue'
 import PageBox from '@/components/pageBox.vue'
 import DialogModal from '@/components/dialogModal.vue'
@@ -550,17 +542,83 @@ import {
   getQcList, getQcProducts, markProductPass,
   markProductFail, transferToPack,
   getDevicesByCenter, fillPackInfo, transferPackToStorage, getProductionRecordDetail,
-  type CenterDeviceGroupVO,
+  qualityColumnConfigGet, qualityColumnConfigSave,
+  type CenterDeviceGroupVO, type ProductionColumnItem,
 } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
+import type { ElTable } from 'element-plus'
 
 // ========== Data ==========
 const listTemplateRef = ref()
+
+const DEFAULT_QUALITY_COLUMNS: ProductionColumnItem[] = [
+  { field: 'recordNo', label: '流转卡编号', visible: true, sort: 1, width: 160, fixed: null },
+  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 160, fixed: null },
+  { field: 'productionBatchNo', label: '生产批号', visible: true, sort: 3, width: 140, fixed: null },
+  { field: 'orderCode', label: '订单号', visible: true, sort: 4, width: 130, fixed: null },
+  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 130, fixed: null },
+  { field: 'hospitalDeptName', label: '科室', visible: true, sort: 6, width: 110, fixed: null },
+  { field: 'doctorName', label: '医生', visible: true, sort: 7, width: 90, fixed: null },
+  { field: 'patientName', label: '患者', visible: true, sort: 8, width: 90, fixed: null },
+  { field: 'isUrgent', label: '加急', visible: true, sort: 9, width: 65, fixed: null },
+  { field: 'isPostal', label: '邮寄', visible: true, sort: 10, width: 65, fixed: null },
+  { field: 'expectedDeliveryDate', label: '期望交付', visible: true, sort: 11, width: 110, fixed: null },
+  { field: 'orgName', label: '机构', visible: true, sort: 12, width: 110, fixed: null },
+  { field: 'totalProductCount', label: '产品数', visible: true, sort: 13, width: 70, fixed: null },
+  { field: 'qualifiedCount', label: '合格', visible: true, sort: 14, width: 60, fixed: null },
+  { field: 'unqualifiedCount', label: '不合格', visible: true, sort: 15, width: 70, fixed: null },
+  { field: 'pendingCount', label: '待检', visible: true, sort: 16, width: 60, fixed: null },
+  { field: 'status', label: '状态', visible: true, sort: 17, width: 100, fixed: null },
+  { field: 'createTime', label: '创建时间', visible: true, sort: 18, width: 160, fixed: null },
+  { field: 'action', label: '操作', visible: true, sort: 19, width: 170, fixed: 'right' },
+]
 const loading = ref(false)
 const activeStatus = ref(0)
 const filterInputsData = reactive({ productionCode: '', orderNo: '' })
 const filterDateRangesData = reactive({ qcStartTime: [] as string[] })
 const tableData = ref<any[]>([])
+const tableRef = ref<InstanceType<typeof ElTable>>()
+
+// 列配置
+const allColumns = ref<ProductionColumnItem[]>([])
+const visibleColumns = computed(() =>
+  [...allColumns.value].filter(c => c.visible).sort((a, b) => a.sort - b.sort)
+)
+let columnSortable: any = null
+
+const getTableHeaderRow = () => {
+  const el = tableRef.value?.$el as HTMLElement
+  return el?.querySelector('.el-table__header-wrapper thead tr') as HTMLElement | null
+}
+
+const initColumnSortable = () => {
+  const headerRow = getTableHeaderRow()
+  if (!headerRow || columnSortable) return
+  columnSortable = Sortable.create(headerRow, {
+    filter: 'th:nth-child(-n+1), th:nth-last-child(-n+1)',
+    onEnd: ({ oldIndex, newIndex }) => {
+      if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
+      const cols = allColumns.value.slice()
+      const moved = cols.splice(oldIndex - 1, 1)
+      cols.splice(newIndex - 1, 0, ...moved)
+      cols.forEach((c, i) => { c.sort = i + 1 })
+      allColumns.value = cols
+      qualityColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
+    },
+  })
+}
+
+const loadColumnConfig = async () => {
+  if (columnSortable) { columnSortable.destroy(); columnSortable = null }
+  try {
+    const res = await qualityColumnConfigGet()
+    allColumns.value = (res?.columns ?? []).map((c: ProductionColumnItem) => ({ ...c }))
+  } catch {
+    allColumns.value = DEFAULT_QUALITY_COLUMNS.map(c => ({ ...c }))
+  }
+  await nextTick()
+  initColumnSortable()
+}
 
 // 分页
 const pageInfo = reactive({
@@ -899,7 +957,14 @@ watch(() => route.query.detailId, (detailId) => {
   }
 }, { immediate: true })
 
-onMounted(() => loadData())
+onMounted(async () => {
+  await loadColumnConfig()
+  loadData()
+})
+
+onUnmounted(() => {
+  if (columnSortable) { columnSortable.destroy(); columnSortable = null }
+})
 </script>
 
 <style lang="scss" scoped>

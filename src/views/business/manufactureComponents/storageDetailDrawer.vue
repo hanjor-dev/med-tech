@@ -26,19 +26,19 @@
         <!-- 统计条 -->
         <div class="sdd-stats">
           <div class="sdd-stat">
-            <span class="sdd-stat__num">{{ detail.totalCount }}</span>
+            <span class="sdd-stat__num">{{ detail.totalProductCount }}</span>
             <span class="sdd-stat__label">总数</span>
           </div>
           <div class="sdd-stat sdd-stat--pending">
-            <span class="sdd-stat__num">{{ detail.pendingWarehouseInCount }}</span>
+            <span class="sdd-stat__num">{{ detail.products?.filter((p: any) => p.status === 'pending_warehouse_in').length ?? 0 }}</span>
             <span class="sdd-stat__label">待入库</span>
           </div>
           <div class="sdd-stat sdd-stat--in">
-            <span class="sdd-stat__num">{{ detail.warehousedCount }}</span>
+            <span class="sdd-stat__num">{{ detail.products?.filter((p: any) => p.status === 'warehoused').length ?? 0 }}</span>
             <span class="sdd-stat__label">已入库</span>
           </div>
           <div class="sdd-stat sdd-stat--out">
-            <span class="sdd-stat__num">{{ detail.warehouseOutCount }}</span>
+            <span class="sdd-stat__num">{{ detail.products?.filter((p: any) => p.status === 'warehouse_out').length ?? 0 }}</span>
             <span class="sdd-stat__label">已出库</span>
           </div>
         </div>
@@ -198,7 +198,7 @@ const doWarehouseOut = async (productId: number) => {
 
 const metaFields = computed(() => [
   { label: '流转卡', value: detail.value?.recordNo },
-  { label: '订单号', value: detail.value?.orderNo },
+  { label: '订单号', value: detail.value?.orderCode },
   { label: '数据包', value: detail.value?.designPackageCode },
   { label: '生产批号', value: detail.value?.productionBatchNo },
   { label: '原料批号', value: detail.value?.materialBatchNo },
