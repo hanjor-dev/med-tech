@@ -275,7 +275,7 @@
                   </div>
                   <div class="dwd-pkg-card__tags">
                     <el-tag size="small" effect="light" v-if="pkg.latestInstruction">指令单</el-tag>
-                    <el-tag size="small" type="primary" effect="light" v-if="pkg.latestDrawing">图纸</el-tag>
+                    <el-tag size="small" type="primary" effect="light" v-if="pkg.latestDrawings?.length">图纸</el-tag>
                     <span class="dwd-pkg-card__file-count">{{ pkg.fileCount }} 个文件</span>
                   </div>
                 </div>
@@ -307,7 +307,7 @@
                 </div>
 
                 <!-- 版本信息 -->
-                <div v-if="pkg.latestInstruction || pkg.latestDrawing" class="dwd-pkg-versions">
+                <div v-if="pkg.latestInstruction || pkg.latestDrawings?.length" class="dwd-pkg-versions">
                   <div v-if="pkg.latestInstruction" class="dwd-pkg-ver dwd-pkg-ver--instr">
                     <div class="dwd-pkg-ver__label">
                       <el-icon size="10" color="#0891b2">
@@ -350,13 +350,14 @@
                       </div>
                     </div>
                   </div>
-                  <div v-if="pkg.latestDrawing" class="dwd-pkg-ver dwd-pkg-ver--draw">
+                  <div v-for="drawing in pkg.latestDrawings" :key="drawing.id" class="dwd-pkg-ver dwd-pkg-ver--draw">
                     <div class="dwd-pkg-ver__label">
                       <el-icon size="10" color="#0891b2">
                         <DocumentChecked />
                       </el-icon>
                       图纸
-                      <span class="dwd-confirmed-badge" v-if="pkg.latestDrawing.isConfirmed === 1">
+                      <span class="dwd-category-tag">{{ drawing.productCategory === '17.1' ? '模型类' : '导板类' }}</span>
+                      <span class="dwd-confirmed-badge" v-if="drawing.isConfirmed === 1">
                         <span class="dwd-confirmed-badge__dot"></span>
                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                           stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -366,10 +367,10 @@
                       </span>
                     </div>
                     <div class="dwd-pkg-ver__items">
-                      <div v-if="pkg.latestDrawing.templateFileUrl" class="dwd-pkg-ver__item">
-                        <span>版本 {{ pkg.latestDrawing.version }}</span>
+                      <div v-if="drawing.templateFileUrl" class="dwd-pkg-ver__item">
+                        <span>版本 {{ drawing.version }}</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(pkg.latestDrawing!.templateFileId, `图纸模板_v${pkg.latestDrawing!.version}.${getExt(pkg.latestDrawing!.templateFileUrl)}`)">
+                          @click="handleDownloadFile(drawing.templateFileId, `图纸模板_v${drawing.version}.${getExt(drawing.templateFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -378,10 +379,10 @@
                           </svg>
                         </el-button>
                       </div>
-                      <div v-if="pkg.latestDrawing.revisedFileUrl" class="dwd-pkg-ver__item">
+                      <div v-if="drawing.revisedFileUrl" class="dwd-pkg-ver__item">
                         <span>修订版</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(pkg.latestDrawing!.revisedFileId, `图纸修订版.${getExt(pkg.latestDrawing!.revisedFileUrl)}`)">
+                          @click="handleDownloadFile(drawing.revisedFileId, `图纸修订版.${getExt(drawing.revisedFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1657,6 +1658,15 @@ const getExt = (url: string): string => url.split('.').pop() || ''
       color: #0891b2;
     }
   }
+}
+
+.dwd-category-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #e0e7ff;
+  color: #4338ca;
+  margin-left: 4px;
 }
 
 .dwd-confirmed-badge {
