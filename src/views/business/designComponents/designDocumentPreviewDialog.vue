@@ -418,6 +418,7 @@ import dayjs from 'dayjs'
 // ============================================================
 
 interface DocVersionItem {
+  templateFileId: string | null
   id: number
   version: string
   versionSeq: number
@@ -882,8 +883,7 @@ const handleHistoryPreview = (item: DocVersionItem) => {
 }
 
 const handleHistoryDownload = async (item: DocVersionItem) => {
-  debugger
-  const fileId = item.id || item.fileId || null
+  const fileId = item.templateFileId || item.fileId || null
   if (!fileId) {
     ElMessage.warning('文件ID不可用')
     return
