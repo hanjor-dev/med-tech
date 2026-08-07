@@ -304,6 +304,7 @@ const loadData = async () => {
 
     if (config.value?.printDeviceId) selectedPrinterId.value = config.value.printDeviceId
     if (config.value?.productionBatchNo) form.productionNo = config.value.productionBatchNo
+    if (config.value?.material) form.material = config.value.material
 
     const detail = (detailRes as any).data ?? detailRes
     if (detail?.products) {
@@ -315,6 +316,13 @@ const loadData = async () => {
 
     processParamsConfig.value = (paramsRes as any).data ?? paramsRes
     initPrintParamDefaults()
+    // 回显已保存的打印参数（覆盖默认值）
+    if (config.value?.printParams) {
+      try {
+        const parsed = JSON.parse(config.value.printParams)
+        Object.entries(parsed).forEach(([k, v]) => { printParams[k] = v })
+      } catch { /* ignore parse error */ }
+    }
   } finally {
     loading.value = false
   }

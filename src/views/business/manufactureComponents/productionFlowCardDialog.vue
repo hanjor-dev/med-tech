@@ -138,6 +138,9 @@
 
           <!-- 动态工序参数 -->
           <div v-if="currentStepConfig.primaryDeviceId && currentStepParamFields.length" class="fcp-row fcp-row-split">
+            <div v-if="currentPackGroupLabel" class="fcp-pack-group-badge">
+              <el-tag type="info" effect="plain" size="small">产品类型：{{ currentPackGroupLabel }}</el-tag>
+            </div>
             <div v-for="field in currentStepParamFields" :key="field.key" class="fcp-field">
               <label>{{ field.label }}</label>
               <el-select v-if="field.type === 'select'" v-model="currentStepConfig.processParams[field.key]" :placeholder="field.label" size="default" style="width:100%">
@@ -307,6 +310,70 @@ const ALL_PROCESS_STEPS = [
 ]
 const NON_MEDICAL_STEPS = ['PRINT', 'PACK']
 
+/**
+ * 判断 pack 配置是否是分组结构（如 { "17.1": {...}, "17.2": {...} }）
+ * 分组结构的第一层值是 category group 对象（不含 type 字段），
+ * 扁平结构的第一层值直接是字段定义（含 type 字段）。
+ */
+const isPackGrouped = (config: Record<string, any>): boolean => {
+  if (!config) return false
+  const values = Object.values(config)
+  if (values.length === 0) return false
+  return values.every((v: any) => typeof v === 'object' && v !== null && !('type' in v))
+}
+
+/**
+ * 从配置对象中提取参数字段列表（跳过 label 等元信息）
+ */
+const extractParamFields = (config: Record<string, any>) => {
+  const fields: { key: string; label: string; type: string; unit?: string; options?: string[] }[] = []
+  Object.entries(config).forEach(([key, def]: any) => {
+    if (key === 'label') return
+    if (def.type === 'switch') {
+      if (def.dependents) {
+        Object.entries(def.dependents).forEach(([dKey, dDef]: any) => {
+          fields.push({
+            key: dKey,
+            label: dDef.label,
+            type: dDef.type || 'text',
+            unit: dDef.unit,
+            options: dDef.options,
+          })
+        })
+      }
+    } else {
+      fields.push({
+        key,
+        label: def.label,
+        type: def.type || 'text',
+        unit: def.unit,
+        options: def.options,
+      })
+    }
+  })
+  return fields
+}
+
+/**
+ * 获取配置对象中的默认值（跳过 label）
+ */
+const extractParamDefaults = (config: Record<string, any>): Record<string, any> => {
+  const defaults: Record<string, any> = {}
+  Object.entries(config).forEach(([key, def]: any) => {
+    if (key === 'label') return
+    if (def.type === 'switch') {
+      if (def.dependents) {
+        Object.entries(def.dependents).forEach(([dKey, dDef]: any) => {
+          if (dDef.default !== undefined) defaults[dKey] = dDef.default
+        })
+      }
+    } else if (def.default !== undefined) {
+      defaults[key] = def.default
+    }
+  })
+  return defaults
+}
+
 // 工序状态：0=待执行, 1=执行中, 2=已完成, 3=已跳过, 4=待质检
 type ProcessStatus = 0 | 1 | 2 | 3 | 4
 
@@ -336,6 +403,7 @@ interface FlowCardVO {
   productionNo: string
   packQuantity: number
   productMark: string
+  productCategory?: string
   printStartTime: string
   printFinishTime: string
   materialBatchNo: string
@@ -479,6 +547,7 @@ const flowCardData = reactive<FlowCardVO>({
   productionNo: '',
   packQuantity: 0,
   productMark: '',
+  productCategory: '',
   printStartTime: '',
   printFinishTime: '',
   materialBatchNo: '',
@@ -553,43 +622,45 @@ const STEP_TO_PARAM_KEY: Record<string, string> = {
 const currentStepParamFields = computed<{ key: string; label: string; type: string; unit?: string; options?: string[]; dependsOn?: string }[]>(() => {
   const paramKey = STEP_TO_PARAM_KEY[activeStep.value]
   if (!paramKey) return []
-  const config = processParamsConfig.value[paramKey]
+  let config = processParamsConfig.value[paramKey]
   if (!config) return []
-  const fields: any[] = []
-  Object.entries(config).forEach(([key, def]: [string, any]) => {
-    if (def.type === 'switch') {
-      if (def.dependents) {
-        Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
-          fields.push({ key: dKey, label: (dDef as any).label, type: (dDef as any).type || 'text', unit: (dDef as any).unit, options: (dDef as any).options })
-        })
-      }
-    } else {
-      fields.push({ key, label: def.label, type: def.type || 'text', unit: def.unit, options: def.options })
-    }
-  })
-  return fields
+
+  // pack 分组模式：根据 productCategory 选中对应分组
+  if (paramKey === 'pack' && isPackGrouped(config)) {
+    const category = flowCardData.productCategory
+    config = category ? config[category] : null
+    if (!config) return []
+  }
+
+  return extractParamFields(config)
 })
 
 // ─────────────────────────────────────────────────────────────────
 // 设备变更时重置参数
 // ─────────────────────────────────────────────────────────────────
 const getDefaultParams = (paramKey: string) => {
-  const config = processParamsConfig.value[paramKey]
+  let config = processParamsConfig.value[paramKey]
   if (!config) return {}
-  const defaults: Record<string, any> = {}
-  Object.entries(config).forEach(([key, def]: [string, any]) => {
-    if (def.type === 'switch') {
-      if (def.dependents) {
-        Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
-          if ((dDef as any).default !== undefined) defaults[dKey] = (dDef as any).default
-        })
-      }
-    } else if (def.default !== undefined) {
-      defaults[key] = def.default
-    }
-  })
-  return defaults
+
+  // pack 分组模式：根据 productCategory 选中对应分组
+  if (paramKey === 'pack' && isPackGrouped(config)) {
+    const category = flowCardData.productCategory
+    config = category ? config[category] : null
+    if (!config) return {}
+  }
+
+  return extractParamDefaults(config)
 }
+
+/** pack 分组模式下当前匹配的分组标签 */
+const currentPackGroupLabel = computed(() => {
+  if (activeStep.value !== 'PACK') return ''
+  const packConfig = processParamsConfig.value['pack']
+  if (!packConfig || !isPackGrouped(packConfig)) return ''
+  const category = flowCardData.productCategory
+  const group = category ? packConfig[category] : null
+  return group?.label || ''
+})
 
 const onPrimaryDeviceChange = () => {
   const paramKey = STEP_TO_PARAM_KEY[activeStep.value]
@@ -621,13 +692,13 @@ const loadData = async () => {
   const detail = (detailRes as any).data ?? detailRes
   const processes: any[] = (processRes as any).data ?? processRes
   processParamsConfig.value = (paramsRes as any).data ?? paramsRes
-
   Object.assign(flowCardData, {
     orderId: detail.orderId,
     packageCode: detail.designPackageCode,
     productionNo: detail.productionBatchNo,
     packQuantity: detail.totalProductCount,
     productMark: detail.patientName || '',
+    productCategory: detail.productCategory || '',
     printStartTime: detail.printStartTime || '',
     printFinishTime: detail.printFinishTime || '',
     materialBatchNo: detail.materialBatchNo || '',
@@ -964,6 +1035,11 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   gap: 12px;
   align-items: flex-end;
   &-split { flex-wrap: wrap; }
+}
+
+.fcp-pack-group-badge {
+  width: 100%;
+  margin-bottom: 2px;
 }
 
 .fcp-field {

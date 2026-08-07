@@ -229,6 +229,10 @@
                   <span class="dwd-rebuild-req__tag">规格</span>
                   <span class="dwd-rebuild-req__text">{{ item.specName }}</span>
                 </div>
+                <div v-if="item.weight != null" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">重量</span>
+                  <span class="dwd-rebuild-req__text">{{ item.weight }} g</span>
+                </div>
                 <div v-if="item.udiCode || canEditUdi" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">UDI</span>
                   <div v-if="editingProductId === item.id" style="display:flex;align-items:center;gap:6px;flex:1">
