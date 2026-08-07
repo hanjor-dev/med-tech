@@ -164,6 +164,8 @@ export interface PackageDrawingVO {
   revisedUploadTime: string | null
   isConfirmed: number
   confirmTime: string | null
+  productCategory: string
+  sourceType: string
 }
 
 /** 数据包列表项 */
@@ -181,7 +183,7 @@ export interface PackageListItem {
   uploadTime: string
   files: PackageFileItem[]
   latestInstruction: PackageInstructionVO | null
-  latestDrawing: PackageDrawingVO | null
+  latestDrawings: PackageDrawingVO[]
 }
 
 /** 可视化模型列表项 */
@@ -371,10 +373,10 @@ export async function designInstructionPreviewUrl(orderId: number, packageId: nu
 
 /**
  * 获取图纸预览地址（按需自动生成）
- * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/preview-url
+ * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/preview-url?productCategory={category}
  */
-export async function designDrawingPreviewUrl(orderId: number, packageId: number): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/preview-url`)
+export async function designDrawingPreviewUrl(orderId: number, packageId: number, productCategory: string): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/preview-url?productCategory=${productCategory}`)
 }
 
 /**
@@ -400,11 +402,11 @@ export async function designInstructionDownload(orderId: number, packageId: numb
 
 /**
  * 下载图纸（流式返回）
- * GET /design/workorder/{orderId}/package/{packageId}/drawing/download
+ * GET /design/workorder/{orderId}/package/{packageId}/drawing/download?productCategory={category}
  */
-export async function designDrawingDownload(orderId: number, packageId: number): Promise<{ blob: Blob; fileName: string }> {
+export async function designDrawingDownload(orderId: number, packageId: number, productCategory: string): Promise<{ blob: Blob; fileName: string }> {
   const token = Session.get('token') || ''
-  const res = await fetch(`/yi/design/workorder/${orderId}/package/${packageId}/drawing/download`, {
+  const res = await fetch(`/yi/design/workorder/${orderId}/package/${packageId}/drawing/download?productCategory=${productCategory}`, {
     headers: { satoken: token },
   })
   if (!res.ok) throw new Error(`下载失败: ${res.status}`)
@@ -429,10 +431,10 @@ export async function designInstructionVersions(orderId: number, packageId: numb
 
 /**
  * 获取图纸版本历史列表
- * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/versions
+ * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/versions?productCategory={category}
  */
-export async function designDrawingVersions(orderId: number, packageId: number): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions`)
+export async function designDrawingVersions(orderId: number, packageId: number, productCategory: string): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions?productCategory=${productCategory}`)
 }
 
 /**
@@ -503,10 +505,10 @@ export async function designReportDelete(id: string, orderId: number): Promise<v
 
 /**
  * 确认图纸
- * POST /api/design/workorder/{orderId}/package/{packageId}/drawing/confirm/{drawId}
+ * POST /api/design/workorder/{orderId}/package/{packageId}/drawing/confirm/{drawId}?productCategory={category}
  */
-export async function designDrawingConfirm(orderId: number, packageId: number, drawId: number): Promise<void> {
-  await $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/confirm/${drawId}`, {
+export async function designDrawingConfirm(orderId: number, packageId: number, drawId: number, productCategory: string): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/confirm/${drawId}?productCategory=${productCategory}`, {
     method: 'post',
   })
 }

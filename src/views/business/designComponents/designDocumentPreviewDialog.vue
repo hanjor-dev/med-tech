@@ -131,8 +131,20 @@
                   <polyline points="21 15 16 10 5 21" />
                 </svg>
                 图纸
-                <span class="ddpd-tab__badge ddpd-tab__badge--amber" v-if="pkgLatestDraw">{{ pkgLatestDraw.version
-                }}</span>
+                <span class="ddpd-tab__badge ddpd-tab__badge--amber" v-if="currentDrawData">{{ currentDrawData.version }}</span>
+              </button>
+            </div>
+
+            <!-- 图纸分类切换（仅在图纸tab显示） -->
+            <div class="draw-category-switch" v-if="activeTab === 'drawing'">
+              <button
+                v-for="cat in DRAW_CATEGORIES"
+                :key="cat.value"
+                class="draw-category-btn"
+                :class="{ 'draw-category-btn--active': currentDrawCategory === cat.value }"
+                @click="switchDrawCategory(cat.value)"
+              >
+                {{ cat.label }}
               </button>
             </div>
 
@@ -143,24 +155,24 @@
                 <div class="ddpd-version-card__badge">
                   <span class="ddpd-version-card__badge-label">{{ activeTab === 'instruction' ? '指令单' : '图纸' }}</span>
                   <span class="ddpd-version-card__badge-version">
-                    {{ (activeTab === 'instruction' ? pkgLatestInstr?.version : pkgLatestDraw?.version) || '—' }}
+                    {{ (activeTab === 'instruction' ? pkgLatestInstr?.version : currentDrawData?.version) || '—' }}
                   </span>
                 </div>
                 <span class="ddpd-version-card__status"
-                  :class="(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : pkgLatestDraw?.isConfirmed) ? 'ddpd-version-card__status--confirmed' : 'ddpd-version-card__status--pending'">
+                  :class="(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : currentDrawData?.isConfirmed) ? 'ddpd-version-card__status--confirmed' : 'ddpd-version-card__status--pending'">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <polyline
-                      v-if="(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : pkgLatestDraw?.isConfirmed)"
+                      v-if="(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : currentDrawData?.isConfirmed)"
                       points="20 6 9 17 4 12" />
                     <circle v-else cx="12" cy="12" r="10" />
                     <line
-                      v-if="!(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : pkgLatestDraw?.isConfirmed)"
+                      v-if="!(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : currentDrawData?.isConfirmed)"
                       x1="12" y1="8" x2="12" y2="12" />
                     <line
-                      v-if="!(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : pkgLatestDraw?.isConfirmed)"
+                      v-if="!(activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : currentDrawData?.isConfirmed)"
                       x1="12" y1="16" x2="12.01" y2="16" />
                   </svg>
-                  {{ (activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : pkgLatestDraw?.isConfirmed) ? '已确认' :
+                  {{ (activeTab === 'instruction' ? pkgLatestInstr?.isConfirmed : currentDrawData?.isConfirmed) ? '已确认' :
                     '待确认' }}
                 </span>
               </div>
@@ -172,7 +184,7 @@
                     <polyline points="12 6 12 12 16 14" />
                   </svg>
                   <span>生成时间</span>
-                  <strong>{{ (activeTab === 'instruction' ? dayjs(pkgLatestInstr?.generateTime).format('YYYY-MM-DD HH:mm:ss') : dayjs(pkgLatestDraw?.generateTime).format('YYYY-MM-DD HH:mm:ss'))
+                  <strong>{{ (activeTab === 'instruction' ? dayjs(pkgLatestInstr?.generateTime).format('YYYY-MM-DD HH:mm:ss') : dayjs(currentDrawData?.generateTime).format('YYYY-MM-DD HH:mm:ss'))
                     || '—' }}</strong>
                 </div>
                 <div class="ddpd-version-card__meta-item">
@@ -182,8 +194,7 @@
                   </svg>
                   <span>文件ID</span>
                   <strong class="ddpd-version-card__file-id">
-                    {{ (activeTab === 'instruction' ? pkgLatestInstr?.fileId : pkgLatestDraw?.fileId) ||
-                      '—' }}
+                    {{ (activeTab === 'instruction' ? pkgLatestInstr?.fileId : currentDrawData?.fileId) || '—' }}
                   </strong>
                 </div>
               </div>
@@ -240,7 +251,7 @@
                     </svg>
                     {{ uploadingDrawFile ? '上传中…' : '上传修订版' }}
                   </button>
-                  <span class="ddpd-version-card__upload-hint" v-if="!pkgLatestDraw">
+                  <span class="ddpd-version-card__upload-hint" v-if="!currentDrawData">
                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                       <circle cx="12" cy="12" r="10" />
                       <line x1="12" y1="8" x2="12" y2="12" />
@@ -311,12 +322,12 @@
                 </div>
                 <div v-else class="ddpd-history__items">
                   <div v-for="(item, idx) in historyList" :key="item.id" class="ddpd-history-item"
-                    :class="{ 'ddpd-history-item--current': item.id === (activeTab === 'instruction' ? pkgLatestInstr?.id : pkgLatestDraw?.id), 'ddpd-history-item--confirmed': item.isConfirmed }"
+                    :class="{ 'ddpd-history-item--current': item.id === (activeTab === 'instruction' ? pkgLatestInstr?.id : currentDrawData?.id), 'ddpd-history-item--confirmed': item.isConfirmed }"
                     :style="{ animationDelay: `${idx * 0.04}s` }">
                     <div class="ddpd-history-item__version">
                       <span class="ddpd-history-item__ver-text">{{ item.version }}</span>
                       <span class="ddpd-history-item__current-tag"
-                        v-if="item.id === (activeTab === 'instruction' ? pkgLatestInstr?.id : pkgLatestDraw?.id)">当前</span>
+                        v-if="item.id === (activeTab === 'instruction' ? pkgLatestInstr?.id : currentDrawData?.id)">当前</span>
                       <span class="ddpd-history-item__confirmed-tag" v-if="item.isConfirmed">
                         <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                           stroke-width="3">
@@ -377,6 +388,7 @@
     :order-id="props.orderId"
     :package-id="xlsxPreviewPackageId"
     :file-id="xlsxPreviewFileId"
+    :product-category="xlsxPreviewProductCategory"
     :confirmed="xlsxPreviewConfirmed"
     @confirm-success="onXlsxConfirmSuccess"
   />
@@ -464,7 +476,11 @@ const uploadingDrawFile = ref(false)
 const uploadInstrInputRef = ref<HTMLInputElement | null>(null)
 const uploadDrawInputRef = ref<HTMLInputElement | null>(null)
 const lastUploadedInstrFileName = ref('')
-const lastUploadedDrawFileName = ref('')
+const lastUploadedModelDrawFileName = ref('')
+const lastUploadedGuideDrawFileName = ref('')
+const lastUploadedDrawFileName = computed(() =>
+  currentDrawCategory.value === '17.1' ? lastUploadedModelDrawFileName.value : lastUploadedGuideDrawFileName.value
+)
 
 // 数据包列表
 const packageList = ref<PackageListItem[]>([])
@@ -472,13 +488,32 @@ const packageList = ref<PackageListItem[]>([])
 // 选中的数据包
 const selectedPackage = ref<PackageListItem | null>(null)
 
-// 当前包最新的指令单/图纸
+// 当前包最新的指令单
 const pkgLatestInstr = ref<DocVersionItem | null>(null)
-const pkgLatestDraw = ref<DocVersionItem | null>(null)
 
-// 版本历史
+// 图纸分类相关
+const DRAW_CATEGORIES = [
+  { value: '17.1', label: '模型类' },
+  { value: '17.2', label: '导板类' },
+] as const
+type DrawCategory = typeof DRAW_CATEGORIES[number]['value']
+const currentDrawCategory = ref<DrawCategory>('17.1')
+
+// 模型类图纸
+const modelDrawData = ref<DocVersionItem | null>(null)
+const modelDrawHistory = ref<DocVersionItem[]>([])
+
+// 导板类图纸
+const guideDrawData = ref<DocVersionItem | null>(null)
+const guideDrawHistory = ref<DocVersionItem[]>([])
+
+// 当前图纸数据（根据类别动态切换）
+const currentDrawData = computed(() =>
+  currentDrawCategory.value === '17.1' ? modelDrawData.value : guideDrawData.value
+)
+
+// 指令单版本历史
 const instrHistory = ref<DocVersionItem[]>([])
-const drawHistory = ref<DocVersionItem[]>([])
 
 // xlsx 预览弹窗
 const showXlsxPreview = ref(false)
@@ -487,18 +522,24 @@ const xlsxPreviewFileName = ref('')
 const xlsxPreviewFileType = ref<'drawing' | 'instruction'>('instruction')
 const xlsxPreviewFileId = ref<number | undefined>(undefined)
 const xlsxPreviewConfirmed = ref(false)
+const xlsxPreviewProductCategory = ref<string | undefined>(undefined)
 const xlsxPreviewPackageId = computed(() => selectedPackage.value?.id ?? undefined)
 
 // ============================================================
 // 计算属性
 // ============================================================
 
+// 当前图纸历史
+const currentDrawHistoryList = computed(() =>
+  currentDrawCategory.value === '17.1' ? modelDrawHistory.value : guideDrawHistory.value
+)
+
 const currentData = computed(() =>
-  activeTab.value === 'instruction' ? pkgLatestInstr.value : pkgLatestDraw.value
+  activeTab.value === 'instruction' ? pkgLatestInstr.value : currentDrawData.value
 )
 
 const historyList = computed(() =>
-  activeTab.value === 'instruction' ? instrHistory.value : drawHistory.value
+  activeTab.value === 'instruction' ? instrHistory.value : currentDrawHistoryList.value
 )
 
 const confirmedCount = computed(() =>
@@ -507,22 +548,25 @@ const confirmedCount = computed(() =>
 
 /**
  * 获取指定数据包的确认状态
- * 优先取 latestInstruction/latestDrawing（来自数据包列表接口）
+ * 优先取 latestInstruction/latestDrawings（来自数据包列表接口）
  * 若为空则回退到右侧版本历史中的最新记录
  */
 const pkgLatestConfirmedStatus = (pkg: PackageListItem): 'confirmed' | 'pending' => {
-  // 优先用 latestInstruction / latestDrawing
+  // 优先用 latestInstruction / latestDrawings
   const hasLatestInstr = pkg.latestInstruction != null
-  const hasLatestDraw = pkg.latestDrawing != null
-  if (hasLatestInstr || hasLatestDraw) {
+  const hasLatestDraws = pkg.latestDrawings?.length
+  if (hasLatestInstr || hasLatestDraws) {
     const instrConfirmed = hasLatestInstr && pkg.latestInstruction!.isConfirmed === 1
-    const drawConfirmed = hasLatestDraw && pkg.latestDrawing!.isConfirmed === 1
-    return instrConfirmed && drawConfirmed ? 'confirmed' : 'pending'
+    const drawAllConfirmed = pkg.latestDrawings.every(d => d.isConfirmed === 1)
+    return instrConfirmed && drawAllConfirmed ? 'confirmed' : 'pending'
   }
-  // 回退：从右侧版本历史判断
+  // 回退：从右侧版本历史判断（模型类和导板类）
   const latestInstrConfirmed = instrHistory.value[0]?.isConfirmed === 1
-  const latestDrawConfirmed = drawHistory.value[0]?.isConfirmed === 1
-  return latestInstrConfirmed && latestDrawConfirmed ? 'confirmed' : 'pending'
+  const hasModelDraw = modelDrawData.value != null
+  const hasGuideDraw = guideDrawData.value != null
+  const modelDrawConfirmed = hasModelDraw && modelDrawData.value!.isConfirmed === 1
+  const guideDrawConfirmed = hasGuideDraw && guideDrawData.value!.isConfirmed === 1
+  return latestInstrConfirmed && modelDrawConfirmed && guideDrawConfirmed ? 'confirmed' : 'pending'
 }
 
 const previewUrl = computed(() => {
@@ -531,7 +575,7 @@ const previewUrl = computed(() => {
     if (!d) return null
     return d.revisedFileUrl || d.templateFileUrl || null
   } else {
-    const d = pkgLatestDraw.value
+    const d = currentDrawData.value
     if (!d) return null
     return d.revisedFileUrl || d.templateFileUrl || null
   }
@@ -543,7 +587,7 @@ const downloadFileId = computed(() => {
     if (!d) return null
     return d.revisedFileId || d.fileId || null
   } else {
-    const d = pkgLatestDraw.value
+    const d = currentDrawData.value
     if (!d) return null
     return d.revisedFileId || d.fileId || null
   }
@@ -573,43 +617,159 @@ const loadPackageList = async () => {
   }
 }
 
-const loadPackageData = async (pkg: PackageListItem) => {
+const loadInstructionData = async (pkg: PackageListItem) => {
+  if (!props.orderId) return
   tabLoading.value = true
   pkgLatestInstr.value = null
-  pkgLatestDraw.value = null
-  instrHistory.value = []
-  drawHistory.value = []
   try {
-    const [instrRes, drawRes] = await Promise.all([
-      designInstructionPreviewUrl(props.orderId!, pkg.id).catch(() => null),
-      designDrawingPreviewUrl(props.orderId!, pkg.id).catch(() => null),
-    ])
+    const instrRes = await designInstructionPreviewUrl(props.orderId!, pkg.id).catch(() => null)
     pkgLatestInstr.value = instrRes?.data ?? instrRes ?? null
-    pkgLatestDraw.value = drawRes?.data ?? drawRes ?? null
   } catch {
     pkgLatestInstr.value = null
-    pkgLatestDraw.value = null
   } finally {
     tabLoading.value = false
   }
 }
 
-const loadHistory = async (pkg: PackageListItem) => {
+const loadDrawingData = async (pkg: PackageListItem) => {
+  if (!props.orderId) return
+  tabLoading.value = true
+  modelDrawData.value = null
+  guideDrawData.value = null
+  try {
+    const [modelDrawRes, guideDrawRes] = await Promise.all([
+      loadModelDrawData(pkg),
+      loadGuideDrawData(pkg),
+    ])
+    modelDrawData.value = modelDrawRes
+    guideDrawData.value = guideDrawRes
+  } catch {
+    modelDrawData.value = null
+    guideDrawData.value = null
+  } finally {
+    tabLoading.value = false
+  }
+}
+
+const loadModelDrawData = async (pkg: PackageListItem): Promise<DocVersionItem | null> => {
+  if (!props.orderId) return null
+  try {
+    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, '17.1').catch(() => null)
+    return (res?.data ?? res ?? null) as DocVersionItem | null
+  } catch {
+    return null
+  }
+}
+
+const loadGuideDrawData = async (pkg: PackageListItem): Promise<DocVersionItem | null> => {
+  if (!props.orderId) return null
+  try {
+    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, '17.2').catch(() => null)
+    return (res?.data ?? res ?? null) as DocVersionItem | null
+  } catch {
+    return null
+  }
+}
+
+const loadSelectedTabData = async (pkg: PackageListItem) => {
+  if (activeTab.value === 'instruction') {
+    await loadInstructionData(pkg)
+  } else {
+    await loadDrawingData(pkg)
+  }
+}
+
+const loadInstructionHistory = async (pkg: PackageListItem) => {
   if (!props.orderId) return
   historyLoading.value = true
   try {
-    const [instrRes, drawRes] = await Promise.all([
-      designInstructionVersions(props.orderId, pkg.id).catch(() => null),
-      designDrawingVersions(props.orderId, pkg.id).catch(() => null),
-    ])
+    const instrRes = await designInstructionVersions(props.orderId, pkg.id).catch(() => null)
     instrHistory.value = (instrRes?.data ?? instrRes ?? []) as DocVersionItem[]
-    drawHistory.value = (drawRes?.data ?? drawRes ?? []) as DocVersionItem[]
   } catch {
     instrHistory.value = []
-    drawHistory.value = []
   } finally {
     historyLoading.value = false
   }
+}
+
+const loadDrawingHistory = async (pkg: PackageListItem) => {
+  if (!props.orderId) return
+  historyLoading.value = true
+  try {
+    const [modelDrawRes, guideDrawRes] = await Promise.all([
+      loadModelDrawHistory(pkg),
+      loadGuideDrawHistory(pkg),
+    ])
+    modelDrawHistory.value = modelDrawRes
+    guideDrawHistory.value = guideDrawRes
+  } catch {
+    modelDrawHistory.value = []
+    guideDrawHistory.value = []
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+const loadModelDrawHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
+  if (!props.orderId) return []
+  try {
+    const res = await designDrawingVersions(props.orderId, pkg.id, '17.1').catch(() => null)
+    return (res?.data ?? res ?? []) as DocVersionItem[]
+  } catch {
+    return []
+  }
+}
+
+const loadGuideDrawHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
+  if (!props.orderId) return []
+  try {
+    const res = await designDrawingVersions(props.orderId, pkg.id, '17.2').catch(() => null)
+    return (res?.data ?? res ?? []) as DocVersionItem[]
+  } catch {
+    return []
+  }
+}
+
+const loadSelectedTabHistory = async (pkg: PackageListItem) => {
+  if (activeTab.value === 'instruction') {
+    await loadInstructionHistory(pkg)
+  } else {
+    await loadDrawingHistory(pkg)
+  }
+}
+
+// ============================================================
+// 图纸分类切换
+// ============================================================
+
+const switchDrawCategory = async (category: DrawCategory) => {
+  if (currentDrawCategory.value === category) return
+  currentDrawCategory.value = category
+  historyExpanded.value = false
+  if (!selectedPackage.value) return
+  await Promise.all([loadSelectedCategoryData(selectedPackage.value), loadSelectedCategoryHistory(selectedPackage.value)])
+}
+
+const loadSelectedCategoryData = async (pkg: PackageListItem) => {
+  tabLoading.value = true
+  if (currentDrawCategory.value === '17.1') {
+    modelDrawData.value = null
+    modelDrawData.value = await loadModelDrawData(pkg)
+  } else {
+    guideDrawData.value = null
+    guideDrawData.value = await loadGuideDrawData(pkg)
+  }
+  tabLoading.value = false
+}
+
+const loadSelectedCategoryHistory = async (pkg: PackageListItem) => {
+  historyLoading.value = true
+  if (currentDrawCategory.value === '17.1') {
+    modelDrawHistory.value = await loadModelDrawHistory(pkg)
+  } else {
+    guideDrawHistory.value = await loadGuideDrawHistory(pkg)
+  }
+  historyLoading.value = false
 }
 
 // ============================================================
@@ -620,7 +780,7 @@ const selectPackage = async (pkg: PackageListItem) => {
   selectedPackage.value = pkg
   activeTab.value = 'instruction'
   historyExpanded.value = false
-  await Promise.all([loadPackageData(pkg), loadHistory(pkg)])
+  await Promise.all([loadInstructionData(pkg), loadInstructionHistory(pkg)])
 }
 
 // ============================================================
@@ -631,14 +791,20 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
   if (activeTab.value === tab) return
   activeTab.value = tab
   historyExpanded.value = false
+  if (!selectedPackage.value) return
+  if (tab === 'drawing') {
+    currentDrawCategory.value = '17.1'
+    await Promise.all([loadSelectedCategoryData(selectedPackage.value), loadSelectedCategoryHistory(selectedPackage.value)])
+  } else {
+    await Promise.all([loadSelectedTabData(selectedPackage.value), loadSelectedTabHistory(selectedPackage.value)])
+  }
 }
 
 const handleGenerate = async () => {
   if (!selectedPackage.value || !props.orderId) return
   generating.value = true
   try {
-    await loadPackageData(selectedPackage.value)
-    await loadHistory(selectedPackage.value)
+    await Promise.all([loadSelectedTabData(selectedPackage.value), loadSelectedTabHistory(selectedPackage.value)])
     ElMessage.success('生成成功')
   } catch {
     ElMessage.error('生成失败')
@@ -660,6 +826,7 @@ const handlePreview = () => {
     xlsxPreviewFileName.value = `${activeTab.value === 'drawing' ? '图纸' : '指令单'} ${pkgLatestInstr.value?.version || ''}`
     xlsxPreviewFileId.value = currentData.value?.id
     xlsxPreviewConfirmed.value = currentData.value?.isConfirmed === 1
+    xlsxPreviewProductCategory.value = activeTab.value === 'drawing' ? currentDrawCategory.value : undefined
     showXlsxPreview.value = true
   } else {
     window.open(url, '_blank', 'noopener,noreferrer')
@@ -673,9 +840,12 @@ const handleDownload = async () => {
   }
   downloading.value = true
   try {
-    const result = activeTab.value === 'instruction'
-      ? await designInstructionDownload(props.orderId, selectedPackage.value.id)
-      : await designDrawingDownload(props.orderId, selectedPackage.value.id)
+    let result
+    if (activeTab.value === 'instruction') {
+      result = await designInstructionDownload(props.orderId, selectedPackage.value.id)
+    } else {
+      result = await designDrawingDownload(props.orderId, selectedPackage.value.id, currentDrawCategory.value)
+    }
     const url = URL.createObjectURL(result.blob)
     const a = document.createElement('a')
     a.href = url
@@ -704,6 +874,7 @@ const handleHistoryPreview = (item: DocVersionItem) => {
     xlsxPreviewFileName.value = `版本 ${item.version}`
     xlsxPreviewFileId.value = item.id
     xlsxPreviewConfirmed.value = item.isConfirmed === 1
+    xlsxPreviewProductCategory.value = activeTab.value === 'drawing' ? currentDrawCategory.value : undefined
     showXlsxPreview.value = true
   } else {
     window.open(url, '_blank', 'noopener,noreferrer')
@@ -711,7 +882,8 @@ const handleHistoryPreview = (item: DocVersionItem) => {
 }
 
 const handleHistoryDownload = async (item: DocVersionItem) => {
-  const fileId = item.revisedFileId || item.fileId || null
+  debugger
+  const fileId = item.id || item.fileId || null
   if (!fileId) {
     ElMessage.warning('文件ID不可用')
     return
@@ -744,10 +916,10 @@ const onXlsxConfirmSuccess = async () => {
     const pkg = packageList.value.find(p => p.id === selectedPackage.value!.id)
     if (pkg) {
       if (xlsxPreviewFileType.value === 'drawing') {
-        if (pkg.latestDrawing) {
-          pkg.latestDrawing.isConfirmed = 1
-          pkg.latestDrawing.confirmTime = new Date().toISOString()
-        }
+        pkg.latestDrawings.forEach(d => {
+          d.isConfirmed = 1
+          d.confirmTime = new Date().toISOString()
+        })
       } else {
         if (pkg.latestInstruction) {
           pkg.latestInstruction.isConfirmed = 1
@@ -756,8 +928,22 @@ const onXlsxConfirmSuccess = async () => {
       }
     }
   }
+  // 同步更新当前分类的图纸数据
+  if (xlsxPreviewFileType.value === 'drawing') {
+    if (currentDrawCategory.value === '17.1') {
+      if (modelDrawData.value) {
+        modelDrawData.value.isConfirmed = 1
+        modelDrawData.value.confirmTime = new Date().toISOString()
+      }
+    } else {
+      if (guideDrawData.value) {
+        guideDrawData.value.isConfirmed = 1
+        guideDrawData.value.confirmTime = new Date().toISOString()
+      }
+    }
+  }
   if (selectedPackage.value) {
-    await loadHistory(selectedPackage.value)
+    await loadSelectedTabHistory(selectedPackage.value)
   }
 }
 
@@ -794,8 +980,8 @@ const handleInstrUploadFileChange = async (e: Event) => {
     if (data?.code === 200 || data?.code === 0) {
       lastUploadedInstrFileName.value = file.name
       ElMessage.success(`上传成功：${file.name}`)
-      await loadPackageData(selectedPackage.value)
-      await loadHistory(selectedPackage.value)
+      await loadInstructionData(selectedPackage.value)
+      await loadInstructionHistory(selectedPackage.value)
     } else {
       ElMessage.error(data?.msg || '上传失败')
     }
@@ -813,7 +999,7 @@ const handleInstrUploadFileChange = async (e: Event) => {
 // ─── 上传修订版：图纸 ──────────────────────────────────────
 
 const triggerDrawUpload = () => {
-  if (!pkgLatestDraw.value) {
+  if (!currentDrawData.value) {
     ElMessage.warning('先生成图纸后再上传修订版')
     return
   }
@@ -823,16 +1009,21 @@ const triggerDrawUpload = () => {
 const handleDrawUploadFileChange = async (e: Event) => {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
-  if (!file || !selectedPackage.value || !pkgLatestDraw.value) return
+  if (!file || !selectedPackage.value || !currentDrawData.value) return
 
   uploadingDrawFile.value = true
-  lastUploadedDrawFileName.value = ''
+  if (currentDrawCategory.value === '17.1') {
+    lastUploadedModelDrawFileName.value = ''
+  } else {
+    lastUploadedGuideDrawFileName.value = ''
+  }
   try {
     const token = Session.get('token') || ''
     const formData = new FormData()
     formData.append('file', file)
+    formData.append('productCategory', currentDrawCategory.value)
     const res = await fetch(
-      `/yi/design/workorder/${props.orderId}/package/${selectedPackage.value.id}/drawing/upload-revised/${pkgLatestDraw.value.id}`,
+      `/yi/design/workorder/${props.orderId}/package/${selectedPackage.value.id}/drawing/upload-revised/${currentDrawData.value.id}`,
       {
         method: 'POST',
         headers: { 'satoken': token },
@@ -842,10 +1033,14 @@ const handleDrawUploadFileChange = async (e: Event) => {
     const data = await res.json()
 
     if (data?.code === 200 || data?.code === 0) {
-      lastUploadedDrawFileName.value = file.name
+      if (currentDrawCategory.value === '17.1') {
+        lastUploadedModelDrawFileName.value = file.name
+      } else {
+        lastUploadedGuideDrawFileName.value = file.name
+      }
       ElMessage.success(`上传成功：${file.name}`)
-      await loadPackageData(selectedPackage.value)
-      await loadHistory(selectedPackage.value)
+      await loadSelectedCategoryData(selectedPackage.value)
+      await loadSelectedCategoryHistory(selectedPackage.value)
     } else {
       ElMessage.error(data?.msg || '上传失败')
     }
@@ -869,13 +1064,16 @@ watch(() => props.modelValue, async (val) => {
     packageList.value = []
     selectedPackage.value = null
     pkgLatestInstr.value = null
-    pkgLatestDraw.value = null
+    modelDrawData.value = null
+    guideDrawData.value = null
     instrHistory.value = []
-    drawHistory.value = []
+    modelDrawHistory.value = []
+    guideDrawHistory.value = []
     activeTab.value = 'instruction'
     historyExpanded.value = false
     lastUploadedInstrFileName.value = ''
-    lastUploadedDrawFileName.value = ''
+    lastUploadedModelDrawFileName.value = ''
+    lastUploadedGuideDrawFileName.value = ''
     // 加载数据包列表
     await loadPackageList()
     // 默认选中第一个包
@@ -1043,6 +1241,56 @@ watch(() => props.modelValue, async (val) => {
       color: #92400e;
       background: var(--amber-light);
     }
+  }
+}
+
+// ─── Drawing Category Switch ─────────────────────────────────────────────────
+.draw-category-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-raised);
+  border-radius: 8px;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+
+.draw-category-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: var(--surface);
+    color: var(--text-mid);
+  }
+
+  &--active {
+    background: var(--surface);
+    color: var(--blue);
+    box-shadow: 0 1px 4px rgba(30, 111, 217, 0.1);
+  }
+
+  &__count {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: inherit;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
   }
 }
 

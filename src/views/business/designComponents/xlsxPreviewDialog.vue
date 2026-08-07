@@ -76,6 +76,8 @@ const props = defineProps<{
   fileId?: number
   /** 是否已确认 */
   confirmed?: boolean
+  /** 产品类别（确认图纸时需要） */
+  productCategory?: string
 }>()
 
 const emit = defineEmits<{
@@ -155,7 +157,7 @@ const handleConfirm = async () => {
   confirming.value = true
   try {
     if (props.fileType === 'drawing') {
-      await designDrawingConfirm(props.orderId, props.packageId, props.fileId)
+      await designDrawingConfirm(props.orderId!, props.packageId!, props.fileId!, props.productCategory!)
     } else {
       await designInstructionConfirm(props.orderId, props.packageId, props.fileId)
     }
