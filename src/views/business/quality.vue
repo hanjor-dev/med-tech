@@ -218,6 +218,7 @@
           <el-table-column label="规格" min-width="90" prop="specName" show-overflow-tooltip />
           <el-table-column label="材料" min-width="90" prop="materialName" show-overflow-tooltip />
           <el-table-column label="颜色" min-width="90" prop="colorName" show-overflow-tooltip />
+          <el-table-column label="重量" min-width="90" prop="weight" show-overflow-tooltip />
 
           <el-table-column label="质检状态" width="95" align="center">
             <template #default="{ row }">

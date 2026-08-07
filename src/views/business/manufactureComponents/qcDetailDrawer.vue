@@ -114,6 +114,10 @@
                   <span class="dwd-rebuild-req__tag">状态</span>
                   <span class="dwd-rebuild-req__text">{{ item.statusName }}</span>
                 </div>
+                <div v-if="item.weight != null" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">重量</span>
+                  <span class="dwd-rebuild-req__text">{{ item.weight }}g</span>
+                </div>
                 <div v-if="item.udiCode" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">UDI</span>
                   <span class="dwd-rebuild-req__text">{{ item.udiCode }}</span>
@@ -204,7 +208,7 @@ watch(() => props.modelValue, async (val) => {
 .dwd-rebuild-card__name { font-size: 13px; font-weight: 800; color: #1e293b; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dwd-rebuild-card__reqs { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #f1f5f9; padding-top: 8px; }
 .dwd-rebuild-req { display: flex; align-items: flex-start; gap: 6px; }
-.dwd-rebuild-req__tag { font-size: 9.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; flex-shrink: 0; padding-top: 1px; }
+.dwd-rebuild-req__tag { font-size:11.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; flex-shrink: 0; padding-top: 1px; }
 .dwd-rebuild-req__text { font-size: 11.5px; color: #475569; line-height: 1.5; word-break: break-all; }
 .dwd-rebuild-req__text--mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #7c3aed; }
 </style>

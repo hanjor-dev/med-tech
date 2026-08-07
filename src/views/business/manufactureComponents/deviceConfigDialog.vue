@@ -86,17 +86,9 @@
             <span style="padding: 8px 0; color: #94a3b8; font-size: 12px">暂无可用打印机</span>
           </template>
         </el-select>
-        <div class="dcfg-step-footer">
-          <el-button @click="visible = false">取消</el-button>
-          <el-button type="primary" :disabled="!selectedPrinterId" @click="goToStep(2)">
-            下一步：打印配置 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
-          </el-button>
-        </div>
-      </div>
 
-      <!-- 步骤2：打印配置 & 产品重量 -->
-      <div v-show="currentStep === 2" class="dcfg-step-content">
-        <div class="dcfg-section-title">打印参数配置</div>
+        <!-- 打印参数配置 -->
+        <div class="dcfg-section-title" style="margin-top: 16px">打印参数配置</div>
         <el-form label-position="top" class="dcfg-form">
           <el-form-item label="打印材质">
             <el-input v-model="form.material" placeholder="请输入打印材质，如：树脂" clearable />
@@ -124,7 +116,17 @@
           </div>
         </div>
 
-        <div class="dcfg-section-title" style="margin-top: 20px">产品重量</div>
+        <div class="dcfg-step-footer">
+          <el-button @click="visible = false">取消</el-button>
+          <el-button type="primary" :disabled="!selectedPrinterId" @click="goToStep(2)">
+            下一步：产品重量 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+          </el-button>
+        </div>
+      </div>
+
+      <!-- 步骤2：产品重量 -->
+      <div v-show="currentStep === 2" class="dcfg-step-content">
+        <div class="dcfg-section-title">中间产品重量设置</div>
         <div class="dcfg-product-list" v-if="productList.length">
           <div class="dcfg-product-header">
             <span class="dcfg-product-header__file">打印文件</span>

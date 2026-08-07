@@ -90,6 +90,10 @@
                   <span class="sdd-prod-card__key">颜色</span>
                   <span class="sdd-prod-card__val">{{ p.colorName }}</span>
                 </div>
+                <div v-if="p.weight != null" class="sdd-prod-card__row">
+                  <span class="sdd-prod-card__key">重量</span>
+                  <span class="sdd-prod-card__val">{{ p.weight }}g</span>
+                </div>
                 <div v-if="p.certNo" class="sdd-prod-card__row">
                   <span class="sdd-prod-card__key">注册证号</span>
                   <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.certNo }}</span>
@@ -209,6 +213,7 @@ const metaFields = computed(() => [
 ])
 
 watch(() => props.modelValue, async (val) => {
+  console.log(11,props.recordId)
   if (!val || !props.recordId) return
   detail.value = null
   const res = await getWarehouseDetail(props.recordId) as any

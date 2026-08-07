@@ -97,18 +97,18 @@
             <!-- 操作 -->
             <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 140" align="center" :fixed="col.fixed || undefined">
               <template #default="{ row }">
-                <el-button
-                  v-if="row.products?.some((p: any) => p.status === 'pending_warehouse_in')"
-                  size="small" type="primary" link
-                  @click="openAction(row, 'in')">入库</el-button>
-                <el-button
-                  v-if="row.products?.some((p: any) => p.status === 'warehoused')"
-                  size="small" type="warning" link
-                  @click="openAction(row, 'out')">出库</el-button>
-                <el-button
-                  size="small" type="primary" link
-                  @click="openDetail(row.id)">详情</el-button>
-              </template>
+              <el-button
+                v-if="row.pendingWarehouseInCount > 0"
+                size="small" type="primary" link
+                @click="openAction(row, 'in')">入库</el-button>
+              <el-button
+                v-if="row.warehousedCount > 0"
+                size="small" type="warning" link
+                @click="openAction(row, 'out')">出库</el-button>
+              <el-button
+                size="small" type="primary" link
+                @click="openDetail(row.recordId)">详情</el-button>
+            </template>
             </el-table-column>
             <!-- 通用列 -->
             <el-table-column v-else :prop="col.field" :label="col.label"
@@ -277,7 +277,7 @@ const loadData = async () => {
 }
 
 const openAction = (row: WarehouseRecordVO, mode: 'in' | 'out') => {
-  actionRecordId.value = row.id
+  actionRecordId.value = row.recordId
   actionMode.value = mode
   actionVisible.value = true
 }

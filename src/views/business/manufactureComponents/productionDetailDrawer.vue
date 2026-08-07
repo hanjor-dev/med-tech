@@ -728,7 +728,7 @@ const saveUdi = async (productId: number) => {
 }
 
 .dwd-rebuild-req__tag {
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #94a3b8;
   text-transform: uppercase;
