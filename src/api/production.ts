@@ -432,3 +432,6 @@ export const exportProductionProductLedger = async (params: {
   }
   return result
 }
+
+export const releaseDevice = (id: number) =>
+  $axios.post(`/production/record/${id}/release-device`)

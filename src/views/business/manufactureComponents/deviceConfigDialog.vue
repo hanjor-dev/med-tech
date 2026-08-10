@@ -5,9 +5,7 @@
     :subtitle="config?.recordNo || ''"
     width="680px"
     :loading="loading"
-    :show-footer="false"
-    @modal-close="visible = false"
-    @modal-confirm="handleConfirm">
+    @modal-close="visible = false">
     <div v-loading="loading" class="dcfg-body">
       <!-- 工单基本信息 -->
       <div class="dcfg-meta" v-if="config">
@@ -52,9 +50,10 @@
         <div class="dcfg-step__line" :style="{ width: lineWidth }"></div>
       </div>
 
-      <!-- 步骤1：选择打印机 -->
+      <!-- 步骤1：选择打印机 + 打印配置 -->
       <div v-show="currentStep === 1" class="dcfg-step-content">
         <div class="dcfg-section-title">选择打印机</div>
+        <div class="dcfg-printer-row">
         <el-select
           v-model="selectedPrinterId"
           placeholder="请选择一台打印机"
@@ -86,12 +85,23 @@
             <span style="padding: 8px 0; color: #94a3b8; font-size: 12px">暂无可用打印机</span>
           </template>
         </el-select>
+        <el-button
+          size="large"
+          :disabled="!selectedPrinterId"
+          :loading="releaseLoading"
+          @click="handleReleaseDevice">
+          取消选择
+        </el-button>
+        </div>
 
         <!-- 打印参数配置 -->
         <div class="dcfg-section-title" style="margin-top: 16px">打印参数配置</div>
         <el-form label-position="top" class="dcfg-form">
           <el-form-item label="打印材质">
-            <el-input v-model="form.material" placeholder="请输入打印材质，如：树脂" clearable />
+            <el-select v-model="form.material" placeholder="请选择打印材质" clearable style="width: 100%">
+              <el-option label="白色树脂" value="白色树脂" />
+              <el-option label="透明树脂" value="透明树脂" />
+            </el-select>
           </el-form-item>
         </el-form>
 
@@ -116,17 +126,8 @@
           </div>
         </div>
 
-        <div class="dcfg-step-footer">
-          <el-button @click="visible = false">取消</el-button>
-          <el-button type="primary" :disabled="!selectedPrinterId" @click="goToStep(2)">
-            下一步：产品重量 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
-          </el-button>
-        </div>
-      </div>
-
-      <!-- 步骤2：产品重量 -->
-      <div v-show="currentStep === 2" class="dcfg-step-content">
-        <div class="dcfg-section-title">中间产品重量设置</div>
+        <!-- 产品重量 -->
+        <div class="dcfg-section-title" style="margin-top: 16px">中间产品重量设置</div>
         <div class="dcfg-product-list" v-if="productList.length">
           <div class="dcfg-product-header">
             <span class="dcfg-product-header__file">打印文件</span>
@@ -152,17 +153,10 @@
           </div>
         </div>
         <div v-else class="dcfg-empty">暂无产品数据</div>
-
-        <div class="dcfg-step-footer">
-          <el-button @click="currentStep = 1"><el-icon><ArrowLeft /></el-icon>返回</el-button>
-          <el-button type="primary" @click="goToStep(3)">
-            下一步：填写批号 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
-          </el-button>
-        </div>
       </div>
 
-      <!-- 步骤3：填写批号并提交 -->
-      <div v-show="currentStep === 3" class="dcfg-step-content">
+      <!-- 步骤2：填写批号并提交 -->
+      <div v-show="currentStep === 2" class="dcfg-step-content">
         <div class="dcfg-section-title">填写生产信息</div>
         <el-form label-position="top" class="dcfg-form">
           <el-form-item label="生产批号" required>
@@ -189,14 +183,24 @@
               clearable />
           </el-form-item>
         </el-form>
-        <div class="dcfg-step-footer">
-          <el-button @click="currentStep = 2"><el-icon><ArrowLeft /></el-icon>返回</el-button>
-          <el-button type="primary" :disabled="!form.productionNo" :loading="submitLoading" @click="handleSubmit">
-            确认提交
-          </el-button>
-        </div>
       </div>
     </div>
+    <template #footer-btn>
+      <!-- 步骤1：打印配置 -->
+      <template v-if="currentStep === 1">
+        <el-button class="btn btn-ghost" @click="visible = false">取消</el-button>
+        <el-button class="btn btn-primary" :disabled="!selectedPrinterId" :loading="step1Loading" @click="saveStep1AndNext">
+          下一步：填写批号 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+        </el-button>
+      </template>
+      <!-- 步骤2：填写批号 -->
+      <template v-else>
+        <el-button class="btn btn-ghost" @click="currentStep = 1"><el-icon><ArrowLeft /></el-icon>返回</el-button>
+        <el-button class="btn btn-primary" :disabled="!form.productionNo" :loading="submitLoading" @click="handleSubmit">
+          确认提交
+        </el-button>
+      </template>
+    </template>
   </dialog-modal>
 </template>
 
@@ -213,6 +217,7 @@ import {
   submitBatchNo,
   getProductionRecordDetail,
   getProcessParamsConfig,
+  releaseDevice,
 } from '@/api/production'
 import type { DeviceConfigVO, PrinterVO, ProductionProductVO } from '@/api/production'
 
@@ -230,17 +235,18 @@ const visible = computed({
 const loading = ref(false)
 const submitLoading = ref(false)
 const autoGenLoading = ref(false)
+const releaseLoading = ref(false)
+const step1Loading = ref(false)
 
 const currentStep = ref(1)
 const steps = [
-  { value: 1, label: '选择打印机' },
-  { value: 2, label: '打印配置' },
-  { value: 3, label: '填写批号' },
+  { value: 1, label: '打印配置' },
+  { value: 2, label: '填写批号' },
 ]
 
 const lineWidth = computed(() => {
-  const maxWidth = 66 // 两条线段总宽度百分比
-  const segments = 2
+  const maxWidth = 66
+  const segments = 1
   const progress = currentStep.value - 1
   return `${(progress / segments) * maxWidth}%`
 })
@@ -349,6 +355,39 @@ const initPrintParamDefaults = () => {
   })
 }
 
+const saveStep1AndNext = async () => {
+  if (!props.id || !selectedPrinterId.value) return
+  step1Loading.value = true
+  try {
+    await assignDevice(props.id, {
+      deviceId: selectedPrinterId.value,
+      productWeights: productList.value.map((p) => ({
+        productId: p.id,
+        weight: parseWeight(weightInputs[p.id]),
+      })),
+      material: form.material || undefined,
+      printParams: Object.keys(printParams).length ? JSON.stringify(toRaw(printParams)) : undefined,
+    })
+    currentStep.value = 2
+  } finally {
+    step1Loading.value = false
+  }
+}
+
+
+const handleReleaseDevice = async () => {
+  if (!props.id) return
+  releaseLoading.value = true
+  try {
+    await releaseDevice(props.id)
+    selectedPrinterId.value = null
+    ElMessage.success('已取消打印机选择')
+    await loadData()
+  } finally {
+    releaseLoading.value = false
+  }
+}
+
 const handleAutoGen = async () => {
   if (!props.id) return
   autoGenLoading.value = true
@@ -367,18 +406,9 @@ const parseWeight = (val: string): number | null => {
 }
 
 const handleSubmit = async () => {
-  if (!props.id || !selectedPrinterId.value || !form.productionNo) return
+  if (!props.id || !form.productionNo) return
   submitLoading.value = true
   try {
-    await assignDevice(props.id, {
-      deviceId: selectedPrinterId.value,
-      productWeights: productList.value.map((p) => ({
-        productId: p.id,
-        weight: parseWeight(weightInputs[p.id]),
-      })),
-      material: form.material || undefined,
-      printParams: Object.keys(printParams).length ? JSON.stringify(toRaw(printParams)) : undefined,
-    })
     await submitBatchNo(props.id, {
       productionBatchNo: form.productionNo,
       materialBatchNo: form.materialBatchNo || undefined,
@@ -389,10 +419,6 @@ const handleSubmit = async () => {
   } finally {
     submitLoading.value = false
   }
-}
-
-const handleConfirm = () => {
-  handleSubmit()
 }
 
 watch(() => props.modelValue, (val) => {
@@ -416,10 +442,9 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 @use '@/assets/style/dialogLeftRight.scss' as *;
 
 .dcfg-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
+  padding: 10px 20px;
+  max-height: 500px;
+  overflow-y: auto;
 }
 
 // ── Meta Info ──────────────────────────────────────────────────────────────
@@ -555,6 +580,13 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 @keyframes fadeSlideIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+// ── Printer Row ────────────────────────────────────────────────────────────
+.dcfg-printer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 // ── Printer List ───────────────────────────────────────────────────────────
@@ -708,16 +740,6 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
 
 .dcfg-weight-input {
   width: 130px;
-}
-
-// ── Step Footer ─────────────────────────────────────────────────────────────
-.dcfg-step-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
 }
 
 // ── Empty ─────────────────────────────────────────────────────────────────
