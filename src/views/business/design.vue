@@ -482,11 +482,12 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
     qrCodeOrderCode.value = row.orderCode || ''
     qrHospitalName.value = row.hospitalName || ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
+    const orderId = res.paths.stlList.params.orderId
     const param = {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
     qrCodePatientName.value = row.patientName || ''
     qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
       width: 240,
@@ -935,9 +936,12 @@ const handleDocumentPreview = async (row: DesignWorkorderVO) => {
   // 生成二维码并上传
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
-    const param = { paths: res.paths.stlList.path }
+    const orderId = res.paths.stlList.params.orderId
+    const param = {
+      paths: res.paths.stlList.path
+    }
     const encoded = btoa(JSON.stringify(param))
-    const qrUrl = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    const qrUrl = `http://81.70.104.108:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
     // 使用 qrcode 生成二维码
     const base64Data = await QRCode.toDataURL(qrUrl, {
       width: 240,

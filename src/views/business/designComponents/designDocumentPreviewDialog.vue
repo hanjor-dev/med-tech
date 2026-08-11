@@ -148,9 +148,20 @@
               </button>
             </div>
 
-            <!-- 当前版本信息卡 -->
-            <div class="ddpd-version-card"
-              :class="activeTab === 'instruction' ? 'ddpd-version-card--instr' : 'ddpd-version-card--draw'">
+            <!-- 图表纸内容区 -->
+            <template v-if="activeTab === 'instruction' || currentDrawData">
+              <!-- 指令单加载中 -->
+              <div v-if="activeTab === 'instruction' && instrLoading" class="ddpd-loading">
+                <el-icon class="ddpd-loading__icon" :size="24">
+                  <Loading />
+                </el-icon>
+                <span>加载指令单…</span>
+              </div>
+              <!-- 指令单内容 -->
+              <template v-else-if="activeTab === 'instruction'">
+              <!-- 当前版本信息卡 -->
+              <div class="ddpd-version-card"
+                :class="activeTab === 'instruction' ? 'ddpd-version-card--instr' : 'ddpd-version-card--draw'">
               <div class="ddpd-version-card__header">
                 <div class="ddpd-version-card__badge">
                   <span class="ddpd-version-card__badge-label">{{ activeTab === 'instruction' ? '指令单' : '图纸' }}</span>
@@ -234,40 +245,6 @@
                   </span>
                 </div>
 
-                <!-- 图纸上传区域 -->
-                <div class="ddpd-version-card__upload" v-if="activeTab === 'drawing'">
-                  <input ref="uploadDrawInputRef" type="file" accept=".xlsx"
-                    style="display:none" @change="handleDrawUploadFileChange" />
-                  <button class="ddpd-action-btn ddpd-action-btn--upload" @click="triggerDrawUpload"
-                    :disabled="uploadingDrawFile">
-                    <el-icon v-if="uploadingDrawFile" class="ddpd-action-btn__spin" :size="13">
-                      <Loading />
-                    </el-icon>
-                    <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                    {{ uploadingDrawFile ? '上传中…' : '上传修订版' }}
-                  </button>
-                  <span class="ddpd-version-card__upload-hint" v-if="!currentDrawData">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" y1="8" x2="12" y2="12" />
-                      <line x1="12" y1="16" x2="12.01" y2="16" />
-                    </svg>
-                    先生成图纸后再上传修订版
-                  </span>
-                  <span class="ddpd-version-card__upload-hint ddpd-version-card__upload-hint--success"
-                    v-else-if="lastUploadedDrawFileName">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    已上传：{{ lastUploadedDrawFileName }}
-                  </span>
-                </div>
-
                 <button class="ddpd-action-btn ddpd-action-btn--preview" @click="handlePreview" :disabled="!previewUrl">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -285,87 +262,185 @@
                   {{ downloading ? '下载中…' : '下载文件' }}
                 </button>
               </div>
+              </div>
+            </template>
+        </template>
+            <div v-if="activeTab === 'drawing' && drawLoading" class="ddpd-loading">
+              <el-icon class="ddpd-loading__icon" :size="24">
+                <Loading />
+              </el-icon>
+              <span>加载图纸…</span>
             </div>
 
-            <!-- 版本历史 -->
-            <div class="ddpd-history" :class="{ 'ddpd-history--expanded': historyExpanded }">
-              <button class="ddpd-history__toggle" @click="historyExpanded = !historyExpanded">
-                <div class="ddpd-history__toggle-left">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                  版本历史
-                  <span class="ddpd-history__count">{{ historyList.length }}</span>
-                  <span class="ddpd-history__confirmed-hint" v-if="confirmedCount > 0">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                      <polyline points="20 6 9 17 4 12" />
+            <!-- 图纸空状态（当前分类无数据且非加载中） -->
+            <div v-else-if="activeTab === 'drawing' && !currentDrawData" class="ddpd-drawing-empty">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              <span>暂无{{ currentDrawCategory === '17.1' ? '模型类' : '导板类' }}图纸</span>
+            </div>
+
+            <!-- 图纸内容 -->
+            <div v-else-if="activeTab === 'drawing' && currentDrawData" class="ddpd-drawing-content">
+              <div class="ddpd-version-card ddpd-version-card--draw">
+                <div class="ddpd-version-card__header">
+                  <div class="ddpd-version-card__badge">
+                    <span class="ddpd-version-card__badge-label">图纸</span>
+                    <span class="ddpd-version-card__badge-version">{{ currentDrawData?.version || '—' }}</span>
+                  </div>
+                  <span class="ddpd-version-card__status"
+                    :class="currentDrawData?.isConfirmed ? 'ddpd-version-card__status--confirmed' : 'ddpd-version-card__status--pending'">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <polyline v-if="currentDrawData?.isConfirmed" points="20 6 9 17 4 12" />
+                      <circle v-else cx="12" cy="12" r="10" />
+                      <line v-if="!currentDrawData?.isConfirmed" x1="12" y1="8" x2="12" y2="12" />
+                      <line v-if="!currentDrawData?.isConfirmed" x1="12" y1="16" x2="12.01" y2="16" />
                     </svg>
-                    {{ confirmedCount }} 个已确认
+                    {{ currentDrawData?.isConfirmed ? '已确认' : '待确认' }}
                   </span>
                 </div>
-                <svg class="ddpd-history__chevron" :class="{ 'ddpd-history__chevron--up': historyExpanded }" width="12"
-                  height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
 
-              <div class="ddpd-history__list" v-show="historyExpanded">
-                <div v-if="historyLoading" class="ddpd-history__loading">
-                  <el-icon :size="16" class="ddpd-history__loading-icon">
-                    <Loading />
-                  </el-icon>
-                  加载历史版本…
+                <div class="ddpd-version-card__meta">
+                  <div class="ddpd-version-card__meta-item">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>生成时间</span>
+                    <strong>{{ dayjs(currentDrawData?.generateTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}</strong>
+                  </div>
+                  <div class="ddpd-version-card__meta-item">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                    </svg>
+                    <span>文件ID</span>
+                    <strong class="ddpd-version-card__file-id">{{ currentDrawData?.fileId || '—' }}</strong>
+                  </div>
                 </div>
-                <div v-else-if="historyList.length === 0" class="ddpd-history__empty">
-                  暂无历史版本
-                </div>
-                <div v-else class="ddpd-history__items">
-                  <div v-for="(item, idx) in historyList" :key="item.id" class="ddpd-history-item"
-                    :class="{ 'ddpd-history-item--current': item.id === (activeTab === 'instruction' ? pkgLatestInstr?.id : currentDrawData?.id), 'ddpd-history-item--confirmed': item.isConfirmed }"
-                    :style="{ animationDelay: `${idx * 0.04}s` }">
-                    <div class="ddpd-history-item__version">
-                      <span class="ddpd-history-item__ver-text">{{ item.version }}</span>
-                      <span class="ddpd-history-item__current-tag"
-                        v-if="item.id === (activeTab === 'instruction' ? pkgLatestInstr?.id : currentDrawData?.id)">当前</span>
-                      <span class="ddpd-history-item__confirmed-tag" v-if="item.isConfirmed">
-                        <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="3">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        已确认
-                      </span>
-                    </div>
-                    <div class="ddpd-history-item__time">
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
+
+                <div class="ddpd-version-card__actions">
+                  <div class="ddpd-version-card__upload">
+                    <input ref="uploadDrawInputRef" type="file" accept=".xlsx" style="display:none" @change="handleDrawUploadFileChange" />
+                    <button class="ddpd-action-btn ddpd-action-btn--upload" @click="triggerDrawUpload" :disabled="uploadingDrawFile">
+                      <el-icon v-if="uploadingDrawFile" class="ddpd-action-btn__spin" :size="13"><Loading /></el-icon>
+                      <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
                       </svg>
-                      {{ dayjs(item.generateTime || item.revisedUploadTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}
-                    </div>
-                    <div class="ddpd-history-item__actions">
-                      <button class="ddpd-history-item__btn" @click="handleHistoryPreview(item)" title="预览">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="2">
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
+                      {{ uploadingDrawFile ? '上传中…' : '上传修订版' }}
+                    </button>
+                    <span class="ddpd-version-card__upload-hint" v-if="!currentDrawData">
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
+                      先生成图纸后再上传修订版
+                    </span>
+                    <span class="ddpd-version-card__upload-hint ddpd-version-card__upload-hint--success" v-else-if="lastUploadedDrawFileName">
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      已上传：{{ lastUploadedDrawFileName }}
+                    </span>
+                  </div>
+
+                  <button class="ddpd-action-btn ddpd-action-btn--preview" @click="handlePreview" :disabled="!previewUrl">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    在线预览
+                  </button>
+                  <button class="ddpd-action-btn ddpd-action-btn--download" @click="handleDownload" :disabled="downloading">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    {{ downloading ? '下载中…' : '下载文件' }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- 图纸版本历史 -->
+              <div class="ddpd-history" :class="{ 'ddpd-history--expanded': historyExpanded }">
+                <button class="ddpd-history__toggle" @click="historyExpanded = !historyExpanded">
+                  <div class="ddpd-history__toggle-left">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    版本历史
+                    <span class="ddpd-history__count">{{ historyList.length }}</span>
+                    <span class="ddpd-history__confirmed-hint" v-if="confirmedCount > 0">
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      {{ confirmedCount }} 个已确认
+                    </span>
+                  </div>
+                  <svg class="ddpd-history__chevron" :class="{ 'ddpd-history__chevron--up': historyExpanded }" width="12"
+                    height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+
+                <div class="ddpd-history__list" v-show="historyExpanded">
+                  <div v-if="historyLoading" class="ddpd-history__loading">
+                    <el-icon :size="16" class="ddpd-history__loading-icon">
+                      <Loading />
+                    </el-icon>
+                    加载历史版本…
+                  </div>
+                  <div v-else-if="historyList.length === 0" class="ddpd-history__empty">
+                    暂无历史版本
+                  </div>
+                  <div v-else class="ddpd-history__items">
+                    <div v-for="(item, idx) in historyList" :key="item.id" class="ddpd-history-item"
+                      :class="{ 'ddpd-history-item--current': item.id === currentDrawData?.id, 'ddpd-history-item--confirmed': item.isConfirmed }"
+                      :style="{ animationDelay: `${idx * 0.04}s` }">
+                      <div class="ddpd-history-item__version">
+                        <span class="ddpd-history-item__ver-text">{{ item.version }}</span>
+                        <span class="ddpd-history-item__current-tag" v-if="item.id === currentDrawData?.id">当前</span>
+                        <span class="ddpd-history-item__confirmed-tag" v-if="item.isConfirmed">
+                          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                          已确认
+                        </span>
+                      </div>
+                      <div class="ddpd-history-item__time">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
                         </svg>
-                      </button>
-                      <button class="ddpd-history-item__btn" @click="handleHistoryDownload(item)" title="下载">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="2">
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                          <polyline points="7 10 12 15 17 10" />
-                          <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
-                      </button>
+                        {{ dayjs(item.generateTime || item.revisedUploadTime).format('YYYY-MM-DD HH:mm:ss') || '—' }}
+                      </div>
+                      <div class="ddpd-history-item__actions">
+                        <button class="ddpd-history-item__btn" @click="handleHistoryPreview(item)" title="预览">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        </button>
+                        <button class="ddpd-history-item__btn" @click="handleHistoryDownload(item)" title="下载">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-
           </template>
         </template>
       </main>
@@ -466,6 +541,8 @@ const width = '960px'
 
 const loading = ref(false)
 const pkgLoading = ref(false)
+const instrLoading = ref(false)
+const drawLoading = ref(false)
 const tabLoading = ref(false)
 const activeTab = ref<'instruction' | 'drawing'>('instruction')
 const historyExpanded = ref(false)
@@ -509,9 +586,17 @@ const guideDrawData = ref<DocVersionItem | null>(null)
 const guideDrawHistory = ref<DocVersionItem[]>([])
 
 // 当前图纸数据（根据类别动态切换）
-const currentDrawData = computed(() =>
-  currentDrawCategory.value === '17.1' ? modelDrawData.value : guideDrawData.value
-)
+const currentDrawData = ref<DocVersionItem | null>(null)
+
+// 设置当前图纸数据（根据当前分类写入对应 ref）
+const setCurrentDrawData = (data: DocVersionItem | null) => {
+  if (currentDrawCategory.value === '17.1') {
+    modelDrawData.value = data
+  } else {
+    guideDrawData.value = data
+  }
+  currentDrawData.value = data
+}
 
 // 指令单版本历史
 const instrHistory = ref<DocVersionItem[]>([])
@@ -620,35 +705,24 @@ const loadPackageList = async () => {
 
 const loadInstructionData = async (pkg: PackageListItem) => {
   if (!props.orderId) return
-  tabLoading.value = true
-  pkgLatestInstr.value = null
   try {
     const instrRes = await designInstructionPreviewUrl(props.orderId!, pkg.id).catch(() => null)
-    pkgLatestInstr.value = instrRes?.data ?? instrRes ?? null
+    return instrRes?.data ?? instrRes ?? null
   } catch {
-    pkgLatestInstr.value = null
-  } finally {
-    tabLoading.value = false
+    return null
   }
 }
 
 const loadDrawingData = async (pkg: PackageListItem) => {
   if (!props.orderId) return
-  tabLoading.value = true
-  modelDrawData.value = null
-  guideDrawData.value = null
   try {
     const [modelDrawRes, guideDrawRes] = await Promise.all([
       loadModelDrawData(pkg),
       loadGuideDrawData(pkg),
     ])
-    modelDrawData.value = modelDrawRes
-    guideDrawData.value = guideDrawRes
+    return { modelDraw: modelDrawRes, guideDraw: guideDrawRes }
   } catch {
-    modelDrawData.value = null
-    guideDrawData.value = null
-  } finally {
-    tabLoading.value = false
+    return { modelDraw: null, guideDraw: null }
   }
 }
 
@@ -674,28 +748,27 @@ const loadGuideDrawData = async (pkg: PackageListItem): Promise<DocVersionItem |
 
 const loadSelectedTabData = async (pkg: PackageListItem) => {
   if (activeTab.value === 'instruction') {
-    await loadInstructionData(pkg)
+    return await loadInstructionData(pkg)
   } else {
-    await loadDrawingData(pkg)
+    return await loadDrawingData(pkg)
   }
 }
 
-const loadInstructionHistory = async (pkg: PackageListItem) => {
-  if (!props.orderId) return
-  historyLoading.value = true
+const loadInstructionHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
+  if (!props.orderId) return []
   try {
     const instrRes = await designInstructionVersions(props.orderId, pkg.id).catch(() => null)
-    instrHistory.value = (instrRes?.data ?? instrRes ?? []) as DocVersionItem[]
+    const data = (instrRes?.data ?? instrRes ?? []) as DocVersionItem[]
+    instrHistory.value = data
+    return data
   } catch {
     instrHistory.value = []
-  } finally {
-    historyLoading.value = false
+    return []
   }
 }
 
-const loadDrawingHistory = async (pkg: PackageListItem) => {
-  if (!props.orderId) return
-  historyLoading.value = true
+const loadDrawingHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
+  if (!props.orderId) return []
   try {
     const [modelDrawRes, guideDrawRes] = await Promise.all([
       loadModelDrawHistory(pkg),
@@ -703,11 +776,12 @@ const loadDrawingHistory = async (pkg: PackageListItem) => {
     ])
     modelDrawHistory.value = modelDrawRes
     guideDrawHistory.value = guideDrawRes
+    const data = currentDrawCategory.value === '17.1' ? modelDrawRes : guideDrawRes
+    return data
   } catch {
     modelDrawHistory.value = []
     guideDrawHistory.value = []
-  } finally {
-    historyLoading.value = false
+    return []
   }
 }
 
@@ -731,11 +805,11 @@ const loadGuideDrawHistory = async (pkg: PackageListItem): Promise<DocVersionIte
   }
 }
 
-const loadSelectedTabHistory = async (pkg: PackageListItem) => {
+const loadSelectedTabHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
   if (activeTab.value === 'instruction') {
-    await loadInstructionHistory(pkg)
+    return await loadInstructionHistory(pkg)
   } else {
-    await loadDrawingHistory(pkg)
+    return await loadDrawingHistory(pkg)
   }
 }
 
@@ -748,19 +822,34 @@ const switchDrawCategory = async (category: DrawCategory) => {
   currentDrawCategory.value = category
   historyExpanded.value = false
   if (!selectedPackage.value) return
-  await Promise.all([loadSelectedCategoryData(selectedPackage.value), loadSelectedCategoryHistory(selectedPackage.value)])
+  drawLoading.value = true
+  historyLoading.value = true
+  try {
+    const drawData = await loadSelectedCategoryData(selectedPackage.value)
+    setCurrentDrawData(drawData)
+    // 仅当图纸数据存在时才加载版本历史
+    if (drawData) {
+      await loadSelectedCategoryHistory(selectedPackage.value)
+    } else {
+      // 清空对应分类的历史记录
+      if (currentDrawCategory.value === '17.1') {
+        modelDrawHistory.value = []
+      } else {
+        guideDrawHistory.value = []
+      }
+    }
+  } finally {
+    drawLoading.value = false
+    historyLoading.value = false
+  }
 }
 
 const loadSelectedCategoryData = async (pkg: PackageListItem) => {
-  tabLoading.value = true
   if (currentDrawCategory.value === '17.1') {
-    modelDrawData.value = null
-    modelDrawData.value = await loadModelDrawData(pkg)
+    return await loadModelDrawData(pkg)
   } else {
-    guideDrawData.value = null
-    guideDrawData.value = await loadGuideDrawData(pkg)
+    return await loadGuideDrawData(pkg)
   }
-  tabLoading.value = false
 }
 
 const loadSelectedCategoryHistory = async (pkg: PackageListItem) => {
@@ -781,7 +870,18 @@ const selectPackage = async (pkg: PackageListItem) => {
   selectedPackage.value = pkg
   activeTab.value = 'instruction'
   historyExpanded.value = false
-  await Promise.all([loadInstructionData(pkg), loadInstructionHistory(pkg)])
+  instrLoading.value = true
+  historyLoading.value = true
+  try {
+      const [instrData, historyData] = await Promise.all([
+        loadInstructionData(pkg),
+        loadInstructionHistory(pkg),
+      ])
+      pkgLatestInstr.value = instrData
+    } finally {
+    instrLoading.value = false
+    historyLoading.value = false
+  }
 }
 
 // ============================================================
@@ -795,9 +895,36 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
   if (!selectedPackage.value) return
   if (tab === 'drawing') {
     currentDrawCategory.value = '17.1'
-    await Promise.all([loadSelectedCategoryData(selectedPackage.value), loadSelectedCategoryHistory(selectedPackage.value)])
+    drawLoading.value = true
+    historyLoading.value = true
+    try {
+      const drawData = await loadSelectedCategoryData(selectedPackage.value)
+      setCurrentDrawData(drawData)
+      // 仅当图纸数据存在时才加载版本历史
+      if (drawData) {
+        await loadSelectedCategoryHistory(selectedPackage.value)
+      } else {
+        if (currentDrawCategory.value === '17.1') {
+          modelDrawHistory.value = []
+        } else {
+          guideDrawHistory.value = []
+        }
+      }
+    } finally {
+      drawLoading.value = false
+      historyLoading.value = false
+    }
   } else {
-    await Promise.all([loadSelectedTabData(selectedPackage.value), loadSelectedTabHistory(selectedPackage.value)])
+    instrLoading.value = true
+    historyLoading.value = true
+    try {
+      const instrData = await loadSelectedTabData(selectedPackage.value)
+      pkgLatestInstr.value = instrData
+      await loadSelectedTabHistory(selectedPackage.value)
+    } finally {
+      instrLoading.value = false
+      historyLoading.value = false
+    }
   }
 }
 
@@ -805,7 +932,9 @@ const handleGenerate = async () => {
   if (!selectedPackage.value || !props.orderId) return
   generating.value = true
   try {
-    await Promise.all([loadSelectedTabData(selectedPackage.value), loadSelectedTabHistory(selectedPackage.value)])
+    const instrData = await loadSelectedTabData(selectedPackage.value)
+    pkgLatestInstr.value = instrData
+    await loadSelectedTabHistory(selectedPackage.value)
     ElMessage.success('生成成功')
   } catch {
     ElMessage.error('生成失败')
@@ -1175,6 +1304,28 @@ watch(() => props.modelValue, async (val) => {
       opacity: 0.5;
       cursor: not-allowed;
     }
+  }
+}
+
+// ─── Drawing Empty ─────────────────────────────────────────────────────
+.ddpd-drawing-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 200px;
+  text-align: center;
+  color: var(--text-muted);
+  flex: 1;
+
+  svg {
+    color: #b0c8e0;
+  }
+
+  span {
+    font-size: 13px;
+    color: var(--text-muted);
   }
 }
 
