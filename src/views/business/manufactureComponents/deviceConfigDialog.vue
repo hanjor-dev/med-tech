@@ -206,7 +206,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, toRaw } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import {
@@ -214,6 +214,7 @@ import {
   getPrinterList,
   generateBatchNo,
   assignDevice,
+  checkPrinterOccupation,
   submitBatchNo,
   getProductionRecordDetail,
   getProcessParamsConfig,
@@ -355,19 +356,64 @@ const initPrintParamDefaults = () => {
   })
 }
 
+const buildAssignPayload = (confirmOccupied: boolean) => {
+  const payload: {
+    deviceId: number
+    productWeights: Array<{ productId: number; weight: number | null }>
+    material?: string
+    printParams?: string
+    confirmOccupied?: boolean
+  } = {
+    deviceId: selectedPrinterId.value!,
+    productWeights: productList.value.map((p) => ({
+      productId: p.id,
+      weight: parseWeight(weightInputs[p.id]),
+    })),
+    material: form.material || undefined,
+    printParams: Object.keys(printParams).length ? JSON.stringify(toRaw(printParams)) : undefined,
+  }
+  if (confirmOccupied) payload.confirmOccupied = true
+  return payload
+}
+
+const confirmOccupiedPrinter = async (): Promise<boolean> => {
+  try {
+    await ElMessageBox.confirm('该打印机已被其他流转卡选择，是否确认继续使用？', '打印机占用提示', {
+      confirmButtonText: '确认继续',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
 const saveStep1AndNext = async () => {
   if (!props.id || !selectedPrinterId.value) return
   step1Loading.value = true
   try {
-    await assignDevice(props.id, {
-      deviceId: selectedPrinterId.value,
-      productWeights: productList.value.map((p) => ({
-        productId: p.id,
-        weight: parseWeight(weightInputs[p.id]),
-      })),
-      material: form.material || undefined,
-      printParams: Object.keys(printParams).length ? JSON.stringify(toRaw(printParams)) : undefined,
-    })
+    // 占用预检：打印机被其他流转卡选择时先征求用户确认
+    const occRes = await checkPrinterOccupation(props.id, selectedPrinterId.value)
+    const occData = (occRes as any)?.data ?? occRes
+    let confirmOccupied = false
+    if (occData?.occupied) {
+      const confirmed = await confirmOccupiedPrinter()
+      if (!confirmed) return
+      confirmOccupied = true
+    }
+    try {
+      await assignDevice(props.id, buildAssignPayload(confirmOccupied))
+    } catch (err) {
+      // 预检与提交之间存在并发变化：提交时打印机已被占用
+      if ((err as any)?.code === 840) {
+        const confirmed = await confirmOccupiedPrinter()
+        if (!confirmed) return
+        await assignDevice(props.id, buildAssignPayload(true))
+      } else {
+        throw err
+      }
+    }
     currentStep.value = 2
   } finally {
     step1Loading.value = false

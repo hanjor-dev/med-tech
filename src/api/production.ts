@@ -141,6 +141,9 @@ export const getPrinterList = () =>
 export const generateBatchNo = (id: number) =>
   $axios.get<string>(`/production/record/${id}/generate-batch-no`)
 
+export const checkPrinterOccupation = (id: number, deviceId: number) =>
+  $axios.get<{ occupied: boolean }>(`/production/record/${id}/printer-occupation`, { params: { deviceId } })
+
 export const assignDevice = (
   id: number,
   data: {
@@ -148,6 +151,7 @@ export const assignDevice = (
     productWeights?: Array<{ productId: number; weight: number | null }>
     material?: string
     printParams?: string
+    confirmOccupied?: boolean
   },
 ) =>
   $axios.post(`/production/record/${id}/assign-device`, data)
@@ -357,6 +361,7 @@ export interface ProductionProductDetailVO {
   productionRecordId: number
   recordNo: string
   productionBatchNo: string
+  printDeviceCode: string | null
   recordStatus: number
   orderId: number
   orderCode: string

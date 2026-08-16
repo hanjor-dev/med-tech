@@ -107,7 +107,7 @@
                   <span>{{ row.createTime?.replace('T', ' ') || '—' }}</span>
                 </template>
               </el-table-column>
-              <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 170" align="center" :fixed="col.fixed || undefined">
+              <el-table-column v-else-if="col.field === 'action'" :label="col.label" :width="col.width || 170" align="center" fixed="right">
                 <template #default="{ row }">
                   <el-button v-if="row.status === 5010 && !(row.unqualifiedCount > 0)" link type="primary" size="small" @click="handleOpenQc(row)" v-permission="'quality:Start'">
                     <el-icon><Aim /></el-icon>质检
@@ -218,7 +218,6 @@
           <el-table-column label="规格" min-width="90" prop="specName" show-overflow-tooltip />
           <el-table-column label="材料" min-width="90" prop="materialName" show-overflow-tooltip />
           <el-table-column label="颜色" min-width="90" prop="colorName" show-overflow-tooltip />
-          <el-table-column label="重量" min-width="90" prop="weight" show-overflow-tooltip />
 
           <el-table-column label="质检状态" width="95" align="center">
             <template #default="{ row }">

@@ -66,7 +66,7 @@
               <template #default="{ row }">
                 <span class="status-badge" :class="getStateBadgeClass(row.state)">
                   <span class="status-dot" :class="row.state === 0 ? 'status-dot--s0' : 'status-dot--s1'" />
-                  {{ row.state === 0 ? '空闲' : '占用' }}
+                  {{ row.state === 0 ? row.stateName : row.stateName }}
                 </span>
               </template>
             </el-table-column>

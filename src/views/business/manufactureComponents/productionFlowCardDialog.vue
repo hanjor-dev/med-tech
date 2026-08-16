@@ -456,7 +456,7 @@ const DEVICE_TYPE_MAP: Record<string, string> = {
   ULTRASONIC:  'ULTRASONIC_CLEANER',
   PACK:        'SEALING_MACHINE',
 }
-const ULTRASONIC_SECONDARY_TYPE = 'DRYER'
+const ULTRASONIC_SECONDARY_TYPE = 'AIR_COMPRESSOR'
 
 const deviceCache = reactive<Record<string, CenterDeviceVO[]>>({})
 

@@ -46,6 +46,9 @@ service.interceptors.response.use(
 					.catch(() => {});
 			}else if (res.code === 200) {
 				return Promise.resolve(res.data);
+			} else if (res.code === 840) {
+				// 打印机被其他流转卡占用：不弹错误提示，交由调用方弹确认框处理
+				return Promise.reject({ code: res.code, message: res.message });
 			} else {
 				ElMessage.error(res.message);
 				return Promise.reject(res.message);

@@ -71,6 +71,9 @@
             <el-table-column label="生产批号" min-width="160" show-overflow-tooltip>
               <template #default="{ row }">{{ row.productionBatchNo || '—' }}</template>
             </el-table-column>
+            <el-table-column label="打印设备" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.printDeviceCode || '—' }}</template>
+            </el-table-column>
             <el-table-column label="订单类型" width="100" align="center">
               <template #default="{ row }">
                 <span>{{ row.orderType === 1 ? '医疗器械' : row.orderType === 2 ? '非医疗器械' : '—' }}</span>
