@@ -138,7 +138,7 @@
             <!-- 图纸分类切换（仅在图纸tab显示） -->
             <div class="draw-category-switch" v-if="activeTab === 'drawing'">
               <button
-                v-for="cat in DRAW_CATEGORIES"
+                v-for="cat in drawCategoryOptions"
                 :key="cat.value"
                 class="draw-category-btn"
                 :class="{ 'draw-category-btn--active': currentDrawCategory === cat.value }"
@@ -279,7 +279,7 @@
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              <span>暂无{{ currentDrawCategory === '17.1' ? '模型类' : '导板类' }}图纸</span>
+              <span>暂无{{ getCurrentCategoryLabel() }}图纸</span>
             </div>
 
             <!-- 图纸内容 -->
@@ -487,6 +487,7 @@ import {
 } from '@/api/design'
 import { Session } from '@/utils/storage'
 import dayjs from 'dayjs'
+import { getDictOptions } from '@/utils/dict'
 
 // ============================================================
 // 类型定义
@@ -557,7 +558,7 @@ const lastUploadedInstrFileName = ref('')
 const lastUploadedModelDrawFileName = ref('')
 const lastUploadedGuideDrawFileName = ref('')
 const lastUploadedDrawFileName = computed(() =>
-  currentDrawCategory.value === '17.1' ? lastUploadedModelDrawFileName.value : lastUploadedGuideDrawFileName.value
+  currentDrawCategory.value === drawCategoryOptions.value[0]?.value ? lastUploadedModelDrawFileName.value : lastUploadedGuideDrawFileName.value
 )
 
 // 数据包列表
@@ -570,12 +571,14 @@ const selectedPackage = ref<PackageListItem | null>(null)
 const pkgLatestInstr = ref<DocVersionItem | null>(null)
 
 // 图纸分类相关
-const DRAW_CATEGORIES = [
-  { value: '17.1', label: '模型类' },
-  { value: '17.2', label: '导板类' },
-] as const
-type DrawCategory = typeof DRAW_CATEGORIES[number]['value']
-const currentDrawCategory = ref<DrawCategory>('17.1')
+const drawCategoryOptions = ref<{ label: string; value: string }[]>([])
+const currentDrawCategory = ref<string>('17.1')
+
+// 获取当前分类的显示名称
+const getCurrentCategoryLabel = () => {
+  const found = drawCategoryOptions.value.find(c => c.value === currentDrawCategory.value)
+  return found?.label || ''
+}
 
 // 模型类图纸
 const modelDrawData = ref<DocVersionItem | null>(null)
@@ -588,9 +591,14 @@ const guideDrawHistory = ref<DocVersionItem[]>([])
 // 当前图纸数据（根据类别动态切换）
 const currentDrawData = ref<DocVersionItem | null>(null)
 
+// 是否为模型类图纸（第一个分类）
+const isModelDrawCategory = computed(() =>
+  currentDrawCategory.value === drawCategoryOptions.value[0]?.value
+)
+
 // 设置当前图纸数据（根据当前分类写入对应 ref）
 const setCurrentDrawData = (data: DocVersionItem | null) => {
-  if (currentDrawCategory.value === '17.1') {
+  if (isModelDrawCategory.value) {
     modelDrawData.value = data
   } else {
     guideDrawData.value = data
@@ -617,7 +625,7 @@ const xlsxPreviewPackageId = computed(() => selectedPackage.value?.id ?? undefin
 
 // 当前图纸历史
 const currentDrawHistoryList = computed(() =>
-  currentDrawCategory.value === '17.1' ? modelDrawHistory.value : guideDrawHistory.value
+  isModelDrawCategory.value ? modelDrawHistory.value : guideDrawHistory.value
 )
 
 const currentData = computed(() =>
@@ -717,8 +725,8 @@ const loadDrawingData = async (pkg: PackageListItem) => {
   if (!props.orderId) return
   try {
     const [modelDrawRes, guideDrawRes] = await Promise.all([
-      loadModelDrawData(pkg),
-      loadGuideDrawData(pkg),
+      loadModelDrawData(pkg, drawCategoryOptions.value[0]?.value || ''),
+      loadGuideDrawData(pkg, drawCategoryOptions.value[1]?.value || ''),
     ])
     return { modelDraw: modelDrawRes, guideDraw: guideDrawRes }
   } catch {
@@ -726,20 +734,20 @@ const loadDrawingData = async (pkg: PackageListItem) => {
   }
 }
 
-const loadModelDrawData = async (pkg: PackageListItem): Promise<DocVersionItem | null> => {
+const loadModelDrawData = async (pkg: PackageListItem, category: string): Promise<DocVersionItem | null> => {
   if (!props.orderId) return null
   try {
-    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, '17.1').catch(() => null)
+    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, category).catch(() => null)
     return (res?.data ?? res ?? null) as DocVersionItem | null
   } catch {
     return null
   }
 }
 
-const loadGuideDrawData = async (pkg: PackageListItem): Promise<DocVersionItem | null> => {
+const loadGuideDrawData = async (pkg: PackageListItem, category: string): Promise<DocVersionItem | null> => {
   if (!props.orderId) return null
   try {
-    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, '17.2').catch(() => null)
+    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, category).catch(() => null)
     return (res?.data ?? res ?? null) as DocVersionItem | null
   } catch {
     return null
@@ -771,12 +779,12 @@ const loadDrawingHistory = async (pkg: PackageListItem): Promise<DocVersionItem[
   if (!props.orderId) return []
   try {
     const [modelDrawRes, guideDrawRes] = await Promise.all([
-      loadModelDrawHistory(pkg),
-      loadGuideDrawHistory(pkg),
+      loadModelDrawHistory(pkg, drawCategoryOptions.value[0]?.value || ''),
+      loadGuideDrawHistory(pkg, drawCategoryOptions.value[1]?.value || ''),
     ])
     modelDrawHistory.value = modelDrawRes
     guideDrawHistory.value = guideDrawRes
-    const data = currentDrawCategory.value === '17.1' ? modelDrawRes : guideDrawRes
+    const data = currentDrawCategory.value === drawCategoryOptions.value[0]?.value ? modelDrawRes : guideDrawRes
     return data
   } catch {
     modelDrawHistory.value = []
@@ -785,20 +793,20 @@ const loadDrawingHistory = async (pkg: PackageListItem): Promise<DocVersionItem[
   }
 }
 
-const loadModelDrawHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
+const loadModelDrawHistory = async (pkg: PackageListItem, category: string): Promise<DocVersionItem[]> => {
   if (!props.orderId) return []
   try {
-    const res = await designDrawingVersions(props.orderId, pkg.id, '17.1').catch(() => null)
+    const res = await designDrawingVersions(props.orderId, pkg.id, category).catch(() => null)
     return (res?.data ?? res ?? []) as DocVersionItem[]
   } catch {
     return []
   }
 }
 
-const loadGuideDrawHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
+const loadGuideDrawHistory = async (pkg: PackageListItem, category: string): Promise<DocVersionItem[]> => {
   if (!props.orderId) return []
   try {
-    const res = await designDrawingVersions(props.orderId, pkg.id, '17.2').catch(() => null)
+    const res = await designDrawingVersions(props.orderId, pkg.id, category).catch(() => null)
     return (res?.data ?? res ?? []) as DocVersionItem[]
   } catch {
     return []
@@ -817,7 +825,7 @@ const loadSelectedTabHistory = async (pkg: PackageListItem): Promise<DocVersionI
 // 图纸分类切换
 // ============================================================
 
-const switchDrawCategory = async (category: DrawCategory) => {
+const switchDrawCategory = async (category: string) => {
   if (currentDrawCategory.value === category) return
   currentDrawCategory.value = category
   historyExpanded.value = false
@@ -832,7 +840,7 @@ const switchDrawCategory = async (category: DrawCategory) => {
       await loadSelectedCategoryHistory(selectedPackage.value)
     } else {
       // 清空对应分类的历史记录
-      if (currentDrawCategory.value === '17.1') {
+      if (isModelDrawCategory.value) {
         modelDrawHistory.value = []
       } else {
         guideDrawHistory.value = []
@@ -845,21 +853,32 @@ const switchDrawCategory = async (category: DrawCategory) => {
 }
 
 const loadSelectedCategoryData = async (pkg: PackageListItem) => {
-  if (currentDrawCategory.value === '17.1') {
-    return await loadModelDrawData(pkg)
+  if (isModelDrawCategory.value) {
+    return await loadModelDrawData(pkg, currentDrawCategory.value)
   } else {
-    return await loadGuideDrawData(pkg)
+    return await loadGuideDrawData(pkg, currentDrawCategory.value)
   }
 }
 
 const loadSelectedCategoryHistory = async (pkg: PackageListItem) => {
   historyLoading.value = true
-  if (currentDrawCategory.value === '17.1') {
-    modelDrawHistory.value = await loadModelDrawHistory(pkg)
-  } else {
-    guideDrawHistory.value = await loadGuideDrawHistory(pkg)
+  try {
+    const res = await designDrawingVersions(props.orderId!, pkg.id, currentDrawCategory.value).catch(() => null)
+    const data = (res?.data ?? res ?? []) as DocVersionItem[]
+    if (isModelDrawCategory.value) {
+      modelDrawHistory.value = data
+    } else {
+      guideDrawHistory.value = data
+    }
+  } catch {
+    if (isModelDrawCategory.value) {
+      modelDrawHistory.value = []
+    } else {
+      guideDrawHistory.value = []
+    }
+  } finally {
+    historyLoading.value = false
   }
-  historyLoading.value = false
 }
 
 // ============================================================
@@ -894,7 +913,7 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
   historyExpanded.value = false
   if (!selectedPackage.value) return
   if (tab === 'drawing') {
-    currentDrawCategory.value = '17.1'
+    currentDrawCategory.value = drawCategoryOptions.value[0]?.value || ''
     drawLoading.value = true
     historyLoading.value = true
     try {
@@ -904,7 +923,7 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
       if (drawData) {
         await loadSelectedCategoryHistory(selectedPackage.value)
       } else {
-        if (currentDrawCategory.value === '17.1') {
+        if (isModelDrawCategory.value) {
           modelDrawHistory.value = []
         } else {
           guideDrawHistory.value = []
@@ -1059,7 +1078,7 @@ const onXlsxConfirmSuccess = async () => {
   }
   // 同步更新当前分类的图纸数据
   if (xlsxPreviewFileType.value === 'drawing') {
-    if (currentDrawCategory.value === '17.1') {
+    if (isModelDrawCategory.value) {
       if (modelDrawData.value) {
         modelDrawData.value.isConfirmed = 1
         modelDrawData.value.confirmTime = new Date().toISOString()
@@ -1141,7 +1160,7 @@ const handleDrawUploadFileChange = async (e: Event) => {
   if (!file || !selectedPackage.value || !currentDrawData.value) return
 
   uploadingDrawFile.value = true
-  if (currentDrawCategory.value === '17.1') {
+  if (isModelDrawCategory.value) {
     lastUploadedModelDrawFileName.value = ''
   } else {
     lastUploadedGuideDrawFileName.value = ''
@@ -1162,7 +1181,7 @@ const handleDrawUploadFileChange = async (e: Event) => {
     const data = await res.json()
 
     if (data?.code === 200 || data?.code === 0) {
-      if (currentDrawCategory.value === '17.1') {
+      if (isModelDrawCategory.value) {
         lastUploadedModelDrawFileName.value = file.name
       } else {
         lastUploadedGuideDrawFileName.value = file.name
@@ -1205,6 +1224,12 @@ watch(() => props.modelValue, async (val) => {
     lastUploadedGuideDrawFileName.value = ''
     // 加载数据包列表
     await loadPackageList()
+    // 加载图纸分类选项
+    const categoryRes = await getDictOptions('17')
+    drawCategoryOptions.value = categoryRes
+    if (categoryRes.length > 0) {
+      currentDrawCategory.value = categoryRes[0].value
+    }
     // 默认选中第一个包
     if (packageList.value.length > 0) {
       await selectPackage(packageList.value[0])
