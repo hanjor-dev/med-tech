@@ -46,7 +46,7 @@ const emit = defineEmits<{
 // ─────────────────────────────────────────────────────────────────
 // Upload refs & state
 // ─────────────────────────────────────────────────────────────────
-const maxFileSize = 500 * 1024 * 1024
+const maxFileSize = 3* 1024 * 1024 * 1024
 const submitting = ref(false)
 const uploading = ref(false)
 
@@ -143,7 +143,7 @@ const validateUploadFile = (file: UploadRawFile, config: FileTypeConfig): string
     return `不支持的文件格式，请上传 ${config.accept} 格式`
   }
   if (file.size > maxFileSize) {
-    return '文件大小不能超过 500MB'
+    return '文件大小不能超过 3GB'
   }
   if (typeof config.validateFileName === 'function') {
     const pureName = file.name.split('/').pop()?.split('\\').pop() || file.name
