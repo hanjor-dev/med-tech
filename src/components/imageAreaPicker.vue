@@ -137,6 +137,7 @@ const NAME_TO_SVG: Record<string, string> = {
   '左足': 'rightFoot.svg',
   '右足': 'leftFoot.svg',
   '盆腔': 'pelvis.svg',
+  '支辅具/夹板': 'jb.png',
 };
 
 // 部位坐标配置（按指定顺序排列，基于人体图左上角原点）
@@ -155,6 +156,8 @@ const POSITION_MAP: Record<string, { x: number; y: number; w: number; h: number 
   '右足':   { x: 360,   y: 1160,  w: 88,    h: 98    },
   '左足':   { x: 580,   y: 1160,  w: 89.5,  h: 105   },
   '盆腔':   { x: 415.5, y: 515,   w: 200.5, h: 154   },
+  // 支辅具/夹板不属于人体区域，放在人体图左上角空白处
+  '支辅具/夹板': { x: 60, y: 30, w: 190, h: 190 },
 };
 
 export interface SelectedPart {
@@ -202,9 +205,9 @@ const loadError = ref('');
 
 // 部位顺序定义（按指定顺序排列）
 const BODY_PART_ORDER = [
-  '头部', '颈部', '胸部', '腹部', 
+  '头部', '颈部', '胸部', '腹部',
   '左上肢', '右上肢', '左下肢', '右下肢',
-  '左手', '右手', '左足', '右足','脊柱', '盆腔'
+  '左手', '右手', '左足', '右足','脊柱', '盆腔', '支辅具/夹板'
 ];
 
 // 根据 API 数据构建配置列表（按指定顺序排列）
@@ -351,6 +354,7 @@ function confirmSelection() {
 }
 
 .body-section {
+  position: relative;
   background: linear-gradient(180deg, #f0f9ff 0%, #e8f4fd 100%);
   border-radius: 12px;
   padding: 16px;
