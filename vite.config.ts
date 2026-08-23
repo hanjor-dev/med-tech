@@ -19,6 +19,15 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        entryFileNames: "assets/[name]-[hash:8].js",
+        chunkFileNames: "assets/[name]-[hash:8].js",
+        assetFileNames: "assets/[name]-[contenthash:8].[ext]"
+      }
+    }
+  },
   server: {
     host: "0.0.0.0",
     proxy: {

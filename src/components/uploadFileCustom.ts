@@ -75,6 +75,8 @@ export interface FileTypeConfig {
   onDelete?: (file: FileItem, extra?: Record<string, any>) => Promise<void>
   /** 上传前文件名校验，返回 null 通过，返回字符串作为错误提示 */
   validateFileName?: (fileName: string) => string | null
+  /** 最大文件大小（MB），默认 3072（3GB） */
+  maxSizeMb?: number
 }
 
 /** 从上传响应项中解析文件 ID */
