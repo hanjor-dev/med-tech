@@ -46,15 +46,9 @@ const emit = defineEmits<{
 // ─────────────────────────────────────────────────────────────────
 // Upload refs & state
 // ─────────────────────────────────────────────────────────────────
+const maxFileSize = 3* 1024 * 1024 * 1024
 const submitting = ref(false)
 const uploading = ref(false)
-
-// 根据配置获取最大文件大小（MB转字节）
-const getMaxFileSize = (config: FileTypeConfig): number => {
-  const maxSizeMb = config.maxSizeMb
-  if (!maxSizeMb) return 3 * 1024 * 1024 * 1024 // 默认3GB
-  return maxSizeMb * 1024 * 1024
-}
 
 const uploadHeaders = ref<Record<string, string>>({})
 
@@ -130,8 +124,7 @@ const beforeUpload = (file: UploadRawFile, config: FileTypeConfig): boolean => {
   if (!allowedExts.includes(ext)) {
     return false
   }
-  const maxSize = getMaxFileSize(config)
-  if (file.size > maxSize) {
+  if (file.size > maxFileSize) {
     return false
   }
   if (typeof config.validateFileName === 'function') {
@@ -149,10 +142,8 @@ const validateUploadFile = (file: UploadRawFile, config: FileTypeConfig): string
   if (!allowedExts.includes(ext)) {
     return `不支持的文件格式，请上传 ${config.accept} 格式`
   }
-  const maxSize = getMaxFileSize(config)
-  const maxSizeMb = config.maxSizeMb || 3072
-  if (file.size > maxSize) {
-    return `文件大小不能超过 ${maxSizeMb}MB`
+  if (file.size > maxFileSize) {
+    return '文件大小不能超过 3GB'
   }
   if (typeof config.validateFileName === 'function') {
     const pureName = file.name.split('/').pop()?.split('\\').pop() || file.name

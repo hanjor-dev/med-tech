@@ -757,9 +757,10 @@ const handleReject = async () => {
 const handleDownloadFile = (fileId: string, fileName: string) => {
   const token = Session.get('token') || ''
   const url = `/yi/basic/file/download/${fileId}`
+  console.log(url, 'url')
   const a = document.createElement('a')
   a.href = url
-  a.download = fileName
+  a.download = encodeURIComponent(fileName)
   if (token) a.setAttribute('Authorization', token)
   document.body.appendChild(a)
   a.click()

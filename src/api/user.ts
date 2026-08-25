@@ -59,6 +59,7 @@ export interface UserForm {
   assetNumber?: string
   chargingTemplateId?: number
   centerId?: number
+  managedOrgIds?: number[]
 }
 
 export interface UserQuery {

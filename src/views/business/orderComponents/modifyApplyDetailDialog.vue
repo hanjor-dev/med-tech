@@ -136,7 +136,7 @@
       </div>
     </div>
 
-    <template #footer-btn v-if="detail?.status === 0">
+    <template #footer v-if="detail?.status === 0">
       <div class="dlr-actions">
         <div class="action-btn action-btn-approve" :class="{ 'is-loading': approveLoading }"
           @click="handleApprove">

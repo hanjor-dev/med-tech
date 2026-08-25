@@ -54,7 +54,12 @@
           </el-table-column>
           <el-table-column prop="statusName" label="状态" width="90" align="center">
             <template #default="{ row }">
-              <el-tag size="small" :type="statusTagType(row.status)" effect="plain">
+              <el-tag size="small" effect="plain"
+                :style="{
+                  backgroundColor: row.statusColor?.bgColor || '#f3f4f6',
+                  borderColor: row.statusColor?.bdColor || '#e5e7eb',
+                  color: row.statusColor?.color || '#6b7280',
+                }">
                 {{ row.statusName }}
               </el-tag>
             </template>
@@ -220,12 +225,6 @@ const onUploadPrev = (payload: { formData: DraftDTO | null; draftId: number | nu
 }
 
 // ── 辅助 ─────────────────────────────────────────────────────────────
-
-const statusTagType = (status: number) => {
-  if (status === 1) return ''
-  if (status === 3) return 'danger'
-  return 'info'
-}
 
 const isExpiringSoon = (expiresAt: string) => {
   if (!expiresAt) return false

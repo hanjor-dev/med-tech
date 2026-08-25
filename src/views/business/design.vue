@@ -94,9 +94,14 @@
                 </template>
                 <template #default="{ row }">
                   <div class="status-cell">
-                    <el-tag size="small" :type="statusTagType(row.status)" effect="light">
-                      {{ row.statusName }}
-                    </el-tag>
+                    <el-tag size="small" effect="light"
+                    :style="{
+                      backgroundColor: row.statusColor?.bgColor || '#f3f4f6',
+                      borderColor: row.statusColor?.bdColor || '#e5e7eb',
+                      color: row.statusColor?.color || '#6b7280',
+                    }">
+                    {{ row.statusName }}
+                  </el-tag>
                   </div>
                 </template>
               </el-table-column>
@@ -401,7 +406,7 @@
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="QR Code with Text" class="final-qr" />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
+      <!-- <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div> -->
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -514,7 +519,8 @@ const buildShareQrImage = async (qrDataUrl: string) => {
 
   const padding = 12
   const width = qrImg.width
-  const height = qrImg.height + padding * 2
+  const footerHeight = 20
+  const height = qrImg.height + padding * 2 + footerHeight
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -534,7 +540,7 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.font = labelFont
   const metrics = ctx.measureText(label)
   const labelW = metrics.width + 16
-  const labelH = 28
+  const labelH = 30
   ctx.fillStyle = '#ffffff'
   ctx.beginPath()
   ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
@@ -544,6 +550,13 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.textBaseline = 'middle'
   ctx.fillText(label, cx, cy)
 
+  const lineHeight = 10
+  const nameY =  qrY + qrImg.height + lineHeight * 1.1
+  ctx.fillStyle = '#374151'
+  ctx.font = 'bold 14px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
   qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
 
@@ -732,18 +745,6 @@ const handleExport = async () => {
     ElMessage.success('导出成功')
   } catch (e: any) {
     ElMessage.error(e?.message || '导出失败')
-  }
-}
-
-// ── 状态标签类型 ──────────────────────────────────────────────────
-
-const statusTagType = (status: number): '' | 'info' | 'warning' | 'danger' | 'success' => {
-  switch (status) {
-    case 2010: return 'info'
-    case 2020: return 'warning'
-    case 2040: return '' // violet default
-    case 2060: return 'danger'
-    default: return 'info'
   }
 }
 
@@ -945,8 +946,11 @@ const handleDocumentPreview = async (row: DesignWorkorderVO) => {
     // 使用 qrcode 生成二维码
     const base64Data = await QRCode.toDataURL(qrUrl, {
       width: 240,
-      margin: 2,
-      errorCorrectionLevel: 'M'
+      margin: 3,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#000000',
+      },
     })
     await buildShareQrImage(base64Data)
     // 上传二维码

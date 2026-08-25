@@ -114,6 +114,14 @@ const handleViewDetail = (row: ModifyApplyVO) => {
   showDetailDialog.value = true
 }
 
+// 供外部调用：打开详情弹框
+const openDetail = (params: { id: number; applyId?: number }) => {
+  currentApplyId.value = params.applyId || params.id
+  currentApply.value = null
+  showDetailDialog.value = true
+}
+
+
 const handleAuditSuccess = () => {
   emit('success')
   fetchList()
@@ -150,6 +158,7 @@ const handlePageChange = (page: number) => {
 
 defineExpose({
   fetchList,
+  openDetail,
 })
 const route = useRoute()
 const router = useRouter()

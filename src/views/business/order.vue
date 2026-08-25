@@ -72,10 +72,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useRoute, useRouter } from 'vue-router'
 import {
-  EditPen, List, Plus
+  EditPen, List, Plus, Clock, Brush
 } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import orderDraftList from './orderComponents/draft.vue'
@@ -85,6 +86,7 @@ import modifyApplyList from './orderComponents/modifyApplyList.vue'
 import cancelApplyList from './orderComponents/cancelApplyList.vue'
 import { getDictOptions } from '@/utils/dict'
 import type { DraftVO } from '@/api/order'
+import { getOrderStatus } from '@/api/order'
 
 // ── 子组件 Ref ─────────────────────────────────────────────────────────
 
@@ -102,6 +104,8 @@ const listTemplateRef = ref()
 
 const draftCount = ref(0)
 const orderCount = ref(0)
+const pendingCount = ref(0)
+const designingCount = ref(0)
 
 const switchTab = (tab: TabType) => {
   if (activeTab.value === tab) return
@@ -132,7 +136,8 @@ const onRedirectCancelApply = (applyId: number | string) => {
 
 const stats = computed(() => [
   { label: '总订单', value: orderCount.value > 0 ? orderCount.value.toLocaleString() : '—', icon: List },
-  { label: '草稿', value: draftCount.value > 0 ? draftCount.value.toLocaleString() : '—', icon: EditPen },
+  { label: '待审核', value: pendingCount.value > 0 ? pendingCount.value.toLocaleString() : '—', icon: Clock },
+  { label: '设计中', value: designingCount.value > 0 ? designingCount.value.toLocaleString() : '—', icon: Brush },
 ])
 
 // ── 筛选条件（按 Tab 返回不同配置） ─────────────────────────────────
@@ -156,7 +161,9 @@ const filterInputs = computed(() => {
 const filterSelects = computed(() => {
   if (activeTab.value === 'order') {
     return [
-      { modelKey: 'businessType', placeholder: '全部业务类型', options: businessTypeOptions.value },
+      { modelKey: 'businessType', placeholder: '业务类型', options: businessTypeOptions.value },
+      { modelKey: 'status', placeholder: '全部状态', options: orderStatusOptions.value },
+      { modelKey: 'needsPhysicalDelivery', placeholder: '是否实体交付', options: needsPhysicalDeliveryOptions.value },
     ]
   }
   if(activeTab.value === 'modifyApply') {
@@ -190,6 +197,23 @@ const statusOptions = ref<{ label: string; value: string }[]>([
   { label: '已驳回', value: '2' },
   { label: '已过期', value: '3' },
 ])
+
+const needsPhysicalDeliveryOptions = ref<{ label: string; value: number }[]>([
+  { label: '是', value: 1 },
+  { label: '否', value: 0 },
+])
+
+const orderStatusOptions = ref<{ label: string; value: string }[]>([])
+
+// 获取订单状态列表
+const fetchOrderStatusOptions = async () => {
+  try {
+    const res = await getOrderStatus()
+    orderStatusOptions.value = res
+  } catch (error) {
+    console.error('获取订单状态列表失败', error)
+  }
+}
 
 const cancelApplyStatusOptions = ref<{ label: string; value: number }[]>([
   { label: '待审核', value: 1 },
@@ -335,12 +359,30 @@ const loadFilterOptions = async () => {
     if (bizRes) {
       businessTypeOptions.value = bizRes.map((d: any) => ({ label: d.label, value: d.value }))
     }
+    await fetchOrderStatusOptions()
   } catch { /* ignore */ }
 }
 
 onMounted(() => {
   loadFilterOptions()
 })
+
+// 监听路由 query 参数处理通知跳转
+const route = useRoute()
+const router = useRouter()
+
+watch(() => route.query.tab, (tab) => {
+  if (tab === 'modifyApply') {
+    switchTab('modifyApply')
+    nextTick(() => {
+      const detailId = route.query.detailId
+      if (detailId) {
+        ;(modifyApplyListRef.value as any)?.openDetail({ id: Number(detailId) })
+        router.replace({ query: {} })
+      }
+    })
+  }
+}, { immediate: true })
 </script>
 
 <style lang="scss" scoped>
