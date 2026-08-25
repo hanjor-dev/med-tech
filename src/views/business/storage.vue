@@ -78,7 +78,7 @@
             <!-- 状态 -->
             <el-table-column v-else-if="col.field === 'status'" :label="col.label" :width="col.width || 90" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row.status" size="small" :style="statusStyle(row.status)" round>{{ statusLabel(row.status) }}</el-tag>
+                <el-tag v-if="row.status" size="small" :style="statusStyle(row.status, row.statusColor)" round>{{ statusLabel(row.status) }}</el-tag>
                 <span v-else>—</span>
               </template>
             </el-table-column>

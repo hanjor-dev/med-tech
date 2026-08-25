@@ -139,7 +139,7 @@
               </el-table-column>
               <el-table-column v-else-if="col.field === 'statusName'" :label="col.label" :width="col.width || 110" align="center">
                 <template #default="{ row }">
-                  <el-tag size="small" :style="statusStyle(row.status)" round>{{ statusLabel(row.status) }}</el-tag>
+                  <el-tag size="small" :style="statusStyle(row.status, row.statusColor)" round>{{ statusLabel(row.status) }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column v-else-if="col.field === 'orderTypeName'" :label="col.label" :width="col.width || 100" align="center">

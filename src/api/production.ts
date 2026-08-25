@@ -42,6 +42,11 @@ export interface ProductionRecordVO {
   unqualifiedCount: number
   hasRedoProduct: number
   status: number
+  statusColor?: {
+    bgColor?: string
+    bdColor?: string
+    color?: string
+  }
   currentProcess: string | null
   currentProcessName: string | null
   qrCodeUrl: string
