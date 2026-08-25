@@ -37,9 +37,30 @@
               <el-tag size="small" type="info" effect="plain">{{ row.businessTypeName }}</el-tag>
             </template>
           </el-table-column>
+          <el-table-column prop="rebuildProjectList" label="重建项目" width="160" align="center">
+            <template #default="{ row }">
+              <div class="project-tags">
+                <template v-if="row.rebuildProjectList && row.rebuildProjectList.length > 0">
+                  <el-tag v-for="p in row.rebuildProjectList.slice(0, 2)" :key="p.projectName" size="small"
+                    type="primary" effect="plain">
+                    {{ p.projectName }}
+                  </el-tag>
+                  <span v-if="row.rebuildProjectList.length > 2" style="font-size: 11px;">
+                    +{{ row.rebuildProjectList.length - 2 }}
+                  </span>
+                </template>
+                <span v-else>—</span>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column prop="statusName" label="状态" width="90" align="center">
             <template #default="{ row }">
-              <el-tag size="small" type="success" effect="plain">{{ row.statusName }}</el-tag>
+              <el-tag size="small" effect="plain"
+                :style="{
+                  backgroundColor: row.statusColor?.bgColor || '#f3f4f6',
+                  borderColor: row.statusColor?.bdColor || '#e5e7eb',
+                  color: row.statusColor?.color || '#6b7280',
+                }">{{ row.statusName }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="classicCaseTime" label="标记时间" min-width="160">
@@ -209,5 +230,20 @@ onMounted(() => {
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
   font-size: 12.5px;
   color: #2f5bff;
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+
+  .el-tag {
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 </style>

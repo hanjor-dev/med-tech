@@ -136,10 +136,14 @@ async function handleClick(msg: NotificationMessage) {
 function handleView(msg: NotificationMessage) {
 	if (msg.jumpUrl && msg.bizId) {
 		const isCancelApply = msg.jumpUrl === '/order/cancel-apply/audit'
-		const targetPath = isCancelApply ? '/order' : msg.jumpUrl
+		const isModifyApply = msg.jumpUrl === '/modifyApply'
+		const targetPath = isCancelApply || isModifyApply ? '/order' : msg.jumpUrl
 		const query: Record<string, string> = { detailId: String(msg.bizId) }
 		if (isCancelApply) {
 			query.jumpUrl = msg.jumpUrl
+		}
+		if (isModifyApply) {
+			query.tab = 'modifyApply'
 		}
 		try { router.push({ path: targetPath, query }) } catch { }
 		emit('close')

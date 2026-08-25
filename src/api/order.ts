@@ -198,6 +198,7 @@ export interface OrderVO {
   hospitalDeptName: string
   doctorId: number
   doctorName: string
+  doctorPhone?: string
   patientName: string
   patientAge: number
   patientGender: string
@@ -219,7 +220,12 @@ export interface OrderVO {
   pendingModifyApplyStatus?: string | null
   /** 有申请时的申请ID */
   pendingModifyApplyId?: number | null
+  /** 修改审核状态：0=待审核，1=审核通过，2=审核未通过 */
+  modifyAuditStatus?: number
   version: number
+  imageDataFiles?: ImageFileVO[]
+  imageReportFiles?: ImageFileVO[]
+  approvalFiles?: ImageFileVO[]
 }
 
 /** 订单分页响应 */
@@ -907,8 +913,8 @@ export async function getOrderPhase(): Promise<void> {
   await $axios('/flow/select/phases', { method: 'get' })
 }
 
-export async function getOrderStatus(phase: number): Promise<Array<{ label: string; value: string }>> {
-  const res: any = await $axios('/flow/select/statuses', { method: 'get', params: { phase } })
+export async function getOrderStatus(phase?: number): Promise<Array<{ label: string; value: string }>> {
+  const res: any = await $axios('/flow/select/statuses', { method: 'get', params: phase !== undefined ? { phase } : {} })
   const list: any[] = Array.isArray(res) ? res : (res?.list ?? res?.data ?? [])
   return list.map((item: any) => ({
     label: item.name,

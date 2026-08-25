@@ -103,6 +103,14 @@ const uploadRef = ref<InstanceType<typeof uploadFileCustom>>()
 
 // 影像数据是否必填（系统配置 order.image.required）
 const imageDataRequired = ref(true)
+// 影像数据文件格式（系统配置 order.image.data.allowed_extensions）
+const imageDataAccept = ref('.zip,.rar,.7z,.tar')
+// 影像数据文件大小限制 MB（系统配置 order.image.data.max_size_mb）
+const imageDataMaxSizeMb = ref(3072)
+// 影像报告文件格式（系统配置 order.image.report.allowed_extensions）
+const imageReportAccept = ref('.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx')
+// 影像报告文件大小限制 MB（系统配置 order.image.report.max_size_mb）
+const imageReportMaxSizeMb = ref(3072)
 
 const parseConfigBoolean = (val: unknown): boolean => {
   if (val === true || val === 1) return true
@@ -113,12 +121,31 @@ const parseConfigBoolean = (val: unknown): boolean => {
   return false
 }
 
+const parseConfigNumber = (val: unknown, fallback: number): number => {
+  if (typeof val === 'number') return val
+  if (typeof val === 'string') {
+    const parsed = parseInt(val.trim(), 10)
+    return isNaN(parsed) ? fallback : parsed
+  }
+  return fallback
+}
+
 const loadImageRequiredConfig = async () => {
   try {
-    const config: any = await getConfigDetailByKey('order.image.required')
-    imageDataRequired.value = parseConfigBoolean(config?.configValue)
+    const [requiredRes, dataAcceptRes, dataMaxSizeRes, reportAcceptRes, reportMaxSizeRes] = await Promise.all([
+      getConfigDetailByKey('order.image.required'),
+      getConfigDetailByKey('order.image.data.allowed_extensions'),
+      getConfigDetailByKey('order.image.data.max_size_mb'),
+      getConfigDetailByKey('order.image.report.allowed_extensions'),
+      getConfigDetailByKey('order.image.report.max_size_mb'),
+    ])
+    imageDataRequired.value = parseConfigBoolean((requiredRes as any)?.configValue)
+    imageDataAccept.value = (dataAcceptRes as any)?.configValue || '.zip,.rar,.7z,.tar'
+    imageDataMaxSizeMb.value = parseConfigNumber((dataMaxSizeRes as any)?.configValue, 3072)
+    imageReportAccept.value = (reportAcceptRes as any)?.configValue || '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx'
+    imageReportMaxSizeMb.value = parseConfigNumber((reportMaxSizeRes as any)?.configValue, 3072)
   } catch {
-    imageDataRequired.value = true
+    // 使用默认值
   }
 }
 
@@ -145,23 +172,35 @@ const clearFileMapCache = () => {
 // ─────────────────────────────────────────────────────────────────
 // File type config
 // ─────────────────────────────────────────────────────────────────
+
+// 解析 accept 字符串生成 formats 数组
+const parseAcceptToFormats = (accept: string): string[] => {
+  return accept
+    .split(',')
+    .map(e => e.trim().toUpperCase().replace(/^\./, ''))
+    .filter(Boolean)
+}
+
 const fileTypes = computed<FileTypeConfig[]>(() => {
   const types: FileTypeConfig[] = []
+
+  const imageDataFormats = parseAcceptToFormats(imageDataAccept.value)
 
   types.push({
     type: 'imageData',
     label: '影像数据文件',
     num: '01',
     bizType: '10.1',
-    accept: '.zip,.rar,.7z,.tar',
+    accept: imageDataAccept.value,
     required: isModifyMode.value ? true : imageDataRequired.value,
     dropText: '影像数据文件',
     dropSub: 'CT/MRI等医学影像文件',
-    formats: [ 'ZIP', 'RAR', '7Z', 'TAR'],
+    formats: imageDataFormats,
     iconColor: 'pkg',
     uploadApi: '/yi/basic/file/upload-multiple?bizType=10.1',
     uploadBatch: true,
     uploadDebounce: 0,
+    maxSizeMb: imageDataMaxSizeMb.value,
     initExisting: async () => {
       if (cachedFileMap.value.imageData?.length) return []
       if (props.orderId) {
@@ -176,20 +215,23 @@ const fileTypes = computed<FileTypeConfig[]>(() => {
     },
   })
 
+  const imageReportFormats = parseAcceptToFormats(imageReportAccept.value)
+
   types.push({
     type: 'imageReport',
     label: '影像报告文件',
     num: '02',
     bizType: '10.2',
-    accept: '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx',
+    accept: imageReportAccept.value,
     required: false,
     dropText: '影像报告文件',
     dropSub: '诊断报告、检查单等',
-    formats: ['PDF', 'JPG', 'PNG', 'DOC', 'DOCX', 'XLS', 'XLSX', 'PPT', 'PPTX', ],
+    formats: imageReportFormats,
     iconColor: 'report',
     uploadApi: '/yi/basic/file/upload-multiple?bizType=10.2',
     uploadBatch: true,
     uploadDebounce: 0,
+    maxSizeMb: imageReportMaxSizeMb.value,
     initExisting: async () => {
       if (cachedFileMap.value.imageReport?.length) return []
       if (props.orderId) {

@@ -294,7 +294,12 @@
               </template>
               <template #default="{ row }">
                 <div class="status-cell">
-                  <el-tag size="small" :type="orderStatusTagType(row.statusName)" effect="light">
+                  <el-tag size="small" effect="light"
+                    :style="{
+                      backgroundColor: row.statusColor?.bgColor || '#f3f4f6',
+                      borderColor: row.statusColor?.bdColor || '#e5e7eb',
+                      color: row.statusColor?.color || '#6b7280',
+                    }">
                     {{ row.statusName }}
                   </el-tag>
                 </div>
@@ -686,7 +691,7 @@
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="二维码" class="qrcode-img" />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
+      <!-- <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div> -->
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -729,9 +734,12 @@ import {
   orderSubmit,
   orderWithdraw,
   orderDelete,
+  orderModifyApply,
   type OrderVO,
   type OrderPageQuery,
   type DraftDTO,
+  type ImageFileVO,
+  type OrderModifyFullDTO,
   columnConfigGet,
   orderModifyLogs,
   orderCancel,
@@ -752,6 +760,18 @@ defineOptions({ name: 'OrderList' })
 const userInfo = useUserInfo()
 
 const canModifyOrder = computed(() => userInfo.hasPermission('order:Modify'))
+
+// 业务员/设计师角色判断
+const isSalesmanOrDesigner = computed(() => {
+  const roleCode = userInfo.userInfos.roleCode
+  return roleCode ? ['salesman', 'designer', 'designer-manager'].includes(roleCode) : false
+})
+
+// 是否为管理员或企业管理员
+const isAdminOrCompanyAdmin = computed(() => {
+  const roleCode = userInfo.userInfos.roleCode
+  return roleCode ? ['admin', 'company-admin'].includes(roleCode) : false
+})
 
 const emit = defineEmits<OrderListEmits>()
 
@@ -950,14 +970,6 @@ const loadColumnConfig = async () => {
 
 // ── 辅助 ──────────────────────────────────────────────────────────────
 
-const orderStatusTagType = (statusName: string) => {
-  if (statusName.includes('中')) return 'primary'
-  if (statusName.includes('完成')) return 'success'
-  if (statusName.includes('驳回')) return 'warning'
-  if (statusName.includes('取消')) return 'info'
-  return 'info'
-}
-
 const tableRowClass = () => ''
 
 // ── 表格横向拖拽滚动 ──────────────────────────────────────────────
@@ -1085,6 +1097,69 @@ const modifyingFormData = ref<DraftDTO | null>(null)
 const modifyRestoredFormData = ref<DraftDTO | null>(null)
 
 const handleModify = async (row: OrderVO) => {
+  // 业务员/设计师在设计阶段时，根据 modifyAuditStatus 判断
+  if (isSalesmanOrDesigner.value && row.phase === 20) {
+    if (row.modifyAuditStatus === 1) {
+      // 审核已通过，直接打开修改页面
+      try {
+        const orderInfo = await orderDetail(row.id) as OrderVO
+        modifyingOrder.value = orderInfo
+        modifyingFormData.value = null
+        modifyRestoredFormData.value = null
+        showModifyDialog.value = true
+      } catch {
+        ElMessage.error('加载订单详情失败')
+      }
+      return
+    } else if (row.modifyAuditStatus === 2) {
+      // 审核未通过，弹出提示
+      ElMessage.error('该订单的修改审核未通过，无法修改')
+      return
+    } else if (row.modifyAuditStatus === 0) {
+      // 待审核，询问是否提交申请
+      try {
+        await ElMessageBox.confirm('当前阶段不能直接修改，是否提交至设计部门确认？', '提示', {
+          confirmButtonText: '确认',
+          cancelButtonText: '取消',
+          type: 'warning',
+        })
+      } catch {
+        return
+      }
+      try {
+        const orderInfo = await orderDetail(row.id) as OrderVO
+        await orderModifyApply(row.id, buildModifyFullPayload(orderInfo))
+        ElMessage.success('已提交至设计部门确认')
+        fetchList()
+      } catch {
+        ElMessage.error('提交修改申请失败')
+      }
+      return
+    }
+  }
+
+  // 业务员在订单阶段时，根据 modifyAuditStatus 判断
+  if (isSalesmanOrDesigner.value && row.phase === 10) {
+    if (row.modifyAuditStatus === 1 || row.modifyAuditStatus === 0) {
+      // 审核已通过或无申请，直接打开修改页面
+      try {
+        const orderInfo = await orderDetail(row.id) as OrderVO
+        modifyingOrder.value = orderInfo
+        modifyingFormData.value = null
+        modifyRestoredFormData.value = null
+        showModifyDialog.value = true
+      } catch {
+        ElMessage.error('加载订单详情失败')
+      }
+      return
+    } else if (row.modifyAuditStatus === 2) {
+      // 审核未通过，弹出提示
+      ElMessage.error('该订单的修改审核未通过，无法修改')
+      return
+    }
+  }
+
+  // 其他情况：管理员，直接打开修改页面
   try {
     const orderInfo = await orderDetail(row.id) as OrderVO
     modifyingOrder.value = orderInfo
@@ -1093,6 +1168,40 @@ const handleModify = async (row: OrderVO) => {
     showModifyDialog.value = true
   } catch {
     ElMessage.error('加载订单详情失败')
+  }
+}
+
+// 构建订单完整修改的 payload
+const buildModifyFullPayload = (orderInfo: OrderVO): OrderModifyFullDTO => {
+  return {
+    orderType: orderInfo.orderType,
+    needsPhysicalDelivery: orderInfo.needsPhysicalDelivery,
+    businessType: orderInfo.businessType,
+    hospitalId: orderInfo.hospitalId,
+    hospitalDeptId: orderInfo.hospitalDeptId,
+    doctorId: orderInfo.doctorId,
+    doctorName: orderInfo.doctorName,
+    doctorPhone: orderInfo.doctorPhone,
+    patientName: orderInfo.patientName,
+    patientAge: orderInfo.patientAge,
+    patientGender: orderInfo.patientGender,
+    isUrgent: orderInfo.isUrgent,
+    isPostal: orderInfo.isPostal,
+    postalAddress: orderInfo.postalAddress,
+    expectedDeliveryDate: orderInfo.expectedDeliveryDate,
+    items: orderInfo.items?.map(item => ({
+      id: item.id,
+      bodyPartId: item.bodyPartId,
+      bodyPartName: item.bodyPartName,
+      projectId: item.projectId,
+      projectName: item.projectName,
+      projectDesc: item.projectDesc,
+      formingRequirement: item.formingRequirement,
+      otherRequirement: item.otherRequirement,
+    })),
+    imageDataFileIds: orderInfo.imageDataFiles?.map((f: ImageFileVO) => f.fileId),
+    imageReportFileIds: orderInfo.imageReportFiles?.map((f: ImageFileVO) => f.fileId),
+    approvalFileIds: orderInfo.approvalFiles?.map((f: ImageFileVO) => f.fileId),
   }
 }
 
@@ -1171,7 +1280,8 @@ const buildShareQrImage = async (qrDataUrl: string) => {
 
   const padding = 12
   const width = qrImg.width
-  const height = qrImg.height + padding * 2
+  const footerHeight = 20
+  const height = qrImg.height + padding * 2 + footerHeight
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -1191,7 +1301,7 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.font = labelFont
   const metrics = ctx.measureText(label)
   const labelW = metrics.width + 16
-  const labelH = 28
+  const labelH = 30
   ctx.fillStyle = '#ffffff'
   ctx.beginPath()
   ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
@@ -1200,6 +1310,15 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(label, cx, cy)
+
+  const lineHeight = 10
+  const nameY =  qrY + qrImg.height + lineHeight * 1.1
+  ctx.fillStyle = '#374151'
+  ctx.font = 'bold 14px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
+
 
   qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
@@ -1671,4 +1790,5 @@ onMounted(() => {
   display: flex;
   align-items: center;
 }
+
 </style>

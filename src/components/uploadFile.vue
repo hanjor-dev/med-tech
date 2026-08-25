@@ -77,6 +77,8 @@ interface FileUploadProps {
   draggable?: boolean
   accept?: string
   autoUpload?: boolean
+  /** 最大文件大小（MB），默认不限制 */
+  maxSizeMb?: number
   
   // 按钮配置
   buttonText?: string
@@ -159,14 +161,16 @@ const beforeUpload: UploadProps['beforeUpload'] = (rawFile) => {
       return false
     }
   }
-  
-  // 文件大小检查（默认500KB）
-  // const maxSize = 500 * 1024
-  // if (rawFile.size > maxSize) {
-  //   ElMessage.error('文件大小不能超过 500KB!')
-  //   return false
-  // }
-  
+
+  // 文件大小检查
+  if (props.maxSizeMb) {
+    const maxSizeBytes = props.maxSizeMb * 1024 * 1024
+    if (rawFile.size > maxSizeBytes) {
+      ElMessage.error(`文件大小不能超过 ${props.maxSizeMb}MB!`)
+      return false
+    }
+  }
+
   return true
 }
 

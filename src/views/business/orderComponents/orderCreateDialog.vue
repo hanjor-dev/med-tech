@@ -24,9 +24,10 @@
             <el-col :span="8">
               <el-form-item label="是否需要实体交付" prop="needsPhysicalDelivery">
                 <el-select v-model="form.needsPhysicalDelivery" placeholder="请选择" style="width: 100%"
-                  :disabled="!canEditNeedsPhysicalDelivery">
+                  :disabled="!canEditNeedsPhysicalDelivery" @change="onNeedsPhysicalDeliveryChange">
                   <el-option label="是（需要实体交付）" :value="1" />
                   <el-option label="否（仅设计服务）" :value="0" />
+                  <el-option label="否（异地打印）" :value="2" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -43,7 +44,7 @@
               <el-form-item label="审批文件" :required="isTestOrAgent">
                 <uploadFile ref="approvalUploadRef" :upload-url="'/yi/basic/file/upload-multiple?bizType=10.20'"
                   :file-name="'files'" :multiple="true" :limit="10"
-                  :accept="'.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar'" :button-text="'上传审批文件'"
+                  :accept="approvalAccept" :max-size-mb="approvalMaxSizeMb" :button-text="'上传审批文件'"
                   :show-tips="false" :show-progress="true" @success="handleApprovalSuccess"
                   @remove="handleApprovalRemove" />
               </el-form-item>
@@ -170,12 +171,19 @@
                   @click="removeRebuildItem(idx)">删除</el-button>
               </div>
               <div class="rebuild-item-detail-fields">
-                <el-input v-model="item.projectDesc" placeholder="填写项目说明（可选）" clearable
-                  :disabled="!canEditRebuildItems" />
-                <el-input v-model="item.formingRequirement" placeholder="填写成形需求（可选）" clearable
-                  :disabled="!canEditRebuildItems" />
-                <el-input v-model="item.otherRequirement" placeholder="填写其他要求（可选）" clearable
-                  :disabled="!canEditRebuildItems" />
+                <div class="rebuild-field-display">
+                  <span class="field-label" v-if="item.projectDesc">项目说明：</span>
+                  <span class="field-value">{{ item.projectDesc || '-' }}</span>
+                </div>
+                <div class="rebuild-field-display">
+                  <span class="field-label" v-if="item.formingRequirement">成形需求：</span>
+                  <span class="field-value">{{ item.formingRequirement || '-' }}</span>
+                </div>
+                <div class="rebuild-field-input">
+                  <span class="field-label">其他要求：</span>
+                  <el-input v-model="item.otherRequirement" placeholder="填写其他要求（可选）" clearable
+                    :disabled="!canEditRebuildItems" />
+                </div>
               </div>
             </div>
           </div>
@@ -214,11 +222,11 @@
         :loading="saving">
         下一步，上传附件
       </el-button>
-      <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && !isPhaseDesign" type="primary"
+      <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary"
         @click="handleModifyNext" :loading="saving">
         下一步，修改附件
       </el-button>
-      <el-button class="btn btn-primary" v-if="isModifyMode" type="primary" @click="handleSaveModified"
+      <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary" @click="handleSaveModified"
         :loading="saving">
         确认修改
       </el-button>
@@ -256,6 +264,7 @@ import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildPr
 import imageAreaPicker from '@/components/imageAreaPicker.vue'
 import uploadFile from '@/components/uploadFile.vue'
 import { getDictOptions, type DictOption } from '@/utils/dict'
+import { getConfigDetailByKey } from '@/api/param'
 
 // ============================================================
 // Props / Emits
@@ -297,38 +306,96 @@ const dialogSubtitle = computed(() => {
 })
 
 // ============================================================
-// 修改模式 - 可编辑区域判断（由订单阶段决定）
+// 修改模式 - 可编辑区域判断（由角色 + 订单阶段决定）
 // ====================================
-// 订单阶段（phase === 10）：可编辑全部区域
-// 设计阶段（phase === 20）：可编辑基础信息（订单类型/是否实体交付/业务类型）+ 重建项目内容
+// 角色说明：
+// - 管理员/企业管理员（admin/company-admin）：可修改全部字段，无需判断阶段
+// - 业务员（salesman/salesman-self/regional-manager）：订单阶段直接修改，设计阶段提交申请，其他阶段不允许
+// - 设计师/设计师管理员（designer/designer-manager）：订单阶段不允许，设计阶段提交申请，其他阶段不允许
+// - 其他角色：不允许修改
+
+const userRoleCode = computed(() => userInfo.userInfos.roleCode || '')
+
+// 管理员/企业管理员
+const isAdminOrCompanyAdmin = computed(() => ['admin', 'company-admin'].includes(userRoleCode.value))
+
+// 业务员
+const isSalesman = computed(() => ['salesman', 'salesman-self', 'regional-manager'].includes(userRoleCode.value))
+
+// 设计师/设计师管理员
+const isDesigner = computed(() => ['designer', 'designer-manager'].includes(userRoleCode.value))
+
+// 订单阶段（phase === 10）
 const isPhaseOrder = computed(() => isModifyMode.value && (props.orderData as any)?.phase === 10)
+// 设计阶段（phase === 20）
 const isPhaseDesign = computed(() => isModifyMode.value && (props.orderData as any)?.phase === 20)
+
+// 管理员/企业管理员：始终可编辑全部字段
+const adminCanEditAll = computed(() => isAdminOrCompanyAdmin.value)
+
+// 业务员/设计师：表单是否可编辑（用于禁用整个表单）
+const salesmanOrDesignerCanEdit = computed(() => {
+  if (!isModifyMode.value) return true
+  if (isSalesman.value) {
+    // 业务员：订单阶段可编辑，设计阶段可编辑（提交申请），其他阶段不可编辑
+    return isPhaseOrder.value || isPhaseDesign.value
+  }
+  if (isDesigner.value) {
+    // 设计师：订单阶段不可编辑，设计阶段可编辑（提交申请），其他阶段不可编辑
+    return isPhaseDesign.value
+  }
+  return false
+})
+
+// 业务员/设计师在设计阶段提交修改时，需要走申请流程
+const needSubmitModifyApply = computed(() => {
+  if (!isModifyMode.value) return false
+  if (isSalesman.value) {
+    // 业务员在设计阶段需要提交申请
+    return isPhaseDesign.value
+  }
+  if (isDesigner.value) {
+    // 设计师在设计阶段需要提交申请
+    return isPhaseDesign.value
+  }
+  return false
+})
 
 const canEditBasicInfo = computed(() => {
   if (!isModifyMode.value) return true
-  return isPhaseOrder.value
+  if (isAdminOrCompanyAdmin.value) return true
+  return salesmanOrDesignerCanEdit.value
 })
 const canEditPatientInfo = computed(() => {
   if (!isModifyMode.value) return true
-  return isPhaseOrder.value
+  if (isAdminOrCompanyAdmin.value) return true
+  return salesmanOrDesignerCanEdit.value
 })
 const canEditRebuildItems = computed(() => {
   if (!isModifyMode.value) return true
-  return isPhaseOrder.value || isPhaseDesign.value
+  if (isAdminOrCompanyAdmin.value) return true
+  return salesmanOrDesignerCanEdit.value
 })
-const canEditFiles = computed(() => isModifyMode.value)
+const canEditFiles = computed(() => {
+  if (!isModifyMode.value) return true
+  if (isAdminOrCompanyAdmin.value) return true
+  return salesmanOrDesignerCanEdit.value
+})
 
 const canEditOrderTypeInModify = computed(() => {
   if (!isModifyMode.value) return canEditOrderType.value
-  return (isPhaseOrder.value || isPhaseDesign.value) && canEditOrderType.value
+  if (isAdminOrCompanyAdmin.value) return true
+  return salesmanOrDesignerCanEdit.value && canEditOrderType.value
 })
 const canEditNeedsPhysicalDelivery = computed(() => {
   if (!isModifyMode.value) return true
-  return isPhaseOrder.value || isPhaseDesign.value
+  if (isAdminOrCompanyAdmin.value) return true
+  return salesmanOrDesignerCanEdit.value
 })
 const canEditBusinessTypeInModify = computed(() => {
   if (!isModifyMode.value) return true
-  return isPhaseOrder.value || isPhaseDesign.value
+  if (isAdminOrCompanyAdmin.value) return true
+  return salesmanOrDesignerCanEdit.value
 })
 
 // 新建订单时订单类型由机构资质决定：
@@ -443,6 +510,39 @@ const form = reactive<OrderFormData>(getDefaultForm())
 // ── 审批文件上传 ──────────────────────────────────────────────
 const isTestOrAgent = computed(() => {
   return form.businessType === '11.2' || form.businessType === '11.3'
+})
+
+// 审批文件上传配置
+const approvalAccept = ref('.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar')
+const approvalMaxSizeMb = ref(100)
+
+const parseConfigNumber = (val: unknown, fallback: number): number => {
+  if (typeof val === 'number') return val
+  if (typeof val === 'string') {
+    const parsed = parseInt(val.trim(), 10)
+    return isNaN(parsed) ? fallback : parsed
+  }
+  return fallback
+}
+
+const loadApprovalConfig = async () => {
+  try {
+    const [acceptRes, maxSizeRes] = await Promise.all([
+      getConfigDetailByKey('org.cert.allowed_extensions'),
+      getConfigDetailByKey('org.cert.max_size_mb'),
+    ])
+    approvalAccept.value = (acceptRes as any)?.configValue || '.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar'
+    approvalMaxSizeMb.value = parseConfigNumber((maxSizeRes as any)?.configValue, 100)
+  } catch {
+    // 使用默认值
+  }
+}
+
+// 监听弹框打开，加载配置
+watch(visible, (val) => {
+  if (val) {
+    loadApprovalConfig()
+  }
 })
 
 const approvalUploadRef = ref()
@@ -752,6 +852,11 @@ const onPostalChange = (val: number) => {
   }
 }
 
+// 异地打印(2)等同于否(0)，传给后端时需要转换
+const onNeedsPhysicalDeliveryChange = (val: number) => {
+  // 仅本地记录用户选择的值，提交时会在 buildSubmitData/buildModifyFullPayload 中转换
+}
+
 // ============================================================
 // 保存逻辑
 // ============================================================
@@ -843,6 +948,37 @@ const handleSaveModified = async () => {
   if (!validateModifyForm()) return
   if (!props.orderData) return
 
+  // 管理员/企业管理员：直接调用 orderModifyFullV2
+  if (isAdminOrCompanyAdmin.value) {
+    saving.value = true
+    try {
+      await orderModifyFullV2(props.orderData.id, buildModifyFullPayload())
+      ElMessage.success('修改成功')
+      emit('success')
+      emit('update:modelValue', false)
+    } catch {
+    } finally {
+      saving.value = false
+    }
+    return
+  }
+
+  // 业务员/设计师在设计阶段：直接提交修改申请
+  if (needSubmitModifyApply.value) {
+    saving.value = true
+    try {
+      await orderModifyApply(props.orderData.id, buildModifyFullPayload())
+      ElMessage.success('已提交修改申请')
+      emit('success')
+      emit('update:modelValue', false)
+    } catch {
+    } finally {
+      saving.value = false
+    }
+    return
+  }
+
+  // 业务员在订单阶段：调用 orderModifyFullV2，超时时提示提交申请
   saving.value = true
   try {
     const res = await orderModifyFullV2(props.orderData.id, buildModifyFullPayload())
@@ -1162,6 +1298,40 @@ watch(visible, async (val) => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.rebuild-field-display {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rebuild-field-input {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rebuild-field-display .field-label {
+  color: #94a3b8;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.rebuild-field-input .field-label {
+  color: #94a3b8;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 32px;
+}
+
+.rebuild-field-display .field-value {
+  color: #475569;
+  word-break: break-all;
 }
 
 .rebuild-item-label {
