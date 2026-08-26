@@ -70,6 +70,7 @@ export interface ProductionRecordPageVO {
 interface FileInfo {
   fileName?: string
   fileUrl: string
+  downloadUrl?: string
   fileSize?: number
 }
 
@@ -116,6 +117,8 @@ export interface DeviceConfigVO {
   printDeviceId: number | null
   printDeviceCode: string | null
   printDeviceName: string | null
+  material?: string | null
+  printParams?: string | null
 }
 
 export interface PrinterGroupVO {

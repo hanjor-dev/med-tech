@@ -313,9 +313,11 @@ const loadData = async () => {
 
     if (config.value?.printDeviceId) selectedPrinterId.value = config.value.printDeviceId
     if (config.value?.productionBatchNo) form.productionNo = config.value.productionBatchNo
-    if (config.value?.material) form.material = config.value.material
 
     const detail = (detailRes as any).data ?? detailRes
+    // 默认材质：导板类（17.2）透明树脂，模型类（17.1）白色树脂；已保存的优先
+    form.material = config.value?.material
+      || (detail?.productCategory === '17.2' ? '透明树脂' : '白色树脂')
     if (detail?.products) {
       productList.value = detail.products
       detail.products.forEach((p: ProductionProductVO) => {
@@ -341,6 +343,12 @@ const goToStep = (step: number) => {
   currentStep.value = step
 }
 
+// 按参数名称写死的默认值（配置里没有 default 时兜底）
+const PRINT_PARAM_LABEL_DEFAULTS: Record<string, number> = {
+  '层厚': 0.1,
+  '激光器功率': 300,
+}
+
 const initPrintParamDefaults = () => {
   const config = processParamsConfig.value['print']
   if (!config) return
@@ -348,10 +356,12 @@ const initPrintParamDefaults = () => {
   Object.entries(config).forEach(([key, def]: [string, any]) => {
     if (def.type === 'switch' && def.dependents) {
       Object.entries(def.dependents).forEach(([dKey, dDef]: [string, any]) => {
-        if ((dDef as any).default !== undefined) printParams[dKey] = (dDef as any).default
+        const val = (dDef as any).default ?? PRINT_PARAM_LABEL_DEFAULTS[(dDef as any).label]
+        if (val !== undefined) printParams[dKey] = val
       })
-    } else if (def.default !== undefined) {
-      printParams[key] = def.default
+    } else {
+      const val = def.default ?? PRINT_PARAM_LABEL_DEFAULTS[def.label]
+      if (val !== undefined) printParams[key] = val
     }
   })
 }
