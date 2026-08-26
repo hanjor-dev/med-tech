@@ -1,5 +1,5 @@
 <template>
-  <dialog-modal v-model="visible" title="分配设计师" :subtitle="orderCode ? `订单号：${orderCode}` : ''" width="600px"
+  <dialog-modal v-model="visible" title="分配设计师" :subtitle="orderCode ? `订单号：${orderCode}` : ''" width="860px"
     @modal-close="handleClose">
     <div class="dialog-shell">
       <!-- 搜索栏 -->
@@ -61,11 +61,11 @@
                 <span v-if="props.currentDesignerId === d.userId" class="dla-card__current-badge">当前设计师</span>
               </div>
               <div class="dla-card__tags">
-                <span v-for="s in (d.specialtyNameList || d.specialtyList || []).slice(0, 3)" :key="s"
+                <span v-for="s in (d.specialtyNameList || d.specialtyList || []).slice(0, 2)" :key="s"
                   class="dla-card__tag">{{ s }}</span>
-                <span v-if="(d.specialtyNameList || d.specialtyList || []).length > 3"
+                <span v-if="(d.specialtyNameList || d.specialtyList || []).length > 2"
                   class="dla-card__tag dla-card__tag--more">+{{ (d.specialtyNameList || d.specialtyList || []).length -
-                    3 }}</span>
+                    2 }}</span>
               </div>
             </div>
 
@@ -398,8 +398,8 @@ $text-dim: #cbd5e1;
 
 // ─── List ──────────────────────────────────────────────────
 .dla-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding-bottom: 4px;
 }
@@ -409,12 +409,12 @@ $text-dim: #cbd5e1;
   position: relative;
   background: $surface;
   border: 1.5px solid $border;
-  border-radius: 14px;
-  padding: 14px 16px;
+  border-radius: 12px;
+  padding: 12px 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
   animation: dla-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 
@@ -453,13 +453,13 @@ $text-dim: #cbd5e1;
 
 // ─── Avatar ───────────────────────────────────────────────
 .dla-card__avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 900;
   flex-shrink: 0;
   letter-spacing: -0.5px;
@@ -559,8 +559,8 @@ $text-dim: #cbd5e1;
 
 .dla-card__load-ring {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
 
   svg {

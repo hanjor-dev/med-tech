@@ -200,7 +200,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl ?? '', f.fileUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -233,7 +233,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl ?? '', f.fileUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -295,7 +295,7 @@
                       <CircleCheckFilled />
                     </el-icon>
                     <el-button link size="small" class="dwd-pkg-file-chip__dl"
-                      @click="handleDownloadFile(f.filePath || String(f.id), f.fileName)">
+                      @click="handleDownloadFile(f.downloadUrl ?? '', f.fileUrl, f.fileName)">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2.5">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -313,7 +313,6 @@
                       <el-icon size="10" color="#0891b2">
                         <Document />
                       </el-icon>
-                      指令单
                       <span class="dwd-confirmed-badge" v-if="pkg.latestInstruction.isConfirmed === 1">
                         <span class="dwd-confirmed-badge__dot"></span>
                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -327,7 +326,7 @@
                       <div v-if="pkg.latestInstruction.templateFileUrl" class="dwd-pkg-ver__item">
                         <span>版本 {{ pkg.latestInstruction.version }}</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(pkg.latestInstruction!.templateFileId, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
+                          @click="handleDownloadFile(pkg.latestInstruction!.templateDownloadUrl ?? '', pkg.latestInstruction!.templateFileUrl, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -339,7 +338,7 @@
                       <div v-if="pkg.latestInstruction.revisedFileUrl" class="dwd-pkg-ver__item">
                         <span>修订版</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(pkg.latestInstruction!.revisedFileId, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
+                          @click="handleDownloadFile(pkg.latestInstruction!.revisedDownloadUrl ?? '', pkg.latestInstruction!.revisedFileUrl, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -370,7 +369,7 @@
                       <div v-if="drawing.templateFileUrl" class="dwd-pkg-ver__item">
                         <span>版本 {{ drawing.version }}</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(drawing.templateFileId, `图纸模板_v${drawing.version}.${getExt(drawing.templateFileUrl)}`)">
+                          @click="handleDownloadFile(drawing.templateDownloadUrl ?? '', drawing.templateFileUrl, `图纸模板_v${drawing.version}.${getExt(drawing.templateFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -382,7 +381,7 @@
                       <div v-if="drawing.revisedFileUrl" class="dwd-pkg-ver__item">
                         <span>修订版</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(drawing.revisedFileId, `图纸修订版.${getExt(drawing.revisedFileUrl)}`)">
+                          @click="handleDownloadFile(drawing.revisedDownloadUrl ?? '', drawing.revisedFileUrl, `图纸修订版.${getExt(drawing.revisedFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -440,7 +439,7 @@
                   <span class="dwd-img-card__name">{{ m.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ formatFileSize(m.fileSize) }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(m.fileId, m.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(m.downloadUrl ?? '', m.fileUrl, m.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -475,7 +474,7 @@
                   <span class="dwd-img-card__meta">{{ workorder.report.fileSizeText }}</span>
                 </div>
                 <el-button link class="dwd-img-card__dl"
-                  @click="handleDownloadFile(workorder.report!.id, workorder.report!.fileName)">
+                  @click="handleDownloadFile(workorder.report!.downloadUrl ?? '', workorder.report!.fileUrl, workorder.report!.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -754,12 +753,12 @@ const handleReject = async () => {
 }
 
 // ── 文件下载 ──────────────────────────────────────────────────────
-const handleDownloadFile = (fileId: string, fileName: string) => {
+const handleDownloadFile = (downloadUrl: string, fileUrl: string, fileName: string) => {
   const token = Session.get('token') || ''
-  const url = `/yi/basic/file/download/${fileId}`
+  const url = downloadUrl || fileUrl
   const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
+  a.href = url || ''
+  a.download = fileName || ''
   if (token) a.setAttribute('Authorization', token)
   document.body.appendChild(a)
   a.click()
@@ -1444,14 +1443,27 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 }
 
 .dwd-img-card__dl {
-  color: #94a3b8;
-  padding: 4px;
-  border-radius: 6px;
-  transition: all 0.15s;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(47, 91, 255, 0.06);
+  color: #2f5bff;
+  cursor: pointer;
+  transition: background 0.15s;
+  padding: 0 !important;
+  flex-shrink: 0;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    stroke: #2f5bff;
+  }
 
   &:hover {
-    color: #0891b2;
-    background: rgba(8, 145, 178, 0.06);
+    background: rgba(47, 91, 255, 0.12);
   }
 }
 

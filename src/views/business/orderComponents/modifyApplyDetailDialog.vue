@@ -130,21 +130,21 @@
       </div>
 
       <!-- 审核备注 -->
-      <div class="remark-section" v-if="detail?.status === 0">
+      <div class="remark-section" v-if="detail?.status === 1">
         <div class="section-title">审核备注</div>
         <el-input v-model="auditRemark" type="textarea" :rows="3" placeholder="请输入审核备注（驳回时建议填写）" />
       </div>
     </div>
 
-    <template #footer-btn v-if="detail?.status === 0">
+    <template #footer-btn>
       <div class="dlr-actions">
-        <div class="action-btn action-btn-approve" :class="{ 'is-loading': approveLoading }"
+        <div class="action-btn action-btn-approve" v-if="detail?.status === 1" :class="{ 'is-loading': approveLoading }"
           @click="handleApprove">
           <div class="action-content">
             <span class="action-label">审核通过</span>
           </div>
         </div>
-        <div class="action-btn action-btn-reject" :class="{ 'is-loading': rejectLoading }"
+        <div class="action-btn action-btn-reject" v-if="detail?.status === 1":class="{ 'is-loading': rejectLoading }"
           @click="handleReject">
           <div class="action-content">
             <span class="action-label">审核驳回</span>
@@ -152,6 +152,7 @@
         </div>
         <el-button class="btn-ghost" @click="handleClose">取消</el-button>
       </div>
+      
     </template>
   </dialog-modal>
 </template>
@@ -228,7 +229,6 @@ const fetchDetail = async () => {
     const res = await modifyApplyDetail(props.applyId)
     detail.value = res
   } catch {
-    ElMessage.error('加载详情失败')
   } finally {
     detailLoading.value = false
   }

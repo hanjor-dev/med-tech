@@ -49,6 +49,11 @@ export interface WarehouseRecordVO {
   qualifiedCount: number
   unqualifiedCount: number
   status: number
+  statusColor?: {
+    bgColor?: string
+    bdColor?: string
+    color?: string
+  }
   qrCodeUrl: string
   printStartTime: string
   printFinishTime: string
@@ -120,6 +125,11 @@ export interface WarehouseDetailVO {
   qualifiedCount: number
   unqualifiedCount: number
   status: number
+  statusColor?: {
+    bgColor?: string
+    bdColor?: string
+    color?: string
+  }
   qrCodeUrl: string
   printStartTime: string
   printFinishTime: string

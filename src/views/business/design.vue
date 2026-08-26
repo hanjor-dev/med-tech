@@ -94,9 +94,14 @@
                 </template>
                 <template #default="{ row }">
                   <div class="status-cell">
-                    <el-tag size="small" :type="statusTagType(row.status)" effect="light">
-                      {{ row.statusName }}
-                    </el-tag>
+                    <el-tag size="small" effect="light"
+                    :style="{
+                      backgroundColor: row.statusColor?.bgColor || '#f3f4f6',
+                      borderColor: row.statusColor?.bdColor || '#e5e7eb',
+                      color: row.statusColor?.color || '#6b7280',
+                    }">
+                    {{ row.statusName }}
+                  </el-tag>
                   </div>
                 </template>
               </el-table-column>
@@ -401,7 +406,7 @@
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="QR Code with Text" class="final-qr" />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
+      <!-- <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div> -->
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -440,7 +445,7 @@ import {
   type DesignWorkorderVO,
   type DesignWorkorderQuery,
 } from '@/api/design'
-import { orderCancel } from '@/api/order'
+import { orderCancel, getOrderStatus } from '@/api/order'
 import $axios from '@/utils/http'
 import pageBox from '@/components/pageBox.vue'
 import dayjs from 'dayjs'
@@ -462,7 +467,7 @@ const tableData = ref<DesignWorkorderVO[]>([])
 
 const pager = reactive({
   currentPage: 1,
-  pageSize: 20,
+  pageSize: 15,
   total: 0,
 })
 
@@ -514,7 +519,8 @@ const buildShareQrImage = async (qrDataUrl: string) => {
 
   const padding = 12
   const width = qrImg.width
-  const height = qrImg.height + padding * 2
+  const footerHeight = 20
+  const height = qrImg.height + padding * 2 + footerHeight
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -534,7 +540,7 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.font = labelFont
   const metrics = ctx.measureText(label)
   const labelW = metrics.width + 16
-  const labelH = 28
+  const labelH = 30
   ctx.fillStyle = '#ffffff'
   ctx.beginPath()
   ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
@@ -544,6 +550,13 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.textBaseline = 'middle'
   ctx.fillText(label, cx, cy)
 
+  const lineHeight = 10
+  const nameY =  qrY + qrImg.height + lineHeight * 1.1
+  ctx.fillStyle = '#374151'
+  ctx.font = 'bold 14px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
   qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
 
@@ -620,6 +633,18 @@ const stats = computed(() => {
 
 // ── 筛选配置 ───────────────────────────────────────────────────────
 
+const orderStatusOptions = ref<{ label: string; value: string; show?: boolean }[]>([])
+
+// 获取订单状态列表
+const fetchOrderStatusOptions = async () => {
+  try {
+    const res = await getOrderStatus()
+    orderStatusOptions.value = res.filter((item) => item.show)
+  } catch (error) {
+    console.error('获取订单状态列表失败', error)
+  }
+}
+
 const filterInputs = computed(() => [
   { modelKey: 'orderCode', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' },
 ])
@@ -630,6 +655,9 @@ const filterSelects = computed(() => [
       { label: '是', value: 1 },
       { label: '否', value: 0 },
     ],
+  },
+  {
+    modelKey: 'status', placeholder: '当前状态', options: orderStatusOptions.value,
   },
 ])
 
@@ -732,18 +760,6 @@ const handleExport = async () => {
     ElMessage.success('导出成功')
   } catch (e: any) {
     ElMessage.error(e?.message || '导出失败')
-  }
-}
-
-// ── 状态标签类型 ──────────────────────────────────────────────────
-
-const statusTagType = (status: number): '' | 'info' | 'warning' | 'danger' | 'success' => {
-  switch (status) {
-    case 2010: return 'info'
-    case 2020: return 'warning'
-    case 2040: return '' // violet default
-    case 2060: return 'danger'
-    default: return 'info'
   }
 }
 
@@ -945,8 +961,11 @@ const handleDocumentPreview = async (row: DesignWorkorderVO) => {
     // 使用 qrcode 生成二维码
     const base64Data = await QRCode.toDataURL(qrUrl, {
       width: 240,
-      margin: 2,
-      errorCorrectionLevel: 'M'
+      margin: 3,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#000000',
+      },
     })
     await buildShareQrImage(base64Data)
     // 上传二维码
@@ -1094,7 +1113,7 @@ watch(
 
 onMounted(async () => {
   await loadColumnConfig()
-  // const data = await getOrderStatus(20)
+  await fetchOrderStatusOptions()
   fetchList()
 })
 </script>
@@ -1487,5 +1506,44 @@ onMounted(async () => {
 .icon-tag {
   display: flex;
   align-items: center;
+}
+
+// ── 横向滚动条样式 ─────────────────────────────────────────────────
+
+.table-scroll-container {
+  :deep(.el-scrollbar__bar.is-horizontal) {
+    height: 12px;
+    opacity: 1 !important;
+
+    > div {
+      background: #2f5bff !important;
+      border-radius: 6px;
+      height: 10px !important;
+    }
+  }
+
+  &::-webkit-scrollbar {
+    height: 12px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #2f5bff;
+    border-radius: 6px;
+    border: 2px solid #f1f5f9;
+    background-clip: content-box;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #1e40ff;
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: #f1f5f9;
+  }
 }
 </style>

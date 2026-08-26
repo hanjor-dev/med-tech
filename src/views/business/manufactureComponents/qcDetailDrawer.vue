@@ -38,7 +38,7 @@
         <div class="dwd-order-grid">
           <div class="dwd-order-grid__label">生产状态</div>
           <div class="dwd-order-grid__value">
-            <el-tag size="small" :style="statusStyle(detail.status)">{{ statusLabel(detail.status) }}</el-tag>
+            <el-tag size="small" :style="statusStyle(detail.status, detail.statusColor)">{{ statusLabel(detail.status) }}</el-tag>
           </div>
           <div class="dwd-order-grid__label">流转卡编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.recordNo || '—' }}</div>

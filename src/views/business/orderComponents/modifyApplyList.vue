@@ -101,9 +101,9 @@ const currentApply = ref<ModifyApplyVO | null>(null)
 
 const getStatusType = (status: number) => {
   switch (status) {
-    case 0: return 'warning' // 待审核
-    case 1: return 'success' // 通过
-    case 2: return 'danger'  // 驳回
+    case 1: return 'warning' // 待审核
+    case 2: return 'success' // 通过
+    case 3: return 'danger'  // 驳回
     default: return 'info'
   }
 }
@@ -113,6 +113,14 @@ const handleViewDetail = (row: ModifyApplyVO) => {
   currentApply.value = row
   showDetailDialog.value = true
 }
+
+// 供外部调用：打开详情弹框
+const openDetail = (params: { id: number; applyId?: number }) => {
+  currentApplyId.value = params.applyId || params.id
+  currentApply.value = null
+  showDetailDialog.value = true
+}
+
 
 const handleAuditSuccess = () => {
   emit('success')
@@ -150,6 +158,7 @@ const handlePageChange = (page: number) => {
 
 defineExpose({
   fetchList,
+  openDetail,
 })
 const route = useRoute()
 const router = useRouter()
@@ -163,6 +172,11 @@ watch(() => route.query.detailId, (detailId) => {
     }
   }
 }, { immediate: true })
+
+watch(() => props.queryParams, () => {
+  pager.currentPage = 1
+  fetchList()
+}, { deep: true })
 
 onMounted(() => {
   fetchList()

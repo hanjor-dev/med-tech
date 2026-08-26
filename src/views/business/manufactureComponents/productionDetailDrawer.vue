@@ -50,7 +50,7 @@
         <div class="dwd-order-grid">
           <div class="dwd-order-grid__label">生产状态</div>
           <div class="dwd-order-grid__value">
-            <el-tag size="small" :style="statusStyle(detail.status)">
+            <el-tag size="small" :style="statusStyle(detail.status, detail.statusColor)">
               {{ statusLabel(detail.status) }}
             </el-tag>
           </div>

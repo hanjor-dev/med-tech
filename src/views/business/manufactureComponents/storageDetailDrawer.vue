@@ -45,6 +45,12 @@
 
         <!-- 字段列表 -->
         <div class="sdd-fields">
+          <div class="sdd-field">
+            <span class="sdd-field__label">状态</span>
+            <span class="sdd-field__value sdd-field__value--tag">
+              <el-tag size="small" :style="statusStyle(detail.status, detail.statusColor)">{{ statusLabel(detail.status) }}</el-tag>
+            </span>
+          </div>
           <div v-for="field in metaFields" :key="field.label" class="sdd-field">
             <span class="sdd-field__label">{{ field.label }}</span>
             <span class="sdd-field__value">{{ field.value || '—' }}</span>
@@ -143,6 +149,7 @@ import { Loading } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import { getWarehouseDetail, warehouseIn, warehouseOut, type WarehouseDetailVO } from '@/api/warehouse'
+import { statusLabel, statusStyle } from '../statusConfig'
 
 const props = defineProps<{
   modelValue: boolean
@@ -322,6 +329,10 @@ watch(() => props.modelValue, async (val) => {
   font-size: 11.5px; font-weight: 600; color: #374151;
   font-family: 'JetBrains Mono', 'SF Mono', monospace;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+}
+.sdd-field__value--tag {
+  display: flex; align-items: center;
+  font-family: inherit;
 }
 
 /* ── 右侧 ── */

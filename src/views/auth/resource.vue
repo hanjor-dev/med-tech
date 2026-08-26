@@ -1,6 +1,6 @@
 <template>
   <list-template page-class="resource" hero-eyebrow="系统管理" hero-title="资源权限管理" hero-desc="管理系统菜单结构和功能权限，维护系统功能入口"
-    :stats="stats" filter-searchable filter-search-placeholder="搜索名称..." :filter-selects="filterSelects" @filter-search="menuName = $event"
+    :stats="stats" filter-searchable filter-search-placeholder="搜索名称..." :filter-selects="filterSelects" @filter-search="onFilterInputTrigger"
      @filter-reset="handleReset" @filter-change="onFilterChange"
     :showFilterCreate="false">
 
@@ -541,10 +541,19 @@ const loadAllResources = async () => {
 const loadFunctionList = async () => {
   loading.value = true
   try {
-    const payload = {
+    const payload: any = {
       pageNum: funcPage.currentPage,
       pageSize: funcPage.pageSize,
       resourceType: 3 as ResourceType
+    }
+    // 带上筛选条件
+    const keyword = menuName.value.trim()
+    if (keyword) {
+      payload.resourceName = keyword
+    }
+    const status = filterValues.value.status
+    if (status === '1' || status === '0') {
+      payload.status = Number(status)
     }
     const funcRes = await getResourceList(payload) as any
     const funcData = funcRes.records
@@ -637,6 +646,14 @@ const handleCreate = () => {
 
 const onFilterChange = (key: string, value: string) => {
   filterValues.value[key] = value
+}
+
+const onFilterInputTrigger = (value: string) => {
+  menuName.value = value || ''
+  if (activeTab.value === 'function') {
+    funcPage.currentPage = 1
+    loadFunctionList()
+  }
 }
 
 const handleEditMenu = async (id: String) => {
@@ -740,6 +757,7 @@ const handleSave = async () => {
         }
         functionDialogVisible.value = false
         loadAllResources()
+        loadFunctionList()
       } catch {
         // error handled by interceptor
       }

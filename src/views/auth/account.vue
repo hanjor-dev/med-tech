@@ -42,7 +42,7 @@
             </el-table-column>
             <el-table-column label="账户分类" prop="accountTypeName" min-width="120">
               <template #default="{ row }">
-                <el-tag type="success">{{ row.accountTypeName || '-' }}</el-tag>
+                <el-tag :type="row.accountType === '6.1' ? 'primary' : 'warning'">{{ row.accountTypeName || '-' }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="所属部门" prop="deptName" min-width="120" show-overflow-tooltip>
@@ -387,6 +387,17 @@
                 </el-form-item>
               </el-col>
             </template>
+
+            <!-- 区域管理员：管理机构多选（排除已选的所属机构） -->
+            <el-col :span="12" v-if="showManagedOrgSelect">
+              <el-form-item label="管理机构" prop="managedOrgIds">
+                <el-select v-model="userForm.managedOrgIds" placeholder="请选择管理机构" style="width: 100%"
+                  multiple clearable collapse-tags collapse-tags-tooltip>
+                  <el-option v-for="item in filteredManagedOrgOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+
             <el-col :span="12">
               <el-form-item label="专业方向" v-if="isDesignerRole" prop="specialtyList">
                 <el-select v-model="userForm.specialtyList" placeholder="请选择专业方向（支持多选）" style="width: 100%" clearable
@@ -1079,11 +1090,39 @@ const loadProcessingCenterOptions = async () => {
   }
 }
 
+// 加载管理机构列表（经销商 orgType=1.2 / 服务商 orgType=1.4，状态正常 status=1）
+const loadManagedOrgOptions = async () => {
+  if (managedOrgOptions.value.length > 0) return
+  try {
+    const res: any = await orgAll()
+    const list: any[] = Array.isArray(res) ? res : (res?.data ?? [])
+    managedOrgOptions.value = list
+      .filter((o: any) => (o.orgType === '1.2' || o.orgType === '1.4') && o.status === 1)
+      .map((o: any) => ({ label: o.orgName, value: o.id }))
+  } catch {
+    // ignore
+  }
+}
+
 // 账户类型选项（用于筛选栏）
 const accountTypeOptions = ref<{ label: string; value: string }[]>([])
 
 // 加工中心选项列表
 const processingCenterOptions = ref<{ label: string; value: number }[]>([])
+
+// 管理机构选项列表
+const managedOrgOptions = ref<{ label: string; value: number }[]>([])
+
+// 是否显示管理机构选择（当角色为区域管理员 regional-manager 时）
+const showManagedOrgSelect = computed(() => {
+  const code = currentSelectedRole.value?.roleCode || ''
+  return code === 'regional-manager'
+})
+
+// 管理机构选项（排除已选的所属机构）
+const filteredManagedOrgOptions = computed(() => {
+  return managedOrgOptions.value.filter(o => o.value !== userForm.value.orgId)
+})
 
 // 是否显示加工中心选择（当角色为 production-worker 或 production-manager 时）
 const showProcessingCenter = computed(() => {
@@ -1405,6 +1444,8 @@ const handleRoleChange = async (value: number | undefined) => {
     userForm.value.orgId = undefined
     orgOptionsList.value = []
     showHospitalConfig.value = false
+    userForm.value.managedOrgIds = undefined
+    managedOrgOptions.value = []
     return
   }
   const selectedRole = roleOptions.value.find((r: any) => r.value === value)
@@ -1449,10 +1490,20 @@ const handleRoleChange = async (value: number | undefined) => {
   // 重置加工中心（角色变更时清空）
   userForm.value.centerId = undefined
 
-  // 加载加工中心列表（如果是生产角色）
   const roleCode = selectedRole?.roleCode || ''
+
+  // 加载加工中心列表（如果是生产角色）
   if (roleCode === 'production-worker' || roleCode === 'production-manager') {
     await loadProcessingCenterOptions()
+  }
+
+  // 加载管理机构列表（如果是区域管理员角色）
+  if (roleCode === 'regional-manager') {
+    await loadManagedOrgOptions()
+  } else {
+    // 切换为其他角色时隐藏并清空管理机构字段
+    userForm.value.managedOrgIds = undefined
+    managedOrgOptions.value = []
   }
 }
 
@@ -1546,6 +1597,7 @@ const handleCreate = async () => {
     remark: '',
     assetNumber: '',
     centerId: undefined,
+    managedOrgIds: undefined,
   }
   selectedHospitalTemplateIds.value = []
   hospitalCards.value = []
@@ -1554,6 +1606,7 @@ const handleCreate = async () => {
   orgOptionsList.value = []
   allDeptOptions.value = []
   showHospitalConfig.value = false
+  managedOrgOptions.value = []
   await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
   userDialogVisible.value = true
 }
@@ -1597,6 +1650,7 @@ const handleEdit = async (user: UserVO) => {
     // dataScopeType 为 hospitals：部门已带回机构，通过部门变更加载机构
     if (dataScopeType === 'hospitals' && detail.deptId) {
       await handleOuterDeptChange(detail.deptId)
+      userForm.value.orgId = detail.orgId
     } else {
       // dataScopeType 不为 hospitals：机构由角色关联配置自动带出
       if (detail.orgId) {
@@ -1616,6 +1670,10 @@ const handleEdit = async (user: UserVO) => {
     // 编辑模式：如果用户有 centerId，加载加工中心列表
     if (detail.centerId) {
       await loadProcessingCenterOptions()
+    }
+    // 编辑模式：如果用户有管理机构（区域管理员），加载管理机构列表
+    if (detail.managedOrgIds?.length > 0) {
+      await loadManagedOrgOptions()
     }
   } catch {
     // ignore

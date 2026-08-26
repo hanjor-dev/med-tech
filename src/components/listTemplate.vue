@@ -2,39 +2,43 @@
   <div class="list-page" :class="`list-page--${pageClass}`">
     <!-- Slot: page-header-extra — 插在 Hero 右侧，可在外部传入操作按钮等 -->
     <slot name="page-header-extra" />
-    <!-- Slot: page-hero-custom — 完全自定义 Hero（替代默认 Hero） -->
-    <slot name="page-hero-custom">
-      <!-- 默认 Page Hero -->
-      <div class="page-hero" v-if="!hideHero">
-        <div class="page-hero-text">
-          <div class="page-eyebrow">{{ heroEyebrow }}</div>
-          <h1 class="page-title">{{ heroTitle }}</h1>
-          <p class="page-desc">{{ heroDesc }}</p>
-        </div>
+    <!-- Hero + Stats 双栏布局 -->
+    <div class="page-hero-wrapper">
+      <!-- 左列：Hero + filter-bottom -->
+      <div class="page-hero-col-left">
+        <!-- Slot: page-hero-custom — 完全自定义 Hero（替代默认 Hero） -->
+        <slot name="page-hero-custom">
+          <!-- 默认 Page Hero -->
+          <div class="page-hero" v-if="!hideHero">
+            <div class="page-hero-eyebrow">{{ heroEyebrow }}</div>
+            <h1 class="page-hero-title">{{ heroTitle }}</h1>
+            <p class="page-hero-desc">{{ heroDesc }}</p>
+          </div>
+        </slot>
         <slot name="hero-right" />
-      </div>
-    </slot>
-    <!-- Slot: stats-row-custom — 完全自定义统计行 -->
-    <slot name="stats-row-custom">
-      <!-- 默认 Stats Row -->
-      <div class="stats-row" v-if="!hideStats && stats.length > 0"
-        :style="{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }">
-        <div class="stat-card" v-for="(stat, idx) in stats" :key="stat.label" :class="`stat-card--${idx}`">
-          <div>
-            <div class="stat-label">{{ stat.label }}</div>
-            <div class="stat-value">{{ stat.value }}</div>
-          </div>
-          <div class="stat-icon-wrap">
-            <el-icon>
-              <component :is="stat.icon" />
-            </el-icon>
-          </div>
+        <!-- Slot: filter-bottom — 如 Tab 栏，无内容时不渲染容器 -->
+        <div v-if="$slots['filter-bottom']" class="filter-bottom">
+          <slot name="filter-bottom" />
         </div>
       </div>
-    </slot>
-    <!-- Slot: filter-bottom — 如 Tab 栏，无内容时不渲染容器 -->
-    <div v-if="$slots['filter-bottom']" class="filter-bottom">
-      <slot name="filter-bottom" />
+      <!-- 右列：stats-row-custom，垂直居中 -->
+      <div class="page-hero-col-right">
+        <slot name="stats-row-custom">
+          <!-- 默认 Stats Row -->
+          <div class="hero-stat-row" v-if="!hideStats && stats.length > 0"
+            :style="{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }">
+            <div class="hero-stat-chip" v-for="(stat, idx) in stats" :key="stat.label" :class="`hero-stat-chip--${idx}`">
+              <div class="hero-stat-icon-wrap">
+                <el-icon><component :is="stat.icon" /></el-icon>
+              </div>
+              <div class="hero-stat-info">
+                <div class="hero-stat-value">{{ stat.value }}</div>
+                <div class="hero-stat-label">{{ stat.label }}</div>
+              </div>
+            </div>
+          </div>
+        </slot>
+      </div>
     </div>
     <!-- Slot: filter-bar-custom — 完全自定义筛选栏 -->
     <slot name="filter-bar-custom">
@@ -78,7 +82,7 @@
         <div>
           <template v-if="filterDateRanges && filterDateRanges.length">
             <el-date-picker v-for="f in filterDateRanges" :key="f.modelKey" v-model="filterDateRangesData[f.modelKey]"
-              type="daterange" range-separator="至" :start-placeholder="f.startPlaceholder || '开始日期'"
+              type="datetimerange" range-separator="至" :start-placeholder="f.startPlaceholder || '开始日期'"
               :end-placeholder="f.endPlaceholder || '结束日期'" :value-format="f.valueFormat || 'YYYY-MM-DD HH:mm:ss'" clearable
               @change="onDateRangeChange(f.modelKey)" />
           </template>
@@ -303,22 +307,35 @@ defineExpose({
   background: #f0f2f5;
 }
 
-// ── Page Hero ──
-.page-hero {
+// ── Hero + Stats 双栏布局 ──
+.page-hero-wrapper {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 20px;
+  align-items: stretch;
+  gap: 20px;
+  margin-bottom: 16px;
   animation: fadeSlideUp 0.4s ease 0.08s both;
 }
 
-.page-eyebrow {
+// 左列：Hero + hero-right slot + filter-bottom
+.page-hero-col-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+// ── Page Hero（纯文本，无 flex 包装） ──
+.page-hero {
+  margin-bottom: 0;
+}
+
+.page-hero-eyebrow {
   font-size: 11px;
   font-weight: 700;
   color: #2f5bff;
   letter-spacing: 2px;
   text-transform: uppercase;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -332,7 +349,7 @@ defineExpose({
   }
 }
 
-.page-title {
+.page-hero-title {
   font-size: 26px;
   font-weight: 700;
   color: #111827;
@@ -341,94 +358,103 @@ defineExpose({
   margin: 0 0 5px;
 }
 
-.page-desc {
+.page-hero-desc {
   font-size: 13.5px;
   color: #6b7280;
   margin: 0;
-}
-
-// ── Stats Row ──
-.stats-row {
-  display: grid;
-  gap: 16px;
-  margin-bottom: 16px;
-  animation: fadeSlideUp 0.4s ease 0.12s both;
-}
-
-.stat-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  padding: 18px 20px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  transition: all 0.2s;
-  cursor: default;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-
-  &:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    transform: translateY(-1px);
-  }
-}
-
-.stat-icon-wrap {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  .el-icon {
-    font-size: 18px;
-  }
-
-  .stat-card--0 & {
-    background: rgba(47, 91, 255, 0.08);
-    color: #2f5bff;
-  }
-
-  .stat-card--1 & {
-    background: rgba(5, 150, 105, 0.1);
-    color: #059669;
-  }
-
-  .stat-card--2 & {
-    background: rgba(217, 119, 6, 0.1);
-    color: #d97706;
-  }
-
-  .stat-card--3 & {
-    background: rgba(225, 29, 72, 0.1);
-    color: #e11d48;
-  }
-}
-
-.stat-label {
-  font-size: 11.5px;
-  color: #9ca3af;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  margin-bottom: 6px;
-}
-
-.stat-value {
-  font-size: 26px;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1;
 }
 
 // ── Filter Bottom ──
 .filter-bottom {
   display: flex;
   align-items: center;
-  margin-bottom: 14px;
+  margin-top: 14px;
   animation: fadeSlideUp 0.4s ease 0.18s both;
+}
+
+// ── 右列：stats-row-custom，垂直居中 ──
+.page-hero-col-right {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+// ── Hero Stat Row ──
+.hero-stat-row {
+  display: grid;
+  gap: 10px;
+  animation: fadeSlideUp 0.4s ease 0.12s both;
+}
+
+.hero-stat-chip {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  cursor: default;
+  transition: all 0.2s;
+
+  &:hover {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+    border-color: #b8c5e8;
+  }
+}
+
+.hero-stat-icon-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  .el-icon {
+    font-size: 18px;
+  }
+
+  .hero-stat-chip--0 & {
+    background: rgba(47, 91, 255, 0.1);
+    color: #2f5bff;
+  }
+  .hero-stat-chip--1 & {
+    background: rgba(5, 150, 105, 0.12);
+    color: #059669;
+  }
+  .hero-stat-chip--2 & {
+    background: rgba(217, 119, 6, 0.12);
+    color: #d97706;
+  }
+  .hero-stat-chip--3 & {
+    background: rgba(225, 29, 72, 0.12);
+    color: #e11d48;
+  }
+}
+
+.hero-stat-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.hero-stat-label {
+  font-size: 12px;
+  color: #9ca3af;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 // ── Page Main ──

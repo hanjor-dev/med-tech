@@ -46,7 +46,7 @@ const emit = defineEmits<{
 // ─────────────────────────────────────────────────────────────────
 // Upload refs & state
 // ─────────────────────────────────────────────────────────────────
-const maxFileSize = 500 * 1024 * 1024
+const maxFileSize = 3* 1024 * 1024 * 1024
 const submitting = ref(false)
 const uploading = ref(false)
 
@@ -143,7 +143,7 @@ const validateUploadFile = (file: UploadRawFile, config: FileTypeConfig): string
     return `不支持的文件格式，请上传 ${config.accept} 格式`
   }
   if (file.size > maxFileSize) {
-    return '文件大小不能超过 500MB'
+    return '文件大小不能超过 3GB'
   }
   if (typeof config.validateFileName === 'function') {
     const pureName = file.name.split('/').pop()?.split('\\').pop() || file.name
@@ -303,8 +303,13 @@ const uploadSingle = (file: FileItem, config: FileTypeConfig) => {
         onUploadDone()
       }
     } catch {
+      let errMsg = `${file.name} 上传失败`
+      try {
+        const data = JSON.parse(xhr.responseText)
+        if (data.message) errMsg = `${file.name} 上传失败: ${data.message}`
+      } catch { /* 响应非 JSON，保留默认消息 */ }
       updateFile({ status: 'fail', uploadProgress: undefined })
-      ElMessage.error(`${file.name} 上传失败`)
+      ElMessage.error(errMsg)
       removeFailedFile(fileUid, config.type)
       onUploadDone()
     }
@@ -313,6 +318,20 @@ const uploadSingle = (file: FileItem, config: FileTypeConfig) => {
   xhr.addEventListener('error', () => {
     updateFile({ status: 'fail', uploadProgress: undefined })
     ElMessage.error(`${file.name} 上传失败`)
+    removeFailedFile(fileUid, config.type)
+    onUploadDone()
+  })
+
+  xhr.addEventListener('abort', () => {
+    updateFile({ status: 'fail', uploadProgress: undefined })
+    ElMessage.error(`${file.name} 上传被中断`)
+    removeFailedFile(fileUid, config.type)
+    onUploadDone()
+  })
+
+  xhr.addEventListener('timeout', () => {
+    updateFile({ status: 'fail', uploadProgress: undefined })
+    ElMessage.error(`${file.name} 上传超时`)
     removeFailedFile(fileUid, config.type)
     onUploadDone()
   })
@@ -414,6 +433,24 @@ const uploadBatch = async (files: FileItem[], config: FileTypeConfig) => {
 
   xhr.addEventListener('error', () => {
     markStatus('fail')
+    for (const f of files) {
+      removeFailedFile(f.uid, config.type)
+    }
+    uploading.value = Object.values(fileMap.value).some(l => l.some(f => f.status === 'uploading'))
+  })
+
+  xhr.addEventListener('abort', () => {
+    markStatus('fail')
+    ElMessage.error('批量上传被中断')
+    for (const f of files) {
+      removeFailedFile(f.uid, config.type)
+    }
+    uploading.value = Object.values(fileMap.value).some(l => l.some(f => f.status === 'uploading'))
+  })
+
+  xhr.addEventListener('timeout', () => {
+    markStatus('fail')
+    ElMessage.error('批量上传超时')
     for (const f of files) {
       removeFailedFile(f.uid, config.type)
     }

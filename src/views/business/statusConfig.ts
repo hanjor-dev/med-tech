@@ -15,8 +15,21 @@ export const STATUS_CONFIG: Record<number, { label: string; bg: string; color: s
   9010: { label: '已取消',       bg: '#f1f5f9', color: '#475569' },
 }
 
+export interface StatusColor {
+  bgColor?: string
+  bdColor?: string
+  color?: string
+}
+
 export const statusLabel = (s: number) => STATUS_CONFIG[s]?.label ?? String(s)
-export const statusStyle = (s: number) => {
+export const statusStyle = (s: number, statusColor?: StatusColor | null) => {
+  if (statusColor && (statusColor.bgColor || statusColor.color)) {
+    return {
+      background: statusColor.bgColor,
+      color: statusColor.color,
+      borderColor: statusColor.bdColor || statusColor.bgColor,
+    }
+  }
   const c = STATUS_CONFIG[s]
   return c ? { background: c.bg, color: c.color, borderColor: c.bg } : {}
 }

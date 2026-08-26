@@ -294,7 +294,11 @@
               </template>
               <template #default="{ row }">
                 <div class="status-cell">
-                  <el-tag size="small" :type="orderStatusTagType(row.statusName)" effect="light">
+                  <el-tag size="small" effect="light" :style="{
+                    backgroundColor: row.statusColor?.bgColor || '#f3f4f6',
+                    borderColor: row.statusColor?.bdColor || '#e5e7eb',
+                    color: row.statusColor?.color || '#6b7280',
+                  }">
                     {{ row.statusName }}
                   </el-tag>
                 </div>
@@ -350,7 +354,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.designSubmitTime ? dayjs(row.designSubmitTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                }}</span>
+                  }}</span>
               </template>
             </el-table-column>
 
@@ -377,7 +381,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.productionStartTime ? dayjs(row.productionStartTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                }}</span>
+                  }}</span>
               </template>
             </el-table-column>
 
@@ -404,7 +408,7 @@
               </template>
               <template #default="{ row }">
                 <span>{{ row.productionEndTime ? dayjs(row.productionEndTime).format('YYYY-MM-DD HH:mm:ss') : '—'
-                }}</span>
+                  }}</span>
               </template>
             </el-table-column>
 
@@ -479,7 +483,7 @@
                       </el-dropdown-item>
 
                       <el-dropdown-item @click.stop="handleAssignDesigner(row)"
-                        v-if="row.status === 1030 || row.status === 2010">
+                        v-if="row.status === 1030 || row.status === 2010 || row.status === 2020">
                         <span class="icon-tag" v-permission="'design:AssignDesigner'">
                           <el-icon>
                             <User />
@@ -680,13 +684,13 @@
       <el-button type="primary" @click="onAdvancedSearch">开始筛选</el-button>
     </template>
   </dialog-modal>
-  
+
   <!-- 二维码弹窗 -->
   <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px"
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="二维码" class="qrcode-img" />
-      <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div>
+      <!-- <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div> -->
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -703,7 +707,6 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
@@ -729,9 +732,12 @@ import {
   orderSubmit,
   orderWithdraw,
   orderDelete,
+  orderModifyApply,
   type OrderVO,
   type OrderPageQuery,
   type DraftDTO,
+  type ImageFileVO,
+  type OrderModifyFullDTO,
   columnConfigGet,
   orderModifyLogs,
   orderCancel,
@@ -753,6 +759,27 @@ const userInfo = useUserInfo()
 
 const canModifyOrder = computed(() => userInfo.hasPermission('order:Modify'))
 
+// 业务员角色判断
+const isSalesman = computed(() => {
+  const roleCode = userInfo.userInfos.roleCode
+  return roleCode ? ['salesman', 'salesman-self', 'regional-manager'].includes(roleCode) : false
+})
+
+// 设计师角色判断
+const isDesigner = computed(() => {
+  const roleCode = userInfo.userInfos.roleCode
+  return roleCode ? ['designer', 'designer-manager'].includes(roleCode) : false
+})
+
+// 业务员/设计师角色判断（兼容旧逻辑）
+const isSalesmanOrDesigner = computed(() => isSalesman.value || isDesigner.value)
+
+// 是否为管理员或企业管理员
+const isAdminOrCompanyAdmin = computed(() => {
+  const roleCode = userInfo.userInfos.roleCode
+  return roleCode ? ['admin', 'company-admin'].includes(roleCode) : false
+})
+
 const emit = defineEmits<OrderListEmits>()
 
 // ── Props ─────────────────────────────────────────────────────────────
@@ -771,7 +798,7 @@ const orderList = ref<OrderVO[]>([])
 
 const pager = reactive({
   currentPage: 1,
-  pageSize: 10,
+  pageSize: 15,
   totalCount: 0,
 })
 
@@ -950,14 +977,6 @@ const loadColumnConfig = async () => {
 
 // ── 辅助 ──────────────────────────────────────────────────────────────
 
-const orderStatusTagType = (statusName: string) => {
-  if (statusName.includes('中')) return 'primary'
-  if (statusName.includes('完成')) return 'success'
-  if (statusName.includes('驳回')) return 'warning'
-  if (statusName.includes('取消')) return 'info'
-  return 'info'
-}
-
 const tableRowClass = () => ''
 
 // ── 表格横向拖拽滚动 ──────────────────────────────────────────────
@@ -1085,6 +1104,32 @@ const modifyingFormData = ref<DraftDTO | null>(null)
 const modifyRestoredFormData = ref<DraftDTO | null>(null)
 
 const handleModify = async (row: OrderVO) => {
+  // 设计阶段时，业务员和设计师统一判断
+  if ((isSalesmanOrDesigner.value && row.phase === 20) || (isSalesman.value && row.phase === 10)) {
+    if (row.modifyAuditStatus === 1 || row.modifyAuditStatus === 0) {
+      try {
+        const orderInfo = await orderDetail(row.id) as OrderVO
+        modifyingOrder.value = orderInfo
+        modifyingFormData.value = null
+        modifyRestoredFormData.value = null
+        showModifyDialog.value = true
+      } catch {
+        ElMessage.error('加载订单详情失败')
+      }
+      return
+    } else if (row.modifyAuditStatus === 2) {
+      ElMessage.error('该订单的还有修改审核暂未通过，无法修改')
+      return
+    } 
+  } 
+  // 订单阶段时
+  if (row.phase === 10 && isDesigner.value) {
+    // 设计师：当前阶段不能修改
+      ElMessage.warning('当前阶段不能修改')
+      return
+  }
+
+  // 其他情况：管理员，直接打开修改页面
   try {
     const orderInfo = await orderDetail(row.id) as OrderVO
     modifyingOrder.value = orderInfo
@@ -1095,6 +1140,40 @@ const handleModify = async (row: OrderVO) => {
     ElMessage.error('加载订单详情失败')
   }
 }
+
+// // 构建订单完整修改的 payload
+// const buildModifyFullPayload = (orderInfo: OrderVO): OrderModifyFullDTO => {
+//   return {
+//     orderType: orderInfo.orderType,
+//     needsPhysicalDelivery: orderInfo.needsPhysicalDelivery,
+//     businessType: orderInfo.businessType,
+//     hospitalId: orderInfo.hospitalId,
+//     hospitalDeptId: orderInfo.hospitalDeptId,
+//     doctorId: orderInfo.doctorId,
+//     doctorName: orderInfo.doctorName,
+//     doctorPhone: orderInfo.doctorPhone,
+//     patientName: orderInfo.patientName,
+//     patientAge: orderInfo.patientAge,
+//     patientGender: orderInfo.patientGender,
+//     isUrgent: orderInfo.isUrgent,
+//     isPostal: orderInfo.isPostal,
+//     postalAddress: orderInfo.postalAddress,
+//     expectedDeliveryDate: orderInfo.expectedDeliveryDate,
+//     items: orderInfo.items?.map(item => ({
+//       id: item.id,
+//       bodyPartId: item.bodyPartId,
+//       bodyPartName: item.bodyPartName,
+//       projectId: item.projectId,
+//       projectName: item.projectName,
+//       projectDesc: item.projectDesc,
+//       formingRequirement: item.formingRequirement,
+//       otherRequirement: item.otherRequirement,
+//     })),
+//     imageDataFileIds: orderInfo.imageDataFiles?.map((f: ImageFileVO) => f.fileId),
+//     imageReportFileIds: orderInfo.imageReportFiles?.map((f: ImageFileVO) => f.fileId),
+//     approvalFileIds: orderInfo.approvalFiles?.map((f: ImageFileVO) => f.fileId),
+//   }
+// }
 
 const onModifySuccess = () => {
   showModifyDialog.value = false
@@ -1171,7 +1250,8 @@ const buildShareQrImage = async (qrDataUrl: string) => {
 
   const padding = 12
   const width = qrImg.width
-  const height = qrImg.height + padding * 2
+  const footerHeight = 20
+  const height = qrImg.height + padding * 2 + footerHeight
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -1191,7 +1271,7 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.font = labelFont
   const metrics = ctx.measureText(label)
   const labelW = metrics.width + 16
-  const labelH = 28
+  const labelH = 30
   ctx.fillStyle = '#ffffff'
   ctx.beginPath()
   ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
@@ -1200,6 +1280,15 @@ const buildShareQrImage = async (qrDataUrl: string) => {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(label, cx, cy)
+
+  const lineHeight = 10
+  const nameY = qrY + qrImg.height + lineHeight * 1.1
+  ctx.fillStyle = '#374151'
+  ctx.font = 'bold 14px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
+
 
   qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
@@ -1510,21 +1599,6 @@ const openAdvancedFilter = () => {
 
 defineExpose({ fetchList, loadColumnConfig, handleCreate, openAdvancedFilter, openDetail: handleView })
 
-const route = useRoute()
-const router = useRouter()
-
-watch(() => route.query.detailId, (detailId) => {
-  if (detailId && typeof detailId === 'string') {
-    const jumpUrl = route.query.jumpUrl as string | undefined
-    if (jumpUrl === '/order/cancel-apply/audit') {
-      emit('redirect-cancel-apply', detailId)
-    } else {
-      handleView({ id: Number(detailId) } as OrderVO)
-    }
-    router.replace({ query: {} })
-  }
-}, { immediate: true })
-
 onMounted(() => {
   loadColumnConfig()
   // loadAdvancedFilterOptions()
@@ -1658,6 +1732,7 @@ onMounted(() => {
   font-weight: 500;
   color: #374151;
 }
+
 .qrcode-url {
   margin-top: 12px;
   font-size: 12px;

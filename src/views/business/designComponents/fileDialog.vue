@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import uploadFileCustom from '@/components/uploadFileCustom.vue'
@@ -36,6 +36,7 @@ import {
   type PackageListItem,
   type ModelListItem,
 } from '@/api/design'
+import { getConfigDetailByKey } from '@/api/param'
 
 defineOptions({ name: 'DesignFileUploadDialog' })
 
@@ -72,6 +73,59 @@ const uploadRef = ref<InstanceType<typeof uploadFileCustom> | null>(null)
 const submitting = ref(false)
 
 // ─────────────────────────────────────────────────────────────────
+// 配置加载
+// ─────────────────────────────────────────────────────────────────
+const parseConfigNumber = (val: unknown, fallback: number): number => {
+  if (typeof val === 'number') return val
+  if (typeof val === 'string') {
+    const parsed = parseInt(val.trim(), 10)
+    return isNaN(parsed) ? fallback : parsed
+  }
+  return fallback
+}
+
+// 打印文件配置
+const packageAccept = ref('.zip,.tar,.rar,.7z')
+const packageMaxSizeMb = ref(3072)
+
+// 可视化模型配置
+const modelAccept = ref('.3dpdf,.ply,.stl,.obj,.pdf')
+const modelMaxSizeMb = ref(3072)
+
+// 设计报告配置
+const reportAccept = ref('.pdf,.doc,.docx')
+const reportMaxSizeMb = ref(3072)
+
+const loadDesignConfig = async () => {
+  try {
+    const [pkgAcceptRes, pkgMaxRes, modelAcceptRes, modelMaxRes, reportAcceptRes, reportMaxRes] = await Promise.all([
+      getConfigDetailByKey('design.package.archive_extensions'),
+      getConfigDetailByKey('design.package.max_size_mb'),
+      getConfigDetailByKey('design.model.allowed_extensions'),
+      getConfigDetailByKey('design.model.max_size_mb'),
+      getConfigDetailByKey('design.report.allowed_extensions'),
+      getConfigDetailByKey('design.report.max_size_mb'),
+    ])
+    packageAccept.value = (pkgAcceptRes as any)?.configValue || '.zip,.tar,.rar,.7z'
+    packageMaxSizeMb.value = parseConfigNumber((pkgMaxRes as any)?.configValue, 3072)
+    modelAccept.value = (modelAcceptRes as any)?.configValue || '.3dpdf,.ply,.stl,.obj,.pdf'
+    modelMaxSizeMb.value = parseConfigNumber((modelMaxRes as any)?.configValue, 3072)
+    reportAccept.value = (reportAcceptRes as any)?.configValue || '.pdf,.doc,.docx'
+    reportMaxSizeMb.value = parseConfigNumber((reportMaxRes as any)?.configValue, 3072)
+  } catch {
+    // 使用默认值
+  }
+}
+
+// 解析 accept 字符串生成 formats 数组
+const parseAcceptToFormats = (accept: string): string[] => {
+  return accept
+    .split(',')
+    .map(e => e.trim().toUpperCase().replace(/^\./, ''))
+    .filter(Boolean)
+}
+
+// ─────────────────────────────────────────────────────────────────
 // Helper
 // ─────────────────────────────────────────────────────────────────
 const formatFileSize = (bytes: number): string => {
@@ -98,23 +152,31 @@ const buildPackageNameRule = (orderCode: string | undefined) => {
   }
 }
 
+// 监听弹框打开，加载配置
+watch(visible, (val) => {
+  if (val) {
+    loadDesignConfig()
+  }
+})
+
 const fileTypes = computed<FileTypeConfig[]>(() => [
   {
     type: 'printPackage',
     label: '打印文件（数据包）',
     num: '01',
     bizType: '20.1',
-    accept: '.zip,.tar,.rar,.7z',
+    accept: packageAccept.value,
     required: false,
     dropText: '打印文件（数据包）',
     dropSub: '每个数据包单独上传',
-    formats: ['ZIP', 'TAR', 'RAR', '7Z'],
+    formats: parseAcceptToFormats(packageAccept.value),
     iconColor: 'pkg',
     uploadApi: '/yi/design/package/upload',
     uploadBatch: false,
     uploadFileField: 'file',
     uploadExtraParams: { orderId: props.orderId ?? undefined },
     validateFileName: buildPackageNameRule(props.orderCode),
+    maxSizeMb: packageMaxSizeMb.value,
     initExisting: async () => {
       if (!props.orderId) return []
       const list = await designPackageList(props.orderId)
@@ -143,15 +205,16 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     label: '可视化模型',
     num: '02',
     bizType: '10.6',
-    accept: '.3dpdf,.ply,.stl,.obj,.pdf',
+    accept: modelAccept.value,
     required: false,
     dropText: '可视化模型',
     dropSub: '支持多文件批量上传',
-    formats: ['3DPDF', 'PLY', 'STL', 'OBJ', 'PDF'],
+    formats: parseAcceptToFormats(modelAccept.value),
     iconColor: 'model',
     uploadApi: '/yi/basic/file/upload-multiple',
     uploadBatch: true,
     uploadDebounce: 150,
+    maxSizeMb: modelMaxSizeMb.value,
     initExisting: async () => {
       if (!props.orderId) return []
       const list = await designModelList(props.orderId)
@@ -184,15 +247,16 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     label: '设计报告',
     num: '03',
     bizType: '10.5',
-    accept: '.pdf,.doc,.docx',
+    accept: reportAccept.value,
     required: false,
     dropText: '设计报告',
     dropSub: 'PDF 格式',
-    formats: ['PDF', 'DOC', 'DOCX'],
+    formats: parseAcceptToFormats(reportAccept.value),
     iconColor: 'report',
     uploadApi: '/yi/basic/file/upload',
     uploadBatch: false,
     uploadFileField: 'file',
+    maxSizeMb: reportMaxSizeMb.value,
     initExisting: async () => {
       if (!props.orderId) return []
       const report = await designReportGet(props.orderId)
