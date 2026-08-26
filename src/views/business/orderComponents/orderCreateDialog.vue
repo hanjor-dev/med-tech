@@ -104,7 +104,12 @@
               <el-form-item label="期望交付时间">
                 <el-date-picker v-model="form.expectedDeliveryDate" type="datetime" placeholder="选择期望交付时间"
                   format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%"
-                  :disabled="!canEditBasicInfo" />
+                  :disabled="!canEditBasicInfo"
+                  :disabled-date="(date: Date) => {
+                    const now = new Date();
+                    const min = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+                    return date.getTime() < min.getTime();
+                  }" />
               </el-form-item>
             </el-col>
             <el-col :span="8">
@@ -914,6 +919,8 @@ const validateModifyForm = (): boolean => {
 }
 
 const buildModifyFullPayload = (): OrderModifyFullDTO => {
+  const order = props.orderData!
+  console.log(order.imageDataFiles)
   return {
     orderType: form.orderType,
     needsPhysicalDelivery: form.needsPhysicalDelivery,
@@ -941,6 +948,17 @@ const buildModifyFullPayload = (): OrderModifyFullDTO => {
       otherRequirement: item.otherRequirement,
     })),
     approvalFileIds: uploadedApprovalFileIds.value,
+    // 以下字段从 props.orderData 获取
+    orgId: order.orgId,
+    orderCode: order.orderCode,
+    operatorId: order.operatorId,
+    designerId: order.designerId,
+    phase: order.phase,
+    status: order.status,
+    estimatedCost: order.estimatedCost,
+    version: order.version,
+    imageDataFileIds: (order.imageDataFiles || []).map(f => String(f.fileId)),
+    imageReportFileIds: (order.imageReportFiles || []).map(f => String(f.fileId)),
   }
 }
 
@@ -963,8 +981,17 @@ const handleSaveModified = async () => {
     return
   }
 
-  // 业务员/设计师在设计阶段：直接提交修改申请
+  // 业务员/设计师在设计阶段：弹框确认后提交修改申请
   if (needSubmitModifyApply.value) {
+    try {
+      await ElMessageBox.confirm('当前阶段不能直接修改，是否提交至设计部门确认？', '提示', {
+        confirmButtonText: '确认',
+        cancelButtonText: '取消',
+        type: 'warning',
+      })
+    } catch {
+      return
+    }
     saving.value = true
     try {
       await orderModifyApply(props.orderData.id, buildModifyFullPayload())

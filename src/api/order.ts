@@ -242,6 +242,7 @@ export interface ImageFileVO {
   fileId: string
   fileName: string
   fileUrl: string
+  downloadUrl?: string
   thUrl: string
   fileSize: number
   fileSizeText: string
@@ -913,12 +914,13 @@ export async function getOrderPhase(): Promise<void> {
   await $axios('/flow/select/phases', { method: 'get' })
 }
 
-export async function getOrderStatus(phase?: number): Promise<Array<{ label: string; value: string }>> {
+export async function getOrderStatus(phase?: number): Promise<Array<{ label: string; value: string; show?: boolean }>> {
   const res: any = await $axios('/flow/select/statuses', { method: 'get', params: phase !== undefined ? { phase } : {} })
   const list: any[] = Array.isArray(res) ? res : (res?.list ?? res?.data ?? [])
   return list.map((item: any) => ({
     label: item.name,
     value: item.value,
+    show: item.show,
   }))
 }
 
@@ -1053,6 +1055,15 @@ export interface OrderModifyFullDTO {
   imageDataFileIds?: string[]
   imageReportFileIds?: string[]
   approvalFileIds?: string[]
+  // 以下字段从 props.orderData 获取
+  orgId?: number
+  orderCode?: string
+  operatorId?: number
+  designerId?: number
+  phase?: number
+  status?: number
+  estimatedCost?: number
+  version?: number
 }
 
 export async function orderModifyFull(orderId: number, data: OrderModifyFullDTO): Promise<void> {
@@ -1135,6 +1146,22 @@ export async function classicCaseMark(orderId: number, remark?: string): Promise
 export async function classicCaseDetail(orderId: number): Promise<ClassicCaseVO> {
   const res: any = await $axios(`/order/classic-case/${orderId}`, { method: 'get' })
   return res as ClassicCaseVO
+}
+
+/** 订单统计数据 */
+export interface OrderStatisticsVO {
+  total: number
+  pendingAudit: number
+  designing: number
+}
+
+/**
+ * 获取订单统计数据
+ * GET /order/statistics
+ */
+export async function orderStatistics(): Promise<OrderStatisticsVO> {
+  const res: any = await $axios('/order/statistics', { method: 'get' })
+  return res as OrderStatisticsVO
 }
 
 

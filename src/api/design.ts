@@ -134,6 +134,7 @@ export interface PackageFileItem {
   sortOrder: number
   hasPrintInfo: boolean
   fileUrl: string
+  downloadUrl?: string
 }
 
 /** 最新指令单版本 */
@@ -143,8 +144,10 @@ export interface PackageInstructionVO {
   versionSeq: number
   templateFileId: string
   templateFileUrl: string
+  templateDownloadUrl?: string
   revisedFileId: string
   revisedFileUrl: string
+  revisedDownloadUrl?: string
   generateTime: string
   revisedUploadTime: string | null
   isConfirmed: number
@@ -158,8 +161,10 @@ export interface PackageDrawingVO {
   versionSeq: number
   templateFileId: string
   templateFileUrl: string
+  templateDownloadUrl?: string
   revisedFileId: string
   revisedFileUrl: string
+  revisedDownloadUrl?: string
   generateTime: string
   revisedUploadTime: string | null
   isConfirmed: number
@@ -194,6 +199,7 @@ export interface ModelListItem {
   modelId: string
   fileName: string
   fileUrl: string
+  downloadUrl?: string
   fileSize: number
   fileExt: string
   createTime: string
@@ -207,6 +213,7 @@ export interface DesignReportVO {
   fileName: string
   filePath: string
   fileUrl: string
+  downloadUrl?: string
   fileSize: number
   fileSizeText: string
   fileType: string

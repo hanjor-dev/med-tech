@@ -54,12 +54,7 @@
           </el-table-column>
           <el-table-column prop="statusName" label="状态" width="90" align="center">
             <template #default="{ row }">
-              <el-tag size="small" effect="plain"
-                :style="{
-                  backgroundColor: row.statusColor?.bgColor || '#f3f4f6',
-                  borderColor: row.statusColor?.bdColor || '#e5e7eb',
-                  color: row.statusColor?.color || '#6b7280',
-                }">
+              <el-tag size="small" effect="plain">
                 {{ row.statusName }}
               </el-tag>
             </template>

@@ -169,6 +169,11 @@ watch(() => route.query.detailId, (detailId) => {
   }
 }, { immediate: true })
 
+watch(() => props.queryParams, () => {
+  pager.currentPage = 1
+  fetchList()
+}, { deep: true })
+
 onMounted(() => {
   fetchList()
 })

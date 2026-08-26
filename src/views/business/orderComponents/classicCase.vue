@@ -239,11 +239,6 @@ onMounted(() => {
   gap: 4px;
   justify-content: center;
 
-  .el-tag {
-    max-width: 80px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+
 }
 </style>

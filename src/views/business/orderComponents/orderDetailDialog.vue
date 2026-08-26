@@ -236,7 +236,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -269,7 +269,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -302,7 +302,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.fileId, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -515,12 +515,12 @@ const handleManualComplete = async () => {
 }
 
 // ── 文件下载 ──────────────────────────────────────────────────────
-const handleDownloadFile = (fileId: string, fileName: string) => {
+const handleDownloadFile = (downloadUrl?: string, fileUrl?: string, fileName?: string) => {
   const token = Session.get('token') || ''
-  const url = `/yi/basic/file/download/${fileId}`
+  const url = downloadUrl || fileUrl
   const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
+  a.href = url || ''
+  a.download = fileName || ''
   if (token) a.setAttribute('Authorization', token)
   document.body.appendChild(a)
   a.click()

@@ -101,9 +101,9 @@ const currentApply = ref<ModifyApplyVO | null>(null)
 
 const getStatusType = (status: number) => {
   switch (status) {
-    case 0: return 'warning' // 待审核
-    case 1: return 'success' // 通过
-    case 2: return 'danger'  // 驳回
+    case 1: return 'warning' // 待审核
+    case 2: return 'success' // 通过
+    case 3: return 'danger'  // 驳回
     default: return 'info'
   }
 }
@@ -172,6 +172,11 @@ watch(() => route.query.detailId, (detailId) => {
     }
   }
 }, { immediate: true })
+
+watch(() => props.queryParams, () => {
+  pager.currentPage = 1
+  fetchList()
+}, { deep: true })
 
 onMounted(() => {
   fetchList()

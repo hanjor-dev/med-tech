@@ -42,7 +42,7 @@
             </el-table-column>
             <el-table-column label="账户分类" prop="accountTypeName" min-width="120">
               <template #default="{ row }">
-                <el-tag type="success">{{ row.accountTypeName || '-' }}</el-tag>
+                <el-tag :type="row.accountType === '6.1' ? 'primary' : 'warning'">{{ row.accountTypeName || '-' }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="所属部门" prop="deptName" min-width="120" show-overflow-tooltip>
@@ -1650,6 +1650,7 @@ const handleEdit = async (user: UserVO) => {
     // dataScopeType 为 hospitals：部门已带回机构，通过部门变更加载机构
     if (dataScopeType === 'hospitals' && detail.deptId) {
       await handleOuterDeptChange(detail.deptId)
+      userForm.value.orgId = detail.orgId
     } else {
       // dataScopeType 不为 hospitals：机构由角色关联配置自动带出
       if (detail.orgId) {
