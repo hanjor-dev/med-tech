@@ -1116,7 +1116,7 @@ const handleModify = async (row: OrderVO) => {
         modifyRestoredFormData.value = null
         showModifyDialog.value = true
       } else {
-        ElMessage.error('该订单的还有修改审核暂未通过，无法修改')
+        ElMessage.error('该订单当前不支持修改')
       }
     } catch {
     }

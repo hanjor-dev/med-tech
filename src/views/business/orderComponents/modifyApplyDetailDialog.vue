@@ -130,7 +130,7 @@
       </div>
 
       <!-- 审核备注 -->
-      <div class="remark-section" >
+      <div class="remark-section" v-if="detail?.status === 1">
         <div class="section-title">审核备注</div>
         <el-input v-model="auditRemark" type="textarea" :rows="3" placeholder="请输入审核备注（驳回时建议填写）" />
       </div>
@@ -262,7 +262,6 @@ const handleApprove = async () => {
     emit('success')
     handleClose()
   } catch {
-    ElMessage.error('操作失败')
   } finally {
     approveLoading.value = false
   }
@@ -289,7 +288,6 @@ const handleReject = async () => {
     emit('success')
     handleClose()
   } catch {
-    ElMessage.error('操作失败')
   } finally {
     rejectLoading.value = false
   }

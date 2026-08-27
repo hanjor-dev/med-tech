@@ -106,10 +106,12 @@
                   format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%"
                   :disabled="!canEditBasicInfo"
                   :disabled-date="(date: Date) => {
-                    const now = new Date();
-                    const min = new Date(now.getTime() + 2 * 60 * 60 * 1000);
-                    return date.getTime() < min.getTime();
-                  }" />
+                    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+                    return d.getTime() < minDeliveryDate.getTime();
+                  }"
+                  :disabled-hours="disabledHours"
+                  :disabled-minutes="disabledMinutes"
+                  :disabled-seconds="disabledSeconds" />
               </el-form-item>
             </el-col>
             <el-col :span="8">
@@ -1234,6 +1236,143 @@ watch(visible, async (val) => {
           // ignore
         }
       }
+    }
+  }
+})
+
+// ============================================================
+// 期望交付时间 - 最早时间限制（当前时间 + 2小时）
+// ============================================================
+const minDeliveryDateTime = computed(() => {
+  const now = new Date()
+  return new Date(now.getTime() + 2 * 60 * 60 * 1000)  // 保留完整的时分秒
+})
+
+const minDeliveryDate = computed(() => {
+  return new Date(
+    minDeliveryDateTime.value.getFullYear(),
+    minDeliveryDateTime.value.getMonth(),
+    minDeliveryDateTime.value.getDate()
+  )
+})
+
+const disabledHours = computed(() => {
+  return () => {
+    const selectedDate = form.expectedDeliveryDate ? new Date(form.expectedDeliveryDate) : null
+    if (!selectedDate) return []
+
+    const selectedDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate())
+    const minDay = minDeliveryDate.value
+
+    // 如果选择的日期大于最早日期，则不禁用任何小时
+    if (selectedDay.getTime() > minDay.getTime()) return []
+
+    // 如果选择的是最早日期，禁用 0 到 minHour-1 小时
+    const minHour = minDeliveryDateTime.value.getHours()
+    const disabled: number[] = []
+    for (let i = 0; i < minHour; i++) {
+      disabled.push(i)
+    }
+    return disabled
+  }
+})
+
+const disabledMinutes = computed(() => {
+  return (hour: number) => {
+    const selectedDate = form.expectedDeliveryDate ? new Date(form.expectedDeliveryDate) : null
+    if (!selectedDate) return []
+
+    const selectedDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate())
+    const minDay = minDeliveryDate.value
+    const minHour = minDeliveryDateTime.value.getHours()
+    const minMinute = minDeliveryDateTime.value.getMinutes()
+
+    // 如果选择的日期大于最早日期，则不禁用任何分钟
+    if (selectedDay.getTime() > minDay.getTime()) return []
+
+    // 如果选择的日期小于最早日期，禁用所有分钟
+    if (selectedDay.getTime() < minDay.getTime()) {
+      const disabled: number[] = []
+      for (let i = 0; i < 60; i++) {
+        disabled.push(i)
+      }
+      return disabled
+    }
+
+    // 如果选择的是最早日期的同一小时，禁用 0 到 minMinute-1 分钟
+    if (hour === minHour) {
+      const disabled: number[] = []
+      for (let i = 0; i < minMinute; i++) {
+        disabled.push(i)
+      }
+      return disabled
+    }
+
+    return []
+  }
+})
+
+const disabledSeconds = computed(() => {
+  return (hour: number, minute: number) => {
+    const selectedDate = form.expectedDeliveryDate ? new Date(form.expectedDeliveryDate) : null
+    if (!selectedDate) return []
+
+    const selectedDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate())
+    const minDay = minDeliveryDate.value
+    const minHour = minDeliveryDateTime.value.getHours()
+    const minMinute = minDeliveryDateTime.value.getMinutes()
+    const minSecond = minDeliveryDateTime.value.getSeconds()
+
+    // 如果选择的日期大于最早日期，则不禁用任何秒
+    if (selectedDay.getTime() > minDay.getTime()) return []
+
+    // 如果选择的日期小于最早日期，禁用所有秒
+    if (selectedDay.getTime() < minDay.getTime()) {
+      const disabled: number[] = []
+      for (let i = 0; i < 60; i++) {
+        disabled.push(i)
+      }
+      return disabled
+    }
+
+    // 如果选择的是最早日期的同一小时和分钟，禁用 0 到 minSecond-1 秒
+    if (hour === minHour && minute === minMinute) {
+      const disabled: number[] = []
+      for (let i = 0; i < minSecond; i++) {
+        disabled.push(i)
+      }
+      return disabled
+    }
+
+    return []
+  }
+})
+
+// 监听日期变化，自动调整时间到有效范围
+const formatDateStr = (date: Date) => {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
+watch(() => form.expectedDeliveryDate, (newVal) => {
+  if (!newVal) return
+  const selectedDate = new Date(newVal)
+  const selectedDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate())
+  const minDay = minDeliveryDate.value
+  const minDateTime = minDeliveryDateTime.value
+
+  // 如果选择的日期是禁止的日期，将时间调整为最早时间
+  if (selectedDay.getTime() < minDay.getTime()) {
+    form.expectedDeliveryDate = formatDateStr(minDateTime)
+  } else if (selectedDay.getTime() === minDay.getTime()) {
+    // 如果是允许的最早日期，检查时间是否有效
+    const isInvalid =
+      selectedDate.getHours() < minDateTime.getHours() ||
+      (selectedDate.getHours() === minDateTime.getHours() && selectedDate.getMinutes() < minDateTime.getMinutes()) ||
+      (selectedDate.getHours() === minDateTime.getHours() && selectedDate.getMinutes() === minDateTime.getMinutes() && selectedDate.getSeconds() < minDateTime.getSeconds())
+
+    if (isInvalid) {
+      form.expectedDeliveryDate = formatDateStr(minDateTime)
     }
   }
 })
