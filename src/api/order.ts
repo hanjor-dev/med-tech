@@ -220,8 +220,8 @@ export interface OrderVO {
   pendingModifyApplyStatus?: string | null
   /** 有申请时的申请ID */
   pendingModifyApplyId?: number | null
-  /** 修改审核状态：0=待审核，1=审核通过，2=审核未通过 */
-  modifyAuditStatus?: number
+  /** 是否可以申请修改：true=可以，false=不可以 */
+  canApply?: boolean
   version: number
   imageDataFiles?: ImageFileVO[]
   imageReportFiles?: ImageFileVO[]

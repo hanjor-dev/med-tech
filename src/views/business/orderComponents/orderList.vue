@@ -1106,8 +1106,9 @@ const modifyRestoredFormData = ref<DraftDTO | null>(null)
 const handleModify = async (row: OrderVO) => {
   // 设计阶段时，业务员和设计师统一判断
   if ((isSalesmanOrDesigner.value && row.phase === 20) || (isSalesman.value && row.phase === 10)) {
-    if (row.modifyAuditStatus === 1 || row.modifyAuditStatus === 0) {
+    if (row.canApply === true) {
       try {
+        //直接打开修改页面
         const orderInfo = await orderDetail(row.id) as OrderVO
         modifyingOrder.value = orderInfo
         modifyingFormData.value = null
@@ -1117,10 +1118,10 @@ const handleModify = async (row: OrderVO) => {
         ElMessage.error('加载订单详情失败')
       }
       return
-    } else if (row.modifyAuditStatus === 2) {
+    } else {
       ElMessage.error('该订单的还有修改审核暂未通过，无法修改')
       return
-    } 
+    }
   } 
   // 订单阶段时
   if (row.phase === 10 && isDesigner.value) {
@@ -1128,7 +1129,6 @@ const handleModify = async (row: OrderVO) => {
       ElMessage.warning('当前阶段不能修改')
       return
   }
-
   // 其他情况：管理员，直接打开修改页面
   try {
     const orderInfo = await orderDetail(row.id) as OrderVO

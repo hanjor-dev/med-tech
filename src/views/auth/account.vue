@@ -1650,7 +1650,7 @@ const handleEdit = async (user: UserVO) => {
     // dataScopeType 为 hospitals：部门已带回机构，通过部门变更加载机构
     if (dataScopeType === 'hospitals' && detail.deptId) {
       await handleOuterDeptChange(detail.deptId)
-      userForm.value.orgId = detail.orgId
+      userForm.value.orgId = detail.orgId ?? userForm.value.orgId
     } else {
       // dataScopeType 不为 hospitals：机构由角色关联配置自动带出
       if (detail.orgId) {

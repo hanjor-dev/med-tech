@@ -343,6 +343,8 @@ const handleReject = async () => {
 }
 
 .diff-section {
+  max-height: 400px;
+  overflow-y: auto;
   margin-bottom: 20px;
 }
 

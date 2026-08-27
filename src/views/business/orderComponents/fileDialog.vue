@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import uploadFileCustom from '@/components/uploadFileCustom.vue'
 import type { FileTypeConfig, FileMap } from '@/components/uploadFileCustom'
@@ -39,6 +39,7 @@ import {
   orderDetail,
   orderCreate,
   orderModifyFullV2,
+  orderModifyApply,
   type DraftDTO,
   type CreateOrderDTO,
   type CreateOrderItemDTO,
@@ -81,6 +82,28 @@ const visible = computed({
 })
 
 const isModifyMode = computed(() => !!props.modifyOrderId)
+
+// ─────────────────────────────────────────────────────────────────
+// 角色判断
+// ─────────────────────────────────────────────────────────────────
+const userRoleCode = computed(() => useUserInfo().userInfos.roleCode || '')
+const isAdminOrCompanyAdmin = computed(() => ['admin', 'company-admin'].includes(userRoleCode.value))
+const isSalesman = computed(() => ['salesman', 'salesman-self', 'regional-manager'].includes(userRoleCode.value))
+const isDesigner = computed(() => ['designer', 'designer-manager'].includes(userRoleCode.value))
+
+// 订单阶段（phase === 10）
+const isPhaseOrder = computed(() => isModifyMode.value && (props.orderFormData as any)?.phase === 10)
+// 设计阶段（phase === 20）
+const isPhaseDesign = computed(() => isModifyMode.value && (props.orderFormData as any)?.phase === 20)
+
+// 业务员/设计师在设计阶段提交修改时，需要走申请流程
+const needSubmitModifyApply = computed(() => {
+  if (!isModifyMode.value) return false
+  if (isSalesman.value || isDesigner.value) {
+    return isPhaseDesign.value
+  }
+  return false
+})
 const showPrevButton = computed(() => isModifyMode.value && !!props.orderFormData)
 
 const dialogTitle = computed(() => {
@@ -369,34 +392,107 @@ const handleSubmit = async () => {
     return
   }
 
+  // 修改订单逻辑
+  if (isModifyMode.value && props.modifyOrderId) {
+    await handleModifySubmit()
+    return
+  }
+
+  // 新建订单
   try {
     submitting.value = true
-
-    if (isModifyMode.value && props.modifyOrderId) {
-      const payload = buildModifyFullPayload()
-      await orderModifyFullV2(props.modifyOrderId, payload)
-      ElMessage.success('修改成功')
-      emit('success', props.modifyOrderId)
-    } else {
-      const baseData = buildDraftData()
-      const { imageDataFileIds: ids, imageReportFileIds: reportIds } = getUploadedFileIds()
-      const orderData: CreateOrderDTO = {
-        ...baseData,
-        imageDataFileIds: ids,
-        imageReportFileIds: reportIds,
-        items: (baseData.items ?? []).filter((item): item is CreateOrderItemDTO =>
-          item.bodyPartId != null && item.projectId != null,
-        ),
-      }
-      const orderId = await orderCreate(orderData)
-      ElMessage.success('订单创建成功')
-      emit('success', orderId)
+    const baseData = buildDraftData()
+    const { imageDataFileIds: ids, imageReportFileIds: reportIds } = getUploadedFileIds()
+    const orderData: CreateOrderDTO = {
+      ...baseData,
+      imageDataFileIds: ids,
+      imageReportFileIds: reportIds,
+      items: (baseData.items ?? []).filter((item): item is CreateOrderItemDTO =>
+        item.bodyPartId != null && item.projectId != null,
+      ),
     }
+    const orderId = await orderCreate(orderData)
+    ElMessage.success('订单创建成功')
+    emit('success', orderId)
 
     clearFileMapCache()
     emit('update:modelValue', false)
   } catch (err: any) {
     // ElMessage.error(err.message || '提交失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
+// 修改订单提交逻辑（与 orderCreateDialog.vue handleSaveModified 保持一致）
+const handleModifySubmit = async () => {
+  // 管理员/企业管理员：直接调用 orderModifyFullV2
+  if (isAdminOrCompanyAdmin.value) {
+    submitting.value = true
+    try {
+      await orderModifyFullV2(props.modifyOrderId!, buildModifyFullPayload())
+      ElMessage.success('修改成功')
+      emit('success', props.modifyOrderId!)
+      clearFileMapCache()
+      emit('update:modelValue', false)
+    } catch {
+    } finally {
+      submitting.value = false
+    }
+    return
+  }
+
+  // 业务员/设计师在设计阶段：弹框确认后提交修改申请
+  if (needSubmitModifyApply.value) {
+    try {
+      await ElMessageBox.confirm('当前阶段不能直接修改，是否提交至设计部门确认？', '提示', {
+        confirmButtonText: '确认',
+        cancelButtonText: '取消',
+        type: 'warning',
+      })
+    } catch {
+      return
+    }
+    submitting.value = true
+    try {
+      await orderModifyApply(props.modifyOrderId!, buildModifyFullPayload())
+      ElMessage.success('已提交修改申请')
+      emit('success', props.modifyOrderId!)
+      clearFileMapCache()
+      emit('update:modelValue', false)
+    } catch {
+    } finally {
+      submitting.value = false
+    }
+    return
+  }
+
+  // 业务员在订单阶段：调用 orderModifyFullV2，超时时提示提交申请
+  submitting.value = true
+  try {
+    const res = await orderModifyFullV2(props.modifyOrderId!, buildModifyFullPayload())
+    if (res === -1) {
+      try {
+        await ElMessageBox.confirm('允许修改时间超限，是否提交至设计部门确认？', '提示', {
+          confirmButtonText: '确认',
+          cancelButtonText: '取消',
+          type: 'warning',
+        })
+      } catch {
+        return
+      }
+      await orderModifyApply(props.modifyOrderId!, buildModifyFullPayload())
+      ElMessage.success('已提交至设计部门确认')
+      emit('success', props.modifyOrderId!)
+      clearFileMapCache()
+      emit('update:modelValue', false)
+      return
+    }
+    ElMessage.success('修改成功')
+    emit('success', props.modifyOrderId!)
+    clearFileMapCache()
+    emit('update:modelValue', false)
+  } catch {
   } finally {
     submitting.value = false
   }
