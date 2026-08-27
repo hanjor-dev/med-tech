@@ -97,7 +97,7 @@
               </el-table-column>
               <el-table-column v-else-if="col.field === 'status'" :label="col.label" :width="col.width || 100" align="center">
                 <template #default="{ row }">
-                  <el-tag size="small" :style="statusStyle(row.status, row.statusColor)">
+                  <el-tag size="small" :style="statusStyle(row.status, row.statusColor)" round>
                     {{ statusLabel(row.status) }}
                   </el-tag>
                 </template>
@@ -310,7 +310,7 @@
         <div class="dwd-order-grid">
           <div class="dwd-order-grid__label">生产状态</div>
           <div class="dwd-order-grid__value">
-            <el-tag size="small" :style="statusStyle(packRecord.status, packRecord.statusColor)">{{ statusLabel(packRecord.status) }}</el-tag>
+            <el-tag size="small" :style="statusStyle(packRecord.status, packRecord.statusColor)" round>{{ statusLabel(packRecord.status) }}</el-tag>
           </div>
 
           <div class="dwd-order-grid__label">流转卡编号</div>
