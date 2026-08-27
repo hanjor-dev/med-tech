@@ -728,6 +728,7 @@ import $axios from '@/utils/http'
 import {
   orderPageQuery,
   orderDetail,
+  checkOrderCanModify,
   columnConfigSave,
   orderSubmit,
   orderWithdraw,
@@ -1106,23 +1107,21 @@ const modifyRestoredFormData = ref<DraftDTO | null>(null)
 const handleModify = async (row: OrderVO) => {
   // 设计阶段时，业务员和设计师统一判断
   if ((isSalesmanOrDesigner.value && row.phase === 20) || (isSalesman.value && row.phase === 10)) {
-    if (row.canApply === true) {
-      try {
-        //直接打开修改页面
+    try {
+      const canModify = await checkOrderCanModify(row.id)
+      if (canModify) {
         const orderInfo = await orderDetail(row.id) as OrderVO
         modifyingOrder.value = orderInfo
         modifyingFormData.value = null
         modifyRestoredFormData.value = null
         showModifyDialog.value = true
-      } catch {
-        ElMessage.error('加载订单详情失败')
+      } else {
+        ElMessage.error('该订单的还有修改审核暂未通过，无法修改')
       }
-      return
-    } else {
-      ElMessage.error('该订单的还有修改审核暂未通过，无法修改')
-      return
+    } catch {
     }
-  } 
+    return
+  }
   // 订单阶段时
   if (row.phase === 10 && isDesigner.value) {
     // 设计师：当前阶段不能修改
@@ -1294,21 +1293,20 @@ const buildShareQrImage = async (qrDataUrl: string) => {
 }
 
 const copyUrl = async () => {
-  const url = qrCodeUrl.value
-  const textarea = document.createElement('textarea')
-  textarea.value = url
-  textarea.style.position = 'fixed'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.select()
+  const text = qrCodeUrl.value
   try {
-    document.execCommand('copy')
-    ElMessage.success('链接已复制')
+    await navigator.clipboard.writeText(text)
   } catch {
-    ElMessage.error('复制失败')
-  } finally {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
     document.body.removeChild(textarea)
   }
+  ElMessage.success('链接已复制')
 }
 
 const openUrl = () => {

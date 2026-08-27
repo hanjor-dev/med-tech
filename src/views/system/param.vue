@@ -521,14 +521,26 @@ const syntaxHighlight = (json: string): string => {
 }
 
 const copyJson = async (row: ConfigRow) => {
-	try {
-		const obj = JSON.parse(row.configValue)
-		await navigator.clipboard.writeText(JSON.stringify(obj, null, 2))
-		ElMessage.success('已复制到剪贴板')
-	} catch {
-		await navigator.clipboard.writeText(row.configValue)
-		ElMessage.success('已复制到剪贴板')
-	}
+  let text: string
+  try {
+    const obj = JSON.parse(row.configValue)
+    text = JSON.stringify(obj, null, 2)
+  } catch {
+    text = row.configValue
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+  }
+  ElMessage.success('已复制到剪贴板')
 }
 
 const updateStats = () => {

@@ -530,6 +530,15 @@ export async function orderDetail(id: number): Promise<OrderDetailVO> {
 }
 
 /**
+ * 检查订单是否可以申请修改
+ * GET /order/modify/{orderId}/can-apply
+ */
+export async function checkOrderCanModify(orderId: number): Promise<boolean> {
+  const res: any = await $axios(`/order/modify/${orderId}/can-apply`, { method: 'get' })
+  return res as boolean
+}
+
+/**
  * 直接创建订单（直提）
  * POST /order
  */

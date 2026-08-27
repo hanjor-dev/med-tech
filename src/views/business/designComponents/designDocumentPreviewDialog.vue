@@ -88,14 +88,6 @@
           </svg>
           <span class="ddpd-empty__title">该数据包暂无指令单文件</span>
           <span class="ddpd-empty__sub">请先填写打印信息后自动生成</span>
-          <button class="ddpd-empty__generate" @click="handleGenerate" :disabled="generating">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            {{ generating ? '生成中…' : '立即生成' }}
-          </button>
         </div>
       
         <!-- 文档内容 -->
@@ -521,6 +513,7 @@ interface DocVersionItem {
   versionSeq: number
   fileId: string | null
   templateFileUrl: string | null
+  templateDownloadUrl?: string | null
   revisedFileId: string | null
   revisedFileUrl: string | null
   generateTime: string | null
@@ -815,7 +808,6 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
     currentDrawCategory.value = drawCategoryOptions.value[0]?.value || ''
     drawLoading.value = true
     historyLoading.value = true
-    historyExpanded.value = true
     try {
       const data = await loadDrawingData(selectedPackage.value)
       drawData.value = data
@@ -831,7 +823,6 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
   } else {
     instrLoading.value = true
     historyLoading.value = true
-    historyExpanded.value = true
     try {
       const instrData = await loadInstructionData(selectedPackage.value)
       pkgLatestInstr.value = instrData
@@ -840,21 +831,6 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
       instrLoading.value = false
       historyLoading.value = false
     }
-  }
-}
-
-const handleGenerate = async () => {
-  if (!selectedPackage.value || !props.orderId) return
-  generating.value = true
-  try {
-    const instrData = await loadInstructionData(selectedPackage.value)
-    pkgLatestInstr.value = instrData
-    await loadInstructionHistory(selectedPackage.value)
-    ElMessage.success('生成成功')
-  } catch {
-    ElMessage.error('生成失败')
-  } finally {
-    generating.value = false
   }
 }
 
@@ -878,33 +854,38 @@ const handlePreview = () => {
   }
 }
 
-const handleDownload = async () => {
+const handleDownload = () => {
   if (!selectedPackage.value || !props.orderId) {
     ElMessage.warning('数据包或订单信息不可用')
     return
   }
-  downloading.value = true
-  try {
-    let result
-    if (activeTab.value === 'instruction') {
-      result = await designInstructionDownload(props.orderId, selectedPackage.value.id)
-    } else {
-      result = await designDrawingDownload(props.orderId, selectedPackage.value.id, currentDrawCategory.value)
-    }
-    const url = URL.createObjectURL(result.blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = result.fileName
-    a.target = '_blank'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-  } catch {
-    ElMessage.error('下载失败')
-  } finally {
-    downloading.value = false
+  const instr = pkgLatestInstr.value
+  const drawing = drawData.value
+  const data = activeTab.value === 'instruction' ? instr : drawing
+  if (!data) {
+    ElMessage.warning('文件信息不可用')
+    return
   }
+  const downloadUrl = data.templateDownloadUrl || ''
+  const fileUrl = data.templateFileUrl || ''
+  const fileName = activeTab.value === 'instruction'
+    ? `指令单模板_v${data.version}.${getExt(fileUrl)}`
+    : `图纸模板_v${data.version}.${getExt(fileUrl)}`
+  handleDownloadFile(downloadUrl, fileUrl, fileName)
+}
+
+const getExt = (url: string): string => url.split('.').pop() || ''
+
+const handleDownloadFile = (downloadUrl: string, fileUrl: string, fileName: string) => {
+  const token = Session.get('token') || ''
+  const url = downloadUrl || fileUrl
+  const a = document.createElement('a')
+  a.href = url || ''
+  a.download = fileName || ''
+  if (token) a.setAttribute('Authorization', token)
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
 }
 
 const handleHistoryPreview = (item: DocVersionItem) => {
@@ -926,27 +907,17 @@ const handleHistoryPreview = (item: DocVersionItem) => {
   }
 }
 
-const handleHistoryDownload = async (item: DocVersionItem) => {
-  const fileId = item.templateFileId || item.fileId || null
-  if (!fileId) {
-    ElMessage.warning('文件ID不可用')
+const handleHistoryDownload = (item: DocVersionItem) => {
+  const downloadUrl = item.templateDownloadUrl || ''
+  const fileUrl = item.templateFileUrl || ''
+  if (!fileUrl) {
+    ElMessage.warning('文件地址不可用')
     return
   }
-  downloading.value = true
-  try {
-    const token = Session.get('token') || ''
-    const a = document.createElement('a')
-    a.href = `/yi/basic/file/download/${fileId}?satoken=${encodeURIComponent(token)}`
-    a.download = ''
-    a.target = '_blank'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-  } catch {
-    ElMessage.error('下载失败')
-  } finally {
-    downloading.value = false
-  }
+  const fileName = activeTab.value === 'instruction'
+    ? `指令单模板_v${item.version}.${getExt(fileUrl)}`
+    : `图纸模板_v${item.version}.${getExt(fileUrl)}`
+  handleDownloadFile(downloadUrl, fileUrl, fileName)
 }
 
 const onXlsxConfirmSuccess = async () => {

@@ -1,6 +1,11 @@
 <template>
   <dialog-modal v-model="visible" :title="workorder ? '工单详情' : '加载中…'" :subtitle="subtitle" width="1100px"
     @modal-close="visible = false">
+    <template #subtitle-action>
+      <button v-if="workorder?.orderCode" class="dwd-copy-btn" title="复制订单号" @click="handleCopyOrderCode">
+        复制
+      </button>
+    </template>
     <div class="dlr-root" v-if="workorder">
       <!-- Left Sidebar: Redesigned Medical Dashboard -->
       <aside class="dlr-slidebar">
@@ -765,6 +770,25 @@ const handleDownloadFile = (downloadUrl: string, fileUrl: string, fileName: stri
   document.body.removeChild(a)
 }
 
+// ── 复制订单号 ──────────────────────────────────────────────────────
+const handleCopyOrderCode = async () => {
+  if (!workorder.value?.orderCode) return
+  const text = workorder.value.orderCode
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+  }
+  ElMessage.success('订单号已复制')
+}
+
 const formatFileSize = (bytes: number): string => {
   if (!bytes) return '—'
   if (bytes < 1024) return `${bytes} B`
@@ -778,7 +802,20 @@ const getExt = (url: string): string => url.split('.').pop() || ''
 
 <style scoped lang="scss">
 @use '@/assets/style/dialogLeftRight.scss' as *;
+.dwd-copy-btn {
+  margin-left: 6px;
+  border: none;
+  background: none;
+  color: #409eff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.2s ease;
 
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+}
 // ── Patient Identity Card ───────────────────────────────────────────────────────
 .dwd-pt-card {
   margin: 10px;

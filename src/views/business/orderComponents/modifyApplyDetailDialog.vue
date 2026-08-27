@@ -1,7 +1,7 @@
 <template>
   <dialog-modal v-model="visible" title="修改申请详情" :subtitle="`申请ID：${applyId}`" width="720px"
     @modal-close="handleClose">
-    <div class="dialog-shell">
+    <div class="dialog-shell modify-apply-detail-dialog">
       <!-- 基本信息 -->
       <div class="info-section">
         <div class="info-row">
@@ -130,7 +130,7 @@
       </div>
 
       <!-- 审核备注 -->
-      <div class="remark-section" v-if="detail?.status === 1">
+      <div class="remark-section" >
         <div class="section-title">审核备注</div>
         <el-input v-model="auditRemark" type="textarea" :rows="3" placeholder="请输入审核备注（驳回时建议填写）" />
       </div>
@@ -297,7 +297,10 @@ const handleReject = async () => {
 </script>
 
 <style scoped lang="scss">
-
+.modify-apply-detail-dialog{
+  max-height: 500px;
+  overflow-y: auto;
+}
 .info-section {
   background: #f9fafb;
   border-radius: 8px;
@@ -343,8 +346,6 @@ const handleReject = async () => {
 }
 
 .diff-section {
-  max-height: 400px;
-  overflow-y: auto;
   margin-bottom: 20px;
 }
 

@@ -561,22 +561,20 @@ const buildShareQrImage = async (qrDataUrl: string) => {
 }
 
 const copyUrl = async () => {
-  const url = qrCodeUrl.value
-  // 使用兼容的方法复制文本
-  const textarea = document.createElement('textarea')
-  textarea.value = url
-  textarea.style.position = 'fixed'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.select()
+  const text = qrCodeUrl.value
   try {
-    document.execCommand('copy')
-    ElMessage.success('链接已复制')
+    await navigator.clipboard.writeText(text)
   } catch {
-    ElMessage.error('复制失败')
-  } finally {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
     document.body.removeChild(textarea)
   }
+  ElMessage.success('链接已复制')
 }
 
 const openUrl = () => {

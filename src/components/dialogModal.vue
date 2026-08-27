@@ -5,7 +5,11 @@
         <slot name="title">
           <div class="dialog-header__title" style="margin-bottom: 5px;">{{ dialogTitle }}</div>
         </slot>
-        <span class="dialog-header__subtitle" v-if="dialogSubtitle && !minimized" style="color: #606266;">{{ dialogSubtitle }}</span>
+        <span class="dialog-header__subtitle" v-if="dialogSubtitle && !minimized" style="color: #606266;">
+          <span>{{ dialogSubtitle }}</span>
+          <slot name="subtitle-action"></slot>
+        </span>
+        
       </div>
       <div class="dialog-header__actions">
         <button v-if="minimizable" class="dialog-close dialog-minimize-btn" :title="minimized ? '还原' : '最小化'" @click="minimized = !minimized">
