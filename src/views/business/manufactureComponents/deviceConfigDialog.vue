@@ -155,25 +155,16 @@
         <div v-else class="dcfg-empty">暂无产品数据</div>
       </div>
 
-      <!-- 步骤2：填写批号并提交 -->
+      <!-- 步骤2：填写生产信息并提交 -->
       <div v-show="currentStep === 2" class="dcfg-step-content">
         <div class="dcfg-section-title">填写生产信息</div>
         <el-form label-position="top" class="dcfg-form">
-          <el-form-item label="生产批号" required>
-            <div class="dcfg-batch-row">
-              <el-input
-                v-model="form.productionNo"
-                placeholder="请输入或自动生成生产批号"
-                clearable
-                size="large"
-                class="dcfg-batch-input" />
-              <el-button size="large" @click="handleAutoGen" :loading="autoGenLoading">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="1 4 1 10 7 10" />
-                  <path d="M3.51 15a9 9 0 1 0 .49-3.1" />
-                </svg>
-                自动生成
-              </el-button>
+          <el-form-item label="生产批号">
+            <div v-if="config?.productionBatchNo" class="dcfg-batch-display">
+              <span class="dcfg-batch-display__value mono">{{ config.productionBatchNo }}</span>
+            </div>
+            <div v-else class="dcfg-batch-display">
+              <span class="dcfg-batch-display__tip">提交后由系统自动生成</span>
             </div>
           </el-form-item>
           <el-form-item label="原材料批号（选填）">
@@ -190,13 +181,13 @@
       <template v-if="currentStep === 1">
         <el-button class="btn btn-ghost" @click="visible = false">取消</el-button>
         <el-button class="btn btn-primary" :disabled="!selectedPrinterId" :loading="step1Loading" @click="saveStep1AndNext">
-          下一步：填写批号 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+          下一步：填写生产信息 <el-icon class="el-icon--right"><ArrowRight /></el-icon>
         </el-button>
       </template>
-      <!-- 步骤2：填写批号 -->
+      <!-- 步骤2：填写生产信息 -->
       <template v-else>
         <el-button class="btn btn-ghost" @click="currentStep = 1"><el-icon><ArrowLeft /></el-icon>返回</el-button>
-        <el-button class="btn btn-primary" :disabled="!form.productionNo" :loading="submitLoading" @click="handleSubmit">
+        <el-button class="btn btn-primary" :loading="submitLoading" @click="handleSubmit">
           确认提交
         </el-button>
       </template>
@@ -212,7 +203,6 @@ import dialogModal from '@/components/dialogModal.vue'
 import {
   getDeviceConfig,
   getPrinterList,
-  generateBatchNo,
   assignDevice,
   checkPrinterOccupation,
   submitBatchNo,
@@ -235,14 +225,13 @@ const visible = computed({
 
 const loading = ref(false)
 const submitLoading = ref(false)
-const autoGenLoading = ref(false)
 const releaseLoading = ref(false)
 const step1Loading = ref(false)
 
 const currentStep = ref(1)
 const steps = [
   { value: 1, label: '打印配置' },
-  { value: 2, label: '填写批号' },
+  { value: 2, label: '生产信息' },
 ]
 
 const lineWidth = computed(() => {
@@ -289,7 +278,6 @@ const printParamFields = computed<{ key: string; label: string; type: string; un
 })
 
 const form = reactive({
-  productionNo: '',
   materialBatchNo: '',
   material: '',
 })
@@ -312,7 +300,6 @@ const loadData = async () => {
       : []
 
     if (config.value?.printDeviceId) selectedPrinterId.value = config.value.printDeviceId
-    if (config.value?.productionBatchNo) form.productionNo = config.value.productionBatchNo
 
     const detail = (detailRes as any).data ?? detailRes
     // 默认材质：导板类（17.2）透明树脂，模型类（17.1）白色树脂；已保存的优先
@@ -444,17 +431,6 @@ const handleReleaseDevice = async () => {
   }
 }
 
-const handleAutoGen = async () => {
-  if (!props.id) return
-  autoGenLoading.value = true
-  try {
-    const res = await generateBatchNo(props.id)
-    form.productionNo = (res as any).data ?? res
-  } finally {
-    autoGenLoading.value = false
-  }
-}
-
 const parseWeight = (val: string): number | null => {
   if (val === '' || val == null) return null
   const num = parseFloat(val)
@@ -462,11 +438,11 @@ const parseWeight = (val: string): number | null => {
 }
 
 const handleSubmit = async () => {
-  if (!props.id || !form.productionNo) return
+  if (!props.id) return
   submitLoading.value = true
   try {
+    // 生产批号由后端在提交时自动生成，前端不再传递
     await submitBatchNo(props.id, {
-      productionBatchNo: form.productionNo,
       materialBatchNo: form.materialBatchNo || undefined,
     })
     ElMessage.success('设备配置成功')
@@ -481,7 +457,6 @@ watch(() => props.modelValue, (val) => {
   if (val) {
     currentStep.value = 1
     selectedPrinterId.value = null
-    form.productionNo = ''
     form.materialBatchNo = ''
     form.material = ''
     productList.value = []
@@ -671,14 +646,27 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   .el-form-item { margin-bottom: 4px; }
 }
 
-.dcfg-batch-row {
+.dcfg-batch-display {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 11px;
   display: flex;
+  align-items: center;
   gap: 8px;
-  align-items: flex-start;
-}
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
 
-.dcfg-batch-input {
-  flex: 1;
+  &__value {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  &__tip {
+    color: #94a3b8;
+    font-size: 12px;
+  }
 }
 
 // ── Dynamic Print Params ────────────────────────────────────────────────────

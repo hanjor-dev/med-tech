@@ -146,9 +146,6 @@ export const getDeviceConfig = (id: number) =>
 export const getPrinterList = () =>
   $axios.get<PrinterGroupVO[]>('/production/record/printers')
 
-export const generateBatchNo = (id: number) =>
-  $axios.get<string>(`/production/record/${id}/generate-batch-no`)
-
 export const checkPrinterOccupation = (id: number, deviceId: number) =>
   $axios.get<{ occupied: boolean }>(`/production/record/${id}/printer-occupation`, { params: { deviceId } })
 
@@ -164,7 +161,8 @@ export const assignDevice = (
 ) =>
   $axios.post(`/production/record/${id}/assign-device`, data)
 
-export const submitBatchNo = (id: number, data: { productionBatchNo: string; materialBatchNo?: string }) =>
+// 生产批号由后端在提交时自动生成，前端只传原材料批号
+export const submitBatchNo = (id: number, data: { materialBatchNo?: string }) =>
   $axios.post(`/production/record/${id}/submit-batch-no`, data)
 
 export const batchUpdateUdi = (data: { recordId: number; products: Array<{ productId: number; udiCode: string }> }) =>
@@ -260,6 +258,10 @@ export const startProcess = (recordId: number, data: {
 // 23.19 完成工序
 export const finishProcess = (recordId: number, processType: string) =>
   $axios.post(`/production/process/${recordId}/finish`, null, { params: { processType } })
+
+// 强制完成打印（无请求体）
+export const forceCompletePrint = (recordId: number) =>
+  $axios.post(`/production/record/${recordId}/force-complete-print`)
 
 // 23.20 获取工序步骤定义
 export interface ProcessStepDef { code: string; name: string; order: number }

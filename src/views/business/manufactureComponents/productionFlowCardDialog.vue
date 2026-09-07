@@ -202,6 +202,17 @@
               <el-icon><Check /></el-icon>完成
             </el-button>
           </div>
+          <!-- 强制完成打印（打印异常时使用） -->
+          <div v-else-if="userInfoStore.hasPermission('manufacture:ForceCompletePrint')" class="fcp-row fcp-row--right">
+            <el-button
+              type="warning"
+              size="large"
+              plain
+              :loading="forceCompleteLoading"
+              @click="handleForceCompletePrint">
+              <el-icon><Finished /></el-icon>强制完成打印
+            </el-button>
+          </div>
         </template>
 
         <!-- 已完成(2): 只读 -->
@@ -294,9 +305,12 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Check, VideoPlay, Monitor, Clock, Setting, WarningFilled, CloseBold } from '@element-plus/icons-vue'
-import { getProductionRecordDetail, getProcessList, getDevicesByCenter, getProcessParamsConfig, startProcess, finishProcess, fillPackInfo, transferPackToStorage, type CenterDeviceVO, type CenterDeviceGroupVO } from '@/api/production'
+import { Check, VideoPlay, Monitor, Clock, Setting, WarningFilled, CloseBold, Finished } from '@element-plus/icons-vue'
+import { getProductionRecordDetail, getProcessList, getDevicesByCenter, getProcessParamsConfig, startProcess, finishProcess, forceCompletePrint, fillPackInfo, transferPackToStorage, type CenterDeviceVO, type CenterDeviceGroupVO } from '@/api/production'
 import { formatDateTime } from '@/utils/format'
+import { useUserInfo } from '@/stores/userInfo'
+
+const userInfoStore = useUserInfo()
 
 // ─────────────────────────────────────────────────────────────────
 // 标准工序步骤定义（文档 5.3 第 4.9 节）
@@ -835,6 +849,34 @@ const handleProcessFinish = async () => {
 
 
 // ─────────────────────────────────────────────────────────────────
+// 操作：强制完成打印
+// ─────────────────────────────────────────────────────────────────
+const forceCompleteLoading = ref(false)
+
+const handleForceCompletePrint = async () => {
+  if (!props.id) return
+  try {
+    await ElMessageBox.confirm(
+      '将直接结束当前流转卡的打印工序，请确认打印设备已停止。是否继续？',
+      '强制完成打印',
+      { confirmButtonText: '确认强制完成', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  forceCompleteLoading.value = true
+  try {
+    await forceCompletePrint(props.id)
+    ElMessage.success('打印已强制完成')
+    emit('success') // 刷新列表
+    await loadData() // 刷新流转卡详情与打印状态
+  } finally {
+    forceCompleteLoading.value = false
+  }
+}
+
+
+// ─────────────────────────────────────────────────────────────────
 // 关闭
 // ─────────────────────────────────────────────────────────────────
 const handleFlowCardClose = () => {
@@ -1035,6 +1077,7 @@ watch(visible, (val) => { if (!val) emit('update:modelValue', false) })
   gap: 12px;
   align-items: flex-end;
   &-split { flex-wrap: wrap; }
+  &--right { justify-content: flex-end; }
 }
 
 .fcp-pack-group-badge {
