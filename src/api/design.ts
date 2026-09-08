@@ -273,6 +273,7 @@ export interface DesignWorkorderDetailVO {
   modelList: ModelListItem[]
   report: DesignReportVO | null
   version: number
+  designerRemark: string | null
 }
 
 // ============================================================
@@ -287,6 +288,17 @@ export const designWorkorderPage = (params: DesignWorkorderQuery) =>
 export async function designWorkorderDetail(orderId: number): Promise<DesignWorkorderDetailVO> {
   const res: any = await $axios(`/design/workorder/${orderId}`)
   return (res?.data || res) as DesignWorkorderDetailVO
+}
+
+/**
+ * 保存设计师备注
+ * POST /design/workorder/{orderId}/designer-remark
+ */
+export async function designWorkorderSaveDesignerRemark(orderId: number, designerRemark: string): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/designer-remark`, {
+    method: 'post',
+    data: { designerRemark },
+  })
 }
 
 export async function designWorkorderStart(orderId: number, version: number): Promise<void> {

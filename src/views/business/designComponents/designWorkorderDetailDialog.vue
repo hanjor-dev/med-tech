@@ -318,6 +318,7 @@
                       <el-icon size="10" color="#0891b2">
                         <Document />
                       </el-icon>
+                      指令单
                       <span class="dwd-confirmed-badge" v-if="pkg.latestInstruction.isConfirmed === 1">
                         <span class="dwd-confirmed-badge__dot"></span>
                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -499,6 +500,33 @@
           </div>
         </section>
 
+        <!-- 05 设计师备注 -->
+        <section class="form-section">
+          <div class="form-section-header">
+            <span class="form-section-num">05</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">设计师备注</span>
+          </div>
+          <div class="dwd-remark-wrap">
+            <el-input
+              v-model="designerRemark"
+              type="textarea"
+              :rows="4"
+              :maxlength="2000"
+              show-word-limit
+              placeholder="请输入设计师备注，最多 2000 字符"
+              :class="{ 'is-error': remarkError }"
+              @blur="remarkError = !designerRemark.trim()"
+            />
+            <p v-if="remarkError" class="dwd-remark-error">设计师备注为必填项</p>
+            <div class="dwd-remark-footer" v-if="isRemarkChanged">
+              <el-button type="primary" size="small" :loading="remarkSaving" @click="handleSaveRemark">
+                保存备注
+              </el-button>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
     <div v-else-if="loading" class="dwd-loading">
@@ -588,7 +616,7 @@ import {
   CircleCheckFilled, Loading,
   Document, DocumentChecked,
 } from '@element-plus/icons-vue'
-import { designWorkorderDetail, designWorkorderStart, designWorkorderCompleteDesign, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, assignmentHistory, type DesignWorkorderDetailVO, type AssignmentHistoryItem } from '@/api/design'
+import { designWorkorderDetail, designWorkorderStart, designWorkorderCompleteDesign, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, assignmentHistory, designWorkorderSaveDesignerRemark, type DesignWorkorderDetailVO, type AssignmentHistoryItem } from '@/api/design'
 import { Session } from '@/utils/storage'
 import dayjs from 'dayjs'
 
@@ -616,6 +644,38 @@ const submitLoading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 const workorder = ref<DesignWorkorderDetailVO | null>(null)
+
+// ── 设计师备注 ──────────────────────────────────────────────────
+const designerRemark = ref('')
+const designerRemarkOriginal = ref('')
+const remarkSaving = ref(false)
+const remarkError = ref(false)
+
+const isRemarkChanged = computed(() => designerRemark.value !== designerRemarkOriginal.value)
+
+const loadRemark = () => {
+  designerRemark.value = workorder.value?.designerRemark || ''
+  designerRemarkOriginal.value = designerRemark.value
+  remarkError.value = false
+}
+
+const handleSaveRemark = async () => {
+  if (!workorder.value) return
+  if (!designerRemark.value.trim()) {
+    remarkError.value = true
+    return
+  }
+  remarkSaving.value = true
+  try {
+    await designWorkorderSaveDesignerRemark(workorder.value.id, designerRemark.value.trim())
+    designerRemarkOriginal.value = designerRemark.value.trim()
+    ElMessage.success('备注保存成功')
+  } catch {
+  } finally {
+    remarkSaving.value = false
+  }
+}
+
 const historyVisible = ref(false)
 const historyLoading = ref(false)
 const historyList = ref<AssignmentHistoryItem[]>([])
@@ -642,6 +702,7 @@ watch(() => [props.modelValue, props.workorderId] as const, async ([val, id]) =>
     try {
       const res = await designWorkorderDetail(id)
       workorder.value = res as any
+      loadRemark()
     } catch {
       ElMessage.error('加载工单详情失败')
     } finally {
@@ -2106,4 +2167,28 @@ const getExt = (url: string): string => url.split('.').pop() || ''
   color: #f59e0b;
   font-style: italic;
 }
+
+// ── 设计师备注 ────────────────────────────────────────────────
+.dwd-remark-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dwd-remark-error {
+  margin: 0;
+  font-size: 12px;
+  color: #f56c6c;
+  line-height: 1.4;
+}
+
+.dwd-remark-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+:deep(.is-error .el-textarea__inner) {
+  border-color: #f56c6c;
+}
+
 </style>

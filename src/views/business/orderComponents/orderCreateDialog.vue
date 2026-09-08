@@ -44,7 +44,7 @@
               <el-form-item label="审批文件" :required="isTestOrAgent">
                 <uploadFile ref="approvalUploadRef" :upload-url="'/yi/basic/file/upload-multiple?bizType=10.20'"
                   :file-name="'files'" :multiple="true" :limit="10"
-                  :accept="approvalAccept" :max-size-mb="approvalMaxSizeMb" :button-text="'上传审批文件'"
+                  accept=".zip,.pdf,.jpg,.jpeg,.png,.rar" :button-text="'上传审批文件'"
                   :show-tips="false" :show-progress="true" @success="handleApprovalSuccess"
                   @remove="handleApprovalRemove" />
               </el-form-item>
@@ -271,7 +271,6 @@ import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildPr
 import imageAreaPicker from '@/components/imageAreaPicker.vue'
 import uploadFile from '@/components/uploadFile.vue'
 import { getDictOptions, type DictOption } from '@/utils/dict'
-import { getConfigDetailByKey } from '@/api/param'
 
 // ============================================================
 // Props / Emits
@@ -517,39 +516,6 @@ const form = reactive<OrderFormData>(getDefaultForm())
 // ── 审批文件上传 ──────────────────────────────────────────────
 const isTestOrAgent = computed(() => {
   return form.businessType === '11.2' || form.businessType === '11.3'
-})
-
-// 审批文件上传配置
-const approvalAccept = ref('.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar')
-const approvalMaxSizeMb = ref(100)
-
-const parseConfigNumber = (val: unknown, fallback: number): number => {
-  if (typeof val === 'number') return val
-  if (typeof val === 'string') {
-    const parsed = parseInt(val.trim(), 10)
-    return isNaN(parsed) ? fallback : parsed
-  }
-  return fallback
-}
-
-const loadApprovalConfig = async () => {
-  try {
-    const [acceptRes, maxSizeRes] = await Promise.all([
-      getConfigDetailByKey('org.cert.allowed_extensions'),
-      getConfigDetailByKey('org.cert.max_size_mb'),
-    ])
-    approvalAccept.value = (acceptRes as any)?.configValue || '.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx,.zip,.rar,.7z,.tar'
-    approvalMaxSizeMb.value = parseConfigNumber((maxSizeRes as any)?.configValue, 100)
-  } catch {
-    // 使用默认值
-  }
-}
-
-// 监听弹框打开，加载配置
-watch(visible, (val) => {
-  if (val) {
-    loadApprovalConfig()
-  }
 })
 
 const approvalUploadRef = ref()

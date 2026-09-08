@@ -1,7 +1,7 @@
 <template>
   <list-template page-class="account" hero-eyebrow="系统管理" hero-title="账户管理"
     hero-desc="管理系统用户账户，支持账户分类筛选、状态管理、密码重置与医院业务范围分配" :stats="stats" filter-searchable
-    filter-search-placeholder="搜索账户名称..." :filter-selects="filterSelects" filter-create-label="新建账户"
+    filter-search-placeholder="搜索账户名称、真实姓名" :filter-selects="filterSelects" filter-create-label="新建账户"
     @filter-search="onFilterSearch" @filter-reset="handleReset" @filter-create="handleCreate"
     @filter-change="onFilterChange" @filter-input-trigger="onFilterInputTrigger">
 
@@ -765,6 +765,7 @@ const loading = ref(false)
 const searchText = ref('')
 const filterAccountType = ref<string | undefined>()
 const filterStatus = ref<number | undefined>()
+const filterRoleId = ref<number | undefined>()
 const selectedUser = ref<UserVO | null>(null)
 const tableRef = ref()
 const userDialogVisible = ref(false)
@@ -793,6 +794,14 @@ const filterSelects = computed(() => [
       { label: '正常', value: 1 },
       { label: '禁用', value: 0 },
     ]
+  },
+  {
+    modelKey: 'roleId',
+    placeholder: '全部角色',
+    options: [
+      { label: '全部角色', value: '' },
+      ...roleOptions.value.map(item => ({ label: item.label, value: item.value })),
+    ]
   }
 ])
 
@@ -800,6 +809,7 @@ const filterSelects = computed(() => [
 const onFilterChange = (key: string, value: any) => {
   if (key === 'accountType') filterAccountType.value = value
   if (key === 'status') filterStatus.value = value
+  if (key === 'roleId') filterRoleId.value = value || undefined
   loadData()
 }
 
@@ -1364,6 +1374,7 @@ const loadData = async () => {
       username: searchText.value || undefined,
       accountType: filterAccountType.value,
       status: filterStatus.value,
+      roleId: filterRoleId.value,
     }
     const res = await userList(query) as any
     users.value = (res.records || []).map((u: any) => {
@@ -1607,7 +1618,7 @@ const handleCreate = async () => {
   allDeptOptions.value = []
   showHospitalConfig.value = false
   managedOrgOptions.value = []
-  await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
+  await Promise.all([loadDialogOptions(), loadDeptOptions()])
   userDialogVisible.value = true
 }
 
@@ -1635,7 +1646,7 @@ const handleEdit = async (user: UserVO) => {
   hospitalSearchKeyword.value = ''
   orgOptionsList.value = []
   allDeptOptions.value = []
-  await Promise.all([loadDialogOptions(), loadDeptOptions(), loadRoleOptions()])
+  await Promise.all([loadDialogOptions(), loadDeptOptions()])
   try {
     const detail = await userDetail(user.id) as any
     userForm.value = { ...detail }
@@ -1908,6 +1919,7 @@ onMounted(async () => {
   loadData()
   const accountTypeData = await getDictOptions('6')
   accountTypeOptions.value = (accountTypeData || []).map((d: any) => ({ label: d.label, value: d.value }))
+  loadRoleOptions()
 })
 </script>
 

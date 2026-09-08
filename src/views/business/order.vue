@@ -144,10 +144,10 @@ const stats = computed(() => [
 
 const filterInputs = computed(() => {
   if (activeTab.value === 'order') {
-    return [{ modelKey: 'orderCode', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' }]
+    return [{ modelKey: 'orderCode', placeholder: '搜索订单编号、提单机构、业务员、医院、医生、患者模糊搜索' }]
   }
   if(activeTab.value === 'classic') {
-    return [{ modelKey: 'keyword', placeholder: '搜索订单编号、提单机构、业务员、医院、患者模糊搜索' }]
+    return [{ modelKey: 'keyword', placeholder: '搜索订单编号、提单机构、业务员、医院、医生、患者模糊搜索' }]
   }
   if(activeTab.value === 'modifyApply') {
     return [{ modelKey: 'orderCode', placeholder: '搜索订单编号模糊搜索' }]

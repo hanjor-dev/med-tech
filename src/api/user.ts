@@ -71,6 +71,7 @@ export interface UserQuery {
   deptId?: number
   accountType?: string
   status?: number
+  roleId?: number
 }
 
 export interface PageResult<T> {
