@@ -63,6 +63,9 @@
               workorder.orderTypeName }}</el-tag>
           </div>
 
+          <div class="dwd-order-grid__label">虚拟单号</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.publicOrderCode || '—' }}</div>
+
           <div class="dwd-order-grid__label">业务类型</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.businessTypeName }}</div>
 
