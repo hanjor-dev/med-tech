@@ -815,7 +815,13 @@ const allColumns = ref<Array<{
   sort?: number
 }>>([])
 
-const visibleColumns = computed(() => allColumns.value.filter(c => c.visible))
+const visibleColumns = computed(() => [...allColumns.value]
+  .filter(c => c.visible)
+  .sort((a, b) => {
+    if (a.field === 'action') return 1
+    if (b.field === 'action') return -1
+    return (a.sort ?? 0) - (b.sort ?? 0)
+  }))
 
 const currentSortField = computed(() => (props.queryParams as any).sortField)
 const currentSortOrder = computed(() => (props.queryParams as any).sortOrder)
@@ -917,11 +923,11 @@ const initColumnSortable = () => {
     filter: 'th:nth-child(-n+1), th:nth-last-child(-n+1)',
     onEnd: ({ oldIndex, newIndex }) => {
       if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
-      const cols = allColumns.value.slice()
+      const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      cols.forEach((c, i) => { c.sort = i + 1 })
-      allColumns.value = cols
+      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
+      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
       columnConfigSave({
         columns: allColumns.value.map(c => ({
           key: c.field,

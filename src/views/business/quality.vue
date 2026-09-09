@@ -582,7 +582,11 @@ const tableRef = ref<InstanceType<typeof ElTable>>()
 // 列配置
 const allColumns = ref<ProductionColumnItem[]>([])
 const visibleColumns = computed(() =>
-  [...allColumns.value].filter(c => c.visible).sort((a, b) => a.sort - b.sort)
+  [...allColumns.value].filter(c => c.visible).sort((a, b) => {
+    if (a.field === 'action') return 1
+    if (b.field === 'action') return -1
+    return a.sort - b.sort
+  })
 )
 let columnSortable: any = null
 
@@ -598,11 +602,11 @@ const initColumnSortable = () => {
     filter: 'th:nth-child(-n+1), th:nth-last-child(-n+1)',
     onEnd: ({ oldIndex, newIndex }) => {
       if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
-      const cols = allColumns.value.slice()
+      const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      cols.forEach((c, i) => { c.sort = i + 1 })
-      allColumns.value = cols
+      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
+      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
       qualityColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
     },
   })
