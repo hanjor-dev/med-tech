@@ -438,11 +438,13 @@ import designDocumentPreviewDialog from './designComponents/designDocumentPrevie
 import * as QRCode from 'qrcode'
 import {
   designWorkorderPage,
+  designWorkorderStatistics,
   designColumnConfigGet,
   designColumnConfigSave,
   designWorkorderExport,
   designWorkorderUploadQrImage,
   type DesignWorkorderVO,
+  type DesignWorkorderStatisticsVO,
   type DesignWorkorderQuery,
 } from '@/api/design'
 import { orderCancel, getOrderStatus } from '@/api/order'
@@ -609,6 +611,7 @@ const currentSortOrder = computed(() => (currentQuery as any).sortOrder)
 // ── 状态筛选 ─────────────────────────────────────────────────────────
 
 const activeStatus = ref<string>('all')
+const designStatistics = ref<DesignWorkorderStatisticsVO | null>(null)
 
 const designerSteps = [
   { label: '全部', value: 'all' },
@@ -626,10 +629,10 @@ const switchStatus = (val: string) => {
 
 const stats = computed(() => {
   return [
-    { label: '全部工单', value: pager.total > 0 ? pager.total : '—', icon: Box },
-    { label: '待设计', value: '—', icon: Clock },
-    { label: '设计中', value: '—', icon: EditPen },
-    { label: '已完成', value: '—', icon: CircleCheck },
+    { label: '全部工单', value: designStatistics.value?.total ?? '—', icon: Box },
+    { label: '待设计', value: designStatistics.value?.pendingDesign ?? '—', icon: Clock },
+    { label: '设计中', value: designStatistics.value?.designing ?? '—', icon: EditPen },
+    { label: '设计完成', value: designStatistics.value?.designCompleted ?? '—', icon: CircleCheck },
   ]
 })
 
@@ -732,6 +735,15 @@ const fetchList = async () => {
     ElMessage.error('加载工单列表失败')
   } finally {
     loading.value = false
+  }
+}
+
+const fetchStatistics = async () => {
+  try {
+    designStatistics.value = await designWorkorderStatistics()
+  } catch (error) {
+    designStatistics.value = null
+    console.error('加载设计工单统计失败', error)
   }
 }
 
@@ -1117,6 +1129,7 @@ onMounted(async () => {
   await loadColumnConfig()
   await fetchOrderStatusOptions()
   fetchList()
+  fetchStatistics()
 })
 </script>
 

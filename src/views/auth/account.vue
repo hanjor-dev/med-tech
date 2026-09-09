@@ -743,9 +743,11 @@ import {
   userAssignHospitals,
   usernamePreview,
   exportUserList,
+  userStatistics,
   type UserVO,
   type UserForm,
   type UserQuery,
+  type UserStatisticsVO,
 } from '@/api/user'
 import { orgAll, orgDetail } from '@/api/org'
 import { depAll, deptDetail } from '@/api/dept'
@@ -866,6 +868,7 @@ const pageInfo = reactive<PageProps>({
 })
 
 const users = ref<UserVO[]>([])
+const accountStatistics = ref<UserStatisticsVO | null>(null)
 
 const userForm = ref<UserForm>({
   username: '',
@@ -895,24 +898,19 @@ const userForm = ref<UserForm>({
 const stats = computed(() => [
   {
     label: '账户总数',
-    value: users.value.length.toString(),
+    value: accountStatistics.value?.total ?? '—',
     icon: UserFilled
   },
   {
-    label: '内部用户',
-    value: users.value.filter(u => u.accountType === '6.1').length.toString(),
+    label: '企业账户',
+    value: accountStatistics.value?.enterprise ?? '—',
     icon: Lock
   },
   {
-    label: '外部用户',
-    value: users.value.filter(u => u.accountType === '6.2').length.toString(),
+    label: '业务账户',
+    value: accountStatistics.value?.business ?? '—',
     icon: OfficeBuilding
   },
-  {
-    label: '启用账户',
-    value: users.value.filter(u => u.status === 1).length.toString(),
-    icon: CircleCheck
-  }
 ])
 
 const filteredUsers = computed(() => {
@@ -930,6 +928,16 @@ const filteredUsers = computed(() => {
   })
 
 })
+
+const loadStatistics = async () => {
+  try {
+    accountStatistics.value = await userStatistics() as unknown as UserStatisticsVO
+  } catch (error) {
+    accountStatistics.value = null
+    console.error('加载账户统计失败', error)
+  }
+}
+
 // 加载角色选项（已有值则跳过）
 const loadRoleOptions = async () => {
   if (roleOptions.value.length > 0) return
@@ -1917,6 +1925,7 @@ const getAvatarText = (name: string): string => {
 
 onMounted(async () => {
   loadData()
+  loadStatistics()
   const accountTypeData = await getDictOptions('6')
   accountTypeOptions.value = (accountTypeData || []).map((d: any) => ({ label: d.label, value: d.value }))
   loadRoleOptions()

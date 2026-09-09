@@ -161,10 +161,22 @@ export interface WarehouseDetailVO {
   actualCompleteTime?: string
 }
 
+/** 仓储流转卡统计数据 */
+export interface WarehouseStatisticsVO {
+  total: number
+  pendingWarehouseIn: number
+  warehoused: number
+  warehouseOut: number
+}
+
 export const getWarehouseList = (data: WarehouseListQuery) =>
   $axios.post<{ records: WarehouseRecordVO[]; total: number; size: number; current: number; pages: number }>(
     '/production/warehouse/list', data
   )
+
+/** 获取仓储流转卡统计数据 */
+export const getWarehouseStatistics = () =>
+  $axios.get<WarehouseStatisticsVO>('/production/warehouse/statistics')
 
 export const getWarehouseDetail = (recordId: number) =>
   $axios.get<WarehouseDetailVO>(`/production/warehouse/detail/${recordId}`)

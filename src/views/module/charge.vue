@@ -4,7 +4,6 @@
     hero-eyebrow="基础管理"
     hero-title="收费模板管理"
     hero-desc="管理收费模板信息，支持按模板名称模糊搜索。"
-    :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索模板名称..."
     :filter-selects="filterSelects"
@@ -260,7 +259,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { Plus, Edit, Delete, Switch, MoreFilled, Document, CircleCheck } from '@element-plus/icons-vue'
+import { Plus, Edit, Delete, Switch, MoreFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
@@ -316,12 +315,6 @@ const form = ref<{
   remark: '',
   items: [],
 })
-
-// ========== Computed ==========
-const stats = computed(() => [
-  { label: '模板总数', value: pageInfo.totalCount.toString(), icon: Document },
-  { label: '启用模板', value: templates.value.filter(t => t.status === 1).length.toString(), icon: CircleCheck },
-])
 
 const filterSelects = [
   {

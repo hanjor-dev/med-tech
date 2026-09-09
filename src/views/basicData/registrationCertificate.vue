@@ -4,7 +4,6 @@
     hero-eyebrow="基础数据"
     hero-title="注册证管理"
     hero-desc="管理产品注册证信息，支持按注册证号、注册证名称、状态等条件筛选。"
-    :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索注册证号或名称..."
     :filter-selects="filterSelects"
@@ -327,8 +326,6 @@ import {
   MoreFilled,
   Switch,
   View,
-  Document,
-  CircleCheck,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -380,30 +377,6 @@ const certForm = ref<CertForm>({
 
 // ========== 注册证列表 ==========
 const certs = ref<RegistrationCertVO[]>([])
-
-// ========== 统计数据（Stats） ==========
-const stats = computed(() => [
-  {
-    label: '注册证总数',
-    value: certs.value.length.toString(),
-    icon: Document,
-  },
-  {
-    label: '正常',
-    value: certs.value.filter(c => c.status === 1).length.toString(),
-    icon: CircleCheck,
-  },
-  {
-    label: '已禁用',
-    value: certs.value.filter(c => c.status === 0).length.toString(),
-    icon: Delete,
-  },
-  {
-    label: '即将过期',
-    value: certs.value.filter(c => isExpiringSoon(c.validTo)).length.toString(),
-    icon: Switch,
-  },
-])
 
 // ========== 筛选项配置 ==========
 const filterSelects = [

@@ -1,7 +1,7 @@
 <template>
 	<list-template ref="listTemplateRef" page-class="param" hero-eyebrow="系统管理" hero-title="系统参数配置"
 		hero-desc="集中管理运行时可动态调整的配置参数，支持分组、类型筛选与敏感值保护。修改立即生效，无需重启服务。" filter-searchable filter-search-placeholder="搜索配置键或名称…"
-		:stats="stats" :show-filter-create="false" :filter-selects="filterSelects"  @filter-search="handleSearch"
+		:show-filter-create="false" :filter-selects="filterSelects"  @filter-search="handleSearch"
 		@filter-change="handleFilterChange">
 		<div class="page-body-panel">
 			<el-card class="list-card" shadow="never">
@@ -284,13 +284,6 @@ interface GroupDef {
 	icon: any
 }
 
-interface StatDef {
-	label: string
-	sub?: string
-	value: number | string
-	icon: any
-}
-
 // ── Refs ─────────────────────────────────────────────────────────────────────
 const listTemplateRef = ref<InstanceType<typeof listTemplate>>()
 const tableData = ref<ConfigRow[]>([])
@@ -307,9 +300,6 @@ const filterStatus = ref<number | ''>('')
 
 // Pagination
 const pagination = reactive<Pagination>({ total: 0, size: 10, current: 1, pages: 1 })
-
-// Stats
-const stats = ref<StatDef[]>([])
 
 // Dialog
 const dialogVisible = ref(false)
@@ -543,16 +533,6 @@ const copyJson = async (row: ConfigRow) => {
   ElMessage.success('已复制到剪贴板')
 }
 
-const updateStats = () => {
-	const data = allData.value
-	stats.value = [
-		{ label: '配置总数', value: data.length, sub: '系统配置', icon: Setting },
-		{ label: '系统内置', value: data.filter(d => d.isSystem === 1).length, sub: '不可修改', icon: Lock },
-		{ label: '已启用', value: data.filter(d => d.status === 1).length, sub: '正常运行', icon: Setting },
-		{ label: '已禁用', value: data.filter(d => d.status === 0).length, sub: '已停用', icon: Setting },
-	]
-}
-
 // ── Fetch ─────────────────────────────────────────────────────────────────────
 const buildParams = () => ({
 	pageNum: pagination.current,
@@ -579,7 +559,6 @@ const doFetch = async () => {
 			pagination.total = res.total
 			pagination.pages = res.pages
 		}
-		updateStats()
 	} finally {
 		loading.value = false
 	}

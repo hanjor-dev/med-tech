@@ -4,7 +4,6 @@
     hero-eyebrow="基础数据"
     hero-title="加工中心管理"
     hero-desc="管理生产加工中心基本信息，配置设备ID范围，分配联系人和地址。"
-    :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索中心名称..."
     :filter-selects="filterSelects"
@@ -310,7 +309,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { Edit, Delete, MoreFilled, Switch, OfficeBuilding, CircleCheck, Close, Plus } from '@element-plus/icons-vue'
+import { Edit, Delete, MoreFilled, Switch, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox from '@/components/pageBox.vue'
@@ -354,8 +353,6 @@ const form = reactive({
 })
 
 const centers = ref<ProcessingCenterVO[]>([])
-const allStats = reactive({ total: 0, active: 0, inactive: 0 })
-
 // ========== Computed ==========
 const filterSelects = computed(() => [
   {
@@ -367,12 +364,6 @@ const filterSelects = computed(() => [
       { label: '禁用', value: 0 },
     ],
   },
-])
-
-const stats = computed(() => [
-  { label: '全部中心', value: allStats.total, icon: OfficeBuilding },
-  { label: '启用中', value: allStats.active, icon: CircleCheck },
-  { label: '已禁用', value: allStats.inactive, icon: Close },
 ])
 
 // ========== Rules ==========
@@ -440,12 +431,6 @@ const loadData = async () => {
       selectedCenter.value = centers.value[0]
       tableRef.value?.setCurrentRow(centers.value[0])
     }
-    // update stats from full count query
-    const all = await listProcessingCenter({ pageNum: 1, pageSize: 1 })
-    allStats.total = all.total || 0
-    const activeRes = await listProcessingCenter({ pageNum: 1, pageSize: 1, status: 1 })
-    allStats.active = activeRes.total || 0
-    allStats.inactive = allStats.total - allStats.active
   } catch {
     // error handled by interceptor
   } finally {

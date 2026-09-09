@@ -81,9 +81,21 @@ export interface PageResult<T> {
   pages: number
 }
 
+/** 用户统计数据 */
+export interface UserStatisticsVO {
+  total: number
+  enterprise: number
+  business: number
+}
+
 /** 分页查询用户列表 */
 export function userList(data: UserQuery) {
   return $axios<PageResult<UserVO>>('/system/user/list', { method: 'post', data })
+}
+
+/** 获取用户统计数据 */
+export function userStatistics() {
+  return $axios<UserStatisticsVO>('/system/user/statistics', { method: 'get' })
 }
 
 /** 查询用户详情 */

@@ -542,7 +542,7 @@ import floatDialog from '@/components/floatDialog.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import uploadFile from '@/components/uploadFile.vue'
-import { orgList, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, exportOrgList, type OrgVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
+import { orgList, orgStatistics, orgDetail, orgCreate, orgUpdate, orgDelete, orgChangeStatus, orgCheckRemove, orgCheckDisable, orgHospitalChangeCheck, orgAll, exportOrgList, type OrgVO, type OrgStatisticsVO, type CreateOrgDTO, type UpdateOrgDTO } from '@/api/org'
 import { fileDetail, fileDownload } from '@/api/file'
 import { getSelectOptions } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
@@ -626,23 +626,29 @@ const areaOptions = ref<any[]>([])
 
 // ── All Orgs（用于经销商关联医院选择） ──
 const allOrgs = ref<OrgVO[]>([])
+const organizationStatistics = ref<OrgStatisticsVO | null>(null)
 
 // ========== Computed ==========
 // ── Stats ──
 const stats = computed(() => [
   {
     label: '机构总数',
-    value: orgs.value.length.toString(),
+    value: organizationStatistics.value?.total ?? '—',
     icon: OfficeBuilding,
   },
   {
     label: '经销商',
-    value: orgs.value.filter(o => o.orgType === '1.2').length.toString(),
+    value: organizationStatistics.value?.distributor ?? '—',
+    icon: OfficeBuilding,
+  },
+  {
+    label: '服务商',
+    value: organizationStatistics.value?.serviceProvider ?? '—',
     icon: OfficeBuilding,
   },
   {
     label: '医疗机构',
-    value: orgs.value.filter(o => o.orgType === '1.3').length.toString(),
+    value: organizationStatistics.value?.medicalInstitution ?? '—',
     icon: CircleCheck,
   },
 ])
@@ -686,6 +692,7 @@ const paginatedOrgs = computed(() => orgs.value)
 // ========== Watchers ==========
 onMounted(async () => {
   loadData()
+  loadStatistics()
     const [orgType, level, type, area, all] = await Promise.all([
       getDictOptions('1'),
       getDictOptions('3'),
@@ -832,6 +839,13 @@ const loadData = async () => {
     // error handled by http interceptor
   } finally {
     loading.value = false
+  }
+}
+
+const loadStatistics = async () => {
+  try { organizationStatistics.value = await orgStatistics() } catch (error) {
+    organizationStatistics.value = null
+    console.error('加载机构统计失败', error)
   }
 }
 

@@ -20,6 +20,13 @@ export interface DeptPageVO {
   pages: number
 }
 
+/** 部门统计数据 */
+export interface DeptStatisticsVO {
+  total: number
+  enterprise: number
+  business: number
+}
+
 /** 部门视图对象 */
 export interface OrgSimpleVO {
   id: number
@@ -70,6 +77,12 @@ export interface UpdateDeptDTO {
 export async function deptList(params: DeptQuery): Promise<DeptPageVO> {
   const res: any = await $axios('/system/dept/list', { method: 'post', data: params })
   return res as DeptPageVO
+}
+
+/** 获取部门统计数据 */
+export async function deptStatistics(): Promise<DeptStatisticsVO> {
+  const res: any = await $axios('/system/dept/statistics', { method: 'get' })
+  return res as DeptStatisticsVO
 }
 
 /**

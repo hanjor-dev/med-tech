@@ -74,6 +74,14 @@ export interface DesignWorkorderPageVO {
   pages: number
 }
 
+/** 设计工单统计数据 */
+export interface DesignWorkorderStatisticsVO {
+  total: number
+  pendingDesign: number
+  designing: number
+  designCompleted: number
+}
+
 /** 列配置项 */
 export interface DesignColumnItem {
   field: string
@@ -283,6 +291,12 @@ export interface DesignWorkorderDetailVO {
 /** 分页查询设计工单列表 */
 export const designWorkorderPage = (params: DesignWorkorderQuery) =>
   $axios.post('/design/workorder/list', params)
+
+/** 获取设计工单统计数据 */
+export async function designWorkorderStatistics(): Promise<DesignWorkorderStatisticsVO> {
+  const res: any = await $axios('/design/workorder/statistics', { method: 'get' })
+  return res as DesignWorkorderStatisticsVO
+}
 
 /** 获取设计工单详情 */
 export async function designWorkorderDetail(orderId: number): Promise<DesignWorkorderDetailVO> {

@@ -72,6 +72,18 @@ export interface ProductionRecordPageVO {
   pages: number
 }
 
+/** 生产流转卡统计数据 */
+export interface ProductionRecordStatisticsVO {
+  total: number
+  pendingPrint: number
+  printing: number
+  printCompleted: number
+  postProcessing: number
+  qcInProgress: number
+  packing: number
+  printFailed?: number
+}
+
 interface FileInfo {
   fileName?: string
   fileUrl: string
@@ -98,6 +110,10 @@ export interface ProductionRecordDetailVO extends ProductionRecordVO {
 
 export const getProductionRecordList = (data: ProductionRecordQuery) =>
   $axios.post<ProductionRecordPageVO>('/production/record/list', data)
+
+/** 获取生产流转卡统计数据 */
+export const getProductionRecordStatistics = () =>
+  $axios.get<ProductionRecordStatisticsVO>('/production/record/statistics')
 
 export const getProductionRecordDetail = (id: number) =>
   $axios.get<ProductionRecordDetailVO>(`/production/record/${id}`)
@@ -326,8 +342,18 @@ export interface QcRecordPageVO {
   current: number
   pages: number
 }
+
+/** 质检统计数据 */
+export interface QcStatisticsVO {
+  qcInProgress: number
+  qcCompleted: number
+}
 export const getQcList = (data: { pageNum?: number; pageSize?: number; status?: number }) =>
   $axios.post<QcRecordPageVO>('/production/qc/list', data)
+
+/** 获取质检统计数据 */
+export const getQcStatistics = () =>
+  $axios.get<QcStatisticsVO>('/production/qc/statistics')
 
 // 23.28 指定redo重做工序
 export const assignRedoProcess = (productId: number, processType: string) =>

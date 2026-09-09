@@ -543,7 +543,8 @@ import {
   markProductFail, transferToPack,
   getDevicesByCenter, fillPackInfo, transferPackToStorage, getProductionRecordDetail,
   qualityColumnConfigGet, qualityColumnConfigSave,
-  type CenterDeviceGroupVO, type ProductionColumnItem,
+  getQcStatistics,
+  type CenterDeviceGroupVO, type ProductionColumnItem, type QcStatisticsVO,
 } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
 import type { ElTable } from 'element-plus'
@@ -630,6 +631,7 @@ const pageInfo = reactive({
   pageSize: 10,
   totalCount: 0,
 })
+const qcStatistics = ref<QcStatisticsVO | null>(null)
 
 // ========== Computed ==========
 const allProducts = computed(() =>
@@ -640,28 +642,16 @@ const allProducts = computed(() =>
 
 const stats = computed(() => [
   {
-    label: '质检中批次',
-    value: tableData.value.length,
+    label: '质检中',
+    value: qcStatistics.value?.qcInProgress ?? '—',
     icon: DataLine,
     color: '#0d9488',
   },
   {
-    label: '合格产品',
-    value: allProducts.value.filter(p => p.qcResult === 'pass').length,
+    label: '质检完成',
+    value: qcStatistics.value?.qcCompleted ?? '—',
     icon: Check,
     color: '#059669',
-  },
-  {
-    label: '不合格产品',
-    value: allProducts.value.filter(p => p.qcResult === 'fail').length,
-    icon: WarningFilled,
-    color: '#dc2626',
-  },
-  {
-    label: '待检产品',
-    value: allProducts.value.filter(p => !p.qcResult).length,
-    icon: MoreFilled,
-    color: '#94a3b8',
   },
 ])
 
@@ -698,8 +688,20 @@ const loadData = async () => {
     const res = await getQcList({ pageNum: pageInfo.currentPage, pageSize: pageInfo.pageSize, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
     tableData.value = res.records ?? []
     pageInfo.totalCount = res.total ?? 0
+  } catch (error) {
+    ElMessage.error('加载质检列表失败')
+    console.error('加载质检列表失败', error)
   } finally {
     loading.value = false
+  }
+}
+
+const fetchStatistics = async () => {
+  try {
+    qcStatistics.value = await getQcStatistics()
+  } catch (error) {
+    qcStatistics.value = null
+    console.error('加载质检统计失败', error)
   }
 }
 
@@ -964,6 +966,7 @@ watch(() => route.query.detailId, (detailId) => {
 onMounted(async () => {
   await loadColumnConfig()
   loadData()
+  fetchStatistics()
 })
 
 onUnmounted(() => {

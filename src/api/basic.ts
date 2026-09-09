@@ -99,9 +99,14 @@ export interface DeviceListQuery {
   deviceId?: string | null
 }
 
+export interface DeviceStatisticsVO { total: number; idle: number; occupied: number }
+
 // 22.7 分页查询设备列表
 export const listDevice = (params: DeviceListQuery): Promise<PageResult<DeviceVO>> =>
   $axios.post('/basic/device/list', params).then((res: any) => res ?? res)
+
+export const deviceStatistics = (): Promise<DeviceStatisticsVO> =>
+  $axios.get('/basic/device/statistics').then((res: any) => res ?? res)
 
 // 22.8 根据ID查询设备详情
 export const getDevice = (id: number): Promise<DeviceVO> =>

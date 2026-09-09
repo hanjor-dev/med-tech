@@ -1,6 +1,6 @@
 <template>
   <list-template page-class="resource" hero-eyebrow="系统管理" hero-title="资源权限管理" hero-desc="管理系统菜单结构和功能权限，维护系统功能入口"
-    :stats="stats" filter-searchable filter-search-placeholder="搜索名称..." :filter-selects="filterSelects" @filter-search="onFilterInputTrigger"
+    filter-searchable filter-search-placeholder="搜索名称..." :filter-selects="filterSelects" @filter-search="onFilterInputTrigger"
      @filter-reset="handleReset" @filter-change="onFilterChange"
     :showFilterCreate="false">
 
@@ -225,7 +225,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, reactive } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, FolderOpened, Search, Operation } from '@element-plus/icons-vue'
+import { Plus, Search } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import {
@@ -423,34 +423,6 @@ const functionRules: FormRules = {
   code: [{ required: true, message: '请输入功能编码', trigger: 'blur' }],
   module: [{ required: true, message: '请选择所属菜单', trigger: 'change' }]
 }
-
-// ========== Computed ==========
-const stats = computed(() => [
-  {
-    label: '一级菜单',
-    value: menus.value.filter(m => !m.parentId).length,
-    icon: FolderOpened,
-    color: '#409eff'
-  },
-  {
-    label: '二级菜单',
-    value: menus.value.reduce((sum, m) => sum + (m.children?.length || 0), 0),
-    icon: FolderOpened,
-    color: '#67c23a'
-  },
-  {
-    label: '功能权限',
-    value: functionList.value.length,
-    icon: Operation,
-    color: '#e6a23c'
-  },
-  {
-    label: '已启用',
-    value: functionList.value.filter(f => f.enabled).length,
-    icon: Operation,
-    color: '#67c23a'
-  }
-])
 
 const tableMenus = computed(() => {
   const keyword = menuName.value.trim().toLowerCase()

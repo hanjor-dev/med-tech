@@ -1,6 +1,6 @@
 <template>
   <list-template page-class="role" hero-eyebrow="系统管理" hero-title="角色权限管理" hero-desc="管理系统角色，配置角色功能权限与数据访问范围"
-    filter-searchable filter-search-placeholder="搜索角色名称、编码…" :stats="stats" :filter-selects="filterSelects"
+    filter-searchable filter-search-placeholder="搜索角色名称、编码…" :filter-selects="filterSelects"
     filter-create-label="新建角色" @filter-search="searchText = $event" @filter-reset="handleReset"
     @filter-create="handleCreate" @filter-change="onFilterChange">
     <!-- Table Panel -->
@@ -694,31 +694,6 @@ const fetchDataScopeTypeOptions = async () => {
     dataScopeTypeOptions.value = []
   }
 }
-
-// ========== Computed ==========
-const stats = computed(() => [
-  {
-    label: '角色总数',
-    value: roles.value.length,
-    icon: Lock
-  },
-  {
-    label: '账户总数',
-    value: roles.value.reduce((sum) => sum + 1, 0),
-    icon: Lock
-  },
-  {
-    label: '活跃角色',
-    value: roles.value.filter(r => r.status === 1).length,
-    icon: Lock
-  },
-  {
-    label: '待审核',
-    value: roles.value.filter(r => r.status === 0).length,
-    icon: Lock
-
-  }
-])
 
 const filteredRoles = computed(() => {
   let result = roles.value

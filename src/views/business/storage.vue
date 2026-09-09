@@ -17,11 +17,13 @@
 
     <template #filter-bottom>
       <div class="segment-tabs" role="tablist">
-        <button v-for="tab in statusTabs" :key="tab.value"
-          class="segment-tabs__btn"
-          :class="{ 'is-active': activeStatus === tab.value }"
-          @click="switchStatus(tab.value)">
-          {{ tab.label }}
+          <button v-for="tab in statusTabs" :key="tab.value"
+            class="segment-tabs__btn"
+            :class="{ 'is-active': activeStatus === tab.value }"
+            @click="switchStatus(tab.value)">
+            <el-badge :value="getStatusCount(tab.value) ?? 0" :hidden="getStatusCount(tab.value) === null" type="danger">
+              <span>{{ tab.label }}</span>
+            </el-badge>
         </button>
       </div>
     </template>
@@ -144,9 +146,11 @@ import PageBox from '@/components/pageBox.vue'
 import StorageDetailDrawer from './manufactureComponents/storageDetailDrawer.vue'
 import {
   getWarehouseList,
+  getWarehouseStatistics,
   warehouseColumnConfigGet,
   warehouseColumnConfigSave,
   type WarehouseRecordVO,
+  type WarehouseStatisticsVO,
 } from '@/api/warehouse'
 import type { ProductionColumnItem } from '@/api/production'
 import { ElMessage } from 'element-plus'
@@ -181,6 +185,7 @@ const pageTotal = ref(0)
 const filterData = reactive({ keyword: '' })
 const pageInfo = reactive({ currentPage: 1, pageSize: 10 })
 const activeStatus = ref<number | ''>('')
+const warehouseStatistics = ref<WarehouseStatisticsVO | null>(null)
 
 // 列配置
 const allColumns = ref<ProductionColumnItem[]>([])
@@ -275,8 +280,33 @@ const loadData = async () => {
     const res = await getWarehouseList(buildQuery()) as any
     tableData.value = res.records || []
     pageTotal.value = res.total || 0
+  } catch (error) {
+    ElMessage.error('加载仓储列表失败')
+    console.error('加载仓储列表失败', error)
   } finally {
     loading.value = false
+  }
+}
+
+const statusCountKey: Record<string, keyof WarehouseStatisticsVO> = {
+  '': 'total',
+  '6010': 'pendingWarehouseIn',
+  '6020': 'warehoused',
+  '6030': 'warehouseOut',
+}
+
+const getStatusCount = (status: number | ''): number | null => {
+  const key = statusCountKey[String(status)]
+  const count = key ? warehouseStatistics.value?.[key] : undefined
+  return count ?? null
+}
+
+const fetchStatistics = async () => {
+  try {
+    warehouseStatistics.value = await getWarehouseStatistics()
+  } catch (error) {
+    warehouseStatistics.value = null
+    console.error('加载仓储统计失败', error)
   }
 }
 
@@ -320,6 +350,7 @@ watch(() => route.query.detailId, (queryDetailId) => {
 onMounted(async () => {
   await loadColumnConfig()
   loadData()
+  fetchStatistics()
 })
 
 onUnmounted(() => {

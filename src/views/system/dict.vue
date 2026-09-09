@@ -1,6 +1,6 @@
 <template>
   <list-template page-class="dict" hero-eyebrow="系统管理" hero-title="字典管理" hero-desc="管理系统数据字典，维护字典类型与字典数据值，支持动态扩展系统配置项"
-    :stats="stats" :hide-filter="true">
+    :hide-filter="true">
     <!-- 主内容区 -->
     <div class="page-body-panel">
       <el-card class="list-card" shadow="never">
@@ -146,7 +146,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, FolderOpened, Search } from '@element-plus/icons-vue'
+import { Plus, Search } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import {
@@ -211,41 +211,6 @@ const filteredTypeList = computed(() => {
   if (!kw) return typeList.value
   return typeList.value.filter(t => t.dictName.toLowerCase().includes(kw))
 })
-
-const stats = computed(() => [
-  {
-    label: '一级字典',
-    value: typeList.value.length,
-    icon: FolderOpened,
-    color: '#2f5bff',
-  },
-  {
-    label: '字典数据',
-    value: typeList.value.reduce((sum, t) => sum + (t.children?.length || 0), 0),
-    icon: FolderOpened,
-    color: '#059669',
-  },
-  {
-    label: '已启用',
-    value: typeList.value.reduce((sum, t) => {
-      const typeEnabled = t.status === 1 ? 1 : 0
-      const childEnabled = t.children?.filter(c => c.status === 1).length || 0
-      return sum + typeEnabled + childEnabled
-    }, 0),
-    icon: FolderOpened,
-    color: '#d97706',
-  },
-  {
-    label: '已禁用',
-    value: typeList.value.reduce((sum, t) => {
-      const typeDisabled = t.status === 0 ? 1 : 0
-      const childDisabled = t.children?.filter(c => c.status === 0).length || 0
-      return sum + typeDisabled + childDisabled
-    }, 0),
-    icon: FolderOpened,
-    color: '#e11d48',
-  },
-])
 
 // ── Methods ──────────────────────────────────────────────────────────────────
 const handleSelectType = (id: number, name: string, code: string) => {

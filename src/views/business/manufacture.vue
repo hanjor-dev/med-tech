@@ -12,7 +12,9 @@
           <button v-for="tab in statusTabs" :key="tab.value" class="segment-tabs__btn"
             :class="{ 'is-active': activeStatus === tab.value }"
             @click="switchStatus(tab.value)">
-            {{ tab.label }}
+            <el-badge :value="getStatusCount(tab.value) ?? 0" :hidden="getStatusCount(tab.value) === null" type="danger">
+              <span>{{ tab.label }}</span>
+            </el-badge>
           </button>
         </div>
         <div class="view-tabs">
@@ -305,7 +307,7 @@ import ProductionDetailDrawer from './manufactureComponents/productionDetailDraw
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
 import ProductExportDialog from './manufactureComponents/productExportDialog.vue'
-import { getProductionRecordList, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, batchUpdateUdi, type ProductionRecordVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
+import { getProductionRecordList, getProductionRecordStatistics, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, batchUpdateUdi, type ProductionRecordVO, type ProductionRecordStatisticsVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
 import { useUserInfo } from '@/stores/userInfo'
 import { formatDateTime } from '@/utils/format'
@@ -317,7 +319,7 @@ const tableData = ref<ProductionRecordVO[]>([])
 const tableRef = ref<InstanceType<typeof ElTable>>()
 const pageInfo = reactive({ currentPage: 1, pageSize: 20, totalCount: 0 })
 const activeStatus = ref<number | ''>('')
-const totalStats = reactive({ all: 0 })
+const productionStatistics = ref<ProductionRecordStatisticsVO | null>(null)
 const activeView = ref<'record' | 'product'>('record')
 
 // 列配置
@@ -398,10 +400,6 @@ const statusTabs = [
   { label: '包装中', value: 5050 },
 ]
 
-const stats = computed(() => [
-  { label: '全部工单', value: totalStats.all, icon: 'List' as any, color: '#1e3a5f' },
-])
-
 const listQuery = reactive({
   keyword: '',
   status: '' as number | '',
@@ -430,9 +428,36 @@ const fetchList = async () => {
     const data = (res as any).data ?? res
     tableData.value = data.records ?? []
     pageInfo.totalCount = data.total ?? 0
-    if (listQuery.status === '') totalStats.all = data.total ?? 0
+  } catch (error) {
+    ElMessage.error('加载生产列表失败')
+    console.error('加载生产列表失败', error)
   } finally {
     loading.value = false
+  }
+}
+
+const statusCountKey: Record<string, keyof ProductionRecordStatisticsVO> = {
+  '': 'total',
+  '3010': 'pendingPrint',
+  '3020': 'printing',
+  '3030': 'printCompleted',
+  '4010': 'postProcessing',
+  '5010': 'qcInProgress',
+  '5050': 'packing',
+}
+
+const getStatusCount = (status: number | ''): number | null => {
+  const key = statusCountKey[String(status)]
+  const count = key ? productionStatistics.value?.[key] : undefined
+  return count ?? null
+}
+
+const fetchStatistics = async () => {
+  try {
+    productionStatistics.value = await getProductionRecordStatistics()
+  } catch (error) {
+    productionStatistics.value = null
+    console.error('加载生产统计失败', error)
   }
 }
 
@@ -646,6 +671,7 @@ watch(() => route.query.detailId, async (queryDetailId) => {
 onMounted(async () => {
   await loadColumnConfig()
   fetchList()
+  fetchStatistics()
   document.addEventListener('keydown', handleGlobalKeydown)
 })
 

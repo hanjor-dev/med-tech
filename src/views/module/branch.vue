@@ -408,7 +408,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import dialogModal from '@/components/dialogModal.vue'
 import PageBox, { type PageProps } from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
-import { deptList, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
+import { deptList, deptStatistics, deptDetail, deptCreate, deptUpdate, deptDelete, deptChangeStatus, type DeptVO, type DeptStatisticsVO, type DeptQuery, type CreateDeptDTO, type UpdateDeptDTO } from '@/api/dept'
 import { orgAll, orgDetail } from '@/api/org'
 import { getConfigDetail,getConfigDetailByKey } from '@/api/param'
 import { getDictOptions } from '@/utils/dict'
@@ -544,21 +544,23 @@ const loadManufacturerOrg = async () => {
   }
 }
 
+const departmentStatistics = ref<DeptStatisticsVO | null>(null)
+
 // ========== 统计数据（Stats） ==========
 const stats = computed(() => [
   {
     label: '部门总数',
-    value: depts.value.length.toString(),
+    value: departmentStatistics.value?.total ?? '—',
     icon: OfficeBuilding,
   },
   {
-    label: '企业部门数',
-    value: depts.value.filter(d => d.deptType === '6.1').length.toString(),
+    label: '企业部门',
+    value: departmentStatistics.value?.enterprise ?? '—',
     icon: CircleCheck,
   },
   {
-    label: '业务部门数',
-    value: depts.value.filter(d => d.deptType === '6.2').length.toString(),
+    label: '业务部门',
+    value: departmentStatistics.value?.business ?? '—',
     icon: OfficeBuilding,
   },
 ])
@@ -595,6 +597,7 @@ const paginatedDepts = computed(() => depts.value)
 // ========== 生命周期 ==========
 onMounted(async () => {
   loadData()
+  loadStatistics()
   loadOrgOptions()
   const [deptType, manufacturerOrgData] = await Promise.all([
     getDictOptions('6'),
@@ -666,6 +669,13 @@ const loadData = async () => {
     // error handled by http interceptor
   } finally {
     loading.value = false
+  }
+}
+
+const loadStatistics = async () => {
+  try { departmentStatistics.value = await deptStatistics() } catch (error) {
+    departmentStatistics.value = null
+    console.error('加载部门统计失败', error)
   }
 }
 

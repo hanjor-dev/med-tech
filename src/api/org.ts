@@ -21,6 +21,14 @@ export interface OrgPageVO {
   pages: number
 }
 
+/** 机构统计数据 */
+export interface OrgStatisticsVO {
+  total: number
+  distributor: number
+  serviceProvider: number
+  medicalInstitution: number
+}
+
 /** 机构视图对象 */
 export interface OrgVO {
   id: number
@@ -113,6 +121,12 @@ export interface HospitalChangeCheckVO {
 export async function orgList(params: OrgQuery): Promise<OrgPageVO> {
   const res: any = await $axios('/system/org/list', { method: 'post', data: params })
   return res as OrgPageVO
+}
+
+/** 获取机构统计数据 */
+export async function orgStatistics(): Promise<OrgStatisticsVO> {
+  const res: any = await $axios('/system/org/statistics', { method: 'get' })
+  return res as OrgStatisticsVO
 }
 
 /**

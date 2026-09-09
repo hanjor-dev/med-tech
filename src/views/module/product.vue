@@ -4,7 +4,6 @@
     hero-eyebrow="基础数据"
     hero-title="产品管理"
     hero-desc="管理系统产品信息，支持按产品名称、产品分类、关联注册证、状态等条件筛选。"
-    :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索产品名称或编码..."
     :filter-selects="filterSelects"
@@ -398,8 +397,6 @@ import {
   MoreFilled,
   Switch,
   View,
-  Goods,
-  CircleCheck,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -535,20 +532,6 @@ const products = ref<ProductVO[]>([])
 
 // ========== 有效注册证列表 ==========
 const validCerts = ref<RegistrationCertVO[]>([])
-
-// ========== 统计数据（Stats） ==========
-const stats = computed(() => [
-  {
-    label: '产品数量',
-    value: products.value.length.toString(),
-    icon: Goods,
-  },
-  {
-    label: '型号数量',
-    value: productTreeData.value.reduce((sum, p) => sum + (p.children?.length ?? 0), 0).toString(),
-    icon: CircleCheck,
-  },
-])
 
 // ========== 筛选项配置 ==========
 const filterSelects = computed(() => [

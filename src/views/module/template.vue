@@ -4,7 +4,6 @@
     hero-eyebrow="客户管理"
     hero-title="医院组合模板"
     hero-desc="批量管理医院组合模板，通过模板快速获取一组医院的完整信息，支持按模板名称、状态等条件筛选。"
-    :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索模板名称..."
     :filter-selects="filterSelects"
@@ -377,7 +376,6 @@ import {
   View,
   Plus,
   OfficeBuilding,
-  CircleCheck,
   MoreFilled,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
@@ -453,13 +451,6 @@ const templateForm = ref<TemplateForm>({
   remark: '',
   status: 1,
 })
-
-// ========== 统计数据 ==========
-const stats = computed(() => [
-  { label: '模板总数', value: templates.value.length.toString(), icon: OfficeBuilding },
-  { label: '正常模板', value: templates.value.filter(t => t.status === 1).length.toString(), icon: CircleCheck },
-  { label: '已禁用', value: templates.value.filter(t => t.status === 0).length.toString(), icon: Delete },
-])
 
 // ========== 筛选项配置 ==========
 const filterSelects = computed(() => [

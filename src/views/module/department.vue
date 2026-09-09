@@ -4,7 +4,6 @@
     hero-eyebrow="基础数据"
     hero-title="医院科室"
     hero-desc="系统级科室字典，供订单等业务模块使用。科室编码（HDEPT-XXX）由系统自动生成，全局唯一。"
-    :stats="stats"
     filter-searchable
     filter-search-placeholder="搜索科室名称..."
     :filter-selects="filterSelects"
@@ -279,8 +278,6 @@ import {
   Switch,
   Plus,
   MoreFilled,
-  OfficeBuilding,
-  CircleCheck,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
@@ -352,25 +349,6 @@ const filterSelects = [
 const onFilterChange = (key: string, value: any) => {
   if (key === 'status') filterStatus.value = value
 }
-
-// ========== 计算属性 ==========
-const stats = computed(() => [
-  {
-    label: '科室总数',
-    value: pageInfo.totalCount.toString(),
-    icon: OfficeBuilding,
-  },
-  {
-    label: '正常科室',
-    value: departments.value.filter(d => d.status === 1).length.toString(),
-    icon: CircleCheck,
-  },
-  {
-    label: '已停用',
-    value: departments.value.filter(d => d.status === 0).length.toString(),
-    icon: OfficeBuilding,
-  },
-])
 
 const paginatedDepartments = computed(() => departments.value)
 

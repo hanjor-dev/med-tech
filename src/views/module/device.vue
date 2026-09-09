@@ -256,13 +256,14 @@ import PageBox from '@/components/pageBox.vue'
 import listTemplate from '@/components/listTemplate.vue'
 import {
   listDevice,
+  deviceStatistics,
   createDevice,
   updateDevice,
   deleteDevice,
   updateDeviceState,
   listDeviceTypes,
   listAllProcessingCenter,
-  type DeviceVO,
+  type DeviceVO, type DeviceStatisticsVO,
 } from '@/api/basic'
 
 // ========== Data ==========
@@ -281,6 +282,7 @@ const tableRef = ref()
 const pageInfo = reactive({ currentPage: 1, pageSize: 10, totalCount: 0 })
 
 const devices = ref<DeviceVO[]>([])
+const deviceStats = ref<DeviceStatisticsVO | null>(null)
 const deviceTypeOptions = ref<{ value: string; name: string }[]>([])
 const centerOptions = ref<{ id: number; centerCode: string; centerName: string }[]>([])
 
@@ -343,10 +345,9 @@ const filterSelects = computed(() => [
 ])
 
 const stats = computed(() => [
-  { label: '设备总数', value: pageInfo.totalCount, icon: Monitor },
-  { label: '在线设备', value: devices.value.filter(d => d.connectionStatus === 1).length, icon: CircleCheck },
-  { label: '空闲设备', value: devices.value.filter(d => d.state === 0).length, icon: VideoPause },
-  { label: '占用设备', value: devices.value.filter(d => d.state !== 0 && d.state != null).length, icon: Loading },
+  { label: '设备总数', value: deviceStats.value?.total ?? '—', icon: Monitor },
+  { label: '空闲设备', value: deviceStats.value?.idle ?? '—', icon: VideoPause },
+  { label: '占用设备', value: deviceStats.value?.occupied ?? '—', icon: Loading },
 ])
 
 // ========== Rules ==========
@@ -402,6 +403,13 @@ const loadData = async () => {
     // error handled by interceptor
   } finally {
     loading.value = false
+  }
+}
+
+const loadStatistics = async () => {
+  try { deviceStats.value = await deviceStatistics() } catch (error) {
+    deviceStats.value = null
+    console.error('加载设备统计失败', error)
   }
 }
 
@@ -539,6 +547,7 @@ watch(() => pageInfo.currentPage, () => {
 
 onMounted(async () => {
   loadData()
+  loadStatistics()
   const [types, centers] = await Promise.all([listDeviceTypes(), listAllProcessingCenter()])
   deviceTypeOptions.value = types
   centerOptions.value = centers
