@@ -12,9 +12,10 @@
           <button v-for="tab in statusTabs" :key="tab.value" class="segment-tabs__btn"
             :class="{ 'is-active': activeStatus === tab.value }"
             @click="switchStatus(tab.value)">
-            <el-badge :value="getStatusCount(tab.value) ?? 0" :hidden="getStatusCount(tab.value) === null" type="danger">
+            <el-badge v-if="tab.value !== ''" :value="getStatusCount(tab.value) ?? 0" :hidden="getStatusCount(tab.value) === null" type="danger">
               <span>{{ tab.label }}</span>
             </el-badge>
+            <span v-else>{{ tab.label }}</span>
           </button>
         </div>
         <div class="view-tabs">

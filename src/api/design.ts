@@ -79,7 +79,6 @@ export interface DesignWorkorderStatisticsVO {
   total: number
   pendingDesign: number
   designing: number
-  designCompleted: number
 }
 
 /** 列配置项 */

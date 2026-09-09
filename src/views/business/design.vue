@@ -424,7 +424,7 @@ import type { ElTable } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
   View,
-  Box, Clock, EditPen, CircleCheck,
+  Box, Clock, EditPen,
   Sort, CaretTop, CaretBottom,
   MoreFilled, Upload, Printer,
   Document, DataAnalysis, Link, Remove, Finished, Download
@@ -632,7 +632,6 @@ const stats = computed(() => {
     { label: '全部工单', value: designStatistics.value?.total ?? '—', icon: Box },
     { label: '待设计', value: designStatistics.value?.pendingDesign ?? '—', icon: Clock },
     { label: '设计中', value: designStatistics.value?.designing ?? '—', icon: EditPen },
-    { label: '设计完成', value: designStatistics.value?.designCompleted ?? '—', icon: CircleCheck },
   ]
 })
 
@@ -671,7 +670,7 @@ const filterDateRanges = computed(() => [
     modelKey: 'createTimeRange',
     startPlaceholder: '创建开始',
     endPlaceholder: '创建结束',
-    valueFormat: 'YYYY-MM-DD',
+    valueFormat: 'YYYY-MM-DD HH:mm:ss',
   },
 ])
 
