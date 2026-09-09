@@ -1371,7 +1371,7 @@ const loadData = async () => {
     const query: UserQuery = {
       pageNum: pageInfo.currentPage,
       pageSize: pageInfo.pageSize,
-      username: searchText.value || undefined,
+      keyword: searchText.value || undefined,
       accountType: filterAccountType.value,
       status: filterStatus.value,
       roleId: filterRoleId.value,

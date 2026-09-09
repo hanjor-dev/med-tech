@@ -65,8 +65,7 @@ export interface UserForm {
 export interface UserQuery {
   pageNum?: number
   pageSize?: number
-  username?: string
-  realName?: string
+  keyword?: string
   orgId?: number
   deptId?: number
   accountType?: string
