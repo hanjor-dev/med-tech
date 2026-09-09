@@ -19,10 +19,6 @@
             <span class="dcfg-meta__value mono">{{ config.designPackageCode || '—' }}</span>
           </div>
           <div class="dcfg-meta__item">
-            <span class="dcfg-meta__label">生产批号</span>
-            <span class="dcfg-meta__value mono">{{ config.productionBatchNo || '—' }}</span>
-          </div>
-          <div class="dcfg-meta__item">
             <span class="dcfg-meta__label">当前打印机</span>
             <span class="dcfg-meta__value mono">{{ config.printDeviceName || '未分配' }}</span>
           </div>
@@ -160,11 +156,8 @@
         <div class="dcfg-section-title">填写生产信息</div>
         <el-form label-position="top" class="dcfg-form">
           <el-form-item label="生产批号">
-            <div v-if="config?.productionBatchNo" class="dcfg-batch-display">
-              <span class="dcfg-batch-display__value mono">{{ config.productionBatchNo }}</span>
-            </div>
-            <div v-else class="dcfg-batch-display">
-              <span class="dcfg-batch-display__tip">提交后由系统自动生成</span>
+            <div class="dcfg-batch-display">
+              <span class="dcfg-batch-display__tip">系统自动生成</span>
             </div>
           </el-form-item>
           <el-form-item label="原材料批号（选填）">

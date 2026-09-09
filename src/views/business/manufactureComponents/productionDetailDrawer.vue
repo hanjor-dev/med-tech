@@ -64,6 +64,9 @@
           <div class="dwd-order-grid__label">订单编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.orderCode || '—' }}</div>
 
+          <div class="dwd-order-grid__label">虚拟单号</div>
+          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.publicOrderCode || '—' }}</div>
+
           <div class="dwd-order-grid__label">数据包编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.designPackageCode || '—' }}</div>
 
@@ -261,6 +264,16 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <!-- 04 备注 -->
+        <section class="form-section">
+          <div class="form-section-header">
+            <span class="form-section-num">04</span>
+            <span class="form-section-line"></span>
+            <span class="form-section-title">备注</span>
+          </div>
+          <div class="dwd-remark-card">{{ detail.designerRemark || '暂无备注' }}</div>
         </section>
       </main>
     </div>
@@ -894,6 +907,21 @@ const saveUdi = async (productId: number) => {
     gap: 6px;
     flex-shrink: 0;
   }
+}
+
+.dwd-remark-card {
+  max-height: 180px;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 // ── Empty ─────────────────────────────────────────────────────────────────────

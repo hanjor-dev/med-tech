@@ -210,6 +210,7 @@ const doWarehouseOut = async (productId: number) => {
 const metaFields = computed(() => [
   { label: '流转卡', value: detail.value?.recordNo },
   { label: '订单号', value: detail.value?.orderCode },
+  { label: '虚拟单号', value: detail.value?.publicOrderCode },
   { label: '数据包', value: detail.value?.designPackageCode },
   { label: '生产批号', value: detail.value?.productionBatchNo },
   { label: '原料批号', value: detail.value?.materialBatchNo },

@@ -34,6 +34,8 @@ export interface ProductionProductVO {
 export interface ProductionRecordVO {
   id: number
   recordNo: string
+  publicOrderCode?: string
+  designerRemark?: string
   orderType: number
   designPackageCode: string
   productionBatchNo: string
