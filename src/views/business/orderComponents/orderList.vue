@@ -1228,7 +1228,7 @@ const handleEncodeView = async (row: OrderVO) => {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
     qrCodePatientName.value = row.patientName || ''
     qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
       width: 240,
@@ -1394,7 +1394,7 @@ const handleDicomView = async (row: OrderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
   }

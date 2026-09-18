@@ -149,7 +149,7 @@ const handleDicomView = async (row: ClassicCaseVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/viewer?kv=${encoded}`
+    const url = `http://view.yigongbao.com.cn:8080/#/viewer?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
   }
@@ -159,7 +159,7 @@ const handleEncodeView = async (row: ClassicCaseVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
   }

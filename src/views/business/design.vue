@@ -494,7 +494,7 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    qrCodeUrl.value = `http://81.70.104.108:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
     qrCodePatientName.value = row.patientName || ''
     qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
       width: 240,
@@ -970,7 +970,7 @@ const handleDocumentPreview = async (row: DesignWorkorderVO) => {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    const qrUrl = `http://81.70.104.108:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    const qrUrl = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
     // 使用 qrcode 生成二维码
     const base64Data = await QRCode.toDataURL(qrUrl, {
       width: 240,
@@ -1008,7 +1008,7 @@ const handleDicomView = async (row: DesignWorkorderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/aiView?kv=${encoded}`
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
   }
@@ -1017,7 +1017,7 @@ const handleStlView = async (row: DesignWorkorderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://81.70.104.108:8080/#/mark?kv=${encoded}`
+    const url = `http://view.yigongbao.com.cn:8080/#/mark?kv=${encoded}`
     window.open(url, '_blank')
   } catch {
   }
