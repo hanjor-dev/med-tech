@@ -52,7 +52,7 @@
             <el-col :span="8">
               <el-form-item label="医院" prop="hospitalId">
                 <el-select v-model="form.hospitalId" placeholder="请选择医院" filterable clearable style="width: 100%"
-                  :disabled="!canEditBasicInfo">
+                  :disabled="!canEditBasicInfo" @change="onHospitalChange">
                   <el-option v-for="item in hospitalOptions" :key="item.id" :label="item.orgName" :value="item.id" />
                 </el-select>
               </el-form-item>
@@ -84,8 +84,7 @@
               <el-form-item label="医生姓名">
                 <el-autocomplete v-model="form.doctorName" :fetch-suggestions="queryDoctorSuggestions"
                   placeholder="支持智能联想" clearable :disabled="!canEditBasicInfo" :debounce="300" value-key="doctorName"
-                  @select="onDoctorSelect"
-                  @change="(val: string) => { if (!val) { form.doctorId = undefined; form.doctorPhone = ''; form.hospitalDeptId = undefined; form.hospitalDeptName = '' } }">
+                  @select="onDoctorSelect" @input="onDoctorInput">
                   <template #default="{ item }">
                     <div class="doctor-suggestion-item">
                       <span class="doctor-suggestion-name">{{ item.doctorName }}</span>
@@ -631,6 +630,28 @@ const onBodyPartConfirm = (part: { id: number; name: string; code: string }) => 
 
 // ── 医生联想 ──────────────────────────────────────────────────────
 const doctorSuggestions = ref<DoctorVO[]>([])
+const selectedDoctorName = ref('')
+
+const clearDoctorSelection = (clearName = false) => {
+  form.doctorId = undefined
+  if (clearName) form.doctorName = ''
+  form.doctorPhone = ''
+  form.hospitalDeptId = undefined
+  form.hospitalDeptName = ''
+  selectedDoctorName.value = ''
+  doctorSuggestions.value = []
+}
+
+const onHospitalChange = () => {
+  clearDoctorSelection(true)
+}
+
+const onDoctorInput = (value: string) => {
+  if (form.doctorId != null && value !== selectedDoctorName.value) {
+    clearDoctorSelection(false)
+    form.doctorName = value
+  }
+}
 
 const queryDoctorSuggestions = async (query: string): Promise<DoctorVO[]> => {
   if (!form.hospitalId) return []
@@ -645,6 +666,7 @@ const queryDoctorSuggestions = async (query: string): Promise<DoctorVO[]> => {
 }
 
 const onDoctorSelect = (item: DoctorVO) => {
+  selectedDoctorName.value = item.doctorName
   form.doctorName = item.doctorName
   form.doctorPhone = item.doctorPhone || ''
   form.doctorId = item.id
@@ -1044,6 +1066,7 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
     postalAddress: draft.postalAddress || '',
     expectedDeliveryDate: draft.expectedDeliveryDate || '',
   })
+  selectedDoctorName.value = form.doctorId != null ? form.doctorName || '' : ''
   form.items = (draft.items || []).map(item =>
     newOrderItem(
       item.bodyPartId,
@@ -1089,6 +1112,7 @@ const initFormFromDraftDTO = (data: DraftDTO) => {
     isUrgent: data.isUrgent ?? 0,
     isPostal: data.isPostal ?? 0,
   })
+  selectedDoctorName.value = form.doctorId != null ? form.doctorName || '' : ''
   form.items = (data.items || []).map(item => {
     const it = item as any
     return newOrderItem(
@@ -1122,6 +1146,7 @@ const initFormFromOrder = (order: any) => {
     postalAddress: order.postalAddress || '',
     expectedDeliveryDate: order.expectedDeliveryDate || '',
   })
+  selectedDoctorName.value = form.doctorId != null ? form.doctorName || '' : ''
   form.items = ((order.items as any) || []).map((item: any) =>
     newOrderItem(
       item.bodyPartId,
@@ -1155,6 +1180,7 @@ const initFormFromOrder = (order: any) => {
 
 const resetForm = () => {
   Object.assign(form, getDefaultForm())
+  selectedDoctorName.value = ''
   originalOrderData.value = null
   deptOptions.value = []
   resetAddForm()
