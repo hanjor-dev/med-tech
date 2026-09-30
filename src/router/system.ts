@@ -32,6 +32,20 @@ const systemRoutes = [
         },
       },
       {
+        path: "/system/announcement",
+        name: "systemAnnouncement",
+        component: () => import("@/views/system/announcement.vue"),
+        meta: {
+          title: "公告发布",
+          isLink: "",
+          isHide: false,
+          isKeepAlive: true,
+          isAffix: false,
+          isIframe: false,
+          roles: ["admin"],
+        },
+      },
+      {
         path: "/system/log",
         name: "systemLog",
         component: () => import("@/views/system/log.vue"),

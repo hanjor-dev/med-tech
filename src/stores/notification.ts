@@ -93,6 +93,10 @@ export const useNotificationStore = defineStore('notification', () => {
         }
       }
     }
+
+    if (msg.type === 'ANNOUNCEMENT_PUBLISHED' || msg.type === 'ANNOUNCEMENT_REVOKED') {
+      window.dispatchEvent(new CustomEvent('announcement-websocket', { detail: msg }))
+    }
   }
 
   /** 显示下一个弹窗 */
