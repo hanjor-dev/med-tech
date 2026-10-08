@@ -337,16 +337,30 @@
         <!-- 关联医院（经销商1.2 & 服务商1.4可见） -->
         <el-row :gutter="16" v-if="orgForm.orgType === '1.2' || orgForm.orgType === '1.4'">
           <el-col :span="12">
-            <el-form-item label="关联医疗机构">
+            <el-form-item>
+              <template #label>
+                <span>关联医疗机构</span>
+                <el-button
+                  link
+                  type="primary"
+                  size="small"
+                  class="select-all-hospitals"
+                  @click="toggleAllHospitals"
+                >
+                  {{ isAllHospitalsSelected ? '取消全选' : '一键全选' }}
+                </el-button>
+              </template>
               <el-select
                 v-model="orgForm.hospitalOrgIds"
                 multiple
                 placeholder="请选择关联的医疗机构"
                 style="width: 100%"
                 filterable
+                collapse-tags
+                collapse-tags-tooltip
               >
                 <el-option
-                  v-for="item in allOrgs.filter(o => o.orgType === '1.3')"
+                  v-for="item in hospitalOptions"
                   :key="item.id"
                   :label="item.orgName"
                   :value="item.id"
@@ -629,6 +643,15 @@ const allOrgs = ref<OrgVO[]>([])
 const organizationStatistics = ref<OrgStatisticsVO | null>(null)
 
 // ========== Computed ==========
+const hospitalOptions = computed(() =>
+  allOrgs.value.filter(item => item.orgType === '1.3')
+)
+
+const isAllHospitalsSelected = computed(() =>
+  hospitalOptions.value.length > 0 &&
+  hospitalOptions.value.every(item => orgForm.value.hospitalOrgIds.includes(item.id))
+)
+
 // ── Stats ──
 const stats = computed(() => [
   {
@@ -849,6 +872,12 @@ const loadStatistics = async () => {
   }
 }
 
+const toggleAllHospitals = () => {
+  orgForm.value.hospitalOrgIds = isAllHospitalsSelected.value
+    ? []
+    : hospitalOptions.value.map(item => item.id)
+}
+
 const handleReset = () => {
   searchText.value = ''
   filterOrgType.value = undefined
@@ -1040,7 +1069,7 @@ const handleSave = async () => {
             creditCode: orgForm.value.creditCode || undefined,
             qualificationFile: orgForm.value.qualificationFile || undefined,
             qualificationType: orgForm.value.qualificationType ?? undefined,
-            hospitalOrgIds: orgForm.value.hospitalOrgIds.length ? orgForm.value.hospitalOrgIds : undefined,
+            hospitalOrgIds: orgForm.value.hospitalOrgIds,
             hospitalLevel: orgForm.value.hospitalLevel || undefined,
             hospitalType: orgForm.value.hospitalType || undefined,
             usernamePrefix: orgForm.value.usernamePrefix || undefined,
@@ -1063,7 +1092,7 @@ const handleSave = async () => {
             creditCode: orgForm.value.creditCode || undefined,
             qualificationFile: orgForm.value.qualificationFile || undefined,
             qualificationType: orgForm.value.qualificationType ?? undefined,
-            hospitalOrgIds: orgForm.value.hospitalOrgIds.length ? orgForm.value.hospitalOrgIds : undefined,
+            hospitalOrgIds: orgForm.value.hospitalOrgIds,
             hospitalLevel: orgForm.value.hospitalLevel || undefined,
             hospitalType: orgForm.value.hospitalType || undefined,
             usernamePrefix: orgForm.value.usernamePrefix || undefined,
