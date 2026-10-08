@@ -50,6 +50,7 @@ export interface AnnouncementStatistics {
 export interface AnnouncementRecipient {
   id: number
   userId: number
+  realName: string
   userNameSnapshot: string
   usernameSnapshot: string
   roleSnapshot: string
@@ -90,6 +91,10 @@ export function previewAnnouncement(data: AnnouncementCreateRequest) {
   return $axios.post<{ title: string; contentHtml: string; contentText: string }>(
     '/notification/announcements/preview', data,
   )
+}
+
+export function estimateAnnouncementTarget(target: AnnouncementCreateRequest['target']) {
+  return $axios.post<number>('/notification/announcements/estimate-target', target)
 }
 
 export function publishAnnouncement(id: number) {

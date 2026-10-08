@@ -34,7 +34,9 @@ export function sanitizeAnnouncementHtml(html: string) {
     if (element.tagName === 'IMG' && element.hasAttribute('src') && !isSafeUrl(element.getAttribute('src') || '')) {
       element.removeAttribute('src')
     }
-    if (element.tagName === 'A' && element.getAttribute('target') === '_blank') {
+    if (element.tagName === 'A' && element.hasAttribute('href')) {
+      // 公告正文中的链接统一新标签页打开，避免离开当前业务页面。
+      element.setAttribute('target', '_blank')
       element.setAttribute('rel', 'noopener noreferrer')
     }
   })
