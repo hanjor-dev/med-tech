@@ -10,9 +10,10 @@
       <el-form-item label="产品编号">
         <el-input v-model="form.productNo" placeholder="支持模糊查询" clearable style="width: 280px" />
       </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker v-model="timeRange" type="datetimerange" range-separator="至"
-          start-placeholder="开始时间" end-placeholder="结束时间" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 280px" />
+      <el-form-item label="上机打印日期">
+        <el-date-picker v-model="timeRange" type="daterange" range-separator="至"
+          start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"
+          format="YYYY-MM-DD" style="width: 280px" />
       </el-form-item>
     </el-form>
     <template #footer>
