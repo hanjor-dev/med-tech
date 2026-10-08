@@ -283,18 +283,23 @@ const clearFilterState = () => {
   }
 }
 
+const resetQuery = (query: Record<string, any>, defaults: Record<string, any>) => {
+  Object.keys(query).forEach(key => { delete query[key] })
+  Object.assign(query, defaults)
+}
+
 const handleFilterReset = () => {
   clearFilterState()
   if (activeTab.value === 'order') {
-    Object.assign(orderQuery, getDefaultOrderQuery())
+    resetQuery(orderQuery, getDefaultOrderQuery())
     orderListRef.value?.fetchList()
   }
   if(activeTab.value === 'classic') {
-    Object.assign(classicCaseQuery, getDefaultClassicCaseQuery())
+    resetQuery(classicCaseQuery, getDefaultClassicCaseQuery())
     classicCaseListRef.value?.fetchList()
   }
   if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
-    Object.assign(cancelApplyQuery, getDefaultCancelApplyQuery())
+    resetQuery(cancelApplyQuery, getDefaultCancelApplyQuery())
     cancelApplyListRef.value?.fetchList()
   }
 }
