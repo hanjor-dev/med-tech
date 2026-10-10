@@ -388,7 +388,7 @@
     @close="showDetailDialog = false" @refresh="fetchList" />
 
   <!-- v-if="showFileUploadDialog" -->
-  <design-file-upload-dialog v-model="showFileUploadDialog" :order-id="fileUploadOrderId"
+  <design-file-upload-dialog :key="fileUploadOrderId ?? 'design-file-upload'" v-model="showFileUploadDialog" :order-id="fileUploadOrderId"
     :order-code="currentOrderCode || ''" @refresh="fetchList" @success="fetchList" />
 
   <design-print-info-dialog v-if="showPrintInfoDialog" v-model="showPrintInfoDialog" :order-id="printInfoOrderId"

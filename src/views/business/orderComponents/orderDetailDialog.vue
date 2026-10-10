@@ -324,7 +324,7 @@
 
         <!-- 空状态 -->
         <div
-          v-if="(!order.items || order.items.length === 0) && (!order.imageDataFiles?.length) && (!order.imageReportFiles?.length) && (!order.approvalFiles?.length) && (!order.packageList?.length) && (!order.modelList?.length) && (!order.report)"
+          v-if="(!order.items || order.items.length === 0) && (!order.imageDataFiles?.length) && (!order.imageReportFiles?.length) && (!order.approvalFiles?.length) && (!order.packageList?.length) && (!order.modelList?.length) && (!order.reports?.length)"
           class="dwd-empty">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -490,12 +490,12 @@
         </section>
 
         <!-- 04 模型 & 报告 -->
-        <section class="form-section form-section--alt" v-if="order.modelList?.length || order.report">
+        <section class="form-section form-section--alt" v-if="order.modelList?.length || order.reports?.length">
           <div class="form-section-header">
             <span class="form-section-num">04</span>
             <span class="form-section-line"></span>
             <span class="form-section-title">模型 & 报告</span>
-            <span class="form-section-count">{{ (order.modelList?.length || 0) + (order.report ? 1 : 0)
+            <span class="form-section-count">{{ (order.modelList?.length || 0) + (order.reports?.length || 0)
             }}</span>
           </div>
 
@@ -535,7 +535,7 @@
           </div>
 
           <!-- 设计报告 -->
-          <div v-if="order.report" class="dwd-model-zone" style="margin-top:10px">
+          <div v-if="order.reports?.length" class="dwd-model-zone" style="margin-top:10px">
             <div class="dwd-img-zone__label">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
@@ -543,7 +543,7 @@
               设计报告
             </div>
             <div class="dwd-img-grid">
-              <div class="dwd-img-card">
+              <div v-for="report in order.reports" :key="report.id" class="dwd-img-card">
                 <div class="dwd-img-card__thumb dwd-img-card__thumb--doc">
                   <div class="dwd-img-card__thumb-empty" style="color:#0891b2">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -554,11 +554,11 @@
                   </div>
                 </div>
                 <div class="dwd-img-card__info">
-                  <span class="dwd-img-card__name">{{ order.report.fileName }}</span>
-                  <span class="dwd-img-card__meta">{{ order.report.fileSizeText }}</span>
+                  <span class="dwd-img-card__name">{{ report.fileName }}</span>
+                  <span class="dwd-img-card__meta">{{ report.fileSizeText }}</span>
                 </div>
                 <el-button link class="dwd-img-card__dl"
-                  @click="handleDownloadFile(order.report!.downloadUrl ?? '', order.report!.fileUrl, order.report!.fileName)">
+                  @click="handleDownloadFile(report.downloadUrl ?? '', report.fileUrl, report.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -569,7 +569,7 @@
             </div>
           </div>
 
-          <div v-if="!order.modelList?.length && !order.report" class="dwd-empty">
+          <div v-if="!order.modelList?.length && !order.reports?.length" class="dwd-empty">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <path
                 d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />

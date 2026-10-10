@@ -487,17 +487,23 @@ const handleClear = async (config: FileTypeConfig) => {
   ensureInitialized(config.type)
   const list = fileMap.value[config.type] || []
 
-  // 对已有文件逐个调用删除接口，失败仅提示不中断整体清空
+  // 对已有文件逐个调用删除接口，失败的文件保留在列表中，避免界面与后端状态不一致
   if (config.onDelete) {
     const existingFiles = list.filter(f => f.isExisting)
     if (existingFiles.length > 0) {
-      await Promise.allSettled(
-        existingFiles.map((f) =>
-          config.onDelete!(f, props.extra).catch(() => {
-            // 单个删除失败不影响其余文件清空
-          })
-        )
+      const failedFileUids = new Set<number>()
+      await Promise.all(existingFiles.map(async (file) => {
+        try {
+          await config.onDelete!(file, props.extra)
+        } catch {
+          failedFileUids.add(file.uid)
+        }
+      }))
+      fileMap.value[config.type] = list.filter(file =>
+        !file.isExisting ? false : failedFileUids.has(file.uid)
       )
+      uploadRefs.value[config.type]?.clearFiles()
+      return
     }
   }
 

@@ -235,11 +235,13 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     },
     onDelete: async (file: FileItem) => {
       if (!props.orderId || !file.id) return
-      designModelDelete(file.id as string, props.orderId).then(() => {
+      try {
+        await designModelDelete(file.id as string, props.orderId)
         ElMessage.success('删除成功')
-      }).catch(() => {
+      } catch (error) {
         ElMessage.error('删除失败')
-      })
+        throw error
+      }
     },
   },
   {
@@ -250,38 +252,39 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     accept: reportAccept.value,
     required: false,
     dropText: '设计报告',
-    dropSub: 'PDF 格式',
+    dropSub: '支持多文件批量上传',
     formats: parseAcceptToFormats(reportAccept.value),
     iconColor: 'report',
-    uploadApi: '/yi/basic/file/upload',
-    uploadBatch: false,
-    uploadFileField: 'file',
+    uploadApi: '/yi/basic/file/upload-multiple',
+    uploadBatch: true,
+    uploadDebounce: 150,
     maxSizeMb: reportMaxSizeMb.value,
     initExisting: async () => {
       if (!props.orderId) return []
-      const report = await designReportGet(props.orderId)
-      if (!report) return []
-      return [{
-        uid: -Number(report.id),
+      const reports = await designReportGet(props.orderId)
+      return reports.map((report, index) => ({
+        uid: -(index + 1),
         id: report.id,
         name: report.fileName,
         fileName: report.fileName,
-        status: 'success',
+        status: 'success' as const,
         size: report.fileSize,
         url: report.fileUrl,
         fileId: report.id,
         fileSizeText: formatFileSize(report.fileSize),
         response: { code: 200 },
         isExisting: true,
-      }]
+      }))
     },
     onDelete: async (file: FileItem) => {
       if (!props.orderId || !file.id) return
-      designReportDelete(file.id as string, props.orderId).then(() => {
+      try {
+        await designReportDelete(file.id as string, props.orderId)
         ElMessage.success('删除成功')
-      }).catch(() => {
+      } catch (error) {
         ElMessage.error('删除失败')
-      })
+        throw error
+      }
     },
   },
 ])
@@ -331,7 +334,7 @@ const handleConfirm = async () => {
       await designModelLink(props.orderId, newModelFileIds)
     }
 
-    // 关联本次新上传的设计报告（覆盖已有报告）
+    // 追加关联本次新上传的设计报告，保留已有报告
     const reportFiles: FileItem[] = fm['designReport'] || []
     const newReportFileIds = reportFiles
       .filter(f => f.status === 'success' && !f.isExisting && f.fileId)
