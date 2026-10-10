@@ -38,6 +38,7 @@
                   d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
               </svg>
               <span class="pkg-item__name">{{ pkg.packageCode || `数据包 #${pkg.packageSeq}` }}</span>
+              <span v-if="props.batchId && pkg.batchId === props.batchId" class="pkg-item__append-badge">追加</span>
               <span class="pkg-item__badge">×{{ pkg.fileCount }}</span>
             </div>
             <div class="pkg-item__files">
@@ -140,7 +141,7 @@
                   <span class="dpid2-card__category-badge" v-if="getCategoryName(row.categoryId)">{{
                     getCategoryName(row.categoryId) }}</span>
                   <div class="dpid2-card__actions">
-                    <button class="dpid2-card__delete" @click="removeRow(idx)" :disabled="productRows.length < 1"
+                    <button class="dpid2-card__delete" @click="removeRow(idx)" :disabled="!canEditCurrent || productRows.length < 1"
                       title="删除">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2">
@@ -160,14 +161,14 @@
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">产品分类<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.categoryId" placeholder="请选择分类" size="small" clearable
-                        >
+                        :disabled="!canEditCurrent">
                         <el-option v-for="p in categoryOptions" :key="p.id" :label="p.name" :value="p.id" />
                       </el-select>
                     </div>
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">产品名称<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.productId" placeholder="请选择产品" size="small" clearable
-                        :disabled="!row.categoryId">
+                        :disabled="!canEditCurrent || !row.categoryId">
                         <el-option v-for="p in getProducts(row.categoryId)" :key="p.id" :label="p.productName"
                           :value="p.id" />
                       </el-select>
@@ -175,7 +176,7 @@
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">型号规格<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.specId" placeholder="先选产品" size="small" clearable
-                        :disabled="!row.productId">
+                        :disabled="!canEditCurrent || !row.productId">
                         <el-option v-for="s in getSpecs(row.productId)" :key="s.id" :label="`${s.specName}${s.remark ? `(${s.remark})` : ''}`" :value="s.id" />
                       </el-select>
                     </div>
@@ -186,14 +187,14 @@
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">材质<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.materialId" placeholder="请选择材质" size="small" clearable
-                        :disabled="!row.specId">
+                        :disabled="!canEditCurrent || !row.specId">
                         <el-option v-for="m in materialOptions" :key="m.code" :label="m.name" :value="m.code" />
                       </el-select>
                     </div>
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">颜色<span class="dpid2-field__req">*</span></label>
                       <el-select v-model="row.colorId" placeholder="请选择颜色" size="small" clearable
-                        :disabled="!row.categoryId">
+                        :disabled="!canEditCurrent || !row.categoryId">
                         <el-option v-for="c in colorOptions" :key="c.code" :label="c.name"
                           :value="c.code" />
                       </el-select>
@@ -201,7 +202,7 @@
                     <div class="dpid2-field">
                       <label class="dpid2-field__label">数量<span class="dpid2-field__req">*</span></label>
                       <el-input-number v-model="row.quantity" :min="1" :max="999" size="small"
-                        controls-position="right" />
+                        controls-position="right" :disabled="!canEditCurrent" />
                     </div>
                   </div>
 
@@ -218,7 +219,7 @@
                   <div class="dpid2-field dpid2-field--full">
                     <label class="dpid2-field__label">打印模型<span class="dpid2-field__req">*</span></label>
                     <el-select v-model="row.packageFileIds" placeholder="请选择打印模型" size="small" multiple clearable
-                      :disabled="pkgFiles.length === 0">
+                      :disabled="!canEditCurrent || pkgFiles.length === 0">
                       <el-option v-for="f in pkgFiles" :key="f.id" :label="stripExt(f.fileName)" :value="f.id"
                         :disabled="isFileSelectedByOther(f.id, idx)" />
                     </el-select>
@@ -227,7 +228,7 @@
               </div>
 
               <!-- 添加产品按钮 -->
-              <button class="dpid2-add-btn" @click="addRow" :disabled="!selectedPkg">
+              <button class="dpid2-add-btn" @click="addRow" :disabled="!selectedPkg || !canEditCurrent">
                 <span class="dpid2-add-btn__icon">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <line x1="12" y1="5" x2="12" y2="19" />
@@ -242,16 +243,18 @@
                 <div class="dpid2-pkg-meta__row">
                   <div class="dpid2-pkg-meta__field">
                     <label class="dpid2-pkg-meta__label">产品标识<span class="dpid2-pkg-meta__req">*</span></label>
-                    <el-input v-model="packageProductMark" placeholder="用于追溯，同一数据包下所有产品共享" size="small" clearable />
+                    <el-input v-model="packageProductMark" placeholder="用于追溯，同一数据包下所有产品共享" size="small" clearable
+                      :disabled="!canEditCurrent" />
                   </div>
                   <div class="dpid2-pkg-meta__field">
                     <label class="dpid2-pkg-meta__label">包装数量</label>
                     <el-input-number v-model="packQuantity" :min="1" :max="999" size="small"
-                      controls-position="right" />
+                      controls-position="right" :disabled="!canEditCurrent" />
                   </div>
                   <div class="dpid2-pkg-meta__field dpid2-pkg-meta__field--remark">
                     <label class="dpid2-pkg-meta__label">备注</label>
-                    <el-input v-model="globalRemark" placeholder="选填，全局备注说明" size="small" clearable />
+                    <el-input v-model="globalRemark" placeholder="选填，全局备注说明" size="small" clearable
+                      :disabled="!canEditCurrent" />
                   </div>
                 </div>
               </div>
@@ -271,15 +274,11 @@
 
     <!-- 底部按钮 -->
     <template #footer-btn>
-      <!-- <div class="dpid2-footer"> -->
       <el-button @click="handleClose" class="btn btn-ghost">取消</el-button>
-      <el-button v-if="props.batchId" type="success" class="btn btn-primary" size="default" @click="handleCompleteBatch" :loading="completing" :disabled="!canCompleteBatch">
-        完成追加批次
-      </el-button>
-      <el-button type="primary" class="btn btn-primary" size="default" @click="handleSave" :loading="saving" :disabled="!canEditCurrent">
+      <el-button type="primary" class="btn btn-primary" size="default" @click="handleSave"
+        :loading="saving" :disabled="!canEditCurrent">
         保存打印信息
       </el-button>
-      <!-- </div> -->
     </template>
   </dialog-modal>
 </template>
@@ -289,7 +288,7 @@ import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
-import { designPrintInfoOptions, designPrintInfoOptionsWithBatch, designWorkorderDetail, designPackageList, designPackageFiles, designPrintInfoSave, designPrintInfoSaveWithBatch, designPrintInfoList, designPrintInfoListWithBatch, designPrintInfoDelete, designPrintInfoDeleteWithBatch, designAppendBatchComplete } from '@/api/design'
+import { designPrintInfoOptions, designPrintInfoOptionsWithBatch, designWorkorderDetail, designPackageList, designPackageFiles, designPrintInfoSave, designPrintInfoSaveWithBatch, designPrintInfoList, designPrintInfoListWithBatch, designPrintInfoDelete, designPrintInfoDeleteWithBatch } from '@/api/design'
 import { getDictOptions } from '@/utils/dict'
 
 // ============================================================
@@ -383,7 +382,6 @@ const width = '1120px'
 // ============================================================
 const loading = ref(false)
 const saving = ref(false)
-const completing = ref(false)
 
 // 订单基本信息
 const orderInfo = ref<{
@@ -402,10 +400,12 @@ const packages = ref<PackageItem[]>([])
 const packagesLoading = ref(false)
 const selectedPkgId = ref<number | null>(null)
 const selectedPkg = computed(() => packages.value.find(p => p.id === selectedPkgId.value) || null)
-const canEditCurrent = computed(() => selectedPkg.value?.canEditPrintInfo !== false)
-const canCompleteBatch = computed(() => Boolean(props.batchId)
-  && packages.value.some(p => p.batchId === props.batchId)
-  && packages.value.filter(p => p.batchId === props.batchId).every(p => p.printInfoCompleted))
+const canEditCurrent = computed(() => {
+  if (!selectedPkg.value) return false
+  // 追加模式下，历史数据包只能查看，只有当前追加批次允许填写或修改打印信息。
+  if (props.batchId && selectedPkg.value.batchId !== props.batchId) return false
+  return selectedPkg.value.canEditPrintInfo !== false
+})
 
 // 包内文件
 const pkgFiles = ref<PackageFileItem[]>([])
@@ -550,8 +550,9 @@ const loadPackages = async () => {
     const res: any = await designPackageList(props.orderId!)
     packages.value = res?.data || res || []
     if (packages.value.length > 0 && !selectedPkgId.value) {
-      // 默认选中最后一个数据包
-      const pkg = packages.value.at(-1)!
+      // 默认选中第一条当前可编辑且尚未填写打印信息的数据包。
+      const pkg = packages.value.find(p => isPackageEditable(p) && !isPrintInfoCompleted(p))
+        || packages.value[0]
       selectPackage(pkg)
     }
   } catch {
@@ -561,6 +562,17 @@ const loadPackages = async () => {
     packagesLoading.value = false
   }
 }
+
+const isPackageEditable = (pkg: PackageItem) => {
+  if (props.batchId && pkg.batchId !== props.batchId) return false
+  return pkg.canEditPrintInfo !== false
+}
+
+const isPrintInfoCompleted = (pkg: PackageItem) => pkg.printInfoCompleted === true
+
+const findNextUnfilledPackage = (currentPackageId: number) => packages.value.find(pkg =>
+  pkg.id !== currentPackageId && isPackageEditable(pkg) && !isPrintInfoCompleted(pkg),
+)
 
 const loadPackageFiles = async () => {
   if (!selectedPkgId.value) return
@@ -736,24 +748,26 @@ const handleSave = async () => {
 
     ElMessage.success('打印信息保存成功')
     emit('success')
+
+    // 保存成功后立即更新当前包状态，避免再次选择到刚刚完成的数据包。
+    const currentPackage = packages.value.find(pkg => pkg.id === selectedPkgId.value)
+    if (currentPackage) {
+      currentPackage.printInfoCompleted = true
+      currentPackage.printInfoCount = items.length
+    }
+
+    // 统一按“保存并进入下一条未填写数据包”的流程处理普通和追加模式。
+    const nextPackage = findNextUnfilledPackage(selectedPkgId.value)
+    if (nextPackage) {
+      await selectPackage(nextPackage)
+      return
+    }
+
     emit('update:modelValue', false)
   } catch (err: any) {
     ElMessage.error(err.message || '保存失败')
   } finally {
     saving.value = false
-  }
-}
-
-const handleCompleteBatch = async () => {
-  if (!props.orderId || !props.batchId || !canCompleteBatch.value) return
-  try {
-    completing.value = true
-    await designAppendBatchComplete(props.orderId, props.batchId)
-    ElMessage.success('追加设计批次已完成')
-    emit('success')
-    emit('update:modelValue', false)
-  } finally {
-    completing.value = false
   }
 }
 

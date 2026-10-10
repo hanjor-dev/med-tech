@@ -37,6 +37,7 @@
                   d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
               </svg>
               <span class="pkg-item__name">{{ pkg.packageCode || `数据包 #${pkg.packageSeq}` }}</span>
+              <span v-if="isCurrentAppendPackage(pkg)" class="pkg-item__append-badge">追加</span>
               <span class="pkg-item__badge">×{{ pkg.fileCount }}</span>
             </div>
             <!-- 数据包确认状态 -->
@@ -479,7 +480,8 @@
   <xlsx-preview-dialog v-model="showXlsxPreview" :file-url="xlsxPreviewUrl" :file-name="xlsxPreviewFileName"
     :file-type="xlsxPreviewFileType" :order-id="props.orderId" :package-id="xlsxPreviewPackageId"
     :file-id="xlsxPreviewFileId" :product-category="xlsxPreviewProductCategory" :confirmed="xlsxPreviewConfirmed"
-    :batch-id="props.batchId" :can-edit="canEditDocuments"
+    :batch-id="isCurrentAppendPackage(selectedPackage) ? props.batchId : null"
+    :can-edit="canEditDocuments"
     @confirm-success="onXlsxConfirmSuccess" />
 </template>
 
@@ -621,7 +623,16 @@ const xlsxPreviewPackageId = computed(() => selectedPackage.value?.id ?? undefin
 const currentData = computed(() =>
   activeTab.value === 'instruction' ? pkgLatestInstr.value : drawData.value
 )
-const canEditDocuments = computed(() => selectedPackage.value?.canEditDocuments !== false)
+
+const isCurrentAppendPackage = (pkg: PackageListItem | null | undefined) =>
+  Boolean(props.batchId && pkg?.batchId && Number(pkg.batchId) === Number(props.batchId))
+
+const canEditDocuments = computed(() => {
+  if (!selectedPackage.value) return false
+  // 追加模式下只有当前追加批次允许上传修订版，历史数据包只读。
+  if (props.batchId && !isCurrentAppendPackage(selectedPackage.value)) return false
+  return selectedPackage.value.canEditDocuments !== false
+})
 
 const historyList = computed(() =>
   activeTab.value === 'instruction' ? instrHistory.value : drawHistory.value
@@ -706,7 +717,7 @@ const loadPackageList = async () => {
 const loadInstructionData = async (pkg: PackageListItem) => {
   if (!props.orderId) return
   try {
-    const instrRes = await designInstructionPreviewUrl(props.orderId!, pkg.id, props.batchId && pkg.batchId === props.batchId ? props.batchId : null).catch(() => null)
+    const instrRes = await designInstructionPreviewUrl(props.orderId!, pkg.id, isCurrentAppendPackage(pkg) ? props.batchId : null).catch(() => null)
     return instrRes?.data ?? instrRes ?? null
   } catch {
     return null
@@ -720,7 +731,7 @@ const loadInstructionData = async (pkg: PackageListItem) => {
 const loadDrawingData = async (pkg: PackageListItem): Promise<DocVersionItem | null> => {
   if (!props.orderId) return null
   try {
-    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, currentDrawCategory.value, props.batchId && pkg.batchId === props.batchId ? props.batchId : null).catch(() => null)
+    const res = await designDrawingPreviewUrl(props.orderId!, pkg.id, currentDrawCategory.value, isCurrentAppendPackage(pkg) ? props.batchId : null).catch(() => null)
     return (res?.data ?? res ?? null) as DocVersionItem | null
   } catch {
     return null
@@ -730,7 +741,7 @@ const loadDrawingData = async (pkg: PackageListItem): Promise<DocVersionItem | n
 const loadDrawingHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
   if (!props.orderId) return []
   try {
-    const res = await designDrawingVersions(props.orderId!, pkg.id, currentDrawCategory.value, props.batchId && pkg.batchId === props.batchId ? props.batchId : null).catch(() => null)
+    const res = await designDrawingVersions(props.orderId!, pkg.id, currentDrawCategory.value, isCurrentAppendPackage(pkg) ? props.batchId : null).catch(() => null)
     const data = (res?.data ?? res ?? []) as DocVersionItem[]
     drawHistory.value = data
     return data
@@ -743,7 +754,7 @@ const loadDrawingHistory = async (pkg: PackageListItem): Promise<DocVersionItem[
 const loadInstructionHistory = async (pkg: PackageListItem): Promise<DocVersionItem[]> => {
   if (!props.orderId) return []
   try {
-    const instrRes = await designInstructionVersions(props.orderId, pkg.id, props.batchId && pkg.batchId === props.batchId ? props.batchId : null).catch(() => null)
+    const instrRes = await designInstructionVersions(props.orderId, pkg.id, isCurrentAppendPackage(pkg) ? props.batchId : null).catch(() => null)
     const data = (instrRes?.data ?? instrRes ?? []) as DocVersionItem[]
     instrHistory.value = data
     return data
@@ -985,7 +996,7 @@ const handleInstrUploadFileChange = async (e: Event) => {
     const token = Session.get('token') || ''
     formData.append('file', file)
     const res = await fetch(
-      `/yi/design/workorder/${props.orderId}/package/${selectedPackage.value.id}/instruction/upload-revised/${pkgLatestInstr.value.id}${props.batchId ? `?batchId=${props.batchId}` : ''}`,
+      `/yi/design/workorder/${props.orderId}/package/${selectedPackage.value.id}/instruction/upload-revised/${pkgLatestInstr.value.id}${isCurrentAppendPackage(selectedPackage.value) ? `?batchId=${props.batchId}` : ''}`,
       {
         method: 'POST',
         headers: { 'satoken': token },
@@ -1046,7 +1057,7 @@ const handleDrawUploadFileChange = async (e: Event) => {
     formData.append('file', file)
     formData.append('productCategory', currentDrawCategory.value)
     const res = await fetch(
-      `/yi/design/workorder/${props.orderId}/package/${selectedPackage.value.id}/drawing/upload-revised/${drawData.value.id}?productCategory=${currentDrawCategory.value}${props.batchId ? `&batchId=${props.batchId}` : ''}`,
+      `/yi/design/workorder/${props.orderId}/package/${selectedPackage.value.id}/drawing/upload-revised/${drawData.value.id}?productCategory=${currentDrawCategory.value}${isCurrentAppendPackage(selectedPackage.value) ? `&batchId=${props.batchId}` : ''}`,
       {
         method: 'POST',
         headers: { 'satoken': token },

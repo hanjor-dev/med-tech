@@ -23,6 +23,10 @@ export interface FileItem extends UploadFile {
   isExisting?: boolean
   url?: string
   deleting?: boolean
+  /** 是否属于当前追加批次 */
+  isCurrentBatch?: boolean
+  /** 是否允许在文件列表中删除 */
+  canDelete?: boolean
   /** 上传进度 0-100，上传完成后设为 100 */
   uploadProgress?: number
 }
@@ -77,6 +81,10 @@ export interface FileTypeConfig {
   validateFileName?: (fileName: string) => string | null
   /** 最大文件大小（MB），默认 3072（3GB） */
   maxSizeMb?: number
+  /**
+   * 上传进度卡片的拆分数量展示。返回历史数量和当前操作数量，未配置时保持单一数量展示。
+   */
+  countBreakdown?: (files: FileItem[]) => { base: number; current: number }
 }
 
 /** 从上传响应项中解析文件 ID */

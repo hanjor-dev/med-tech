@@ -92,6 +92,8 @@ const parseConfigNumber = (val: unknown, fallback: number): number => {
 // 打印文件配置
 const packageAccept = ref('.zip,.tar,.rar,.7z')
 const packageMaxSizeMb = ref(3072)
+// 追加模式下，上传进度卡片需要区分历史数据包和当前追加批次数据包。
+const packageHistoryCount = ref(0)
 
 // 可视化模型配置
 const modelAccept = ref('.3dpdf,.ply,.stl,.obj,.pdf')
@@ -184,9 +186,19 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     maxSizeMb: packageMaxSizeMb.value,
     initExisting: async () => {
       if (!props.orderId) return []
-      const list = props.mode === 'APPEND_BATCH' && props.batchId
-        ? await designPackageListForBatch(props.orderId, props.batchId)
-        : await designPackageList(props.orderId)
+      let list: PackageListItem[]
+      if (props.mode === 'APPEND_BATCH' && props.batchId) {
+        const [allPackages, batchPackages] = await Promise.all([
+          designPackageList(props.orderId),
+          designPackageListForBatch(props.orderId, props.batchId),
+        ])
+        packageHistoryCount.value = Math.max(allPackages.length - batchPackages.length, 0)
+        // 追加模式下完整展示历史数据包，但历史数据包仅可查看，当前批次才可删除。
+        list = allPackages
+      } else {
+        packageHistoryCount.value = 0
+        list = await designPackageList(props.orderId)
+      }
       return list.map((pkg: PackageListItem, idx: number): FileItem => ({
         uid: -pkg.id,
         name: pkg.fileName,
@@ -200,8 +212,20 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
         packageNo: `包 ${pkg.packageSeq ?? idx + 1}`,
         response: { code: 200 },
         isExisting: true,
+        isCurrentBatch: props.mode === 'APPEND_BATCH' && props.batchId
+          ? pkg.batchId === props.batchId
+          : true,
+        canDelete: props.mode === 'APPEND_BATCH' && props.batchId
+          ? pkg.batchId === props.batchId
+          : true,
       }))
     },
+    countBreakdown: props.mode === 'APPEND_BATCH'
+      ? (files: FileItem[]) => ({
+        base: packageHistoryCount.value,
+        current: files.filter(file => !file.isExisting || file.isCurrentBatch).length,
+      })
+      : undefined,
     onDelete: async (file: FileItem) => {
       if (!props.orderId || !file.packageId) return
       if (props.mode === 'APPEND_BATCH' && props.batchId) {

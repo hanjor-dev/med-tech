@@ -470,6 +470,7 @@ const ensureInitialized = (type?: string) => {
 }
 
 const handleRemove = async (config: FileTypeConfig, file: FileItem) => {
+  if (file.canDelete === false) return
   ensureInitialized(config.type)
   const list = fileMap.value[config.type]
   // 已有文件调用 onDelete 钩子
@@ -489,7 +490,7 @@ const handleClear = async (config: FileTypeConfig) => {
 
   // 对已有文件逐个调用删除接口，失败的文件保留在列表中，避免界面与后端状态不一致
   if (config.onDelete) {
-    const existingFiles = list.filter(f => f.isExisting)
+    const existingFiles = list.filter(f => f.isExisting && f.canDelete !== false)
     if (existingFiles.length > 0) {
       const failedFileUids = new Set<number>()
       await Promise.all(existingFiles.map(async (file) => {
@@ -500,7 +501,7 @@ const handleClear = async (config: FileTypeConfig) => {
         }
       }))
       fileMap.value[config.type] = list.filter(file =>
-        !file.isExisting ? false : failedFileUids.has(file.uid)
+        file.canDelete === false || (file.isExisting && failedFileUids.has(file.uid))
       )
       uploadRefs.value[config.type]?.clearFiles()
       return
@@ -714,7 +715,12 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
             <div class="fup-stat-card__icon" :class="`fup-stat-card__icon--${config.iconColor}`">
               <span v-html="iconSvgMap[config.iconColor]"></span>
             </div>
-            <span class="fup-stat-card__count">{{ (fileMap[config.type] || []).length }}</span>
+            <span v-if="config.countBreakdown" class="fup-stat-card__count fup-stat-card__count--split">
+              <span class="fup-stat-card__count-base">{{ config.countBreakdown(fileMap[config.type] || []).base }}</span>
+              <span class="fup-stat-card__count-separator"> + </span>
+              <span class="fup-stat-card__count-current">{{ config.countBreakdown(fileMap[config.type] || []).current }}</span>
+            </span>
+            <span v-else class="fup-stat-card__count">{{ (fileMap[config.type] || []).length }}</span>
           </div>
           <span class="fup-stat-card__name">{{ config.label }}</span>
           <div class="fup-stat-card__bar">
@@ -744,7 +750,7 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
               <span v-else class="fup-badge fup-badge--optional">选填</span>
               <span class="fup-badge fup-badge--count">{{ (fileMap[config.type] || []).length }}</span>
               <el-button
-                v-if="(fileMap[config.type] || []).length > 0"
+                v-if="(fileMap[config.type] || []).some(file => file.canDelete !== false)"
                 link type="primary" size="small"
                 class="fup-clear-btn"
                 @click="handleClear(config)">
@@ -793,7 +799,13 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
                 v-for="file in (fileMap[config.type] || [])"
                 :key="file.uid || file.fileId"
                 class="fup-file-card"
-                :class="`fup-file-card--${config.iconColor}`"
+                :class="[
+                  `fup-file-card--${config.iconColor}`,
+                  {
+                    'fup-file-card--current-batch': config.type === 'printPackage'
+                      && (file.isCurrentBatch || !file.isExisting),
+                  },
+                ]"
               >
                 <!-- 上传进度遮罩 -->
                 <div class="fup-file-card__overlay" v-if="file.status === 'uploading'">
@@ -842,7 +854,7 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
                       <line x1="12" y1="15" x2="12" y2="3"/>
                     </svg>
                   </a>
-                  <button class="fup-file-card__action" @click="handleRemove(config, file)">
+                  <button v-if="file.canDelete !== false" class="fup-file-card__action" @click="handleRemove(config, file)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
@@ -1104,6 +1116,25 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
   .fup-stat-card--done & { color: #059669; }
 }
 
+.fup-stat-card__count--split {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.fup-stat-card__count-base {
+  color: #059669;
+}
+
+.fup-stat-card__count-separator {
+  color: #8aa0b5;
+  font-size: 13px;
+}
+
+.fup-stat-card__count-current {
+  color: #d97706;
+}
+
 .fup-stat-card__name {
   font-size: 11px;
   color: #4a6a8a;
@@ -1338,6 +1369,15 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
   &--pkg:hover { border-color: #1e6fd9; box-shadow: 0 2px 8px rgba(30, 111, 217, 0.08); }
   &--report:hover { border-color: #d97706; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.1); }
   &--model:hover { border-color: #059669; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.08); }
+
+  &--current-batch {
+    border-color: #f0b429;
+    box-shadow: 0 2px 8px rgba(240, 180, 41, 0.2);
+    &:hover {
+      border-color: #d97706;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22);
+    }
+  }
 }
 
 @keyframes fup-file-in {

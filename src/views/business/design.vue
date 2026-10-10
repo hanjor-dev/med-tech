@@ -966,12 +966,26 @@ const handleView = (row: DesignWorkorderVO) => {
   showDetailDialog.value = true
 }
 
-const appendDesignStatuses = new Set([2030, 3010, 3020, 3030, 3040, 4010, 5010, 5020, 5030, 5040, 5050, 6010, 6020, 6030, 8010])
+const appendDesignStatuses = new Set([2020, 2030, 3010, 3020, 3030, 3040, 4010, 5010, 5020, 5030, 5040, 5050, 6010, 6020, 6030, 8010])
 
 const handleFileUpload = async (row: DesignWorkorderVO) => {
   if (appendDesignStatuses.has(row.status)) {
-    await handleAppendBatch(row)
-    return
+    if (row.status !== 2020) {
+      await handleAppendBatch(row)
+      return
+    }
+    // 2020 既可能是首次设计，也可能是追加上传后的设计中；仅存在未完成追加批次时才复用追加模式。
+    try {
+      const batches = await designAppendBatchList(row.id)
+      const activeBatch = selectActiveAppendBatch(batches)
+      if (activeBatch && !['CANCELLED', 'COMPLETED'].includes(activeBatch.status)) {
+        await handleAppendBatch(row)
+        return
+      }
+    } catch {
+      ElMessage.error('追加批次状态查询失败，请重试后再上传')
+      return
+    }
   }
   fileUploadMode.value = 'NORMAL'
   appendBatchId.value = null
@@ -1010,7 +1024,7 @@ const handlePrintInfo = (row: DesignWorkorderVO) => {
   fileUploadMode.value = 'NORMAL'
   appendBatchId.value = null
   printInfoOrderId.value = row.id
-  if (row.status >= 2030) {
+  if (row.status === 2020 || row.status >= 2030) {
     designAppendBatchList(row.id).then(batches => {
       appendBatchId.value = selectActiveAppendBatch(batches)?.batchId ?? null
       showPrintInfoDialog.value = true
@@ -1022,7 +1036,7 @@ const handlePrintInfo = (row: DesignWorkorderVO) => {
 
 const handleDocumentPreview = async (row: DesignWorkorderVO) => {
   appendBatchId.value = null
-  if (row.status >= 2030) {
+  if (row.status === 2020 || row.status >= 2030) {
     try {
       const batches = await designAppendBatchList(row.id)
       appendBatchId.value = selectActiveAppendBatch(batches)?.batchId ?? null

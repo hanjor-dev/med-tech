@@ -392,10 +392,6 @@ export async function designAppendBatchCreate(orderId: number): Promise<{ batchI
   return $axios(`/design/package-batch?orderId=${orderId}`, { method: 'post' })
 }
 
-export async function designAppendBatchComplete(orderId: number, batchId: number): Promise<void> {
-  await $axios(`/design/package-batch/${batchId}/complete?orderId=${orderId}`, { method: 'post' })
-}
-
 export async function designAppendBatchList(orderId: number): Promise<Array<{ batchId: number; status: string; createTime?: string }>> {
   const res: any = await $axios(`/design/package-batch?orderId=${orderId}`)
   return Array.isArray(res) ? res : (res?.records ?? res?.list ?? [])
