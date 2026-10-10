@@ -920,7 +920,7 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
   const baseActions: ActionItem[] = [
     { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
     ...(isAppendStatus
-      ? [{ command: 'appendBatch', label: '追加设计批次', icon: Upload, permission: 'design:AppendBatch' }]
+      ? [{ command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' }]
       : isNormalDesignStatus
         ? [{ command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' }]
         : []),
@@ -966,7 +966,13 @@ const handleView = (row: DesignWorkorderVO) => {
   showDetailDialog.value = true
 }
 
-const handleFileUpload = (row: DesignWorkorderVO) => {
+const appendDesignStatuses = new Set([2030, 3010, 3020, 3030, 3040, 4010, 5010, 5020, 5030, 5040, 5050, 6010, 6020, 6030, 8010])
+
+const handleFileUpload = async (row: DesignWorkorderVO) => {
+  if (appendDesignStatuses.has(row.status)) {
+    await handleAppendBatch(row)
+    return
+  }
   fileUploadMode.value = 'NORMAL'
   appendBatchId.value = null
   fileUploadOrderId.value = row.id
@@ -1113,9 +1119,6 @@ const handleActionCommand = (cmd: string, row: DesignWorkorderVO) => {
   switch (cmd) {
     case 'upload':
       handleFileUpload(row)
-      break
-    case 'appendBatch':
-      handleAppendBatch(row)
       break
     case 'printInfo':
       handlePrintInfo(row)

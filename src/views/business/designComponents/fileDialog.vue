@@ -1,5 +1,5 @@
 <template>
-  <dialog-modal v-model="visible" :title="props.mode === 'APPEND_BATCH' ? '追加设计批次' : '上传设计文件'" :subtitle="subtitle" :width="width" :show-footer="true"
+  <dialog-modal v-model="visible" title="上传设计文件" :subtitle="subtitle" :width="width" :show-footer="true"
     @modal-close="handleClose">
     <uploadFileCustom
       ref="uploadRef"
