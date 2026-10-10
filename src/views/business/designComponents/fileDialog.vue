@@ -1,5 +1,5 @@
 <template>
-  <dialog-modal v-model="visible" title="上传设计文件" :subtitle="subtitle" :width="width" :show-footer="true"
+  <dialog-modal v-model="visible" :title="props.mode === 'APPEND_BATCH' ? '追加设计批次' : '上传设计文件'" :subtitle="subtitle" :width="width" :show-footer="true"
     @modal-close="handleClose">
     <uploadFileCustom
       ref="uploadRef"
@@ -33,6 +33,8 @@ import {
   designPackageDelete,
   designModelDelete,
   designReportDelete,
+  designPackageListForBatch,
+  designPackageDeleteForBatch,
   type PackageListItem,
   type ModelListItem,
 } from '@/api/design'
@@ -47,11 +49,14 @@ const props = defineProps<{
   modelValue: boolean
   orderId: number | null
   orderCode?: string
+  mode?: 'NORMAL' | 'APPEND_BATCH'
+  batchId?: number | null
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
   (e: 'success'): void
+  (e: 'next', batchId: number): void
 }>()
 
 const visible = computed({
@@ -174,12 +179,14 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     uploadApi: '/yi/design/package/upload',
     uploadBatch: false,
     uploadFileField: 'file',
-    uploadExtraParams: { orderId: props.orderId ?? undefined },
+    uploadExtraParams: { orderId: props.orderId ?? undefined, batchId: props.mode === 'APPEND_BATCH' ? props.batchId ?? undefined : undefined },
     validateFileName: buildPackageNameRule(props.orderCode),
     maxSizeMb: packageMaxSizeMb.value,
     initExisting: async () => {
       if (!props.orderId) return []
-      const list = await designPackageList(props.orderId)
+      const list = props.mode === 'APPEND_BATCH' && props.batchId
+        ? await designPackageListForBatch(props.orderId, props.batchId)
+        : await designPackageList(props.orderId)
       return list.map((pkg: PackageListItem, idx: number): FileItem => ({
         uid: -pkg.id,
         name: pkg.fileName,
@@ -197,7 +204,11 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
     },
     onDelete: async (file: FileItem) => {
       if (!props.orderId || !file.packageId) return
-      await designPackageDelete(Number(file.packageId), props.orderId)
+      if (props.mode === 'APPEND_BATCH' && props.batchId) {
+        await designPackageDeleteForBatch(Number(file.packageId), props.orderId, props.batchId)
+      } else {
+        await designPackageDelete(Number(file.packageId), props.orderId)
+      }
     },
   },
   {
@@ -345,6 +356,9 @@ const handleConfirm = async () => {
 
     ElMessage.success('设计文件上传成功')
     emit('success')
+    if (props.mode === 'APPEND_BATCH' && props.batchId) {
+      emit('next', props.batchId)
+    }
     emit('update:modelValue', false)
   } catch (err: any) {
     ElMessage.error(err.message || '上传失败')

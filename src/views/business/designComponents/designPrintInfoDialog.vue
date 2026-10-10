@@ -76,6 +76,7 @@
         </div>
         <!-- 打印信息内容 -->
         <template v-else>
+          <fieldset :disabled="!canEditCurrent" class="dpid2-edit-fieldset">
           <!-- 订单上下文横条 -->
           <div class="dpid2-orderbar">
             <div class="dpid2-orderbar__row">
@@ -256,6 +257,7 @@
               </div>
             </div>
           </div>
+          </fieldset>
         </template>
       </main>
     </div>
@@ -271,7 +273,10 @@
     <template #footer-btn>
       <!-- <div class="dpid2-footer"> -->
       <el-button @click="handleClose" class="btn btn-ghost">取消</el-button>
-      <el-button type="primary" class="btn btn-primary" size="default" @click="handleSave" :loading="saving">
+      <el-button v-if="props.batchId" type="success" class="btn btn-primary" size="default" @click="handleCompleteBatch" :loading="completing" :disabled="!canCompleteBatch">
+        完成追加批次
+      </el-button>
+      <el-button type="primary" class="btn btn-primary" size="default" @click="handleSave" :loading="saving" :disabled="!canEditCurrent">
         保存打印信息
       </el-button>
       <!-- </div> -->
@@ -284,7 +289,7 @@ import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import dialogModal from '@/components/dialogModal.vue'
-import { designPrintInfoOptions, designWorkorderDetail, designPackageList, designPackageFiles, designPrintInfoSave, designPrintInfoList, designPrintInfoDelete } from '@/api/design'
+import { designPrintInfoOptions, designPrintInfoOptionsWithBatch, designWorkorderDetail, designPackageList, designPackageFiles, designPrintInfoSave, designPrintInfoSaveWithBatch, designPrintInfoList, designPrintInfoListWithBatch, designPrintInfoDelete, designPrintInfoDeleteWithBatch, designAppendBatchComplete } from '@/api/design'
 import { getDictOptions } from '@/utils/dict'
 
 // ============================================================
@@ -299,6 +304,9 @@ interface PackageItem {
   fileCount: number
   files?: PackageFileItem[]
   printInfoCount?: number
+  batchId?: number | null
+  canEditPrintInfo?: boolean
+  printInfoCompleted?: boolean
 }
 
 /** 包内文件项 */
@@ -351,6 +359,7 @@ const props = defineProps<{
   modelValue: boolean
   orderId: number | null
   orderCode?: string
+  batchId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -374,6 +383,7 @@ const width = '1120px'
 // ============================================================
 const loading = ref(false)
 const saving = ref(false)
+const completing = ref(false)
 
 // 订单基本信息
 const orderInfo = ref<{
@@ -392,6 +402,10 @@ const packages = ref<PackageItem[]>([])
 const packagesLoading = ref(false)
 const selectedPkgId = ref<number | null>(null)
 const selectedPkg = computed(() => packages.value.find(p => p.id === selectedPkgId.value) || null)
+const canEditCurrent = computed(() => selectedPkg.value?.canEditPrintInfo !== false)
+const canCompleteBatch = computed(() => Boolean(props.batchId)
+  && packages.value.some(p => p.batchId === props.batchId)
+  && packages.value.filter(p => p.batchId === props.batchId).every(p => p.printInfoCompleted))
 
 // 包内文件
 const pkgFiles = ref<PackageFileItem[]>([])
@@ -532,6 +546,7 @@ const loadOptions = async () => {
 const loadPackages = async () => {
   try {
     packagesLoading.value = true
+    // 追加模式仍展示订单下全部数据包；后端能力字段负责将历史包置为只读。
     const res: any = await designPackageList(props.orderId!)
     packages.value = res?.data || res || []
     if (packages.value.length > 0 && !selectedPkgId.value) {
@@ -561,10 +576,11 @@ const loadPackageFiles = async () => {
 
   try {
     pkgFilesLoading.value = true
+    const useBatchApi = Boolean(props.batchId && selectedPkg.value?.batchId === props.batchId)
     const [filesRes, optionsRes, printInfoRes] = await Promise.all([
       designPackageFiles(props.orderId!, selectedPkgId.value),
-      designPrintInfoOptions(props.orderId!, selectedPkgId.value),
-      designPrintInfoList(props.orderId!, selectedPkgId.value),
+      useBatchApi ? designPrintInfoOptionsWithBatch(props.orderId!, selectedPkgId.value, props.batchId!) : designPrintInfoOptions(props.orderId!, selectedPkgId.value),
+      useBatchApi ? designPrintInfoListWithBatch(props.orderId!, selectedPkgId.value, props.batchId!) : designPrintInfoList(props.orderId!, selectedPkgId.value),
     ])
     const filesData = filesRes?.data ?? filesRes
     const optionsData = optionsRes?.data ?? optionsRes
@@ -647,7 +663,11 @@ const removeRow = async (idx: number) => {
   }
   if (row.id > 0) {
     try {
-      await designPrintInfoDelete(props.orderId, selectedPkgId.value, row.id)
+      if (props.batchId && selectedPkg.value?.batchId === props.batchId) {
+        await designPrintInfoDeleteWithBatch(props.orderId, selectedPkgId.value, props.batchId, row.id)
+      } else {
+        await designPrintInfoDelete(props.orderId, selectedPkgId.value, row.id)
+      }
       ElMessage.success('删除成功')
     } catch {
       ElMessage.error('删除失败')
@@ -702,12 +722,17 @@ const handleSave = async () => {
       }
     })
 
-    await designPrintInfoSave(props.orderId!, selectedPkgId.value, {
+    const payload = {
       items,
       productMark: packageProductMark.value,
       packQuantity: packQuantity.value,
       remark: globalRemark.value,
-    })
+    }
+    if (props.batchId && selectedPkg.value?.batchId === props.batchId) {
+      await designPrintInfoSaveWithBatch(props.orderId!, selectedPkgId.value, props.batchId, payload)
+    } else {
+      await designPrintInfoSave(props.orderId!, selectedPkgId.value, payload)
+    }
 
     ElMessage.success('打印信息保存成功')
     emit('success')
@@ -716,6 +741,19 @@ const handleSave = async () => {
     ElMessage.error(err.message || '保存失败')
   } finally {
     saving.value = false
+  }
+}
+
+const handleCompleteBatch = async () => {
+  if (!props.orderId || !props.batchId || !canCompleteBatch.value) return
+  try {
+    completing.value = true
+    await designAppendBatchComplete(props.orderId, props.batchId)
+    ElMessage.success('追加设计批次已完成')
+    emit('success')
+    emit('update:modelValue', false)
+  } finally {
+    completing.value = false
   }
 }
 

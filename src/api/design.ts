@@ -196,6 +196,16 @@ export interface PackageListItem {
   files: PackageFileItem[]
   latestInstruction: PackageInstructionVO | null
   latestDrawings: PackageDrawingVO[]
+  batchId?: number | null
+  batchNo?: string | null
+  batchStatus?: string | null
+  isCurrentBatch?: boolean
+  editable?: boolean
+  canDelete?: boolean
+  canEditPrintInfo?: boolean
+  canEditDocuments?: boolean
+  printInfoCompleted?: boolean
+  printInfoCount?: number
 }
 
 /** 可视化模型列表项 */
@@ -362,10 +372,32 @@ export async function designPrintInfoOptions(orderId: number, packageId: number)
   return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/options`)
 }
 
+export async function designPrintInfoOptionsWithBatch(orderId: number, packageId: number, batchId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/options?batchId=${batchId}`)
+}
+
 /** 获取数据包列表 GET /api/design/packages?orderId= */
 export async function designPackageList(orderId: number): Promise<PackageListItem[]> {
   // $axios interceptor unwraps res.data on code===200, so res is already the array
   const res: any = await $axios(`/design/packages?orderId=${orderId}`)
+  return Array.isArray(res) ? res : (res?.records ?? res?.list ?? [])
+}
+
+export async function designPackageListForBatch(orderId: number, batchId: number): Promise<PackageListItem[]> {
+  const res: any = await $axios(`/design/packages?orderId=${orderId}&batchId=${batchId}`)
+  return Array.isArray(res) ? res : (res?.records ?? res?.list ?? [])
+}
+
+export async function designAppendBatchCreate(orderId: number): Promise<{ batchId: number; batchNo: string }> {
+  return $axios(`/design/package-batch?orderId=${orderId}`, { method: 'post' })
+}
+
+export async function designAppendBatchComplete(orderId: number, batchId: number): Promise<void> {
+  await $axios(`/design/package-batch/${batchId}/complete?orderId=${orderId}`, { method: 'post' })
+}
+
+export async function designAppendBatchList(orderId: number): Promise<Array<{ batchId: number; status: string; createTime?: string }>> {
+  const res: any = await $axios(`/design/package-batch?orderId=${orderId}`)
   return Array.isArray(res) ? res : (res?.records ?? res?.list ?? [])
 }
 
@@ -382,9 +414,20 @@ export async function designPrintInfoSave(orderId: number, packageId: number, da
   })
 }
 
+export async function designPrintInfoSaveWithBatch(orderId: number, packageId: number, batchId: number, data: any): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/print-info?batchId=${batchId}`, {
+    method: 'post',
+    data,
+  })
+}
+
 /** 查询打印信息列表 GET /api/design/workorder/{orderId}/package/{packageId}/print-info */
 export async function designPrintInfoList(orderId: number, packageId: number): Promise<any> {
   return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info`)
+}
+
+export async function designPrintInfoListWithBatch(orderId: number, packageId: number, batchId: number): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info?batchId=${batchId}`)
 }
 
 /** 查询工单下所有打印信息 GET /api/design/workorder/{orderId}/print-info */
@@ -400,16 +443,16 @@ export async function designWorkorderPrintInfoList(orderId: number): Promise<any
  * 获取指令单预览地址（按需自动生成）
  * GET /api/design/workorder/{orderId}/package/{packageId}/instruction/preview-url
  */
-export async function designInstructionPreviewUrl(orderId: number, packageId: number): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/preview-url`)
+export async function designInstructionPreviewUrl(orderId: number, packageId: number, batchId?: number | null): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/preview-url${batchId ? `?batchId=${batchId}` : ''}`)
 }
 
 /**
  * 获取图纸预览地址（按需自动生成）
  * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/preview-url?productCategory={category}
  */
-export async function designDrawingPreviewUrl(orderId: number, packageId: number, productCategory: string): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/preview-url?productCategory=${productCategory}`)
+export async function designDrawingPreviewUrl(orderId: number, packageId: number, productCategory: string, batchId?: number | null): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/preview-url?productCategory=${productCategory}${batchId ? `&batchId=${batchId}` : ''}`)
 }
 
 /**
@@ -458,16 +501,16 @@ export async function designDrawingDownload(orderId: number, packageId: number, 
  * 获取指令单版本历史列表
  * GET /api/design/workorder/{orderId}/package/{packageId}/instruction/versions
  */
-export async function designInstructionVersions(orderId: number, packageId: number): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/versions`)
+export async function designInstructionVersions(orderId: number, packageId: number, batchId?: number | null): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/versions${batchId ? `?batchId=${batchId}` : ''}`)
 }
 
 /**
  * 获取图纸版本历史列表
  * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/versions?productCategory={category}
  */
-export async function designDrawingVersions(orderId: number, packageId: number, productCategory: string): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions?productCategory=${productCategory}`)
+export async function designDrawingVersions(orderId: number, packageId: number, productCategory: string, batchId?: number | null): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions?productCategory=${productCategory}${batchId ? `&batchId=${batchId}` : ''}`)
 }
 
 /**
@@ -521,6 +564,10 @@ export async function designPackageDelete(packageId: number, orderId: number): P
   await $axios(`/design/package/${packageId}?orderId=${orderId}`, { method: 'delete' })
 }
 
+export async function designPackageDeleteForBatch(packageId: number, orderId: number, batchId: number): Promise<void> {
+  await $axios(`/design/package/${packageId}?orderId=${orderId}&batchId=${batchId}`, { method: 'delete' })
+}
+
 /**
  * 删除可视化模型
  * DELETE /design/model/{modelId}?orderId={orderId}
@@ -541,8 +588,8 @@ export async function designReportDelete(id: string, orderId: number): Promise<v
  * 确认图纸
  * POST /api/design/workorder/{orderId}/package/{packageId}/drawing/confirm/{drawId}?productCategory={category}
  */
-export async function designDrawingConfirm(orderId: number, packageId: number, drawId: number, productCategory: string): Promise<void> {
-  await $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/confirm/${drawId}?productCategory=${productCategory}`, {
+export async function designDrawingConfirm(orderId: number, packageId: number, drawId: number, productCategory: string, batchId?: number | null): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/confirm/${drawId}?productCategory=${productCategory}${batchId ? `&batchId=${batchId}` : ''}`, {
     method: 'post',
   })
 }
@@ -551,8 +598,8 @@ export async function designDrawingConfirm(orderId: number, packageId: number, d
  * 确认指令单
  * POST /api/design/workorder/{orderId}/package/{packageId}/instruction/confirm/{instrId}
  */
-export async function designInstructionConfirm(orderId: number, packageId: number, instrId: number): Promise<void> {
-  await $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/confirm/${instrId}`, {
+export async function designInstructionConfirm(orderId: number, packageId: number, instrId: number, batchId?: number | null): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/confirm/${instrId}${batchId ? `?batchId=${batchId}` : ''}`, {
     method: 'post',
   })
 }
@@ -597,6 +644,12 @@ export async function designWorkorderUploadQrImage(orderId: number, file: File):
  */
 export async function designPrintInfoDelete(orderId: number, packageId: number, printInfoId: number): Promise<void> {
   await $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/${printInfoId}`, {
+    method: 'delete',
+  })
+}
+
+export async function designPrintInfoDeleteWithBatch(orderId: number, packageId: number, batchId: number, printInfoId: number): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/${printInfoId}?batchId=${batchId}`, {
     method: 'delete',
   })
 }

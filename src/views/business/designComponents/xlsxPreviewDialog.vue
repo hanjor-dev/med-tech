@@ -1,5 +1,5 @@
 <template>
-  <dialog-modal v-model="visible" title="在线预览" :width="width" :show-footer="!isConfirmed"
+  <dialog-modal v-model="visible" title="在线预览" :width="width" :show-footer="!isConfirmed && canEdit"
     @modal-close="visible = false">
     <div class="xlsx-preview">
       <!-- 加载状态 -->
@@ -40,7 +40,7 @@
       </template>
     </div>
     <template #footer-btn>
-      <button class="btn btn-primary" :disabled="confirming || isConfirmed" @click="handleConfirm">
+      <button class="btn btn-primary" :disabled="confirming || isConfirmed || !canEdit" @click="handleConfirm">
         {{ confirming ? '确认中…' : isConfirmed ? '已确认' : (fileType === 'drawing' ? '确认图纸' : '确认指令单') }}
       </button>
     </template>
@@ -78,6 +78,9 @@ const props = defineProps<{
   confirmed?: boolean
   /** 产品类别（确认图纸时需要） */
   productCategory?: string
+  batchId?: number | null
+  /** 当前数据包是否允许确认/修订文档 */
+  canEdit?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -106,6 +109,7 @@ const fileBlob = ref<Blob | null>(null)
 const fileBlobUrl = ref('')
 const confirming = ref(false)
 const isConfirmed = ref(props.confirmed ?? false)
+const canEdit = computed(() => props.canEdit !== false)
 
 // ============================================================
 // 计算属性
@@ -153,13 +157,13 @@ const loadFile = async () => {
 }
 
 const handleConfirm = async () => {
-  if (!props.orderId || !props.packageId || !props.fileId) return
+  if (!canEdit.value || !props.orderId || !props.packageId || !props.fileId) return
   confirming.value = true
   try {
     if (props.fileType === 'drawing') {
-      await designDrawingConfirm(props.orderId!, props.packageId!, props.fileId!, props.productCategory!)
+      await designDrawingConfirm(props.orderId!, props.packageId!, props.fileId!, props.productCategory!, props.batchId)
     } else {
-      await designInstructionConfirm(props.orderId, props.packageId, props.fileId)
+      await designInstructionConfirm(props.orderId, props.packageId, props.fileId, props.batchId)
     }
     isConfirmed.value = true
     visible.value = false

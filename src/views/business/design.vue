@@ -388,14 +388,14 @@
     @close="showDetailDialog = false" @refresh="fetchList" />
 
   <!-- v-if="showFileUploadDialog" -->
-  <design-file-upload-dialog :key="fileUploadOrderId ?? 'design-file-upload'" v-model="showFileUploadDialog" :order-id="fileUploadOrderId"
-    :order-code="currentOrderCode || ''" @refresh="fetchList" @success="fetchList" />
+  <design-file-upload-dialog :key="`${fileUploadOrderId ?? 'design-file-upload'}-${fileUploadMode}-${appendBatchId ?? ''}`" v-model="showFileUploadDialog" :order-id="fileUploadOrderId"
+    :order-code="currentOrderCode || ''" :mode="fileUploadMode" :batch-id="appendBatchId" @refresh="fetchList" @success="fetchList" @next="handleAppendBatchNext" />
 
-  <design-print-info-dialog v-if="showPrintInfoDialog" v-model="showPrintInfoDialog" :order-id="printInfoOrderId"
+  <design-print-info-dialog v-if="showPrintInfoDialog" v-model="showPrintInfoDialog" :order-id="printInfoOrderId" :batch-id="appendBatchId"
     @refresh="fetchList" @success="fetchList" />
 
   <design-document-preview-dialog v-if="showDocumentPreviewDialog" v-model="showDocumentPreviewDialog"
-    :order-id="documentPreviewOrderId" :order-code="documentPreviewOrderCode || undefined" @refresh="fetchList" />
+    :order-id="documentPreviewOrderId" :order-code="documentPreviewOrderCode || undefined" :batch-id="appendBatchId" @refresh="fetchList" />
 
   <!-- <designer-assign-dialog v-model="showDesignerAssignDialog" :order-id="designerAssignOrderId"
     :order-code="designerAssignOrderCode || undefined" :current-designer-id="designerAssignCurrentDesignerId"
@@ -443,6 +443,8 @@ import {
   designColumnConfigSave,
   designWorkorderExport,
   designWorkorderUploadQrImage,
+  designAppendBatchCreate,
+  designAppendBatchList,
   type DesignWorkorderVO,
   type DesignWorkorderStatisticsVO,
   type DesignWorkorderQuery,
@@ -908,12 +910,26 @@ const getRowActions = (row: DesignWorkorderVO): ActionItem[] => {
     return actions.filter(action => !action.permission || hasPermission(action.permission))
   }
 
-  // 其他状态默认全部操作（但分配设计师仅在 status === 1030 或 2010 时显示）
+  const appendStatuses = [2030, 3010, 3020, 3030, 3040, 4010, 5010, 5020, 5030, 5040, 5050, 6010, 6020, 6030, 8010]
+
+  const normalDesignStatuses = [1030, 2020]
+  const isAppendStatus = appendStatuses.includes(status)
+  const isNormalDesignStatus = normalDesignStatuses.includes(status)
+
+  // 非设计/追加状态保留原有非文件类入口，但不得兜底暴露设计文件编辑入口。
   const baseActions: ActionItem[] = [
     { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
-    { command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' },
-    { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
-    { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
+    ...(isAppendStatus
+      ? [{ command: 'appendBatch', label: '追加设计批次', icon: Upload, permission: 'design:AppendBatch' }]
+      : isNormalDesignStatus
+        ? [{ command: 'upload', label: '上传设计文件', icon: Upload, permission: 'design:Upload' }]
+        : []),
+    ...(isAppendStatus || isNormalDesignStatus
+      ? [
+          { command: 'printInfo', label: '填写打印信息', icon: Printer, permission: 'design:PrintInfo' },
+          { command: 'printInfoView', label: '指令单和图纸', icon: Document, permission: 'design:DocumentPreview' },
+        ]
+      : []),
     { command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
     { command: 'stlInfoView', label: '在线标注', icon: Finished, permission: 'design:StlMark' },
     { command: 'qrCodeGenerate', label: '生成二维码', icon: Link, permission: 'design:EncodeView' },
@@ -933,6 +949,8 @@ const detailWorkorderId = ref<number | null>(null)
 const showFileUploadDialog = ref(false)
 const fileUploadOrderId = ref<number | null>(null)
 const currentOrderCode = ref<string | null>(null)
+const fileUploadMode = ref<'NORMAL' | 'APPEND_BATCH'>('NORMAL')
+const appendBatchId = ref<number | null>(null)
 const showPrintInfoDialog = ref(false)
 const printInfoOrderId = ref<number | null>(null)
 const showDocumentPreviewDialog = ref(false)
@@ -949,17 +967,63 @@ const handleView = (row: DesignWorkorderVO) => {
 }
 
 const handleFileUpload = (row: DesignWorkorderVO) => {
+  fileUploadMode.value = 'NORMAL'
+  appendBatchId.value = null
   fileUploadOrderId.value = row.id
   currentOrderCode.value = row.orderCode
   showFileUploadDialog.value = true
 }
 
-const handlePrintInfo = (row: DesignWorkorderVO) => {
-  printInfoOrderId.value = row.id
+const handleAppendBatch = async (row: DesignWorkorderVO) => {
+  try {
+    const batch = await designAppendBatchCreate(row.id)
+    fileUploadMode.value = 'APPEND_BATCH'
+    appendBatchId.value = batch.batchId
+    fileUploadOrderId.value = row.id
+    currentOrderCode.value = row.orderCode
+    showFileUploadDialog.value = true
+  } catch {
+    // request interceptor displays the backend error
+  }
+}
+
+const selectActiveAppendBatch = (batches: Array<{ batchId: number; status: string }>) => {
+  // 未完成批次必须优先复用；只有不存在未完成批次时才打开最近完成批次的只读数据。
+  return batches.find(batch => !['CANCELLED', 'COMPLETED'].includes(batch.status))
+    ?? batches.find(batch => batch.status !== 'CANCELLED')
+}
+
+const handleAppendBatchNext = (batchId: number) => {
+  showFileUploadDialog.value = false
+  appendBatchId.value = batchId
+  printInfoOrderId.value = fileUploadOrderId.value
   showPrintInfoDialog.value = true
 }
 
+const handlePrintInfo = (row: DesignWorkorderVO) => {
+  fileUploadMode.value = 'NORMAL'
+  appendBatchId.value = null
+  printInfoOrderId.value = row.id
+  if (row.status >= 2030) {
+    designAppendBatchList(row.id).then(batches => {
+      appendBatchId.value = selectActiveAppendBatch(batches)?.batchId ?? null
+      showPrintInfoDialog.value = true
+    }).catch(() => { showPrintInfoDialog.value = true })
+  } else {
+    showPrintInfoDialog.value = true
+  }
+}
+
 const handleDocumentPreview = async (row: DesignWorkorderVO) => {
+  appendBatchId.value = null
+  if (row.status >= 2030) {
+    try {
+      const batches = await designAppendBatchList(row.id)
+      appendBatchId.value = selectActiveAppendBatch(batches)?.batchId ?? null
+    } catch {
+      appendBatchId.value = null
+    }
+  }
   documentPreviewOrderId.value = row.id
   documentPreviewOrderCode.value = row.orderCode
   // 生成二维码并上传
@@ -1049,6 +1113,9 @@ const handleActionCommand = (cmd: string, row: DesignWorkorderVO) => {
   switch (cmd) {
     case 'upload':
       handleFileUpload(row)
+      break
+    case 'appendBatch':
+      handleAppendBatch(row)
       break
     case 'printInfo':
       handlePrintInfo(row)
