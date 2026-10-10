@@ -1,5 +1,5 @@
 import $axios from '@/utils/http'
-import { ImageFileVO } from './order'
+import type { ImageFileVO } from './order'
 import { Session } from '@/utils/storage'
 
 // ============================================================
@@ -236,6 +236,7 @@ export interface DesignReportVO {
 export interface DesignWorkorderDetailVO {
   id: number
   orderCode: string
+  publicOrderCode?: string
   status: number
   statusName: string
   phase: number
@@ -278,7 +279,7 @@ export interface DesignWorkorderDetailVO {
   imageReportFiles: ImageFileVO[]
   packageList: PackageListItem[]
   modelList: ModelListItem[]
-  report: DesignReportVO | null
+  reports: DesignReportVO[]
   version: number
   designerRemark: string | null
 }
@@ -494,21 +495,22 @@ export async function designModelLink(orderId: number, fileIds: string[]): Promi
  * 关联设计报告（上传后调用，将 fileIds 与 orderId 绑定）
  * POST /api/design/report/link
  */
-export async function designReportLink(orderId: number, fileIds: string[]): Promise<void> {
-  await $axios('/design/report/link', {
+export async function designReportLink(orderId: number, fileIds: string[]): Promise<DesignReportVO[]> {
+  const res: any = await $axios('/design/report/link', {
     method: 'post',
     data: { orderId, fileIds },
   })
+  return Array.isArray(res) ? res : []
 }
 
 /**
  * 查询设计报告
  * GET /api/design/report?orderId={orderId}
  */
-export async function designReportGet(orderId: number): Promise<DesignReportVO | null> {
-  // $axios interceptor unwraps res.data on code===200, so res is already DesignReportVO
+export async function designReportGet(orderId: number): Promise<DesignReportVO[]> {
+  // $axios interceptor unwraps res.data on code===200, so res is already the report list
   const res: any = await $axios(`/design/report?orderId=${orderId}`)
-  return res?.data ?? res ?? null
+  return Array.isArray(res) ? res : []
 }
 
 /**

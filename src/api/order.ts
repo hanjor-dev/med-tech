@@ -1,5 +1,6 @@
 import $axios from '@/utils/http'
 import { Session } from '@/utils/storage'
+import type { DesignReportVO } from './design'
 
 // ============================================================
 // 草稿相关
@@ -286,6 +287,7 @@ export interface OrderDetailVO extends OrderVO {
   imageDataFiles: ImageFileVO[]
   imageReportFiles: ImageFileVO[]
   approvalFiles?: ImageFileVO[]
+  reports?: DesignReportVO[]
 }
 
 /** 直接创建订单请求 */
