@@ -1,5 +1,5 @@
 import $axios from '@/utils/http'
-import type { AnnouncementCreateRequest, PendingAnnouncement } from '@/types/announcement'
+import type { AnnouncementCreateRequest, AnnouncementHistory, PendingAnnouncement } from '@/types/announcement'
 
 export interface AnnouncementPageQuery {
   pageNum?: number
@@ -77,6 +77,14 @@ export function getPendingAnnouncements() {
 
 export function acknowledgeAnnouncement(id: number) {
   return $axios.put(`/notification/announcements/${id}/acknowledge`)
+}
+
+export function announcementHistoryPage(data: { pageNum?: number; pageSize?: number; deliveryStatus?: string }) {
+  return $axios<{ records: AnnouncementHistory[]; total: number }>('/notification/announcements/received/page', { method: 'post', data })
+}
+
+export function announcementHistoryDetail(id: number) {
+  return $axios<AnnouncementHistory>(`/notification/announcements/received/${id}`)
 }
 
 export function createAnnouncementDraft(data: AnnouncementCreateRequest) {

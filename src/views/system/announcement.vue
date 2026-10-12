@@ -142,7 +142,7 @@
         <div v-if="form.attachments?.length" class="preview-attachments">
           <div class="preview-block-title">相关附件</div>
           <div v-for="(attachment, index) in form.attachments" :key="index" class="preview-attachment-row">
-            <span>{{ attachment.fileName || '未命名附件' }}</span><el-link :href="attachment.fileUrl" target="_blank" type="primary">打开链接</el-link>
+            <span>{{ attachment.fileName || '未命名附件' }}</span><el-link :href="attachment.fileUrl" target="_blank" type="primary">下载</el-link>
           </div>
         </div>
         <div class="preview-confirm-action"><el-button type="primary">我已知晓</el-button></div>
@@ -409,6 +409,6 @@ onBeforeUnmount(() => { document.removeEventListener('selectionchange', updateTo
 .recipient-table-shell :deep(.el-table) { min-height: 244px; }
 .recipient-table-shell :deep(.el-table__inner-wrapper) { min-height: 244px; }
 .statistics-pagination { display: flex; justify-content: center; margin-top: 16px; }
-.preview-attachment-row .el-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-attachment-row .el-link { min-width: 0; overflow: hidden; color: var(--el-color-primary); text-decoration: underline; text-overflow: ellipsis; white-space: nowrap; }
 .preview-attachment-row > span { flex: 0 0 auto; color: var(--el-text-color-secondary); font-size: 12px; }
 </style>

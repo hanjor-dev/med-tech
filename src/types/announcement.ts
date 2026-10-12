@@ -33,6 +33,20 @@ export interface PendingAnnouncement {
   attachments?: AnnouncementAttachment[]
 }
 
+export interface AnnouncementHistory {
+  id: number
+  title: string
+  contentHtml: string
+  contentText?: string
+  forceConfirm: number
+  status: AnnouncementStatus
+  deliveryStatus: AnnouncementRecipientStatus
+  publishedAt: string
+  acknowledgedAt?: string
+  revokedAt?: string
+  attachments?: AnnouncementAttachment[]
+}
+
 export interface AnnouncementSocketEvent {
   type: 'ANNOUNCEMENT_PUBLISHED' | 'ANNOUNCEMENT_REVOKED'
   data: {
