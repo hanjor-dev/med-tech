@@ -91,20 +91,24 @@
     </el-dialog>
 
     <el-drawer v-model="taskDrawerVisible" title="迁移记录" size="760px" destroy-on-close>
-      <el-table :data="taskRecords" v-loading="taskLoading" stripe @row-click="openTaskDetail">
-        <el-table-column prop="id" label="任务编号" width="90" />
-        <el-table-column label="任务类型" width="105">
+      <el-table class="legacy-task-table" :data="taskRecords" v-loading="taskLoading" stripe max-height="calc(100vh - 210px)" @row-click="openTaskDetail">
+        <el-table-column prop="id" label="编号" width="55" />
+        <el-table-column label="任务类型" width="85">
           <template #default="{ row }">{{ row.taskType === 'INCREMENTAL' ? '增量迁移' : (row.taskType || '—') }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="105">
+        <el-table-column label="状态" width="75">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="taskTagType(row.status)">{{ taskStatusTextOf(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="requestedAt" label="发起时间" min-width="165" show-overflow-tooltip />
-        <el-table-column prop="startedAt" label="开始时间" min-width="165" show-overflow-tooltip />
-        <el-table-column label="读取/新增/更新" width="140">
+        <el-table-column label="开始时间" width="170" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatTaskTime(row.startedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="结束时间" width="170" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatTaskTime(row.finishedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="读取/新增/更新" width="155">
           <template #default="{ row }">{{ row.totalRead || 0 }} / {{ row.insertedCount || 0 }} / {{ row.updatedCount || 0 }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="75" fixed="right">
+        <el-table-column label="操作" width="60" fixed="right">
           <template #default="{ row }"><el-button link type="primary" @click.stop="openTaskDetail(row)">详情</el-button></template>
         </el-table-column>
       </el-table>
@@ -118,10 +122,10 @@
       <el-descriptions v-if="taskDetail" :column="2" border>
         <el-descriptions-item label="任务编号">{{ taskDetail.id }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ taskStatusTextOf(taskDetail.status) }}</el-descriptions-item>
-        <el-descriptions-item label="发起时间">{{ taskDetail.requestedAt || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="开始时间">{{ taskDetail.startedAt || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="结束时间">{{ taskDetail.finishedAt || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="心跳时间">{{ taskDetail.heartbeatAt || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="发起时间">{{ formatTaskTime(taskDetail.requestedAt) }}</el-descriptions-item>
+        <el-descriptions-item label="开始时间">{{ formatTaskTime(taskDetail.startedAt) }}</el-descriptions-item>
+        <el-descriptions-item label="结束时间">{{ formatTaskTime(taskDetail.finishedAt) }}</el-descriptions-item>
+        <el-descriptions-item label="心跳时间">{{ formatTaskTime(taskDetail.heartbeatAt) }}</el-descriptions-item>
         <el-descriptions-item label="读取数量">{{ taskDetail.totalRead || 0 }}</el-descriptions-item>
         <el-descriptions-item label="新增数量">{{ taskDetail.insertedCount || 0 }}</el-descriptions-item>
         <el-descriptions-item label="更新数量">{{ taskDetail.updatedCount || 0 }}</el-descriptions-item>
@@ -132,25 +136,79 @@
       <el-alert v-if="taskDetail?.errorMessage" class="task-error" :title="taskDetail.errorMessage" type="error" show-icon />
     </el-dialog>
 
-    <el-dialog v-model="orderDetailVisible" title="历史订单详情" width="760px">
-      <el-descriptions v-if="orderDetail" :column="2" border>
-        <el-descriptions-item label="订单ID">{{ formatDetail(orderDetail.id) }}</el-descriptions-item>
-        <el-descriptions-item label="订单编号">{{ formatDetail(orderDetail.orderCode) }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ formatDetail(orderDetail.status) }}</el-descriptions-item>
-        <el-descriptions-item label="业务类型">{{ formatDetail(orderDetail.businessTypeName) }}</el-descriptions-item>
-        <el-descriptions-item label="所属部门">{{ formatDetail(orderDetail.orgName) }}</el-descriptions-item>
-        <el-descriptions-item label="业务员">{{ formatDetail(orderDetail.operatorName) }}</el-descriptions-item>
-        <el-descriptions-item label="业务员电话">{{ formatDetail(orderDetail.operatorPhone) }}</el-descriptions-item>
-        <el-descriptions-item label="医院">{{ formatDetail(orderDetail.hospitalName) }}</el-descriptions-item>
-        <el-descriptions-item label="科室">{{ formatDetail(orderDetail.hospitalDeptName) }}</el-descriptions-item>
-        <el-descriptions-item label="医生">{{ formatDetail(orderDetail.doctorName) }}</el-descriptions-item>
-        <el-descriptions-item label="患者">{{ formatDetail(orderDetail.patientName) }}</el-descriptions-item>
-        <el-descriptions-item label="收费">{{ formatDetail(orderDetail.estimatedCost) }}</el-descriptions-item>
-        <el-descriptions-item label="交付日期">{{ formatDetail(orderDetail.deliveryDate) }}</el-descriptions-item>
-        <el-descriptions-item label="设计师">{{ formatDetail(orderDetail.designerName) }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ formatDetail(orderDetail.createTime) }}</el-descriptions-item>
-      </el-descriptions>
-    </el-dialog>
+    <el-drawer v-model="orderDetailVisible" class="legacy-order-detail-drawer" title="历史订单详情" size="860px" destroy-on-close>
+      <div v-if="orderDetail" class="legacy-detail" v-loading="detailLoading">
+        <div class="legacy-detail-hero">
+          <div>
+            <div class="legacy-detail-title">{{ formatDetail(orderDetail.orderCode) }}</div>
+            <div class="legacy-detail-subtitle">历史订单归档详情</div>
+          </div>
+          <el-tag effect="plain" type="info">{{ formatDetail(orderDetail.status) }}</el-tag>
+        </div>
+
+        <section class="legacy-detail-section">
+          <div class="legacy-detail-section-title">订单概览</div>
+          <div class="legacy-detail-grid">
+            <div class="legacy-detail-item"><span>业务类型</span><strong>{{ formatDetail(orderDetail.businessTypeName) }}</strong></div>
+            <div class="legacy-detail-item"><span>打印要求</span><strong>{{ formatDetail(orderDetail.needsPhysicalDeliveryName) }}</strong></div>
+            <div class="legacy-detail-item"><span>所属部门</span><strong>{{ formatDetail(orderDetail.orgName) }}</strong></div>
+            <div class="legacy-detail-item"><span>设计师</span><strong>{{ formatDetail(orderDetail.designerName) }}</strong></div>
+            <div class="legacy-detail-item"><span>业务员</span><strong>{{ formatDetail(orderDetail.operatorName) }}</strong></div>
+            <div class="legacy-detail-item"><span>业务员电话</span><strong>{{ formatDetail(orderDetail.operatorPhone) }}</strong></div>
+            <div class="legacy-detail-item"><span>收费</span><strong>{{ formatDetail(orderDetail.estimatedCost) }}</strong></div>
+            <div class="legacy-detail-item"><span>是否邮寄</span><strong>{{ orderDetail.isPostal === 1 ? '是' : orderDetail.isPostal === 0 ? '否' : '—' }}</strong></div>
+            <div class="legacy-detail-item"><span>邮寄地址</span><strong>{{ formatDetail(orderDetail.postalAddress) }}</strong></div>
+            <div class="legacy-detail-item"><span>预计交付日期</span><strong>{{ formatDetail(orderDetail.expectedDeliveryDate) }}</strong></div>
+            <div class="legacy-detail-item"><span>交付日期</span><strong>{{ formatDetail(orderDetail.deliveryDate) }}</strong></div>
+          </div>
+        </section>
+
+        <section class="legacy-detail-section">
+          <div class="legacy-detail-section-title">就诊信息</div>
+          <div class="legacy-detail-grid">
+            <div class="legacy-detail-item"><span>医院</span><strong>{{ formatDetail(orderDetail.hospitalName) }}</strong></div>
+            <div class="legacy-detail-item"><span>地区</span><strong>{{ formatDetail(orderDetail.areaName) }}</strong></div>
+            <div class="legacy-detail-item"><span>医院科室</span><strong>{{ formatDetail(orderDetail.hospitalDeptName) }}</strong></div>
+            <div class="legacy-detail-item"><span>医生</span><strong>{{ formatDetail(orderDetail.doctorName) }}</strong></div>
+            <div class="legacy-detail-item"><span>医生电话</span><strong>{{ formatDetail(orderDetail.doctorPhone) }}</strong></div>
+            <div class="legacy-detail-item"><span>患者</span><strong>{{ formatDetail(orderDetail.patientName) }}</strong></div>
+            <div class="legacy-detail-item"><span>患者年龄</span><strong>{{ formatDetail(orderDetail.patientAge) }}</strong></div>
+            <div class="legacy-detail-item"><span>性别</span><strong>{{ formatDetail(orderDetail.patientGenderName) }}</strong></div>
+          </div>
+        </section>
+
+        <section class="legacy-detail-section">
+          <div class="legacy-detail-section-title">项目与进度</div>
+          <div class="legacy-detail-block"><span>重建项目</span><p>{{ formatDetail(orderDetail.rebuildProjectSummary) }}</p></div>
+          <div class="legacy-detail-timeline">
+            <div><i></i><span>创建时间</span><strong>{{ formatDetail(orderDetail.createTime) }}</strong></div>
+            <div><i></i><span>设计开始</span><strong>{{ formatDetail(orderDetail.designStartTime) }}</strong></div>
+            <div><i></i><span>设计完成</span><strong>{{ formatDetail(orderDetail.designSubmitTime) }}</strong></div>
+            <div><i></i><span>生产开始</span><strong>{{ formatDetail(orderDetail.productionStartTime) }}</strong></div>
+            <div><i></i><span>生产结束</span><strong>{{ formatDetail(orderDetail.productionEndTime) }}</strong></div>
+          </div>
+        </section>
+
+        <section class="legacy-detail-section legacy-detail-collapsible">
+          <el-collapse v-model="rawInfoExpanded">
+            <el-collapse-item name="raw">
+              <template #title><div class="legacy-detail-section-title">原始数据与归档信息</div></template>
+              <div class="legacy-detail-grid legacy-detail-grid--raw">
+                <div class="legacy-detail-item"><span>状态原文</span><strong>{{ formatDetail(orderDetail.statusRaw) }}</strong></div>
+                <div class="legacy-detail-item"><span>业务类型原文</span><strong>{{ formatDetail(orderDetail.businessTypeRaw) }}</strong></div>
+                <div class="legacy-detail-item"><span>收费原文（od_fee）</span><strong>{{ formatDetail(orderDetail.estimatedCostRaw) }}</strong></div>
+                <div class="legacy-detail-item"><span>收费数值解析</span><strong>{{ orderDetail.estimatedCostNumber == null ? '—' : orderDetail.estimatedCostNumber }}</strong></div>
+                <div class="legacy-detail-item"><span>映射版本</span><strong>{{ formatDetail(orderDetail.mappingVersion) }}</strong></div>
+                <div class="legacy-detail-item"><span>快照时间</span><strong>{{ formatDetail(orderDetail.sourceSnapshotAt) }}</strong></div>
+                <div class="legacy-detail-item"><span>归档更新时间</span><strong>{{ formatDetail(orderDetail.archiveUpdatedAt) }}</strong></div>
+              </div>
+              <div class="legacy-detail-block" v-if="orderDetail.dataEvaluationOpinion"><span>数据评估意见</span><p>{{ formatDetail(orderDetail.dataEvaluationOpinion) }}</p></div>
+              <div class="legacy-detail-block legacy-detail-files"><span>关联文件</span><p class="legacy-detail-muted">旧系统文件为历史本地路径，当前未归档关联文件，暂不提供在线预览或下载。</p></div>
+            </el-collapse-item>
+          </el-collapse>
+        </section>
+      </div>
+    </el-drawer>
   </list-template>
 </template>
 
@@ -160,15 +218,16 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { List, Refresh } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import pageBox from '@/components/pageBox.vue'
-import { getLegacyMigrationTask, legacyMigrationTaskPage, legacyOrderFilterOptions, legacyOrderPage, startLegacyOrderMigration, type LegacyMigrationTaskVO, type LegacyOrderVO } from '@/api/legacyOrder'
+import { getLegacyMigrationTask, legacyMigrationTaskPage, legacyOrderDetail, legacyOrderFilterOptions, legacyOrderPage, startLegacyOrderMigration, type LegacyMigrationTaskVO, type LegacyOrderDetailVO, type LegacyOrderVO } from '@/api/legacyOrder'
 
 const loading = ref(false), migrationStarting = ref(false), migrationVisible = ref(false)
 const records = ref<LegacyOrderVO[]>([]), total = ref(0), pageNum = ref(1), pageSize = ref(20)
-const legacyTableRef = ref<any>(), orderDetailVisible = ref(false), orderDetail = ref<LegacyOrderVO>()
+const legacyTableRef = ref<any>(), orderDetailVisible = ref(false), detailLoading = ref(false), orderDetail = ref<LegacyOrderDetailVO>()
 const tableScrollRef = ref<HTMLElement>()
 const migrationTask = ref<LegacyMigrationTaskVO>(), createRange = ref<string[] | null>(null)
 const taskDrawerVisible = ref(false), taskLoading = ref(false), taskRecords = ref<LegacyMigrationTaskVO[]>([])
 const taskTotal = ref(0), taskPageNum = ref(1), taskPageSize = ref(20), taskDetailVisible = ref(false), taskDetail = ref<LegacyMigrationTaskVO>()
+const rawInfoExpanded = ref<string[]>([])
 const statusOptions = ref<{ label: string; value: string }[]>([])
 const businessTypeOptions = ref<{ label: string; value: string }[]>([])
 const filters = reactive({ keyword: '', status: '', businessType: '', sortField: 'createTime', sortOrder: 'DESC' })
@@ -260,12 +319,25 @@ async function openTaskDetail(row: LegacyMigrationTaskVO) {
   taskDetail.value = await getLegacyMigrationTask(row.id)
   taskDetailVisible.value = true
 }
-function openOrderDetail(row: LegacyOrderVO) {
-  orderDetail.value = row
+async function openOrderDetail(row: LegacyOrderVO) {
   orderDetailVisible.value = true
+  detailLoading.value = true
+  orderDetail.value = row as LegacyOrderDetailVO
+  try {
+    orderDetail.value = await legacyOrderDetail(row.sourceOrderId || row.id)
+  } catch (e: any) {
+    ElMessage.error(friendlyErrorMessage(e, '历史订单详情加载失败'))
+  } finally {
+    detailLoading.value = false
+  }
 }
 function formatDetail(value: unknown) {
   return value === null || value === undefined || String(value).trim() === '' ? '—' : String(value)
+}
+function formatTaskTime(value?: string) {
+  if (!value || !String(value).trim()) return '—'
+  const text = String(value).trim().replace('T', ' ')
+  return text.length >= 19 ? text.slice(0, 19) : text
 }
 function onFilterInputChange({ modelKey, value }: { modelKey: string; value: string }) { (filters as any)[modelKey] = value || '' }
 function formatCell(_row: LegacyOrderVO, _column: any, value: unknown) {
@@ -315,5 +387,42 @@ onBeforeUnmount(() => { if (pollTimer) window.clearTimeout(pollTimer) })
 .order-code-text { color: #2f5bff; font-size: 12.5px; font-weight: 600; letter-spacing: .2px; }
 .table-scroll-container :deep(.el-table__fixed-right) { box-shadow: -6px 0 8px -8px rgba(0, 0, 0, .25); }
 .task-pagination { display: flex; justify-content: flex-end; padding-top: 16px; }
+.legacy-task-table { width: 100%; overflow-x: auto; }
+.legacy-task-table :deep(.cell) { white-space: nowrap; word-break: keep-all; }
+.legacy-task-table :deep(.el-table__body-wrapper) { overflow-y: auto; }
 .task-error { margin-top: 16px; }
+:global(.legacy-order-detail-drawer .el-drawer__header) { margin-bottom: 0; padding: 18px 30px; border-bottom: 1px solid #e8edf5; background: #fff; }
+:global(.legacy-order-detail-drawer .el-drawer__body) { box-sizing: border-box; padding: 0 30px; background: #f7f9fc; }
+.legacy-detail { width: 100%; max-width: 780px; margin: 0 auto; color: #1f2937; padding: 20px 0 34px; }
+.legacy-detail-hero { display: flex; align-items: center; justify-content: space-between; min-height: 88px; padding: 20px 22px; border: 1px solid #dce6fb; border-radius: 14px; background: #eef4ff; box-shadow: 0 5px 16px rgba(53, 99, 255, .08); }
+.legacy-detail-title { color: #17233c; font-size: 22px; font-weight: 700; word-break: break-all; }
+.legacy-detail-subtitle { margin-top: 7px; color: #70809c; font-size: 12px; }
+.legacy-detail-section { margin-top: 28px; padding: 0; }
+.legacy-detail-section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: #1f2d48; font-size: 15px; font-weight: 700; }
+.legacy-detail-section-title::before { content: ''; width: 4px; height: 18px; border-radius: 4px; background: #3563ff; box-shadow: 0 0 0 3px #dfe8ff; }
+.legacy-detail-collapsible .el-collapse { border-top: 0; border-bottom: 0; }
+.legacy-detail-collapsible :deep(.el-collapse-item__header) { height: 54px; padding: 0 16px; border: 1px solid #dce6f5; border-radius: 11px; background: #eef4ff; color: #1f2d48; }
+.legacy-detail-collapsible :deep(.el-collapse-item__header.is-active) { border-radius: 11px 11px 0 0; }
+.legacy-detail-collapsible :deep(.el-collapse-item__arrow) { color: #3563ff; font-size: 16px; font-weight: 700; }
+.legacy-detail-collapsible :deep(.el-collapse-item__wrap) { border: 1px solid #dce6f5; border-top: 0; border-radius: 0 0 11px 11px; background: #fafdff; }
+.legacy-detail-collapsible :deep(.el-collapse-item__content) { padding: 16px; }
+.legacy-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border: 1px solid #e1e8f2; border-radius: 11px; box-shadow: 0 2px 8px rgba(37, 55, 88, .04); }
+.legacy-detail-item { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 11px 16px; border-right: 1px solid #e8edf4; border-bottom: 1px solid #e8edf4; background: #fff; }
+.legacy-detail-item:nth-child(2n) { border-right: 0; }
+.legacy-detail-item:nth-last-child(-n+2) { border-bottom: 0; }
+.legacy-detail-item span, .legacy-detail-block > span { color: #8290a7; font-size: 12px; white-space: nowrap; }
+.legacy-detail-item strong { min-width: 0; color: #2b3b59; font-size: 13px; font-weight: 600; text-align: right; word-break: break-all; }
+.legacy-detail-grid--raw .legacy-detail-item strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.legacy-detail-block { padding: 16px; border: 1px solid #e1e8f2; border-radius: 11px; background: #fff; box-shadow: 0 2px 8px rgba(37, 55, 88, .04); }
+.legacy-detail-block + .legacy-detail-block { margin-top: 14px; }
+.legacy-detail-files { margin-top: 18px; }
+.legacy-detail-block p { margin: 8px 0 0; color: #3d4b63; font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+.legacy-detail-muted { color: #9aa4b4 !important; }
+.legacy-detail-timeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 14px; padding: 20px 12px 8px; border: 1px solid #dfe7f3; border-radius: 11px; background: #fff; box-shadow: 0 2px 8px rgba(37, 55, 88, .04); }
+.legacy-detail-timeline > div { position: relative; min-height: 66px; padding: 14px 8px 0; border-top: 2px solid #dfe6f3; }
+.legacy-detail-timeline > div i { position: absolute; top: -6px; left: 8px; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: #3563ff; box-shadow: 0 0 0 2px #d6e0ff; }
+.legacy-detail-timeline span, .legacy-detail-timeline strong { display: block; }
+.legacy-detail-timeline span { color: #8b96a8; font-size: 11px; }
+.legacy-detail-timeline strong { margin-top: 7px; color: #34435d; font-size: 12px; font-weight: 500; word-break: break-all; }
+@media (max-width: 680px) { .legacy-detail-grid { grid-template-columns: 1fr; } .legacy-detail-item, .legacy-detail-item:nth-child(2n) { border-right: 0; } .legacy-detail-item:nth-last-child(-n+2) { border-bottom: 1px solid #edf0f5; } .legacy-detail-item:last-child { border-bottom: 0; } .legacy-detail-timeline { grid-template-columns: 1fr; gap: 8px; } .legacy-detail-timeline > div { border-top: 0; border-left: 2px solid #dfe6f3; padding: 0 0 12px 18px; } .legacy-detail-timeline > div i { top: 0; left: -6px; } }
 </style>

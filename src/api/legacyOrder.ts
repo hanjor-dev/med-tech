@@ -53,6 +53,31 @@ export interface LegacyOrderVO {
   createTime?: string
 }
 
+export interface LegacyOrderDetailVO extends LegacyOrderVO {
+  sourceSystem?: string
+  statusRaw?: string
+  businessTypeRaw?: string
+  printRaw?: string
+  expectedDeliveryRaw?: string
+  deliveryRaw?: string
+  estimatedCostRaw?: string
+  estimatedCostNumber?: number
+  patientAgeRaw?: string
+  patientGenderRaw?: string
+  designStartRaw?: string
+  designSubmitRaw?: string
+  productionStartRaw?: string
+  productionEndRaw?: string
+  createTimeRaw?: string
+  postalSource?: string
+  rebuildProjectJson?: string | Record<string, unknown>
+  sourceRowHash?: string
+  sourceSnapshotAt?: string
+  mappingVersion?: string
+  archiveCreatedAt?: string
+  archiveUpdatedAt?: string
+}
+
 export interface LegacyOrderPageVO {
   records: LegacyOrderVO[]
   total: number
@@ -101,6 +126,10 @@ export interface LegacyOrderFilterOptionsVO {
 
 export async function legacyOrderPage(params: LegacyOrderPageQuery): Promise<LegacyOrderPageVO> {
   return await $axios('/legacy-order/page', { method: 'post', data: params }) as LegacyOrderPageVO
+}
+
+export async function legacyOrderDetail(sourceOrderId: number): Promise<LegacyOrderDetailVO> {
+  return await $axios(`/legacy-order/detail/${sourceOrderId}`, { method: 'get' }) as LegacyOrderDetailVO
 }
 
 export async function legacyOrderFilterOptions(): Promise<LegacyOrderFilterOptionsVO> {
