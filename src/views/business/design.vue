@@ -443,6 +443,7 @@ import {
   designColumnConfigSave,
   designWorkorderExport,
   designWorkorderUploadQrImage,
+  designWorkorderGetQrImage,
   designAppendBatchCreate,
   designAppendBatchList,
   type DesignWorkorderVO,
@@ -1046,40 +1047,40 @@ const handleDocumentPreview = async (row: DesignWorkorderVO) => {
   }
   documentPreviewOrderId.value = row.id
   documentPreviewOrderCode.value = row.orderCode
-  // 生成二维码并上传
+  // 页面打开只复用已有二维码，避免每次进入页面替换二维码并触发历史图纸重生成。
   try {
-    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
-    const orderId = res.paths.stlList.params.orderId
-    const param = {
-      paths: res.paths.stlList.path
+    const currentQr = await designWorkorderGetQrImage(row.id)
+    if (!currentQr) {
+      const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
+      const orderId = res.paths.stlList.params.orderId
+      const param = {
+        paths: res.paths.stlList.path
+      }
+      const encoded = btoa(JSON.stringify(param))
+      const qrUrl = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+      // 使用 qrcode 生成二维码
+      const base64Data = await QRCode.toDataURL(qrUrl, {
+        width: 240,
+        margin: 3,
+        errorCorrectionLevel: 'H',
+        color: {
+          dark: '#000000',
+        },
+      })
+      await buildShareQrImage(base64Data)
+      const uploadBase64 = qrCodeShareImage.value.split(',')[1]
+      const binaryString = atob(uploadBase64)
+      const bytes = new Uint8Array(binaryString.length)
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i)
+      }
+      const file = new File([bytes], `qr_${row.orderCode}.png`, { type: 'image/png' })
+      await designWorkorderUploadQrImage(row.id, file)
     }
-    const encoded = btoa(JSON.stringify(param))
-    const qrUrl = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
-    // 使用 qrcode 生成二维码
-    const base64Data = await QRCode.toDataURL(qrUrl, {
-      width: 240,
-      margin: 3,
-      errorCorrectionLevel: 'H',
-      color: {
-        dark: '#000000',
-      },
-    })
-    await buildShareQrImage(base64Data)
-    // 上传二维码
-    const uploadBase64 = qrCodeShareImage.value.split(',')[1]
-    const binaryString = atob(uploadBase64)
-    const bytes = new Uint8Array(binaryString.length)
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i)
-    }
-    const file = new File([bytes], `qr_${row.orderCode}.png`, { type: 'image/png' })
-    await designWorkorderUploadQrImage(row.id, file)
-    showDocumentPreviewDialog.value = true
-    // ElMessage.success('二维码已上传')
   } catch (e) {
-    // console.error('二维码上传失败:', e)
-    // ElMessage.error('二维码上传失败')
+    // 二维码不是打开页面的前置条件，查询或首次生成失败时仍允许进入页面。
   }
+  showDocumentPreviewDialog.value = true
 }
 
 // const handleAssignDesigner = (row: DesignWorkorderVO) => {

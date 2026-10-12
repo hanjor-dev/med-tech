@@ -803,6 +803,7 @@ defineExpose({ fileMap, getFileIdsByType, uploading, handleConfirm, submitting }
                   `fup-file-card--${config.iconColor}`,
                   {
                     'fup-file-card--current-batch': config.type === 'printPackage'
+                      && Boolean(config.countBreakdown)
                       && (file.isCurrentBatch || !file.isExisting),
                   },
                 ]"

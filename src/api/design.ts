@@ -634,6 +634,26 @@ export async function designWorkorderUploadQrImage(orderId: number, file: File):
   })
 }
 
+/** 订单图纸二维码图片 */
+export interface DesignQrImageVO {
+  fileId: string
+  fileName?: string
+  fileUrl?: string
+  downloadUrl?: string
+  fileSize?: number
+  fileHash?: string
+  uploadTime?: string
+}
+
+/**
+ * 查询工单当前二维码图片
+ * GET /api/design/workorder/{orderId}/qr-image
+ */
+export async function designWorkorderGetQrImage(orderId: number): Promise<DesignQrImageVO | null> {
+  const res: any = await $axios(`/design/workorder/${orderId}/qr-image`, { method: 'get' })
+  return (res?.data || res || null) as DesignQrImageVO | null
+}
+
 /**
  * 删除单条打印信息
  * DELETE /api/design/workorder/{orderId}/package/{packageId}/print-info/{printInfoId}

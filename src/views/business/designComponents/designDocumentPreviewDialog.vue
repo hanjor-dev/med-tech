@@ -665,6 +665,12 @@ const pkgLatestConfirmedStatus = (pkg: PackageListItem): 'confirmed' | 'pending'
   return latestInstrConfirmed && latestDrawConfirmed ? 'confirmed' : 'pending'
 }
 
+const selectDefaultPackage = () => {
+  const pendingPackages = packageList.value.filter(pkg => pkgLatestConfirmedStatus(pkg) === 'pending')
+  // 优先处理原设计数据包；原数据包均已确认时，再处理追加数据包。
+  return pendingPackages.find(pkg => !pkg.batchId) || pendingPackages[0] || packageList.value[0]
+}
+
 const previewUrl = computed(() => {
   if (activeTab.value === 'instruction') {
     const d = pkgLatestInstr.value
@@ -696,7 +702,7 @@ const downloadFileId = computed(() => {
 const loadPackages = async () => {
   await loadPackageList()
   if (packageList.value.length > 0 && !selectedPackage.value) {
-    await selectPackage(packageList.value[0])
+    await selectPackage(selectDefaultPackage()!)
   }
 }
 
@@ -789,6 +795,18 @@ const switchDrawCategory = async (category: string) => {
   }
 }
 
+const getFirstAvailableDrawingCategory = (pkg: PackageListItem) => {
+  const packageCategories = new Set(
+    (pkg.latestDrawings || [])
+      .map(drawing => drawing.productCategory)
+      .filter(Boolean),
+  )
+  return drawCategoryOptions.value.find(option => packageCategories.has(option.value))?.value
+    || (pkg.latestDrawings || [])[0]?.productCategory
+    || drawCategoryOptions.value[0]?.value
+    || ''
+}
+
 // ============================================================
 // 包选择
 // ============================================================
@@ -820,7 +838,7 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
   activeTab.value = tab
   if (!selectedPackage.value) return
   if (tab === 'drawing') {
-    currentDrawCategory.value = drawCategoryOptions.value[0]?.value || ''
+    currentDrawCategory.value = getFirstAvailableDrawingCategory(selectedPackage.value)
     drawLoading.value = true
     historyLoading.value = true
     try {
@@ -1118,9 +1136,9 @@ watch(() => props.modelValue, async (val) => {
     if (categoryRes.length > 0) {
       currentDrawCategory.value = categoryRes[0].value
     }
-    // 默认选中第一个包
+    // 默认选中第一个未确认包，原设计包优先；全部确认后回退到第一个包。
     if (packageList.value.length > 0) {
-      await selectPackage(packageList.value[0])
+      await selectPackage(selectDefaultPackage()!)
     }
   }
 }, { immediate: true })

@@ -343,7 +343,8 @@
             <span class="form-section-count">{{ order.packageList.length }}</span>
           </div>
           <div class="dwd-pkg-list">
-            <div v-for="(pkg, idx) in order.packageList" :key="pkg.id" class="dwd-pkg-card">
+            <div v-for="(pkg, idx) in order.packageList" :key="pkg.id" class="dwd-pkg-card"
+              :class="{ 'dwd-pkg-card--append': pkg.batchId }">
               <div class="dwd-pkg-card__body">
                 <div class="dwd-pkg-card__head">
                   <div class="dwd-pkg-card__code">
@@ -352,6 +353,7 @@
                         d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                     </svg>
                     {{pkg.fileName}}-({{ pkg.packageCode }})
+                    <span v-if="pkg.batchId" class="dwd-pkg-card__append-badge">追加</span>
                   </div>
                   <div class="dwd-pkg-card__tags">
                     <el-tag size="small" effect="light" v-if="pkg.latestInstruction">指令单</el-tag>
@@ -980,10 +982,32 @@ const handleCopyOrderCode = async () => {
   border-radius: 12px;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
+  &--append {
+    border-color: #f59e0b;
+    box-shadow: 0 3px 12px rgba(245, 158, 11, 0.12);
+
+    &:hover {
+      border-color: #d97706;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.2);
+    }
+  }
+
   &:hover {
     border-color: #0891b2;
     box-shadow: 0 4px 16px rgba(8, 145, 178, 0.08);
   }
+}
+
+.dwd-pkg-card__append-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .dwd-pkg-card__body {
