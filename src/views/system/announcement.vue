@@ -151,8 +151,8 @@
     <template #footer><el-button @click="previewVisible = false">返回编辑</el-button><el-button type="primary" @click="previewVisible = false">关闭预览</el-button></template>
   </el-dialog>
 
-  <el-dialog v-model="statisticsVisible" title="公告确认统计" width="860px" destroy-on-close>
-    <el-scrollbar always class="statistics-dialog-scrollbar">
+  <el-dialog v-model="statisticsVisible" class="announcement-statistics-dialog" body-class="announcement-statistics-dialog__body" title="公告确认统计" width="860px" top="5vh" destroy-on-close @opened="relayoutStatisticsTables">
+    <div class="statistics-dialog-scroll">
       <el-row v-if="statistics" :gutter="18" justify="center" class="statistics-summary">
         <el-col :span="5"><el-card shadow="never" class="statistics-summary-card statistics-summary-card--target"><el-statistic title="目标人数" :value="statistics.targetCount" /></el-card></el-col>
         <el-col :span="5"><el-card shadow="never" class="statistics-summary-card statistics-summary-card--acknowledged"><el-statistic title="已确认" :value="statistics.acknowledgedCount" /></el-card></el-col>
@@ -162,7 +162,7 @@
       <el-card shadow="never" class="statistics-card">
         <template #header>接收人确认明细</template>
         <div v-loading="statisticsLoading" class="recipient-table-shell">
-          <el-table :data="recipients" size="small" stripe border>
+          <el-table ref="recipientTableRef" :data="recipients" size="small" stripe border>
           <el-table-column label="姓名" prop="realName" min-width="120" align="center" header-align="center"><template #default="{ row }">{{ row.realName || '—' }}</template></el-table-column>
           <el-table-column label="账号" prop="userNameSnapshot" min-width="150" align="center" header-align="center"><template #default="{ row }">{{ row.userNameSnapshot || '—' }}</template></el-table-column>
           <el-table-column label="角色" min-width="140" align="center" header-align="center"><template #default="{ row }">{{ recipientRole(row) || '—' }}</template></el-table-column>
@@ -171,24 +171,25 @@
           </el-table>
         </div>
         <div class="statistics-pagination">
-          <el-pagination v-model:current-page="recipientPage" v-model:page-size="recipientPageSize" :page-sizes="[10, 20, 50]" :hide-on-single-page="false" background layout="total, sizes, prev, pager, next" :total="recipientTotal" @current-change="loadRecipients" @size-change="handleRecipientSizeChange" />
+          <el-pagination v-model:current-page="recipientPage" v-model:page-size="recipientPageSize" :hide-on-single-page="false" background layout="total, prev, pager, next" :total="recipientTotal" @current-change="loadRecipients" />
         </div>
       </el-card>
-      <el-card shadow="never" class="statistics-card">
+      <el-card shadow="never" class="statistics-card statistics-card--audit">
         <template #header>发布 / 撤回日志</template>
-        <el-table :data="auditLogs" size="small" stripe border>
+        <el-table v-if="auditLogs.length" ref="auditTableRef" :data="auditLogs" size="small" stripe border>
           <el-table-column label="操作" width="90" align="center" header-align="center"><template #default="{ row }"><el-tag :type="row.operationType === 'PUBLISH' ? 'success' : 'danger'" effect="light">{{ row.operationType === 'PUBLISH' ? '发布' : '撤回' }}</el-tag></template></el-table-column>
           <el-table-column prop="operatorName" label="操作人" min-width="140" align="center" header-align="center" />
           <el-table-column prop="targetCount" label="目标人数" width="100" align="center" header-align="center" />
           <el-table-column label="操作时间" width="180" align="center" header-align="center"><template #default="{ row }">{{ formatDateTime(row.operationTime) }}</template></el-table-column>
         </el-table>
+        <el-empty v-else :image-size="56" description="暂无发布或撤回日志" />
       </el-card>
-    </el-scrollbar>
+    </div>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import listTemplate from '@/components/listTemplate.vue'
 import { announcementPage, announcementDetail, createAnnouncementDraft, updateAnnouncementDraft, publishAnnouncement, revokeAnnouncement, announcementStatistics, announcementRecipients, announcementAuditLogs, previewAnnouncement, estimateAnnouncementTarget, type AnnouncementRecord, type AnnouncementStatistics, type AnnouncementRecipient } from '@/api/announcement'
@@ -212,9 +213,11 @@ const statistics = ref<AnnouncementStatistics | null>(null)
 const recipients = ref<AnnouncementRecipient[]>([])
 const recipientAnnouncementId = ref<number | null>(null)
 const recipientPage = ref(1)
-const recipientPageSize = ref(20)
+const recipientPageSize = ref(10)
 const recipientTotal = ref(0)
 const auditLogs = ref<any[]>([])
+const recipientTableRef = ref<any>()
+const auditTableRef = ref<any>()
 const form = reactive<any>({ title: '', contentHtml: '', target: { targetType: 'ALL', roleIds: [], userIds: [] } })
 const editorRef = ref<HTMLElement>()
 const toolbarState = reactive({ bold: false, unorderedList: false })
@@ -282,9 +285,14 @@ const normalizeRecipient = (row: any) => ({
 })
 const recipientPageData = (page: any) => { const result = page?.records ? page : page?.data?.records ? page.data : { records: [], total: 0 }; return { records: result.records || [], total: result.total ?? result.totalCount ?? result.records?.length ?? 0 } }
 const auditLogRecords = (result: any) => { if (Array.isArray(result)) return result; if (Array.isArray(result?.records)) return result.records; if (Array.isArray(result?.data?.records)) return result.data.records; if (Array.isArray(result?.data)) return result.data; return [] }
-const openStatistics = async (row: AnnouncementRecord) => { recipientAnnouncementId.value = row.id; recipientPage.value = 1; statisticsVisible.value = true; statisticsLoading.value = true; try { const [stats, pageResult, logs]: any[] = await Promise.all([announcementStatistics(row.id), announcementRecipients(row.id, { pageNum: 1, pageSize: recipientPageSize.value }), announcementAuditLogs(row.id)]); const page = recipientPageData(pageResult); statistics.value = stats; recipients.value = page.records.map(normalizeRecipient); recipientTotal.value = page.total || stats?.targetCount || 0; auditLogs.value = auditLogRecords(logs) } finally { statisticsLoading.value = false } }
-const loadRecipients = async () => { if (!recipientAnnouncementId.value) return; statisticsLoading.value = true; try { const pageResult: any = await announcementRecipients(recipientAnnouncementId.value, { pageNum: recipientPage.value, pageSize: recipientPageSize.value }); const page = recipientPageData(pageResult); recipients.value = page.records.map(normalizeRecipient); recipientTotal.value = page.total || 0 } finally { statisticsLoading.value = false } }
-const handleRecipientSizeChange = () => { recipientPage.value = 1; loadRecipients() }
+const relayoutStatisticsTables = async () => {
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  recipientTableRef.value?.doLayout?.()
+  auditTableRef.value?.doLayout?.()
+}
+const openStatistics = async (row: AnnouncementRecord) => { recipientAnnouncementId.value = row.id; recipientPage.value = 1; statisticsVisible.value = true; statisticsLoading.value = true; try { const [stats, pageResult, logs]: any[] = await Promise.all([announcementStatistics(row.id), announcementRecipients(row.id, { pageNum: 1, pageSize: recipientPageSize.value }), announcementAuditLogs(row.id)]); const page = recipientPageData(pageResult); statistics.value = stats; recipients.value = page.records.map(normalizeRecipient); recipientTotal.value = page.total || stats?.targetCount || 0; auditLogs.value = auditLogRecords(logs); await relayoutStatisticsTables() } finally { statisticsLoading.value = false } }
+const loadRecipients = async () => { if (!recipientAnnouncementId.value) return; statisticsLoading.value = true; try { const pageResult: any = await announcementRecipients(recipientAnnouncementId.value, { pageNum: recipientPage.value, pageSize: recipientPageSize.value }); const page = recipientPageData(pageResult); recipients.value = page.records.map(normalizeRecipient); recipientTotal.value = page.total || 0; await relayoutStatisticsTables() } finally { statisticsLoading.value = false } }
 const uploadAttachmentRequest = async (options: any) => { try { const uploaded = await fileUpload({ file: options.file, bizType: '10.17' }); form.attachments.push({ fileId: uploaded.id, fileName: uploaded.fileName, fileUrl: uploaded.fileUrl, fileType: uploaded.fileType, fileSize: uploaded.fileSize, sort: form.attachments.length }); options.onSuccess(uploaded); ElMessage.success('附件上传成功') } catch (error: any) { options.onError(error); ElMessage.error(error?.message || '附件上传失败') } }
 const formatFileSize = (size?: number) => { if (!size || size < 0) return '—'; if (size < 1024) return `${size} B`; if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`; if (size < 1024 * 1024 * 1024) return `${(size / 1024 / 1024).toFixed(1)} MB`; return `${(size / 1024 / 1024 / 1024).toFixed(1)} GB` }
 const searchUsers = async (keyword: string) => { userLoading.value = true; try { const result: any = await userList({ pageNum: 1, pageSize: 100, status: 1, keyword: keyword || undefined }); const selectedIds = new Set(form.target.userIds || []); const selectedOptions = userOptions.value.filter(item => selectedIds.has(item.id)); const fetchedOptions = result.records || []; userOptions.value = [...selectedOptions, ...fetchedOptions.filter(item => !selectedIds.has(item.id))] } finally { userLoading.value = false } }
@@ -372,8 +380,10 @@ onBeforeUnmount(() => { document.removeEventListener('selectionchange', updateTo
   .preview-title { font-size: 21px; }
   .statistics-summary :deep(.el-col) { flex: 0 0 50%; max-width: 50%; margin-bottom: 12px; }
 }
-.statistics-dialog-scrollbar { height: min(680px, calc(100vh - 220px)); padding: 2px; }
-.statistics-dialog-scrollbar :deep(.el-scrollbar__wrap) { overflow-x: hidden; }
+.statistics-dialog-scroll { padding: 2px 4px 16px 2px; box-sizing: border-box; }
+:global(.el-dialog.announcement-statistics-dialog) { display: flex; height: auto; max-height: 90vh; margin: 5vh auto 0; flex-direction: column; overflow: hidden; }
+:global(.announcement-statistics-dialog .el-dialog__header) { flex: 0 0 auto; }
+:global(.announcement-statistics-dialog__body.el-dialog__body) { min-height: 0; flex: 0 1 auto; padding: 0 20px 20px; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }
 .statistics-summary { margin-bottom: 12px; }
 .statistics-summary-card { min-height: 76px; border-width: 1px; border-style: solid; transition: box-shadow 0.2s ease, transform 0.2s ease; }
 .statistics-summary-card:hover { transform: translateY(-1px); box-shadow: var(--el-box-shadow-light); }
@@ -392,6 +402,9 @@ onBeforeUnmount(() => { document.removeEventListener('selectionchange', updateTo
 .statistics-card + .statistics-card { margin-top: 12px; }
 .statistics-card :deep(.el-card__header) { padding: 12px 16px; font-weight: 600; }
 .statistics-card :deep(.el-card__body) { padding: 12px 16px 16px; }
+.statistics-card--audit :deep(.el-card__body) { min-height: 112px; }
+.statistics-card--audit :deep(.el-table) { width: 100%; min-height: 80px; }
+.statistics-card--audit :deep(.el-empty) { padding: 8px 0; }
 .recipient-table-shell { min-height: 280px; }
 .recipient-table-shell :deep(.el-table) { min-height: 244px; }
 .recipient-table-shell :deep(.el-table__inner-wrapper) { min-height: 244px; }
