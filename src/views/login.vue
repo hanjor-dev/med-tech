@@ -832,8 +832,7 @@ onUnmounted(() => {
 
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap');
-
+/* 内网环境无法访问 Google Fonts，回退到本地字体 */
 .login-page {
   /* === Token — 白色简洁主题 === */
   --c-bg: #f8fafc;
@@ -853,8 +852,8 @@ onUnmounted(() => {
   --c-border-hi: #cbd5e1;
   --c-shadow: rgba(0, 0, 0, 0.08);
   --c-shadow-hover: rgba(0, 0, 0, 0.12);
-  --font-d: 'Rajdhani', 'Noto Sans SC', sans-serif;
-  --font-b: 'Noto Sans SC', system-ui, sans-serif;
+  --font-d: 'Rajdhani', 'Segoe UI', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-b: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --blue: #0073AC;
   --navy: #2F3D5C;
 
