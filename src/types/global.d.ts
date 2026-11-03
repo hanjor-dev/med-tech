@@ -34,6 +34,9 @@ declare interface Window {
 	BMap: any;
 }
 
+// 构建时由 vite define 注入的版本号（见 vite.config.ts），用于线上更新提醒
+declare const __APP_VERSION__: string;
+
 // 声明路由当前项类型
 declare type RouteItem<T = any> = {
 	path: string;
