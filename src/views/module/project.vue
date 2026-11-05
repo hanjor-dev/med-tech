@@ -367,7 +367,7 @@
 
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="预计耗时（小时）">
+            <el-form-item label="设计时长预计耗时（小时）">
               <el-input-number
                 v-model="projectForm.estimatedHours"
                 :min="0"
@@ -409,14 +409,14 @@
 
         <el-row :gutter="16">
           <el-col :span="24">
-            <el-form-item label="成形需求模板">
+            <el-form-item label="成形需求模板（生产时长结构化描述）">
               <el-input
                 v-model="projectForm.formingRequirements"
                 type="textarea"
                 :rows="3"
                 maxlength="512"
                 show-word-limit
-                placeholder="请输入成形需求模板（选填）"
+                placeholder="例：打印耗时3小时40分钟"
               />
             </el-form-item>
           </el-col>
