@@ -427,6 +427,7 @@ import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
 import * as QRCode from 'qrcode'
 import {
+  designModelList,
   designWorkorderPage,
   designWorkorderStatistics,
   designColumnConfigGet,
@@ -488,7 +489,8 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    const { remark } = await designModelList(row.id)
+    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}&remark=${encodeURIComponent(remark ?? '')}`
     qrCodePatientName.value = row.patientName || ''
     qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
       width: 240,
@@ -1140,7 +1142,8 @@ const handleDicomView = async (row: DesignWorkorderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}`
+    const { remark } = await designModelList(row.id)
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&remark=${encodeURIComponent(remark ?? '')}`
     window.open(url, '_blank')
   } catch {
   }
