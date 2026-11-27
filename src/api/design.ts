@@ -1,3 +1,4 @@
+import { buildSignHeaders } from '@/utils/signature'
 import $axios from '@/utils/http'
 import type { ImageFileVO } from './order'
 import { Session } from '@/utils/storage'
@@ -22,8 +23,12 @@ export interface DesignWorkorderQuery {
   sortOrder?: 'ASC' | 'DESC'
 }
 
+/** 本地实体数据包的生产类型。1 为医疗器械，2 为非医疗器械。 */
+export type ProductionType = 1 | 2
+
 /** 设计工单列表项 VO */
 export interface DesignWorkorderVO {
+  provideUdi?: number | null
   id: number
   orderCode: string
   status: number
@@ -32,7 +37,10 @@ export interface DesignWorkorderVO {
   businessTypeName: string
   orderType: number
   orderTypeName: string
-  needsPhysicalDelivery: number
+  hasUnassignedPackage?: boolean
+  productionTypes?: (ProductionType | 3)[]
+  medicalPackageAllowed?: boolean
+  needsPhysicalDelivery: number | null
   needsPhysicalDeliveryName: string
   patientName: string
   hospitalId: number
@@ -119,6 +127,7 @@ export interface DesignRebuildProjectItem {
 export interface DesignSubmitCheckVO {
   hasPackage: boolean
   hasPrintInfo: boolean
+  hasProcessingApplication?: boolean
   hasInstruction: boolean
   hasDrawing: boolean
   hasModel: boolean
@@ -186,6 +195,7 @@ export interface PackageListItem {
   orderId: number
   orderCode: string
   packageCode: string
+  productionType?: ProductionType | 3 | null
   packageSeq: number
   fileId: string
   fileName: string
@@ -194,6 +204,9 @@ export interface PackageListItem {
   fileCount: number
   uploadTime: string
   files: PackageFileItem[]
+  processingStatus?: string | null
+  processingRevision?: number | null
+  processingApplication?: ProcessingDocument | null
   latestInstruction: PackageInstructionVO | null
   latestDrawings: PackageDrawingVO[]
   batchId?: number | null
@@ -244,6 +257,7 @@ export interface DesignReportVO {
 
 /** 工单详情 VO */
 export interface DesignWorkorderDetailVO {
+  provideUdi?: number | null
   id: number
   orderCode: string
   publicOrderCode?: string
@@ -255,7 +269,10 @@ export interface DesignWorkorderDetailVO {
   rejectReason: string | null
   orderType: number
   orderTypeName: string
-  needsPhysicalDelivery: number
+  hasUnassignedPackage?: boolean
+  productionTypes?: (ProductionType | 3)[]
+  medicalPackageAllowed?: boolean
+  needsPhysicalDelivery: number | null
   needsPhysicalDeliveryName: string
   businessType: string
   businessTypeName: string
@@ -374,6 +391,118 @@ export async function designPrintInfoOptions(orderId: number, packageId: number)
 
 export async function designPrintInfoOptionsWithBatch(orderId: number, packageId: number, batchId: number): Promise<any> {
   return $axios(`/design/workorder/${orderId}/package/${packageId}/print-info/options?batchId=${batchId}`)
+}
+
+export interface ProcessingDocument {
+  confirmed: boolean
+  documentId: number
+  revision: number
+  source?: 'GENERATED' | 'MANUAL'
+  generatedAt?: string | null
+  operatorName?: string | null
+  fileName: string
+  previewUrl: string
+  downloadUrl?: string | null
+}
+
+export interface ProcessingItem {
+  materialName?: string | null
+  groupKey?: string | null
+  productCategory?: string | null
+  productCategoryName?: string | null
+  productId?: number | null
+  productName?: string | null
+  specId?: number | null
+  specName?: string | null
+  colorCode?: string | null
+  colorName?: string | null
+  id?: number | null
+  packageFileId: number | null
+  materialCode: string | null
+  quantity: number | null
+  remark?: string | null
+}
+
+export interface ProcessingForm {
+  processingRequirements: string | null
+  items: ProcessingItem[]
+}
+
+export interface ProcessingApplication extends ProcessingForm {
+  id?: number | null
+  revision: number
+  status: 'DRAFT' | 'ARCHIVED'
+  orderId: number
+  packageId: number
+  packageCode: string
+  batchId?: number | null
+  deliveryTime: string | null
+  postalAddress: string | null
+  isPostal: number | null
+  headerNeedsConfirmation: boolean
+  header: {
+    orderCode: string; orgName: string; areaName: string; operatorName: string
+    orderDate: string; hospitalName: string; operatorPhone: string; productName: string
+    preparerName: string; preparedDate: string; isUrgent?: number | null
+  }
+  products?: Array<{ id: number; productName: string; category: string; categoryName: string; specs: Array<{ id: number; specName: string }> }>
+  materials?: Array<{ code: string; name: string; isDefault?: boolean }>
+  colorGroups?: Array<{ categoryCode: string | null; colors: Array<{ code: string; name: string; isDefault?: boolean }> }>
+  materialOptions: Array<{ code: string; name: string }>
+  files: Array<{ id: number; fileName: string; fileExt: string; productionModel: boolean }>
+  editable: boolean
+  document?: ProcessingDocument | null
+}
+
+const processingPath = (orderId: number, packageId: number) =>
+  `/design/workorder/${orderId}/package/${packageId}/processing-application`
+
+export function getProcessingApplication(orderId: number, packageId: number, batchId?: number | null) {
+  return $axios.get<unknown, ProcessingApplication>(processingPath(orderId, packageId), { params: batchId == null ? undefined : { batchId } })
+}
+
+export function saveProcessingApplication(orderId: number, packageId: number, batchId: number | null, draft: ProcessingForm & { expectedRevision: number; confirmedHeader: ProcessingApplication['header'] }) {
+  return $axios.post<unknown, ProcessingApplication>(processingPath(orderId, packageId), draft, { params: batchId == null ? undefined : { batchId } })
+}
+
+export function generateProcessingDocument(orderId: number, packageId: number, batchId: number | null, expectedRevision: number) {
+  return $axios.post<unknown, ProcessingDocument>(processingPath(orderId, packageId) + '/document', { expectedRevision }, { params: batchId == null ? undefined : { batchId } })
+}
+
+export function confirmProcessingDocument(orderId: number, packageId: number, documentId: number, expectedRevision: number, batchId?: number | null) {
+  return $axios.post<unknown, ProcessingDocument>(processingPath(orderId, packageId) + `/document/${documentId}/confirm`, { expectedRevision }, { params: batchId == null ? undefined : { batchId } })
+}
+
+export function listProcessingDocuments(orderId: number, packageId: number, batchId: number | null) {
+  return $axios.get<unknown, ProcessingDocument[]>(processingPath(orderId, packageId) + '/documents', {
+    params: batchId == null ? undefined : { batchId },
+  })
+}
+
+export function uploadProcessingRevision(orderId: number, packageId: number, batchId: number | null, expectedRevision: number, file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('expectedRevision', String(expectedRevision))
+  return $axios.post<unknown, ProcessingDocument>(processingPath(orderId, packageId) + '/document/revision', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    params: batchId == null ? undefined : { batchId },
+  })
+}
+
+export async function downloadProcessingDocument(orderId: number, packageId: number, doc: ProcessingDocument) {
+  const response = await fetch('/yi' + processingPath(orderId, packageId) + `/document/${doc.documentId}/download`, {
+    headers: { satoken: Session.get('token') || '', ...buildSignHeaders() },
+  })
+  if (response.headers.get('content-type')?.includes('json')) {
+    throw new Error((await response.json()).message || '下载加工申请单失败')
+  }
+  if (!response.ok) throw new Error('下载加工申请单失败')
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = doc.fileName
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 /** 获取数据包列表 GET /api/design/packages?orderId= */
@@ -513,20 +642,30 @@ export async function designDrawingVersions(orderId: number, packageId: number, 
  * 查询可视化模型列表
  * GET /api/design/models?orderId={orderId}
  */
-export async function designModelList(orderId: number): Promise<ModelListItem[]> {
-  // $axios interceptor unwraps res.data on code===200, so res is already the array
-  const res: any = await $axios(`/design/models?orderId=${orderId}`)
-  return Array.isArray(res) ? res : (res?.records ?? res?.list ?? [])
+interface DesignModelListResult {
+  data: ModelListItem[]
+  remark?: string | null
+}
+
+export async function designModelList(orderId: number): Promise<DesignModelListResult> {
+  return $axios<DesignModelListResult, DesignModelListResult>('/design/models', {
+    params: { orderId },
+    keepResponseEnvelope: true,
+  })
+}
+
+export async function updateVisualModelRemark(orderId: number, remark: string): Promise<void> {
+  await $axios.put('/design/models/remark', { orderId, remark })
 }
 
 /**
  * 关联可视化模型（上传后调用，将 fileIds 与 orderId 绑定）
  * POST /api/design/models/link
  */
-export async function designModelLink(orderId: number, fileIds: string[]): Promise<void> {
-  await $axios('/design/models/link', {
+export async function designModelLink(orderId: number, fileIds: string[], remark?: string): Promise<ModelListItem[]> {
+  return $axios<ModelListItem[], ModelListItem[]>('/design/models/link', {
     method: 'post',
-    data: { orderId, fileIds },
+    data: { orderId, fileIds, remark },
   })
 }
 
@@ -584,8 +723,8 @@ export async function designReportDelete(id: string, orderId: number): Promise<v
  * 确认图纸
  * POST /api/design/workorder/{orderId}/package/{packageId}/drawing/confirm/{drawId}?productCategory={category}
  */
-export async function designDrawingConfirm(orderId: number, packageId: number, drawId: number, productCategory: string, batchId?: number | null): Promise<void> {
-  await $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/confirm/${drawId}?productCategory=${productCategory}${batchId ? `&batchId=${batchId}` : ''}`, {
+export async function designDrawingConfirm(orderId: number, packageId: number, drawId: number, productCategory: string, expectedFileId: string, batchId?: number | null): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/confirm/${drawId}?expectedFileId=${encodeURIComponent(expectedFileId)}&productCategory=${productCategory}${batchId ? `&batchId=${batchId}` : ''}`, {
     method: 'post',
   })
 }
@@ -594,8 +733,8 @@ export async function designDrawingConfirm(orderId: number, packageId: number, d
  * 确认指令单
  * POST /api/design/workorder/{orderId}/package/{packageId}/instruction/confirm/{instrId}
  */
-export async function designInstructionConfirm(orderId: number, packageId: number, instrId: number, batchId?: number | null): Promise<void> {
-  await $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/confirm/${instrId}${batchId ? `?batchId=${batchId}` : ''}`, {
+export async function designInstructionConfirm(orderId: number, packageId: number, instrId: number, expectedFileId: string, batchId?: number | null): Promise<void> {
+  await $axios(`/design/workorder/${orderId}/package/${packageId}/instruction/confirm/${instrId}?expectedFileId=${encodeURIComponent(expectedFileId)}${batchId ? `&batchId=${batchId}` : ''}`, {
     method: 'post',
   })
 }

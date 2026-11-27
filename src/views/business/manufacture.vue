@@ -49,7 +49,9 @@
         <div v-if="activeView === 'product'" class="list-table-wrap">
           <el-table :data="productTableData" v-loading="productLoading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
-            <el-table-column type="index" label="序号" width="50" align="center" />
+            <el-table-column type="index" label="序号" width="72" align="center">
+              <template #default="scope"><UdiBadge :provide-udi="scope.row.provideUdi" :index="scope.$index + 1" /></template>
+            </el-table-column>
             <el-table-column label="加急" width="80" align="center">
               <template #default="{ row }">
                 <el-tag v-if="row.isUrgent === 1" size="small" type="danger" effect="light">加急</el-tag>
@@ -105,7 +107,7 @@
                 <div style="display:flex;align-items:center;gap:8px;justify-content:center">
                   <span>{{ row.udiCode || '—' }}</span>
                   <el-button
-                    v-if="row.recordStatus >= 3020 && row.recordStatus !== 9010"
+                    v-if="row.orderType === 1 && row.recordStatus >= 3020 && row.recordStatus !== 9010"
                     size="small"
                     :icon="Edit"
                     circle
@@ -124,7 +126,9 @@
         <div v-if="activeView === 'record'" class="list-table-wrap">
           <el-table ref="tableRef" :data="tableData" v-loading="loading" height="100%"
             :header-cell-style="{ background: '#f9fafb' }">
-            <el-table-column type="index" label="序号" width="60" align="center" fixed />
+            <el-table-column type="index" label="序号" width="72" align="center" fixed>
+              <template #default="scope"><UdiBadge :provide-udi="scope.row.provideUdi" :index="scope.$index + 1" /></template>
+            </el-table-column>
             <template v-for="col in visibleColumns" :key="col.field">
               <el-table-column v-if="col.field === 'isUrgent'" :label="col.label" :width="col.width || 80" align="center">
                 <template #default="{ row }">
@@ -222,7 +226,7 @@
 
   <production-detail-drawer v-model="detailDrawerVisible" :id="detailId" @close="fetchList" />
   <device-config-dialog v-model="deviceConfigVisible" :id="deviceConfigId" @success="handleDeviceConfigSuccess" />
-  <production-flow-card-dialog v-model="flowCardVisible" :id="flowCardId" :order-type="flowCardOrderType" @success="handleDeviceConfigSuccess" />
+  <production-flow-card-dialog :key="flowCardId ?? 'flow-card'" v-model="flowCardVisible" :id="flowCardId" @success="handleDeviceConfigSuccess" />
   <product-export-dialog v-model="exportDialogVisible" />
 
   <el-dialog v-model="qrCodeVisible" title="流转二维码" width="400px" align-center :close-on-click-modal="false">
@@ -297,6 +301,7 @@
 </template>
 
 <script setup lang="ts">
+import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -308,7 +313,7 @@ import ProductionDetailDrawer from './manufactureComponents/productionDetailDraw
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
 import ProductExportDialog from './manufactureComponents/productExportDialog.vue'
-import { getProductionRecordList, getProductionRecordStatistics, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, batchUpdateUdi, type ProductionRecordVO, type ProductionRecordStatisticsVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
+import { scanRecord, getProductionRecordDetail, getProductionRecordList, getProductionRecordStatistics, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, batchUpdateUdi, type ProductionRecordVO, type ProductionRecordStatisticsVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
 import { useUserInfo } from '@/stores/userInfo'
 import { formatDateTime } from '@/utils/format'
@@ -499,22 +504,34 @@ const deviceConfigVisible = ref(false)
 const deviceConfigId = ref<number | null>(null)
 const flowCardVisible = ref(false)
 const flowCardId = ref<number | null>(null)
-const flowCardOrderType = ref<number>(1)
 const qrCodeVisible = ref(false)
 const qrCodeSrc = ref('')
 const qrCodeRow = ref<ProductionRecordVO | null>(null)
 const exportDialogVisible = ref(false)
 
 const scanInput = ref('')
+let cardRequest = 0
+watch([flowCardVisible, detailDrawerVisible, deviceConfigVisible, qrCodeVisible], (open, previous) => {
+  if (open.some((value, i) => !value && previous[i])) ++cardRequest
+}, { flush: 'sync' })
+const openScannedCard = async (code: string) => {
+  if (!code) return
+  const request = ++cardRequest
+  try {
+    const id = /^\d+$/.test(code) ? Number(code) : (await scanRecord(code)).id
+    if (request === cardRequest && id) {
+      flowCardId.value = id
+      flowCardVisible.value = true
+    }
+  } catch { /* 请求错误由拦截器显示 */ }
+}
 const handleScanFlowCard = () => {
-  const id = parseInt(scanInput.value.trim())
-  if (!id) return
-  flowCardId.value = id
-  flowCardVisible.value = true
+  openScannedCard(scanInput.value.trim())
   scanInput.value = ''
 }
 
 const handleCommand = (cmd: string, row: ProductionRecordVO) => {
+  ++cardRequest
   if (cmd === 'preview') {
     detailId.value = row.id
     detailDrawerVisible.value = true
@@ -523,7 +540,6 @@ const handleCommand = (cmd: string, row: ProductionRecordVO) => {
     deviceConfigVisible.value = true
   } else if (cmd === 'flowcard') {
     flowCardId.value = row.id
-    flowCardOrderType.value = row.orderType ?? 1
     flowCardVisible.value = true
   } else if (cmd === 'qrcode') {
     qrCodeSrc.value = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${row.id}`
@@ -637,8 +653,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
   const target = e.target as HTMLElement
   if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return
   if (e.key === 'Enter') {
-    const id = parseInt(scanBuffer.trim())
-    if (id) { flowCardId.value = id; flowCardVisible.value = true }
+    openScannedCard(scanBuffer.trim())
     scanBuffer = ''
     return
   }
@@ -651,21 +666,25 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
 
 const route = useRoute()
 const router = useRouter()
-watch(() => route.query.detailId, async (queryDetailId) => {
+watch(() => [route.query.detailId, route.query.action] as const, async ([queryDetailId, action = 'preview']) => {
   if (queryDetailId) {
     const id = Number(queryDetailId)
-    const action = (route.query.action as string) || 'preview'
-
-    // 等待 DOM 更新，确保子组件已挂载
-    await nextTick()
-
-    // 构造一个临时的 row 对象用于调用 handleCommand
-    const tempRow = { id, orderType: 1 } as ProductionRecordVO
-    handleCommand(action, tempRow)
-
-    // 再次等待，确保状态更新完成
-    await nextTick()
+    const request = ++cardRequest
     router.replace({ query: {} })
+
+    if (action === 'flowcard') {
+      flowCardId.value = id
+      flowCardVisible.value = true
+    } else if (action === 'config') {
+      deviceConfigId.value = id
+      deviceConfigVisible.value = true
+    } else if (action === 'excel' || action === 'qrcode') {
+      const record = await getProductionRecordDetail(id) as unknown as ProductionRecordVO
+      if (request === cardRequest) handleCommand(action, record)
+    } else {
+      detailId.value = id
+      detailDrawerVisible.value = true
+    }
   }
 }, { immediate: true })
 
@@ -677,6 +696,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  ++cardRequest
   document.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>
