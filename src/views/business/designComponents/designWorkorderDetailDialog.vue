@@ -168,7 +168,10 @@
                 </div>
                 <div v-if="item.otherRequirement" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">其他</span>
-                  <span class="dwd-rebuild-req__text">{{ item.otherRequirement }}</span>
+                  <el-tooltip :content="item.otherRequirement" :show-after="0" placement="top"
+                    popper-style="max-width: min(420px, 90vw); white-space: pre-wrap; overflow-wrap: anywhere">
+                    <span class="dwd-rebuild-req__text">{{ item.otherRequirement }}</span>
+                  </el-tooltip>
                 </div>
               </div>
             </div>
