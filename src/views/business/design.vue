@@ -490,7 +490,7 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
     }
     const encoded = btoa(JSON.stringify(param))
     const { remark } = await designModelList(row.id)
-    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}&remark=${encodeURIComponent(remark ?? '')}`
+    qrCodeUrl.value = `${window.location.protocol}//${window.location.hostname}:8080/#/aiView?kv=${encoded}&orderId=${orderId}&remark=${encodeURIComponent(remark ?? '')}`
     qrCodePatientName.value = row.patientName || ''
     qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
       width: 240,
@@ -1143,7 +1143,7 @@ const handleDicomView = async (row: DesignWorkorderVO) => {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
     const { remark } = await designModelList(row.id)
-    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&remark=${encodeURIComponent(remark ?? '')}`
+    const url = `${window.location.protocol}//${window.location.hostname}:8080/#/aiView?kv=${encoded}&remark=${encodeURIComponent(remark ?? '')}`
     window.open(url, '_blank')
   } catch {
   }
