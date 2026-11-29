@@ -42,16 +42,9 @@
                   </div>
                   <div class="dpid2-field">
                     <label class="dpid2-field__label"><span>产品名称</span><span class="dpid2-field__req">*</span></label>
-                    <el-select placeholder="请选择产品名称" size="small" v-model="card.productId" :disabled="!editable || busy || !card.productCategory" @change="card.specId = null; card.specName = null; card.productName = null">
+                    <el-select placeholder="请选择产品名称" size="small" v-model="card.productId" :disabled="!editable || busy || !card.productCategory" @change="card.productName = null">
                       <el-option v-for="p in products.filter(p => p.category === card.productCategory)" :key="p.id" :value="p.id" :label="p.productName" />
                       <el-option v-if="card.productId && !products.some(p => p.id === card.productId)" :value="card.productId" :label="card.productName || String(card.productId)" />
-                    </el-select>
-                  </div>
-                  <div class="dpid2-field">
-                    <label class="dpid2-field__label"><span>型号规格</span><span class="dpid2-field__req">*</span></label>
-                    <el-select placeholder="请选择型号规格" size="small" v-model="card.specId" :disabled="!editable || busy || !card.productId">
-                      <el-option v-for="s in specs(card)" :key="s.id" :value="s.id" :label="s.specName" />
-                      <el-option v-if="card.specId && !specs(card).some(s => s.id === card.specId)" :value="card.specId" :label="card.specName || String(card.specId)" />
                     </el-select>
                   </div>
                 </div>
@@ -162,7 +155,6 @@ function materialChoices(card: ProductCard) {
     options.push({ code: card.materialCode, name: card.materialName || card.materialCode })
   return options
 }
-const specs = (card: ProductCard) => products.value.find(p => p.id === card.productId)?.specs || []
 function colors(card: ProductCard) {
   const pla = materials.value.find(m => m.code === card.materialCode)?.name.trim().toUpperCase() === 'PLA'
   const options = application.value?.colorGroups?.filter(g => !g.categoryCode || g.categoryCode === card.productCategory).flatMap(g => g.colors) || []
@@ -177,14 +169,14 @@ function categories(card: ProductCard) {
   return options
 }
 function changeCategory(card: ProductCard) {
-  card.productId = card.specId = null
-  card.productName = card.specName = card.productCategoryName = card.colorName = null
+  card.productId = null
+  card.productName = card.productCategoryName = card.colorName = null
   if (!materials.value.some(m => m.code === card.materialCode)) card.materialCode = defaultMaterial.value
   resetColor(card)
 }
 function flattenCards() {
-  return cards.value.flatMap(({ rows, groupKey, productCategory, productId, specId, materialCode, colorCode }) =>
-    rows.map(({ id, packageFileId, quantity }) => ({ id, packageFileId, quantity, groupKey, productCategory, productId, specId, materialCode, colorCode })))
+  return cards.value.flatMap(({ rows, groupKey, productCategory, productId, materialCode, colorCode }) =>
+    rows.map(({ id, packageFileId, quantity }) => ({ id, packageFileId, quantity, groupKey, productCategory, productId, materialCode, colorCode })))
 }
 const snapshot = () => JSON.stringify([draft.value, cards.value])
 const loading = ref(false)
@@ -200,8 +192,8 @@ const validationMessage = computed(() => {
     const prefix = `第 ${index + 1} 个产品：`
     const legacy = !card.productCategory && !card.productId && !card.specId && !card.colorCode
       && application.value?.materialOptions?.some(option => option.code === card.materialCode)
-    if (!legacy && (!card.productCategory || !card.productId || !card.specId || !card.materialCode || !card.colorCode))
-      return prefix + '请选择产品分类、产品、规格、材质和颜色'
+    if (!legacy && (!card.productCategory || !card.productId || !card.materialCode || !card.colorCode))
+      return prefix + '请选择产品分类、产品、材质和颜色'
     if (!card.rows.length) return prefix + '请选择本包的打印模型'
     for (const row of card.rows) {
       if (row.packageFileId == null || !models.value.some(model => model.id === row.packageFileId))
