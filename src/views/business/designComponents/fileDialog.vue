@@ -10,7 +10,7 @@
       <template #model-footer>
         <div style="margin-top: 12px">
           <label for="design-model-remark">备注</label>
-          <el-input id="design-model-remark" v-model="modelRemark" aria-label="备注" placeholder="填写可视化模型整体备注（选填）"
+          <el-input id="design-model-remark" type="textarea" v-model="modelRemark" aria-label="备注" placeholder="填写可视化模型整体备注（选填）"
             maxlength="500" show-word-limit :disabled="submitting || !remarkLoaded" />
         </div>
       </template>
