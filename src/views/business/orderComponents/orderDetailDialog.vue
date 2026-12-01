@@ -1,7 +1,7 @@
 <template>
   <dialog-modal v-model="visible" :title="isDraft ? '草稿详情' : isClassicCase ? '经典案例详情' : '订单详情'"
     :subtitle="(order?.orderCode ? `订单号：${order.orderCode}` : '') || (order?.id ? `草稿 ${order.id}` : '')"
-    width="1100px" :show-footer="!isDraft" @modal-close="visible = false">
+    width="1100px" :show-footer="!isDraft" @modal-close="visible = false" @closed="approvalPreviewUrl = undefined">
     <template #title-badge>
       <UdiBadge :provide-udi="order?.provideUdi" />
     </template>
@@ -316,6 +316,9 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
+                <el-button v-if="isApprovalImage(f) && (f.fileUrl || f.downloadUrl)" link class="dwd-img-card__dl"
+                  :icon="View" title="预览图片" :aria-label="`预览图片：${f.fileName}`"
+                  @click="approvalPreviewUrl = f.fileUrl || f.downloadUrl" />
                 <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -327,6 +330,9 @@
             </div>
           </div>
         </section>
+
+        <el-image-viewer v-if="visible && approvalPreviewUrl" :url-list="[approvalPreviewUrl]" teleported
+          @close="approvalPreviewUrl = undefined" />
 
         <!-- 空状态 -->
         <div
@@ -626,10 +632,10 @@ import { computed, ref } from 'vue'
 import ProcessingDocumentFile from '../designComponents/processingDocumentFile.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { ElTag, ElButton, ElIcon, ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheckFilled } from '@element-plus/icons-vue'
+import { CircleCheckFilled, View } from '@element-plus/icons-vue'
 import { StarFilled } from '@element-plus/icons-vue'
 import { orderAuditPass, orderAuditReject, orderManualComplete, classicCaseDetail } from '@/api/order'
-import type { OrderVO, OrderDetailVO, DraftDetailVO } from '@/api/order'
+import type { OrderVO, OrderDetailVO, DraftDetailVO, ImageFileVO } from '@/api/order'
 import { Session } from '@/utils/storage'
 import { useUserInfo } from '@/stores/userInfo'
 import dayjs from 'dayjs'
@@ -780,6 +786,12 @@ const handleManualComplete = async () => {
   } finally {
     completeLoading.value = false
   }
+}
+
+const approvalPreviewUrl = ref<string>()
+const isApprovalImage = (file: ImageFileVO) => {
+  const ext = file.fileExt?.replace(/^\./, '') || file.fileName?.match(/\.([^.]+)$/)?.[1]
+  return /^(jpe?g|png|webp|gif|bmp|avif|svg|ico)$/i.test(ext ?? '')
 }
 
 // ── 文件下载 ──────────────────────────────────────────────────────
