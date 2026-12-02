@@ -878,9 +878,10 @@ const loadAppendAvailability = async (row: ProductionOrder) => {
   if (!appendDesignStatuses.has(row.status) || (isLocalPhysical(row) && !types.includes(1))) return
   if (!(hasPermission('design:PrintInfo') || hasPermission('design:DocumentPreview')
     || (mixed && hasPermission('design:ProcessingApplicationEdit')))) return
-  if (row.status === 2020 && !mixed) return
+  const history = !isLocalPhysical(row) && types.length > 0
+  if (row.status === 2020 && !mixed && !history) return
   try {
-    const [batches, packages] = await Promise.all([designAppendBatchList(row.id), mixed ? designPackageList(row.id) : undefined])
+    const [batches, packages] = await Promise.all([designAppendBatchList(row.id), mixed || history ? designPackageList(row.id) : undefined])
     if (request === availabilityRequest) {
       appendAvailability.value = { orderId: row.id, batch: selectActiveAppendBatch(row, batches) ?? null, packages }
     }
@@ -914,6 +915,7 @@ const getStatusActions = (row: DesignWorkorderVO): ActionItem[] => {
 
   if (status === 2010) {
     return [
+      ...(!isLocalPhysical(row) && productionTypesForOrder(row).length ? productionActions(row) : []),
       { command: 'view', label: '查看详情', icon: View, permission: 'design:View' },
       // { command: 'assign', label: '分配设计师', icon: User, permission: 'design:AssignDesigner' },
       { command: 'dicomInfoView', label: '可视化预览', icon: DataAnalysis, permission: 'design:DicomView', divided: true },
@@ -1008,7 +1010,8 @@ const showProcessing = computed({
 })
 
 const openProcessing = (row: ProductionOrder, batchId: number | null = null, packageId: number | null = null) => {
-  const mode = processingAction(row.status, hasPermission('design:ProcessingApplicationEdit'), hasPermission('design:ProcessingApplicationView'))
+  const mode = processingAction(row.status, isLocalPhysical(row) && hasPermission('design:ProcessingApplicationEdit'),
+    hasPermission('design:ProcessingApplicationView'), !isLocalPhysical(row))
   if (!mode) return
   ++designActionRequest
   processingMode.value = mode
@@ -1094,8 +1097,9 @@ const handleDocumentPreview = async (row: ProductionOrder) => {
   if (request !== designActionRequest) return
   // 页面打开只复用已有二维码，避免每次进入页面替换二维码并触发历史图纸重生成。
   try {
-    const currentQr = await designWorkorderGetQrImage(row.id)
-    if (!currentQr) {
+    const history = !isLocalPhysical(row) && productionTypesForOrder(row).length > 0
+    const currentQr = !history && await designWorkorderGetQrImage(row.id)
+    if (!history && !currentQr) {
       const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
       const orderId = res.paths.stlList.params.orderId
       const param = {

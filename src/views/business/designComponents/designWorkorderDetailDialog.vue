@@ -290,14 +290,15 @@
                     <span v-if="pkg.batchId" class="dwd-pkg-card__append-badge">追加</span>
                   </div>
                   <div class="dwd-pkg-card__tags">
+                    <el-tag v-if="pkg.printCancellationHistory" size="small" type="info">取消打印前资料 · 只读</el-tag>
                     <el-tag size="small" effect="plain" v-if="packageProductionType(workorder, pkg)">
                       {{ productionTypeNames[packageProductionType(workorder, pkg)!] }}
                     </el-tag>
                     <el-tag size="small" effect="light" v-if="usesProcessingApplication(workorder, pkg)">
                       加工申请单
                     </el-tag>
-                    <el-tag size="small" effect="light" v-if="canViewMedicalDocuments && pkg.latestInstruction">指令单</el-tag>
-                    <el-tag size="small" type="primary" effect="light" v-if="canViewMedicalDocuments && pkg.latestDrawings?.length">图纸</el-tag>
+                    <el-tag size="small" effect="light" v-if="canViewMedicalDocuments(pkg) && pkg.latestInstruction">指令单</el-tag>
+                    <el-tag size="small" type="primary" effect="light" v-if="canViewMedicalDocuments(pkg) && pkg.latestDrawings?.length">图纸</el-tag>
                     <span class="dwd-pkg-card__file-count">{{ pkg.fileCount }} 个文件</span>
                   </div>
                 </div>
@@ -329,10 +330,11 @@
                 </div>
 
                 <div v-if="usesProcessingApplication(workorder, pkg) && pkg.processingApplication && userInfo.hasPermission('design:ProcessingApplicationView')" class="dwd-pkg-versions">
-                  <processing-document-file :file="pkg.processingApplication" :revision="pkg.processingApplication.revision" />
+                  <processing-document-file :file="pkg.processingApplication" :revision="pkg.processingApplication.revision"
+                    :can-preview="pkg.printCancellationHistory" />
                 </div>
                 <!-- 版本信息 -->
-                <div v-if="canViewMedicalDocuments && (pkg.latestInstruction || pkg.latestDrawings?.length)" class="dwd-pkg-versions">
+                <div v-if="canViewMedicalDocuments(pkg) && (pkg.latestInstruction || pkg.latestDrawings?.length)" class="dwd-pkg-versions">
                   <PackageDocumentCard v-if="pkg.latestInstruction" label="指令单" :confirmed="pkg.latestInstruction.isConfirmed === 1">
                     <div v-if="pkg.latestInstruction.templateFileUrl" class="dwd-pkg-ver__item">
                       <span>版本 {{ pkg.latestInstruction.version }}</span>
@@ -621,7 +623,8 @@ const submitLoading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 const workorder = ref<DesignWorkorderDetailVO | null>(null)
-const canViewMedicalDocuments = computed(() => workorder.value && (!isLocalPhysical(workorder.value) || userInfo.hasPermission('design:DocumentPreview')))
+const canViewMedicalDocuments = (pkg: { printCancellationHistory?: boolean }) => workorder.value &&
+  ((!isLocalPhysical(workorder.value) && !pkg.printCancellationHistory) || userInfo.hasPermission('design:DocumentPreview'))
 
 // ── 设计师备注 ──────────────────────────────────────────────────
 const designerRemark = ref('')

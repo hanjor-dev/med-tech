@@ -207,7 +207,7 @@ const printPackageConfig = computed<FileTypeConfig>(() => {
       return {
         packageId: pkg.id,
         packageNo: pkg.packageSeq == null ? undefined : `包 ${pkg.packageSeq}`,
-        canDelete: pkg.canDelete !== false,
+        canDelete: !pkg.printCancellationHistory && pkg.canDelete !== false,
       }
     },
     validateFileName: buildPackageNameRule(props.order.orderCode),
@@ -243,7 +243,7 @@ const printPackageConfig = computed<FileTypeConfig>(() => {
         isCurrentBatch: props.mode === 'APPEND_BATCH' && props.batchId
           ? pkg.batchId === props.batchId
           : true,
-        canDelete: pkg.canDelete !== false && (props.mode !== 'APPEND_BATCH' || pkg.batchId === props.batchId),
+        canDelete: !pkg.printCancellationHistory && pkg.canDelete !== false && (props.mode !== 'APPEND_BATCH' || pkg.batchId === props.batchId),
       }))
     },
     countBreakdown: props.mode === 'APPEND_BATCH'

@@ -31,7 +31,7 @@
           <!-- 可滚动内容区 -->
           <div class="dpid2-info-scroll">
             <PrintProductList :rows="productRows" :row-key="row => row._uid" :category-name="row => getCategoryName(row.categoryId)"
-              :editable="!!selectedPkg && canEditCurrent" show-disabled-add @remove="removeRow" @add="addRow">
+              :editable="!!selectedPkg && canEditCurrent" :show-disabled-add="!selectedPkg?.printCancellationHistory" @remove="removeRow" @add="addRow">
               <template #default="{ row, index: idx }">
                 <!-- Row: 分类 / 产品 / 规格 -->
                 <div class="dpid2-field-row">
@@ -142,7 +142,7 @@
     <!-- 底部按钮 -->
     <template #footer-btn>
       <el-button @click="handleClose" class="btn btn-ghost">取消</el-button>
-      <el-button type="primary" class="btn btn-primary" size="default" @click="handleSave"
+      <el-button type="primary" class="btn btn-primary" size="default" @click="handleSave" v-if="!selectedPkg?.printCancellationHistory"
         :loading="saving" :disabled="!canEditCurrent">
         保存打印信息
       </el-button>
@@ -420,7 +420,7 @@ const loadPackages = async () => {
 }
 
 const isPackageEditable = (pkg: PackageItem) => {
-  if (props.readOnly) return false
+  if (props.readOnly || pkg.printCancellationHistory) return false
   if (isLocalPhysical(props.order) || props.batchId != null) return packageEditable(pkg, props.batchId ?? null, 'canEditPrintInfo')
   return pkg.canEditPrintInfo !== false
 }
@@ -448,11 +448,12 @@ const loadPackageFiles = async () => {
 
   try {
     pkgFilesLoading.value = true
-    const useBatchApi = Boolean(props.batchId && selectedPkg.value?.batchId === props.batchId)
+    const batchId = selectedPkg.value?.printCancellationHistory ? selectedPkg.value.batchId
+      : props.batchId && selectedPkg.value?.batchId === props.batchId ? props.batchId : null
     const [filesRes, optionsRes, printInfoRes] = await Promise.all([
       designPackageFiles(props.order.id, selectedPkgId.value),
-      useBatchApi ? designPrintInfoOptionsWithBatch(props.order.id, selectedPkgId.value, props.batchId!) : designPrintInfoOptions(props.order.id, selectedPkgId.value),
-      useBatchApi ? designPrintInfoListWithBatch(props.order.id, selectedPkgId.value, props.batchId!) : designPrintInfoList(props.order.id, selectedPkgId.value),
+      batchId ? designPrintInfoOptionsWithBatch(props.order.id, selectedPkgId.value, batchId) : designPrintInfoOptions(props.order.id, selectedPkgId.value),
+      batchId ? designPrintInfoListWithBatch(props.order.id, selectedPkgId.value, batchId) : designPrintInfoList(props.order.id, selectedPkgId.value),
     ])
     const filesData = filesRes?.data ?? filesRes
     const optionsData = optionsRes?.data ?? optionsRes

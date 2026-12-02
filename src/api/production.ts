@@ -32,6 +32,7 @@ export interface ProductionProductVO {
 }
 
 export interface ProductionRecordVO {
+  claimPausedByPrintCancellation?: boolean
   provideUdi?: number | null
   id: number
   recordNo: string
@@ -132,8 +133,8 @@ export const getProductionQrCode = (id: number) =>
 export const generateFlowCardExcel = (id: number) =>
   $axios.get<{ id: number; fileName: string; fileUrl: string; fileSize: number; bizType: string }>(`/production/record/${id}/excel`)
 
-export const downloadDesignPackage = (designPackageId: number) =>
-  $axios.post(`/production/record/${designPackageId}/download-package`)
+export const downloadDesignPackage = (recordId: number) =>
+  $axios.post<unknown, string>(`/production/record/${recordId}/download-package`)
 
 // ── 设备配置 ──────────────────────────────────────────────────────────────
 

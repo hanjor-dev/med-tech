@@ -3,7 +3,7 @@
     <el-alert v-if="!canView" title="查看申请单文件需要加工申请单查看权限" type="info" :closable="false" />
     <template v-else>
       <DocumentVersionCard label="加工申请单" :version="current ? versionName(current) : '—'"
-        :confirmed="current?.confirmed" :status="archived ? '已归档' : current ? undefined : '待生成'" :time="current?.generatedAt"
+        :confirmed="current?.confirmed" :status="archived ? '已归档' : current ? undefined : historical ? '无历史文件' : '待生成'" :time="current?.generatedAt"
         file-label="文件名" :file="current?.fileName" :show-upload="editable"
         :preview-label="editable && !archived && current && !current.confirmed ? '预览并确认' : '在线预览'"
         :upload-disabled="!canOpen || !current" :uploading="working === 'upload'"
@@ -41,7 +41,7 @@ import XlsxPreviewDialog from './xlsxPreviewDialog.vue'
 import { downloadProcessingDocument, generateProcessingDocument, listProcessingDocuments, uploadProcessingRevision,
   type ProcessingDocument, type ProcessingApplication } from '@/api/design'
 
-const props = defineProps<{ orderId: number; packageId: number; batchId?: number | null; application: ProcessingApplication; canView: boolean; editable: boolean; dirty: boolean }>()
+const props = defineProps<{ orderId: number; packageId: number; batchId?: number | null; application: ProcessingApplication; canView: boolean; editable: boolean; dirty: boolean; historical?: boolean }>()
 const emit = defineEmits<{ refresh: []; documentUpdated: [doc: ProcessingDocument] }>()
 const history = ref<ProcessingDocument[]>([])
 const current = ref<ProcessingDocument | null>(null)
@@ -65,7 +65,7 @@ function chooseFile() {
   picker.value?.click()
 }
 const needsSave = computed(() => props.dirty || props.application.headerNeedsConfirmation || !props.application.revision)
-const canOpen = computed(() => props.canView && !working.value && !needsSave.value)
+const canOpen = computed(() => props.canView && !working.value && (props.historical ? !!current.value : !needsSave.value))
 const message = (e: unknown) => e instanceof Error ? e.message : '请求失败，请刷新后重试'
 const versionName = (doc: ProcessingDocument) => `V${doc.revision}`
 const sourceName = (doc: ProcessingDocument) => doc.source === 'MANUAL' ? '手工修订' : '系统生成'
@@ -119,6 +119,13 @@ async function openCurrent(action: 'preview' | 'download') {
   working.value = action
   issue.value = ''
   try {
+    if (props.historical) {
+      if (current.value) {
+        if (action === 'preview') show(current.value)
+        else await downloadProcessingDocument(props.orderId, props.packageId, current.value)
+      }
+      return
+    }
     const doc = await generateProcessingDocument(props.orderId, props.packageId, props.batchId ?? null, props.application.revision)
     if (ticket !== context) return
     current.value = doc

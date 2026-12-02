@@ -849,12 +849,22 @@ export async function getApplicableTypes(orderId: number): Promise<ApplicableTyp
 }
 
 /** 修改申请详情响应 */
+export interface PrintCancellationSummary {
+  cards: { id: string; recordNo: string; packageId: string | null }[]
+  pieceCount: number
+  processCount: number
+  blockingReason?: string
+  protectedPackageIds?: string[]
+}
+
 export interface ModifyApplyDetailVO extends ModifyApplyVO {
+  currentPrintCancellation?: PrintCancellationSummary
   diff: ModifyApplyDiff
 }
 
 /** 变更内容 */
 export interface ModifyApplyDiff {
+  printCancellation?: { submitted: PrintCancellationSummary; executed?: PrintCancellationSummary }
   infoFields: ModifyApplyInfoField[]
   items: ModifyApplyItemsDiff
   imageData: ModifyApplyImageDiff
@@ -906,10 +916,10 @@ export async function modifyApplyDetail(applyId: number): Promise<ModifyApplyDet
  * 审核修改申请
  * PUT /order/modify/apply/{applyId}/audit
  */
-export async function modifyApplyAudit(applyId: number, flag: 1 | 2, remark?: string): Promise<void> {
+export async function modifyApplyAudit(applyId: number, flag: 1 | 2, remark?: string, confirmedRecordIds?: string[]): Promise<void> {
   await $axios(`/order/modify/apply/${applyId}/audit`, {
     method: 'put',
-    data: {result: flag, remark}
+    data: { result: flag, remark, confirmedRecordIds }
   })
 }
 

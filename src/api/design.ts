@@ -39,6 +39,7 @@ export interface DesignWorkorderVO {
   orderTypeName: string
   hasUnassignedPackage?: boolean
   productionTypes?: (ProductionType | 3)[]
+  printCancellationHistoryTypes?: ProductionType[]
   medicalPackageAllowed?: boolean
   needsPhysicalDelivery: number | null
   needsPhysicalDeliveryName: string
@@ -191,6 +192,7 @@ export interface PackageDrawingVO {
 
 /** 数据包列表项 */
 export interface PackageListItem {
+  printCancellationHistory?: boolean
   id: number
   orderId: number
   orderCode: string
@@ -271,6 +273,7 @@ export interface DesignWorkorderDetailVO {
   orderTypeName: string
   hasUnassignedPackage?: boolean
   productionTypes?: (ProductionType | 3)[]
+  printCancellationHistoryTypes?: ProductionType[]
   medicalPackageAllowed?: boolean
   needsPhysicalDelivery: number | null
   needsPhysicalDeliveryName: string
@@ -431,7 +434,7 @@ export interface ProcessingForm {
 export interface ProcessingApplication extends ProcessingForm {
   id?: number | null
   revision: number
-  status: 'DRAFT' | 'ARCHIVED'
+  status: 'DRAFT' | 'ARCHIVED' | null
   orderId: number
   packageId: number
   packageCode: string
@@ -444,7 +447,11 @@ export interface ProcessingApplication extends ProcessingForm {
     orderCode: string; orgName: string; areaName: string; operatorName: string
     orderDate: string; hospitalName: string; operatorPhone: string; productName: string
     preparerName: string; preparedDate: string; isUrgent?: number | null
-  }
+  } | null
+  historicalProducts?: Array<{
+    id: string; productCategoryName?: string; productName?: string; specName?: string
+    materialName?: string; colorName?: string; quantity?: number; modelNames: string[]
+  }> | null
   products?: Array<{ id: number; productName: string; category: string; categoryName: string; specs: Array<{ id: number; specName: string }> }>
   materials?: Array<{ code: string; name: string; isDefault?: boolean }>
   colorGroups?: Array<{ categoryCode: string | null; colors: Array<{ code: string; name: string; isDefault?: boolean }> }>
@@ -634,8 +641,10 @@ export async function designInstructionVersions(orderId: number, packageId: numb
  * 获取图纸版本历史列表
  * GET /api/design/workorder/{orderId}/package/{packageId}/drawing/versions?productCategory={category}
  */
-export async function designDrawingVersions(orderId: number, packageId: number, productCategory: string, batchId?: number | null): Promise<any> {
-  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions?productCategory=${productCategory}${batchId ? `&batchId=${batchId}` : ''}`)
+export async function designDrawingVersions(orderId: number, packageId: number, productCategory?: string, batchId?: number | null): Promise<any> {
+  return $axios(`/design/workorder/${orderId}/package/${packageId}/drawing/versions`, {
+    params: { productCategory, batchId },
+  })
 }
 
 /**

@@ -206,11 +206,12 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </div>
               <div class="dwd-file-card__info">
+                <span v-if="detail.claimPausedByPrintCancellation" role="status">取消本地打印申请待审，暂停首次认领</span>
                 <span class="dwd-file-card__name">{{ detail.dataPackageFile.fileName || detail.designPackageCode }}</span>
                 <span v-if="detail.dataPackageFile.fileSize" class="dwd-file-card__size">{{ (detail.dataPackageFile.fileSize / 1024 / 1024).toFixed(1) }} MB</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" :loading="downloading" :disabled="detail.claimPausedByPrintCancellation" @click="handleDownloadPackage">下载</el-button>
               </div>
             </div>
             <div v-if="detail.flowCardFile" class="dwd-file-card">
@@ -392,7 +393,9 @@ const previewFile = (url: string, name: string, type: 'drawing' | 'instruction')
 }
 
 const triggerDownload = async (url: string, name: string) => {
-  const blob = await fetch(url).then(r => r.blob())
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('文件下载失败')
+  const blob = await response.blob()
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = name
@@ -405,16 +408,23 @@ const handleDownloadPackage = async () => {
     ElMessage.warning('暂无设计数据包ID，请联系管理员')
     return
   }
+  const record = detail.value
+  if (record.claimPausedByPrintCancellation || downloading.value) return
   downloading.value = true
   try {
-    await downloadDesignPackage(detail.value.id)
-    const file = detail.value.dataPackageFile
-    if (file?.fileUrl) {
-      triggerDownload(file.fileUrl, (detail.value.patientName || '') + (file.fileName || detail.value.designPackageCode || '数据包'))
+    const url = await downloadDesignPackage(record.id)
+    if (!url || typeof url !== 'string') {
+      ElMessage.error('数据包下载地址不可用')
+      return
     }
-    ElMessage.success('下载成功，流转卡状态已更新')
+    try {
+      await triggerDownload(url, (record.patientName || '') + (record.dataPackageFile?.fileName || record.designPackageCode || '数据包'))
+      ElMessage.success('下载成功')
+    } catch {
+      ElMessage.error('文件下载失败')
+    }
   } catch {
-    ElMessage.error('下载失败')
+    // 请求拦截器已显示服务端返回的认领原因。
   } finally {
     downloading.value = false
   }

@@ -1,5 +1,5 @@
 <template>
-  <dialog-modal :model-value="modelValue" title="加工申请单" width="1120px" :subtitle="order.orderCode ? '订单号：' + order.orderCode : ''" :close-on-press-escape="false"
+  <dialog-modal :model-value="modelValue" :title="selectedPackage?.printCancellationHistory ? '历史加工资料' : '加工申请单'" width="1120px" :subtitle="order.orderCode ? '订单号：' + order.orderCode : ''" :close-on-press-escape="false"
     @modal-close="close">
     <PrintInfoWorkspace class="processing-form" v-loading="loading" :packages="sidebarPackages" :selected-id="packageId" :batch-id="batchId"
       :disabled="busy" :loading="loading" :status="sidebarStatus" @select="pkg => switchPackage(pkg.id)" @refresh="refreshPackages">
@@ -13,14 +13,29 @@
         <el-button link type="primary" @click="reload" :disabled="busy">重新加载</el-button>
       </el-alert>
       <el-empty v-if="!loading && !error && !packages.length" :description="allowEdit ? '请先上传打印数据包' : '没有可查看的打印数据包'" />
-      <template v-if="application && draft">
-        <el-alert v-if="!application.revision && application.items.length" type="info" :closable="false" title="请核对预填明细并保存申请单" />
+      <div v-if="application?.historicalProducts" class="legacy-products">
+        <table v-if="application.historicalProducts.length" aria-label="历史产品明细">
+          <thead><tr><th>产品</th><th>规格</th><th>材质 / 颜色</th><th>数量</th><th>关联模型</th></tr></thead>
+          <tbody>
+            <tr v-for="product in application.historicalProducts" :key="product.id">
+              <td>{{ product.productName || '—' }}<small v-if="product.productCategoryName">{{ product.productCategoryName }}</small></td>
+              <td>{{ product.specName || '—' }}</td>
+              <td>{{ [product.materialName, product.colorName].filter(Boolean).join(' / ') || '—' }}</td>
+              <td>{{ product.quantity ?? '—' }}</td>
+              <td><ul v-if="product.modelNames.length"><li v-for="(name, index) in product.modelNames" :key="index">{{ name }}</li></ul><span v-else>—</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <el-empty v-else description="暂无历史产品明细" />
+      </div>
+      <template v-else-if="application?.header && draft">
+        <el-alert v-if="!selectedPackage?.printCancellationHistory && !application.revision && application.items.length" type="info" :closable="false" title="请核对预填明细并保存申请单" />
         <DocumentTabs v-model="tab" label="加工申请单" :tabs="applicationTabs" />
         <ProcessingApplicationFiles v-if="tab === 'files' && packageId" :key="packageId"
           :order-id="order.id" :package-id="packageId" :batch-id="batchForPackage()" :application="application"
-          :can-view="canView" :editable="!!editable" :dirty="dirty" @refresh="reload" @document-updated="updateDocument" />
+          :historical="selectedPackage?.printCancellationHistory" :can-view="canView" :editable="!!editable" :dirty="dirty" @refresh="reload" @document-updated="updateDocument" />
         <template v-else>
-        <el-alert v-if="application.headerNeedsConfirmation" type="warning" :closable="false" show-icon
+        <el-alert v-if="!selectedPackage?.printCancellationHistory && application.headerNeedsConfirmation" type="warning" :closable="false" show-icon
           :title="editable ? '主单表头已变化，请核对下方信息并保存后再预览或下载。' : '主单表头已变化，需由设计师核对并保存后再预览或下载。'" />
         <fieldset :disabled="!editable || busy" class="dpid2-edit-fieldset">
           <PrintOrderSummary :order-code="order.orderCode" :order-info="{
@@ -129,10 +144,10 @@ const packages = ref<PackageListItem[]>([])
 const packageId = ref<number | null>(null)
 const application = ref<ProcessingApplication | null>(null)
 const draft = ref<ProcessingForm | null>(null)
-const applicationTabs = [
-  { value: 'form', label: '填写加工申请单', icon: EditPen },
+const applicationTabs = computed(() => [
+  { value: 'form', label: selectedPackage.value?.printCancellationHistory ? '查看加工申请单' : '填写加工申请单', icon: EditPen },
   { value: 'files', label: '加工申请单文件', icon: Document },
-] as const
+] as const)
 const tab = ref<'form' | 'files'>('form')
 type ProductCard = Omit<ProcessingItem, 'packageFileId' | 'quantity' | 'remark' | 'id'> & { key: number; rows: ProcessingItem[] }
 const cards = ref<ProductCard[]>([])
@@ -256,7 +271,7 @@ function apply(data: ProcessingApplication) {
     card.rows.push({ id, packageFileId, quantity, remark, materialCode: product.materialCode })
   }
   if (!data.items.length && editable.value) addRow()
-  statuses.value[data.packageId] = data.status === 'ARCHIVED' ? '已归档'
+  statuses.value[data.packageId] = data.historicalProducts ? '历史产品明细' : data.status === 'ARCHIVED' ? '已归档'
     : data.document ? documentStatus(data.document) : data.revision && !validationMessage.value ? '已保存' : '待填写'
   baseline.value = snapshot()
 }
@@ -410,6 +425,11 @@ watch(() => [props.modelValue, props.order.id, props.batchId, props.initialPacka
 </script>
 
 <style scoped>
+.legacy-products { overflow: auto; }
+.legacy-products table { width: 100%; border-collapse: collapse; text-align: left; }
+.legacy-products th, .legacy-products td { padding: 8px 12px; border-bottom: 1px solid var(--el-border-color-light); vertical-align: top; }
+.legacy-products small { display: block; color: var(--el-text-color-secondary); }
+.legacy-products ul { margin: 0; padding-inline-start: 1em; overflow-wrap: anywhere; }
 .processing-form :deep(.dlr-main > *) {
   flex-shrink: 0;
 }

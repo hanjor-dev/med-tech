@@ -81,7 +81,7 @@
           <span class="ddpd-empty-panel__sub">查看该包对应的指令单和图纸</span>
         </div>
          <!-- 空状态（该包无文档） -->
-         <div class="ddpd-empty" v-else-if="!currentData && activeTab === 'instruction' && !pkgLatestInstr">
+         <div class="ddpd-empty" v-else-if="!selectedPackage.printCancellationHistory && !currentData && activeTab === 'instruction' && !pkgLatestInstr">
           <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#b0c8e0" stroke-width="1.3">
             <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
             <polyline points="14 2 14 8 20 8" />
@@ -103,7 +103,7 @@
             ]" @update:model-value="switchTab" />
 
           <!-- 图纸分类切换（仅在图纸tab显示） -->
-          <div class="draw-category-switch" v-if="activeTab === 'drawing'">
+          <div class="draw-category-switch" v-if="activeTab === 'drawing' && drawCategoryOptions.length">
             <button v-for="cat in drawCategoryOptions" :key="cat.value" class="draw-category-btn"
               :class="{ 'draw-category-btn--active': currentDrawCategory === cat.value }"
               @click="switchDrawCategory(cat.value)">
@@ -112,7 +112,7 @@
           </div>
 
           <!-- 图表纸内容区 -->
-          <template v-if="activeTab === 'instruction' || drawData">
+          <template v-if="activeTab === 'instruction' || activeTab === 'drawing'">
             <!-- 指令单加载中 -->
             <div v-if="activeTab === 'instruction' && instrLoading" class="ddpd-loading">
               <el-icon class="ddpd-loading__icon" :size="24">
@@ -123,10 +123,11 @@
             <!-- 指令单内容 -->
             <template v-else-if="activeTab === 'instruction'">
               <!-- 当前版本信息卡 -->
-              <DocumentVersionCard label="指令单" :version="pkgLatestInstr?.version"
+              <p v-if="selectedPackage.printCancellationHistory && !pkgLatestInstr">无历史文件</p>
+              <DocumentVersionCard v-else label="指令单" :version="pkgLatestInstr?.version"
                 :confirmed="pkgLatestInstr?.isConfirmed" :refreshing="instrRefreshing"
                 :time="formatTime(pkgLatestInstr?.generateTime)" :file="pkgLatestInstr?.fileId"
-                show-upload :uploading="uploadingFile" :upload-disabled="uploadingFile || !canEditDocuments"
+                :show-upload="!selectedPackage?.printCancellationHistory" :uploading="uploadingFile" :upload-disabled="uploadingFile || !canEditDocuments"
                 :upload-hint="pkgLatestInstr ? '' : '先生成指令单后再上传修订版'" :uploaded-name="lastUploadedInstrFileName"
                 :preview-disabled="!previewUrl" :downloading="downloading" :download-disabled="downloading"
                 @upload="triggerInstrUpload" @preview="handlePreview" @download="handleDownload">
@@ -149,7 +150,7 @@
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              <span>暂无{{ getCurrentCategoryLabel() }}图纸</span>
+              <span>{{ selectedPackage.printCancellationHistory ? '无历史文件' : '暂无' + getCurrentCategoryLabel() + '图纸' }}</span>
             </div>
 
             <!-- 图纸内容 -->
@@ -157,7 +158,7 @@
               <DocumentVersionCard label="图纸" drawing :version="drawData?.version"
                 :confirmed="drawData?.isConfirmed" :refreshing="drawRefreshing"
                 :time="formatTime(drawData?.generateTime)" :file="drawData?.fileId"
-                show-upload :uploading="uploadingDrawFile" :upload-disabled="uploadingDrawFile || !canEditDocuments"
+                :show-upload="!selectedPackage?.printCancellationHistory" :uploading="uploadingDrawFile" :upload-disabled="uploadingDrawFile || !canEditDocuments"
                 :upload-hint="drawData ? '' : '先生成图纸后再上传修订版'" :uploaded-name="lastUploadedDrawFileName"
                 :preview-disabled="!previewUrl" :downloading="downloading" :download-disabled="downloading"
                 @upload="triggerDrawUpload" @preview="handlePreview" @download="handleDownload">
@@ -221,6 +222,7 @@ import { getDictOptions } from '@/utils/dict'
 // ============================================================
 
 interface DocVersionItem {
+  productCategory?: string | null
   templateFileId: string | null
   id: number
   version: string
@@ -298,8 +300,17 @@ const selectedPackage = ref<PackageListItem | null>(null)
 const pkgLatestInstr = ref<DocVersionItem | null>(null)
 
 // 图纸分类相关
-const drawCategoryOptions = ref<{ label: string; value: string }[]>([])
+const dictionaryCategories = ref<{ label: string; value: string }[]>([])
+const historicalDrawings = ref<DocVersionItem[]>([])
+const drawingCategory = (doc: DocVersionItem) => doc.productCategory?.trim() || ''
+const drawCategoryOptions = computed(() => {
+  if (!selectedPackage.value?.printCancellationHistory) return dictionaryCategories.value
+  const categories = new Set(historicalDrawings.value.map(drawingCategory))
+  const labels = new Map(dictionaryCategories.value.map(option => [option.value, option.label]))
+  return Array.from(categories, value => ({ value, label: labels.get(value) || value || '未分类' }))
+})
 const currentDrawCategory = ref<string>('17.1')
+
 
 // 获取当前分类的显示名称
 const getCurrentCategoryLabel = () => {
@@ -340,7 +351,7 @@ const isCurrentAppendPackage = (pkg: PackageListItem | null | undefined) =>
   Boolean(props.batchId && pkg?.batchId && Number(pkg.batchId) === Number(props.batchId))
 
 const canEditDocuments = computed(() => {
-  if (!selectedPackage.value || props.readOnly) return false
+  if (!selectedPackage.value || props.readOnly || selectedPackage.value.printCancellationHistory) return false
   if (isLocalPhysical(props.order) || props.batchId != null) return packageEditable(selectedPackage.value, props.batchId ?? null, 'canEditDocuments')
   return selectedPackage.value.canEditDocuments !== false
 })
@@ -438,7 +449,7 @@ const loadCurrentDocuments = async (refreshing = false) => {
   if (!pkg) return
   const ticket = ++documentRequest
   const orderId = props.order.id
-  const batchId = isCurrentAppendPackage(pkg) ? props.batchId : null
+  const batchId = pkg.printCancellationHistory ? pkg.batchId : isCurrentAppendPackage(pkg) ? props.batchId : null
   const category = currentDrawCategory.value
   const instruction = activeTab.value === 'instruction'
   const latest = instruction ? pkgLatestInstr : drawData
@@ -461,15 +472,22 @@ const loadCurrentDocuments = async (refreshing = false) => {
     return
   }
   try {
+    // 历史包按所有已存版本还原分类，包括未分类和停用的分类编码。
     const [version, versions] = await Promise.all([
-      (instruction ? designInstructionPreviewUrl(orderId, pkg.id, batchId)
+      pkg.printCancellationHistory ? null : (instruction ? designInstructionPreviewUrl(orderId, pkg.id, batchId)
         : designDrawingPreviewUrl(orderId, pkg.id, category, batchId)).catch(() => null),
       (instruction ? designInstructionVersions(orderId, pkg.id, batchId)
-        : designDrawingVersions(orderId, pkg.id, category, batchId)).catch(() => []),
+        : designDrawingVersions(orderId, pkg.id, pkg.printCancellationHistory ? undefined : category, batchId)).catch(() => []),
     ])
     if (ticket !== documentRequest || selectedPackage.value?.id !== pkg.id) return
-    latest.value = version?.data ?? version ?? null
-    history.value = versions?.data ?? versions ?? []
+    const list = versions?.data ?? versions ?? []
+    if (pkg.printCancellationHistory && !instruction) {
+      historicalDrawings.value = list
+      selectHistoricalDrawing(drawCategoryOptions.value[0]?.value ?? '')
+    } else {
+      history.value = list
+      latest.value = pkg.printCancellationHistory ? history.value[0] ?? null : version?.data ?? version ?? null
+    }
   } finally {
     if (ticket === documentRequest) {
       instrLoading.value = false
@@ -481,10 +499,20 @@ const loadCurrentDocuments = async (refreshing = false) => {
   }
 }
 
+function selectHistoricalDrawing(category: string) {
+  currentDrawCategory.value = category
+  drawHistory.value = historicalDrawings.value.filter(doc => drawingCategory(doc) === category)
+  drawData.value = drawHistory.value[0] ?? null
+}
+
 const switchDrawCategory = async (category: string) => {
   if (currentDrawCategory.value === category) return
-  currentDrawCategory.value = category
   historyExpanded.value = false
+  if (selectedPackage.value?.printCancellationHistory) {
+    selectHistoricalDrawing(category)
+    return
+  }
+  currentDrawCategory.value = category
   await loadCurrentDocuments()
 }
 
@@ -506,6 +534,7 @@ const getFirstAvailableDrawingCategory = (pkg: PackageListItem) => {
 
 const selectPackage = async (pkg: PackageListItem) => {
   selectedPackage.value = pkg
+  historicalDrawings.value = []
   activeTab.value = 'instruction'
   historyExpanded.value = false
   drawData.value = null
@@ -518,7 +547,10 @@ const selectPackage = async (pkg: PackageListItem) => {
 const switchTab = async (tab: 'instruction' | 'drawing') => {
   if (activeTab.value === tab || !selectedPackage.value) return
   activeTab.value = tab
-  if (tab === 'drawing') currentDrawCategory.value = getFirstAvailableDrawingCategory(selectedPackage.value)
+  if (tab === 'drawing') {
+    if (selectedPackage.value.printCancellationHistory) historicalDrawings.value = []
+    else currentDrawCategory.value = getFirstAvailableDrawingCategory(selectedPackage.value)
+  }
   historyExpanded.value = false
   await loadCurrentDocuments()
 }
@@ -752,7 +784,7 @@ watch(() => props.modelValue, async (val) => {
     await loadPackageList()
     // 加载图纸分类选项
     const categoryRes = await getDictOptions('17')
-    drawCategoryOptions.value = categoryRes
+    dictionaryCategories.value = categoryRes
     if (categoryRes.length > 0) {
       currentDrawCategory.value = categoryRes[0].value
     }

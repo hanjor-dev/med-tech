@@ -368,6 +368,7 @@
                     <span v-if="pkg.batchId" class="dwd-pkg-card__append-badge">追加</span>
                   </div>
                   <div class="dwd-pkg-card__tags">
+                    <el-tag v-if="pkg.printCancellationHistory" size="small" type="info">取消打印前资料 · 只读</el-tag>
                     <el-tag v-if="pkg.productionType === 1 || pkg.productionType === 2" size="small" effect="plain">
                       {{ pkg.productionType === 1 ? '医疗器械' : '非医疗器械' }}
                     </el-tag>
@@ -614,7 +615,7 @@
             <span class="action-label">审核驳回</span>
           </div>
         </div>
-        <el-button v-if="(props.order as any).status === 2030 && (props.order as any).needsPhysicalDelivery !== 1" type="primary" :loading="completeLoading"
+        <el-button v-if="(props.order as any).status === 2030 && [0, 2].includes((props.order as any).needsPhysicalDelivery)" type="primary" :loading="completeLoading"
           @click="handleManualComplete">
           完成订单
         </el-button>
@@ -634,7 +635,7 @@ import dialogModal from '@/components/dialogModal.vue'
 import { ElTag, ElButton, ElIcon, ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheckFilled, View } from '@element-plus/icons-vue'
 import { StarFilled } from '@element-plus/icons-vue'
-import { orderAuditPass, orderAuditReject, orderManualComplete, classicCaseDetail } from '@/api/order'
+import { orderAuditPass, orderAuditReject, orderManualComplete, orderDetail, classicCaseDetail } from '@/api/order'
 import type { OrderVO, OrderDetailVO, DraftDetailVO, ImageFileVO } from '@/api/order'
 import { Session } from '@/utils/storage'
 import { useUserInfo } from '@/stores/userInfo'
@@ -778,7 +779,14 @@ const handleManualComplete = async () => {
   if (!order) return
   try {
     completeLoading.value = true
-    await orderManualComplete(order.id, order.version)
+    const latest = await orderDetail(order.id)
+    if (latest.status !== 2030 || ![0, 2].includes(latest.needsPhysicalDelivery)) {
+      ElMessage.warning('订单状态已变化，请查看最新详情')
+      emit('audit-success')
+      emit('update:modelValue', false)
+      return
+    }
+    await orderManualComplete(order.id, latest.version)
     ElMessage.success('订单已完成')
     emit('audit-success')
     emit('update:modelValue', false)

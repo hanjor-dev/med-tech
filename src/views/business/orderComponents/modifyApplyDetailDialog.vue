@@ -38,6 +38,16 @@
       <div class="diff-section" v-loading="detailLoading">
         <div class="section-title">变更详情</div>
 
+        <section v-if="impactRows.length" class="diff-group">
+          <h3>取消本地打印</h3>
+          <div v-for="{ label, summary } in impactRows" :key="label">
+            <strong>{{ label }}</strong>
+            <p>{{ summary.cards.length }} 张流转卡 · {{ summary.pieceCount }} 件待生产件 · {{ summary.processCount }} 道工序</p>
+            <p v-if="summary.cards.length">卡号：{{ summary.cards.map(card => card.recordNo).join('、') }}</p>
+            <p v-if="summary.blockingReason" role="alert">{{ summary.blockingReason }}</p>
+          </div>
+        </section>
+
         <!-- 基础信息变更 -->
         <div v-if="detail?.diff?.infoFields?.length" class="diff-group">
           <div class="diff-group-title">基础信息</div>
@@ -138,7 +148,7 @@
 
     <template #footer-btn>
       <div class="dlr-actions">
-        <div class="action-btn action-btn-approve" v-if="detail?.status === 1" :class="{ 'is-loading': approveLoading }"
+        <div class="action-btn action-btn-approve" v-if="detail?.status === 1 && !approvalBlocked" :class="{ 'is-loading': approveLoading }"
           @click="handleApprove">
           <div class="action-content">
             <span class="action-label">审核通过</span>
@@ -186,18 +196,30 @@ const auditRemark = ref('')
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 
+const impactRows = computed(() => {
+  const snapshots = detail.value?.diff?.printCancellation
+  const summaries = [
+    { label: '提交时', summary: snapshots?.submitted },
+    { label: '当前待审批', summary: detail.value?.currentPrintCancellation },
+    { label: '实际已取消', summary: snapshots?.executed },
+  ]
+  return summaries.flatMap(({ label, summary }) => summary ? [{ label, summary }] : [])
+})
+const approvalBlocked = computed(() => !!detail.value?.diff?.printCancellation &&
+  (!detail.value.currentPrintCancellation || !!detail.value.currentPrintCancellation.blockingReason))
+
 const getStatusType = (status?: number) => {
   switch (status) {
-    case 0: return 'warning'
-    case 1: return 'success'
-    case 2: return 'danger'
+    case 1: return 'warning'
+    case 2: return 'success'
+    case 3: return 'danger'
     default: return 'info'
   }
 }
 
 const isDiffEmpty = (diff?: ModifyApplyDiff) => {
   if (!diff) return true
-  if (diff.infoFields?.length) return false
+  if (diff.printCancellation || diff.infoFields?.length) return false
   if (diff.items?.added?.length || diff.items?.deleted?.length || diff.items?.modified?.length) return false
   if (diff.imageData?.added?.length || diff.imageData?.deleted?.length) return false
   if (diff.imageReport?.added?.length || diff.imageReport?.deleted?.length) return false
@@ -222,30 +244,42 @@ const getChangeTypeLabel = (type?: string) => {
   }
 }
 
+let fetchRequest = 0
 const fetchDetail = async () => {
+  const request = ++fetchRequest
+  detail.value = null
   if (!props.applyId) return
   detailLoading.value = true
   try {
     const res = await modifyApplyDetail(props.applyId)
-    detail.value = res
+    if (request === fetchRequest) detail.value = res
   } catch {
   } finally {
-    detailLoading.value = false
+    if (request === fetchRequest) detailLoading.value = false
   }
 }
 
-watch(visible, async (v) => {
+watch(() => [visible.value, props.applyId] as const, async ([v]) => {
   if (v) {
     auditRemark.value = ''
     await fetchDetail()
+  } else {
+    ++fetchRequest
+    detail.value = null
   }
-})
+}, { immediate: true })
 
 const handleClose = () => {
   visible.value = false
 }
 
 const handleApprove = async () => {
+  if (approvalBlocked.value || !detail.value || approveLoading.value || rejectLoading.value) return
+  const applyId = props.applyId
+  const ids = detail.value.currentPrintCancellation?.cards.map(card => card.id)
+  const remark = auditRemark.value
+  const request = fetchRequest
+  approveLoading.value = true
   try {
     await ElMessageBox.confirm('确认审核通过该修改申请？', '审核确认', {
       confirmButtonText: '确认通过',
@@ -253,37 +287,47 @@ const handleApprove = async () => {
       type: 'success',
     })
   } catch {
+    approveLoading.value = false
     return
   }
-  approveLoading.value = true
   try {
-    await modifyApplyAudit(props.applyId, 1, auditRemark.value)
+    if (!visible.value || props.applyId !== applyId || request !== fetchRequest) return
+    await modifyApplyAudit(applyId, 1, remark, ids)
+    if (request !== fetchRequest) return
     ElMessage.success('审核通过')
     emit('success')
     handleClose()
   } catch {
+    if (ids && props.applyId === applyId && visible.value) await fetchDetail()
   } finally {
     approveLoading.value = false
   }
 }
 
 const handleReject = async () => {
-  if (!auditRemark.value.trim()) {
+  if (!detail.value || approveLoading.value || rejectLoading.value) return
+  const remark = auditRemark.value.trim()
+  const applyId = props.applyId
+  const request = fetchRequest
+  if (!remark) {
     ElMessage.warning('请填写驳回原因')
     return
   }
+  rejectLoading.value = true
   try {
-    await ElMessageBox.confirm(`确认驳回该修改申请？\n驳回原因：${auditRemark.value}`, '审核确认', {
+    await ElMessageBox.confirm(`确认驳回该修改申请？\n驳回原因：${remark}`, '审核确认', {
       confirmButtonText: '确认驳回',
       cancelButtonText: '取消',
       type: 'warning',
     })
   } catch {
+    rejectLoading.value = false
     return
   }
-  rejectLoading.value = true
   try {
-    await modifyApplyAudit(props.applyId, 2, auditRemark.value)
+    if (!visible.value || props.applyId !== applyId || request !== fetchRequest) return
+    await modifyApplyAudit(applyId, 2, remark)
+    if (request !== fetchRequest) return
     ElMessage.success('已驳回')
     emit('success')
     handleClose()

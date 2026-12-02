@@ -31,6 +31,9 @@
                   <el-option label="否（仅设计服务）" :value="0" />
                   <el-option label="否（异地打印）" :value="2" />
                 </el-select>
+                <p v-if="printCancellationRequested" role="status">
+                  {{ isAdminOrCompanyAdmin ? '取消本地打印需由业务员或设计师提交修改申请。' : '仅在整单尚未认领且无作业记录时可申请。审核期间暂停首次认领，通过后取消待生产任务。' }}
+                </p>
               </el-form-item>
             </el-col>
             <el-col :span="8">
@@ -234,7 +237,7 @@
         下一步，上传附件
       </el-button>
       <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary"
-        @click="handleModifyNext" :loading="saving" :disabled="!formInitialized">
+        @click="handleModifyNext" :loading="saving" :disabled="!formInitialized || (printCancellationRequested && isAdminOrCompanyAdmin)">
         下一步，修改附件
       </el-button>
       <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary" @click="handleSaveModified"
@@ -402,6 +405,8 @@ const canEditNeedsPhysicalDelivery = computed(() => {
   if (isAdminOrCompanyAdmin.value) return true
   return salesmanOrDesignerCanEdit.value
 })
+const printCancellationRequested = computed(() => props.orderData?.phase === 20 &&
+  [2010, 2020, 2030].includes(props.orderData.status) && props.orderData.needsPhysicalDelivery === 1 && form.needsPhysicalDelivery === 0)
 const canEditBusinessTypeInModify = computed(() => {
   if (!isModifyMode.value) return true
   if (isAdminOrCompanyAdmin.value) return true
@@ -1109,9 +1114,7 @@ const onPostalChange = (val: number) => {
   }
 }
 
-// 异地打印(2)等同于否(0)，传给后端时需要转换
-const onNeedsPhysicalDeliveryChange = (val: number) => {
-  // 仅本地记录用户选择的值，提交时会在 buildSubmitData/buildModifyFullPayload 中转换
+const onNeedsPhysicalDeliveryChange = () => {
   // 交付方式变化会影响总耗时（是否计入生产时长），需刷新超时段提示
   refreshItemsWorkHoursTip(false)
 }
@@ -1219,6 +1222,10 @@ const buildModifyFullPayload = (): OrderModifyFullDTO => {
 }
 
 const handleSaveModified = async () => {
+  if (isAdminOrCompanyAdmin.value && printCancellationRequested.value) {
+    ElMessage.warning('取消本地打印需由业务员或设计师提交修改申请')
+    return
+  }
   if (!validateModifyForm()) return
   if (!(await confirmTightDelivery())) return
   if (!props.orderData) return
