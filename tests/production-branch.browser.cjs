@@ -150,8 +150,12 @@ const assert = require('node:assert/strict')
       status: id === 41 ? 3030 : packaging ? 5050 : 5010,
       recordNo: 'FC-' + id,
       designPackageCode: '包-' + id,
-      totalProductCount: 3,
-      products: [],
+      totalProductCount: id === 42 ? 2 : 3,
+      products: id === 42 ? [
+        { id: 421, productNo: 'GUIDE-01', fileName: '定位导板.stl',
+          modelFileNames: ['定位导板.stl', '槽10.stl', '槽11.stl', '槽12.stl', '槽13.stl', '槽14.stl'] },
+        { id: 422, productNo: 'GUIDE-02', fileName: '截骨导板.stl' },
+      ] : [],
       processingApplicationId: id === 41 ? null : 17,
       processingApplicationFile:
         id === 41
@@ -925,6 +929,12 @@ const assert = require('node:assert/strict')
       await flow.waitFor({ state: 'hidden' })
       await page.goto(base + '/#/manufacture?detailId=42&action=preview')
       await page.getByText('合成邮寄地址', { exact: true }).waitFor()
+      await page.getByText('2 件成品 · 7 个模型', { exact: true }).waitFor()
+      const cards = page.locator('.dwd-rebuild-card')
+      assert.equal(await cards.count(), 2)
+      assert.deepEqual(await cards.filter({ hasText: 'GUIDE-01' }).getByRole('listitem').allTextContents(),
+        ['定位导板.stl', '槽10.stl', '槽11.stl', '槽12.stl', '槽13.stl', '槽14.stl'])
+      assert.deepEqual(await cards.filter({ hasText: 'GUIDE-02' }).getByRole('listitem').allTextContents(), ['截骨导板.stl'])
       await page
         .getByLabel('加工申请单文件')
         .getByRole('button', { name: '预览', exact: true })

@@ -230,27 +230,28 @@
         </section>
 
         <!-- 03 产品列表 -->
-        <section class="form-section" v-if="detail.products && detail.products.length > 0">
+        <section class="form-section" v-if="detailProducts.length">
           <div class="form-section-header">
             <span class="form-section-num">03</span>
             <span class="form-section-line"></span>
             <span class="form-section-title">产品列表</span>
-            <span class="form-section-count">{{ detail.products.length }}</span>
+            <span class="form-section-count">{{ detailProducts.length }} 件成品 · {{ modelCount }} 个模型</span>
           </div>
           <div class="dwd-rebuild-grid">
-            <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
+            <div v-for="item in detailProducts" :key="item.id" class="dwd-rebuild-card">
               <div class="dwd-rebuild-card__header">
-                <!-- <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag> -->
-                <div class="dwd-rebuild-card__name">{{ item.fileName }}</div>
+                <div class="dwd-rebuild-card__name">{{ item.productName || '成品' }}</div>
               </div>
               <div class="dwd-rebuild-card__reqs">
                 <div class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">编号</span>
                   <span class="dwd-rebuild-req__text">{{ item.productNo }}</span>
                 </div>
-                <div v-if="item.productName" class="dwd-rebuild-req">
-                  <span class="dwd-rebuild-req__tag">产品名称</span>
-                  <span class="dwd-rebuild-req__text">{{ item.productName }}</span>
+                <div v-if="item.modelFileNames.length" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">打印模型</span>
+                  <ul class="dwd-model-files">
+                    <li v-for="(name, index) in item.modelFileNames" :key="index">{{ name }}</li>
+                  </ul>
                 </div>
                 <div v-if="item.materialName" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">材料</span>
@@ -335,6 +336,11 @@ const visible = computed({
 const loading = ref(false)
 const downloading = ref(false)
 const detail = ref<ProductionRecordDetailVO | null>(null)
+const detailProducts = computed(() => (detail.value?.products ?? []).map(product => ({
+  ...product,
+  modelFileNames: product.modelFileNames?.length ? product.modelFileNames : (product.fileName ? [product.fileName] : []),
+})))
+const modelCount = computed(() => detailProducts.value.reduce((total, product) => total + product.modelFileNames.length, 0))
 
 const editingProductId = ref<number | null>(null)
 const editingUdiCode = ref('')
@@ -801,6 +807,16 @@ const saveUdi = async (productId: number) => {
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-all;
+}
+
+.dwd-model-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: #475569;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 // ── Progress Steps ─────────────────────────────────────────────────────────────

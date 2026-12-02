@@ -24,6 +24,7 @@ export interface ProductionProductVO {
   specName: string
   materialName: string
   fileName: string
+  modelFileNames?: string[]
   weight?: number
   status: string
   qcResult: string | null
