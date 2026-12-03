@@ -1,3 +1,4 @@
+import { mergeOrderDisplayColumns } from '../utils/orderDisplayColumns'
 import { buildSignHeaders } from '@/utils/signature'
 import $axios from '@/utils/http'
 import type { ImageFileVO } from './order'
@@ -201,6 +202,7 @@ export interface PackageListItem {
   packageSeq: number
   fileId: string
   fileName: string
+  downloadUrl?: string
   fileUrl: string
   fileSize: number
   fileCount: number
@@ -360,10 +362,14 @@ export async function designWorkorderCompleteDesign(orderId: number, version: nu
 /** 获取当前用户列配置 */
 export async function designColumnConfigGet(): Promise<DesignColumnConfigVO> {
   const res: any = await $axios('/design/column-config', { method: 'get' })
-  return (res?.data || res) as DesignColumnConfigVO
+  const config = (res?.data || res) as DesignColumnConfigVO
+  return { ...config, columns: mergeOrderDisplayColumns(config.columns ?? [], 'orderCode', '订单编号') }
 }
 
 /** 保存用户列配置 */
+export const designColumnConfigReset = () =>
+  $axios('/design/column-config', { method: 'delete' })
+
 export const designColumnConfigSave = (data: DesignColumnConfigSaveDTO) =>
   $axios.post('/design/column-config', data)
 

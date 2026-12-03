@@ -18,10 +18,13 @@
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
             </svg>
-            <span>{{ fileName || '文件预览' }}</span>
+            <span>{{ file?.fileName || '文件预览' }}</span>
           </div>
         </div>
-        <vue-office-excel :src="fileBlob" :key="fileBlobUrl" class="xlsx-preview__viewer" />
+        <vue-office-excel v-if="previewType === 'workbook'" :src="fileBlob" :key="fileBlobUrl" class="xlsx-preview__viewer" />
+        <iframe v-else-if="previewType === 'application/pdf'" :src="fileBlobUrl" title="PDF 文书预览" class="document-preview" />
+        <img v-else-if="previewType.startsWith('image/')" :src="fileBlobUrl" :alt="file?.fileName" class="document-image" />
+        <p v-else>此格式暂不支持在线预览，请下载后查看。</p>
       </template>
     </div>
   </dialog-modal>
@@ -32,12 +35,12 @@ import { ref, computed, watch } from 'vue'
 import VueOfficeExcel from '@vue-office/excel'
 import '@vue-office/excel/lib/index.css'
 import dialogModal from '@/components/dialogModal.vue'
+import type { FileInfo } from '@/api/production'
 import { Session } from '@/utils/storage'
 
 const props = defineProps<{
   modelValue: boolean
-  fileUrl: string | null
-  fileName?: string
+  file: FileInfo | null
 }>()
 
 const emit = defineEmits<{ (e: 'update:modelValue', val: boolean): void }>()
@@ -52,43 +55,60 @@ const loadError = ref('')
 const fileBlob = ref<Blob | null>(null)
 const fileBlobUrl = ref('')
 
-const loadFile = async () => {
-  if (!props.fileUrl) return
-  loading.value = true
-  loadError.value = ''
-  fileBlob.value = null
-  if (fileBlobUrl.value) { URL.revokeObjectURL(fileBlobUrl.value); fileBlobUrl.value = '' }
-  try {
-    const token = Session.get('token') || ''
-    const url = props.fileUrl.startsWith('http')
-      ? props.fileUrl
-      : props.fileUrl.startsWith('/static/') || props.fileUrl.startsWith('/public/')
-        ? props.fileUrl
-        : `/yi${props.fileUrl}?satoken=${encodeURIComponent(token)}`
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const blob = await response.blob()
-    fileBlobUrl.value = URL.createObjectURL(blob)
-    fileBlob.value = blob
-  } catch (err: any) {
-    loadError.value = err?.message || '无法加载文件'
-  } finally {
-    loading.value = false
+const previewType = ref('')
+const mimeTypes: Record<string, string> = {
+  pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
+  xlsx: 'workbook',
+}
+function getPreviewType(file: FileInfo, responseType: string) {
+  const extension = file.fileExt || file.fileName?.match(/\.([^.]+)$/)?.[1]
+    || file.fileUrl.split(/[?#]/)[0]?.match(/\.([^./]+)$/)?.[1]
+  if (extension && mimeTypes[extension.toLowerCase()]) return mimeTypes[extension.toLowerCase()]!
+  for (const type of [file.fileType, responseType]) {
+    const mime = type?.split(';')[0]?.trim().toLowerCase()
+    if (mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') return 'workbook'
+    if (mime && Object.values(mimeTypes).includes(mime)) return mime
   }
+  return ''
 }
 
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    loadFile()
-  } else {
-    fileBlob.value = null
-    if (fileBlobUrl.value) { URL.revokeObjectURL(fileBlobUrl.value); fileBlobUrl.value = '' }
-    loadError.value = ''
+watch(() => [props.modelValue, props.file] as const, async ([open, file], _, onCleanup) => {
+  fileBlob.value = null
+  fileBlobUrl.value = ''
+  loadError.value = ''
+  if (!open || !file?.fileUrl) return
+  const controller = new AbortController()
+  let objectUrl = ''
+  onCleanup(() => {
+    controller.abort()
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+  })
+  loading.value = true
+  try {
+    const raw = file.fileUrl
+    const direct = /^(?:https?:\/\/|\/(?:static|public|api|yi)\/)/i.test(raw)
+    const url = new URL(direct ? raw : '/yi/' + raw.replace(/^\/+/, ''), window.location.origin)
+    if (!direct) url.searchParams.set('satoken', Session.get('token') || '')
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const blob = await response.blob()
+    if (controller.signal.aborted) return
+    previewType.value = getPreviewType(file, blob.type)
+    fileBlob.value = blob
+    const type = previewType.value
+    objectUrl = URL.createObjectURL(type && type !== 'workbook' ? blob.slice(0, blob.size, type) : blob)
+    fileBlobUrl.value = objectUrl
+  } catch (err) {
+    if (!controller.signal.aborted) loadError.value = err instanceof Error ? err.message : '无法加载文件'
+  } finally {
+    if (!controller.signal.aborted) loading.value = false
   }
-})
+}, { immediate: true })
 </script>
 
 <style lang="scss" scoped>
+.document-preview { width: 100%; height: 65vh; border: 0; }
+.document-image { display: block; max-width: 100%; max-height: 65vh; margin: auto; }
 .xlsx-preview {
   padding: 20px;
 }

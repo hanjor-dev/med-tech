@@ -73,7 +73,7 @@ const visible = computed({
   set: (val) => { if (!val) handleClose() },
 })
 
-const subtitle = computed(() => props.order.id ? `订单号：${props.order.orderCode}` : '')
+const subtitle = computed(() => props.order.orderCode ? `订单号：${props.order.orderCode}` : '')
 const width = '960px'
 
 // ─────────────────────────────────────────────────────────────────
@@ -161,13 +161,13 @@ const formatFileSize = (bytes: number): string => {
 // File type config
 // ─────────────────────────────────────────────────────────────────
 const buildPackageNameRule = (orderCode: string | undefined) => {
-  if (!orderCode) return undefined
+  if (!orderCode) return () => '缺少订单编号，无法上传数据包'
   const safePrefix = orderCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const pattern = new RegExp(`^${safePrefix}[-–— ]+\\d+`, 'u')
+  const pattern = new RegExp(`^${safePrefix}-[0-9]{1,9}$`, 'u')
   return (fileName: string) => {
     const base = fileName.includes('.') ? fileName.slice(0, fileName.lastIndexOf('.')) : fileName
     if (!pattern.test(base)) {
-      return `文件名格式不正确，需为订单编号+数字的格式`
+      return `文件名格式不正确，需为订单编号-1至9位数字`
     }
     return null
   }
@@ -234,7 +234,7 @@ const printPackageConfig = computed<FileTypeConfig>(() => {
         fileName: pkg.fileName,
         status: 'success',
         size: pkg.fileSize,
-        url: pkg.fileUrl,
+        url: pkg.downloadUrl,
         fileId: pkg.fileId,
         fileSizeText: formatFileSize(pkg.fileSize),
         packageNo: `包 ${pkg.packageSeq ?? idx + 1}`,
@@ -298,7 +298,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
         fileName: m.fileName,
         status: 'success',
         size: m.fileSize,
-        url: m.fileUrl,
+        url: m.downloadUrl,
         fileId: m.fileId,
         fileSizeText: formatFileSize(m.fileSize),
         response: { code: 200 },
@@ -341,7 +341,7 @@ const fileTypes = computed<FileTypeConfig[]>(() => [
         fileName: report.fileName,
         status: 'success' as const,
         size: report.fileSize,
-        url: report.fileUrl,
+        url: report.downloadUrl,
         fileId: report.id,
         fileSizeText: formatFileSize(report.fileSize),
         response: { code: 200 },
@@ -410,12 +410,12 @@ const handleConfirm = async () => {
     const remark = remarkChanged.value ? modelRemark.value.trim() : undefined
     if (props.order.id && newModelFileIds.length > 0) {
       const linkedModels = await designModelLink(props.order.id, newModelFileIds, remark)
-      const linkedByFileId = new Map(linkedModels.map(model => [String(model.fileId), model]))
+      const linkedByFileId = new Map<string, ModelListItem>(linkedModels.map((model: ModelListItem) => [String(model.fileId), model]))
       for (const file of modelFiles) {
         const model = linkedByFileId.get(String(file.fileId))
         if (!model) continue
         file.id = model.id
-        file.url = model.fileUrl
+        file.url = model.downloadUrl
         file.isExisting = true
       }
     } else if (props.order.id && remark !== undefined) {

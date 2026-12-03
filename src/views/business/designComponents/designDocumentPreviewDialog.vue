@@ -223,6 +223,8 @@ import { getDictOptions } from '@/utils/dict'
 
 interface DocVersionItem {
   productCategory?: string | null
+  templateWorkbook?: boolean | null
+  revisedWorkbook?: boolean | null
   templateFileId: string | null
   id: number
   version: string
@@ -555,25 +557,32 @@ const switchTab = async (tab: 'instruction' | 'drawing') => {
   await loadCurrentDocuments()
 }
 
-const handlePreview = () => {
-  const url = previewUrl.value
-  if (!url) {
+function openDocumentPreview(item: DocVersionItem | null, title: string) {
+  const url = item?.revisedFileUrl || item?.templateFileUrl
+  if (!item || !url) {
     ElMessage.warning('预览地址不可用')
     return
   }
-  // .xlsx 文件走内嵌预览
-  if (url.endsWith('.xlsx') || url.includes('.xlsx')) {
-    xlsxPreviewUrl.value = url
-    xlsxPreviewFileType.value = activeTab.value === 'drawing' ? 'drawing' : 'instruction'
-    xlsxPreviewFileName.value = `${activeTab.value === 'drawing' ? '图纸' : '指令单'} ${currentData.value?.version || ''}`
-    xlsxPreviewStorageId.value = currentData.value?.fileId ?? undefined
-    xlsxPreviewFileId.value = currentData.value?.id
-    xlsxPreviewConfirmed.value = currentData.value?.isConfirmed === 1
-    xlsxPreviewProductCategory.value = activeTab.value === 'drawing' ? currentDrawCategory.value : undefined
-    showXlsxPreview.value = true
-  } else {
+  const workbook = item.revisedFileUrl ? item.revisedWorkbook : item.templateWorkbook
+  // 兼容未返回类型的接口。生成文书是 XLSX，旧版直链仍按文件扩展名处理。
+  const extension = new URL(url, window.location.href).pathname.match(/\.([^.\/]+)$/)?.[1]
+  if (!(workbook ?? (!extension || extension.toLowerCase() === 'xlsx'))) {
     window.open(url, '_blank', 'noopener,noreferrer')
+    return
   }
+  xlsxPreviewUrl.value = url
+  xlsxPreviewFileType.value = activeTab.value
+  xlsxPreviewFileName.value = title
+  xlsxPreviewStorageId.value = (item.revisedFileUrl ? item.revisedFileId : item.templateFileId || item.fileId) ?? undefined
+  xlsxPreviewFileId.value = item.id
+  xlsxPreviewConfirmed.value = item.isConfirmed === 1
+  xlsxPreviewProductCategory.value = activeTab.value === 'drawing' ? currentDrawCategory.value : undefined
+  showXlsxPreview.value = true
+}
+
+const handlePreview = () => {
+  const label = activeTab.value === 'drawing' ? '图纸' : '指令单'
+  openDocumentPreview(currentData.value, `${label} ${currentData.value?.version || ''}`)
 }
 
 const handleDownload = () => {
@@ -610,25 +619,7 @@ const handleDownloadFile = (downloadUrl: string, fileUrl: string, fileName: stri
   document.body.removeChild(a)
 }
 
-const handleHistoryPreview = (item: DocVersionItem) => {
-  const url = item.revisedFileUrl || item.templateFileUrl || null
-  if (!url) {
-    ElMessage.warning('预览地址不可用')
-    return
-  }
-  if (url.endsWith('.xlsx') || url.includes('.xlsx')) {
-    xlsxPreviewUrl.value = url
-    xlsxPreviewFileType.value = activeTab.value === 'drawing' ? 'drawing' : 'instruction'
-    xlsxPreviewFileName.value = `版本 ${item.version}`
-    xlsxPreviewStorageId.value = item.revisedFileId || item.templateFileId || undefined
-    xlsxPreviewFileId.value = item.id
-    xlsxPreviewConfirmed.value = item.isConfirmed === 1
-    xlsxPreviewProductCategory.value = activeTab.value === 'drawing' ? currentDrawCategory.value : undefined
-    showXlsxPreview.value = true
-  } else {
-    window.open(url, '_blank', 'noopener,noreferrer')
-  }
-}
+const handleHistoryPreview = (item: DocVersionItem) => openDocumentPreview(item, `版本 ${item.version}`)
 
 const handleHistoryDownload = (item: DocVersionItem) => {
   const downloadUrl = item.templateDownloadUrl || ''

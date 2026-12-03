@@ -14,6 +14,7 @@ interface ProductionPackage {
 export interface ProductionOrder {
   id: number
   orderCode: string
+  patientName?: string
   orderType: number
   needsPhysicalDelivery: number | null
   status: number

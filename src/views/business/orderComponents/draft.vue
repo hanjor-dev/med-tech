@@ -86,7 +86,7 @@
     @prev="onUploadPrev" />
 
   <!-- 草稿查看弹窗：复用 OrderDetailDialog -->
-  <order-detail-dialog v-model="showViewDialog" :order="viewData" />
+  <order-detail-dialog draft v-model="showViewDialog" :order="viewData" />
 </template>
 
 <script setup lang="ts">

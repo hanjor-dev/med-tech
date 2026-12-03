@@ -5,6 +5,7 @@
         <div class="card-header">
           <div class="card-title">订单列表</div>
           <div class="header-actions">
+              <el-button link size="small" :loading="resettingColumns" @click="restoreColumns">恢复默认列</el-button>
             <el-button link type="primary" size="small" @click="handleExport" v-permission="'order:BatchExport'">
               <el-icon>
                 <Download />
@@ -25,7 +26,8 @@
           <!-- 动态列 -->
           <template v-for="col in visibleColumns" :key="col.field">
             <!-- 订单编号-->
-            <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" width="130">
+            <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label"
+              :width="col.width ?? 130" :fixed="col.fixed === 'left' || col.fixed === 'right' ? col.fixed : undefined">
               <template #header>
                 <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
                   @click="handleColumnSort(col)">
@@ -692,7 +694,6 @@
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="二维码" class="qrcode-img" />
-      <!-- <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div> -->
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -708,6 +709,8 @@
 </template>
 
 <script setup lang="ts">
+import { reorderVisibleColumns } from '@/utils/orderDisplayColumns'
+import { useColumnPreferences } from '@/utils/useColumnPreferences'
 import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -725,14 +728,14 @@ import orderExportDialog from './orderExportDialog.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import cancelApplyHistoryDialog from './cancelApplyHistoryDialog.vue'
 import designerAssignDialog from '../designComponents/designerAssignDialog.vue'
-import QRCode from 'qrcode'
+import { buildShareQrImage } from '../../../utils/shareQrImage'
 import { useUserInfo } from '@/stores/userInfo'
 import $axios from '@/utils/http'
 import {
   orderPageQuery,
   orderDetail,
   checkOrderCanModify,
-  columnConfigSave,
+  columnConfigSave, columnConfigReset,
   orderSubmit,
   orderWithdraw,
   orderDelete,
@@ -929,18 +932,10 @@ const initColumnSortable = () => {
       const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
-      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
-      columnConfigSave({
-        columns: allColumns.value.map(c => ({
-          key: c.field,
-          label: c.label,
-          field: c.field,
-          visible: c.visible,
-          width: c.width,
-          sort: c.sort,
-        })),
-      }).catch(() => ElMessage.error('列顺序保存失败'))
+      allColumns.value = reorderVisibleColumns(allColumns.value, cols)
+      saveColumnOrder(() => columnConfigSave({
+        columns: allColumns.value.map(({ sortField, ...column }) => column),
+      }))
     },
   })
 }
@@ -964,6 +959,8 @@ const defaultColumns = [
   { field: 'expectedDeliveryDate', label: '期望交付', visible: true, width: 120, sortField: 'expectedDeliveryDate' },
   { field: 'estimatedCost', label: '预计费用', visible: true, width: 110, sortField: 'estimatedCost' },
 ]
+
+const { resettingColumns, saveColumnOrder, restoreColumns } = useColumnPreferences(columnConfigReset, () => loadColumnConfig())
 
 const loadColumnConfig = async () => {
   destroyColumnSortable()
@@ -1220,89 +1217,30 @@ const showOrderDetail = ref(false)
 
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
-const qrCodePatientName = ref('')
-const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
 const qrCodeShareImage = ref('')
 
+let qrRequest = 0
 const handleEncodeView = async (row: OrderVO) => {
+  const request = ++qrRequest
+  showQRCodeDialog.value = false
   try {
-    qrCodeOrderCode.value = row.orderCode || ''
-    qrHospitalName.value = row.hospitalName || ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
     const orderId = res.paths.stlList.params.orderId
     const param = {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
-    qrCodePatientName.value = row.patientName || ''
-    qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
-      width: 240,
-      margin: 3,
-      errorCorrectionLevel: 'H',
-      color: {
-        dark: '#000000',
-      },
-    })
-    await nextTick()
-    await buildShareQrImage(qrCodeShareImage.value)
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    const png = await buildShareQrImage(url, row.orderCode || '', row.patientName || '')
+    if (request !== qrRequest) return
+    qrHospitalName.value = row.hospitalName || ''
+    qrCodeUrl.value = url
+    qrCodeShareImage.value = png
     showQRCodeDialog.value = true
   } catch {
+    if (request === qrRequest) ElMessage.error('获取二维码失败')
   }
-}
-
-const buildShareQrImage = async (qrDataUrl: string) => {
-  const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = qrDataUrl
-  })
-
-  const padding = 12
-  const width = qrImg.width
-  const footerHeight = 20
-  const height = qrImg.height + padding * 2 + footerHeight
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, width, height)
-
-  const qrX = (width - qrImg.width) / 2
-  const qrY = padding
-  ctx.drawImage(qrImg, qrX, qrY, qrImg.width, qrImg.height)
-
-  const cx = width / 2
-  const cy = qrY + qrImg.height / 2
-  const label = 'JOYE'
-  const labelFont = 'bold 20px Fira Code'
-  ctx.font = labelFont
-  const metrics = ctx.measureText(label)
-  const labelW = metrics.width + 16
-  const labelH = 30
-  ctx.fillStyle = '#ffffff'
-  ctx.beginPath()
-  ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
-  ctx.fill()
-  ctx.fillStyle = '#dbb96c'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(label, cx, cy)
-
-  const lineHeight = 10
-  const nameY = qrY + qrImg.height + lineHeight * 1.1
-  ctx.fillStyle = '#374151'
-  ctx.font = 'bold 14px sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
-
-
-  qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
 
 const copyUrl = async () => {

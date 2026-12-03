@@ -29,6 +29,7 @@
           <div class="card-header">
             <div class="card-title">工单列表</div>
             <div class="header-actions">
+              <el-button link size="small" :loading="resettingColumns" @click="restoreColumns">恢复默认列</el-button>
               <el-button link type="primary" size="small" @click="handleExport" v-permission="'design:WorkExport'">
                 <el-icon>
                   <Download />
@@ -49,7 +50,7 @@
             <template v-for="col in visibleColumns" :key="col.field">
               <!-- 订单编号 -->
               <el-table-column v-if="col.field === 'orderCode'" :prop="col.field" :label="col.label" :width="col.width"
-                :min-width="!col.width ? 170 : undefined">
+                :min-width="!col.width ? 170 : undefined" :fixed="col.fixed">
                 <template #header>
                   <span class="th-inner" :class="{ 'th-inner--sortable': !!col.sortField }"
                     @click="handleColumnSort(col)">
@@ -392,7 +393,6 @@
     @modal-close="showQRCodeDialog = false">
     <div class="qrcode-wrapper">
       <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="QR Code with Text" class="final-qr" />
-      <!-- <div v-if="qrCodePatientName" class="qrcode-patient-name">{{ qrCodeOrderCode }}-{{ qrCodePatientName }}</div> -->
     </div>
     <template #footer-btn>
       <el-button type="primary" @click="copyUrl">复制链接</el-button>
@@ -403,6 +403,8 @@
 </template>
 
 <script setup lang="ts">
+import { reorderVisibleColumns } from '@/utils/orderDisplayColumns'
+import { useColumnPreferences } from '@/utils/useColumnPreferences'
 import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, watch, nextTick, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -425,13 +427,13 @@ import ProcessingApplicationDialog from './designComponents/processingApplicatio
 import { appendDesignStatuses, isLocalPhysical, isOpenBatch, processingAction, productionMenu, productionTypesForOrder, type ProductionBatch, type ProductionOrder, type ProductionSubmenu } from './productionBranch'
 import designPrintInfoDialog from './designComponents/designPrintInfoDialog.vue'
 import designDocumentPreviewDialog from './designComponents/designDocumentPreviewDialog.vue'
-import * as QRCode from 'qrcode'
+import { buildShareQrImage } from '../../utils/shareQrImage'
 import {
   designModelList,
   designWorkorderPage,
   designWorkorderStatistics,
   designColumnConfigGet,
-  designColumnConfigSave,
+  designColumnConfigSave, designColumnConfigReset,
   designWorkorderExport,
   designWorkorderUploadQrImage,
   designWorkorderGetQrImage,
@@ -472,17 +474,14 @@ const pager = reactive({
 
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
-const qrCodePatientName = ref('')
-const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
 const qrCodeShareImage = ref('')
-const qrCodeCurrentRow = ref<DesignWorkorderVO | null>(null)
 
+let designActionRequest = 0
 const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
+  const request = ++designActionRequest
+  showQRCodeDialog.value = false
   try {
-    qrCodeCurrentRow.value = row
-    qrCodeOrderCode.value = row.orderCode || ''
-    qrHospitalName.value = row.hospitalName || ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
     const orderId = res.paths.stlList.params.orderId
     const param = {
@@ -490,72 +489,16 @@ const handleQrCodeGenerate = async (row: DesignWorkorderVO) => {
     }
     const encoded = btoa(JSON.stringify(param))
     const { remark } = await designModelList(row.id)
-    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}&remark=${encodeURIComponent(remark ?? '')}`
-    qrCodePatientName.value = row.patientName || ''
-    qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
-      width: 240,
-      margin: 3,
-      errorCorrectionLevel: 'H',
-      color: {
-        dark: '#000000',
-      },
-    })
-    await nextTick()
-    await buildShareQrImage(qrCodeShareImage.value)
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}&remark=${encodeURIComponent(remark ?? '')}`
+    const png = await buildShareQrImage(url, row.orderCode || '', row.patientName || '')
+    if (request !== designActionRequest) return
+    qrHospitalName.value = row.hospitalName || ''
+    qrCodeUrl.value = url
+    qrCodeShareImage.value = png
     showQRCodeDialog.value = true
   } catch {
+    if (request === designActionRequest) ElMessage.error('获取二维码失败')
   }
-}
-
-const buildShareQrImage = async (qrDataUrl: string) => {
-  const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = qrDataUrl
-  })
-
-  const padding = 12
-  const width = qrImg.width
-  const footerHeight = 20
-  const height = qrImg.height + padding * 2 + footerHeight
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, width, height)
-
-  const qrX = (width - qrImg.width) / 2
-  const qrY = padding
-  ctx.drawImage(qrImg, qrX, qrY, qrImg.width, qrImg.height)
-
-  const cx = width / 2
-  const cy = qrY + qrImg.height / 2
-  const label = 'JOYE'
-  const labelFont = 'bold 20px Fira Code'
-  ctx.font = labelFont
-  const metrics = ctx.measureText(label)
-  const labelW = metrics.width + 16
-  const labelH = 30
-  ctx.fillStyle = '#ffffff'
-  ctx.beginPath()
-  ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
-  ctx.fill()
-  ctx.fillStyle = '#dbb96c'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(label, cx, cy)
-
-  const lineHeight = 10
-  const nameY =  qrY + qrImg.height + lineHeight * 1.1
-  ctx.fillStyle = '#374151'
-  ctx.font = 'bold 14px sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
-  qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
 
 const copyUrl = async () => {
@@ -688,7 +631,7 @@ const onFilterChange = (key: string, value: any) => {
     currentQuery.createTimeStart = value?.[0] || undefined
     currentQuery.createTimeEnd = value?.[1] || undefined
   } else {
-    ; (currentQuery as any)[key] = value || undefined
+    ; (currentQuery as any)[key] = value === '' ? undefined : value ?? undefined
   }
   pager.currentPage = 1
   fetchList()
@@ -707,7 +650,13 @@ const clearFilterState = () => {
 
 const handleFilterReset = () => {
   clearFilterState()
-  Object.assign(currentQuery, { pageNum: 1, pageSize: 20 })
+  Object.assign(currentQuery, {
+    orderCode: undefined,
+    isUrgent: undefined,
+    status: undefined,
+    createTimeStart: undefined,
+    createTimeEnd: undefined,
+  })
   pager.currentPage = 1
   fetchList()
 }
@@ -806,10 +755,10 @@ const initColumnSortable = () => {
       const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
-      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
-      designColumnConfigSave({
+      allColumns.value = reorderVisibleColumns(allColumns.value, cols)
+      saveColumnOrder(() => designColumnConfigSave({
         columns: allColumns.value.map(c => ({
+          ...c,
           field: c.field,
           label: c.label,
           visible: c.visible,
@@ -818,7 +767,7 @@ const initColumnSortable = () => {
           fixed: c.fixed,
           sortField: c.sortField,
         })),
-      }).catch(() => ElMessage.error('列顺序保存失败'))
+      }))
     },
   })
 }
@@ -828,12 +777,15 @@ const destroyColumnSortable = () => {
   columnSortable = null
 }
 
+const { resettingColumns, saveColumnOrder, restoreColumns } = useColumnPreferences(designColumnConfigReset, () => loadColumnConfig())
+
 const loadColumnConfig = async () => {
   destroyColumnSortable()
   try {
     const res = await designColumnConfigGet()
     if (res && res.columns && res.columns.length > 0) {
       allColumns.value = res.columns.map((col: any) => ({
+        ...col,
         field: col.field,
         label: col.label,
         visible: col.visible,
@@ -976,7 +928,6 @@ const refreshProductionData = () => {
   detailRevision.value++
   fetchList()
 }
-let designActionRequest = 0
 const upload = ref<{ order: ProductionOrder; batchId: number | null; request: number } | null>(null)
 const printInfoBatchId = ref<number | null>(null)
 const printInfoReadOnly = ref(false)
@@ -1099,7 +1050,7 @@ const handleDocumentPreview = async (row: ProductionOrder) => {
   try {
     const history = !isLocalPhysical(row) && productionTypesForOrder(row).length > 0
     const currentQr = !history && await designWorkorderGetQrImage(row.id)
-    if (!history && !currentQr) {
+    if (!history && !currentQr && row.orderCode) {
       const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
       const orderId = res.paths.stlList.params.orderId
       const param = {
@@ -1107,17 +1058,8 @@ const handleDocumentPreview = async (row: ProductionOrder) => {
       }
       const encoded = btoa(JSON.stringify(param))
       const qrUrl = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
-      // 使用 qrcode 生成二维码
-      const base64Data = await QRCode.toDataURL(qrUrl, {
-        width: 240,
-        margin: 3,
-        errorCorrectionLevel: 'H',
-        color: {
-          dark: '#000000',
-        },
-      })
-      await buildShareQrImage(base64Data)
-      const uploadBase64 = qrCodeShareImage.value.split(',')[1]
+      const png = await buildShareQrImage(qrUrl, row.orderCode || '', row.patientName || '')
+      const uploadBase64 = png.split(',')[1]
       const binaryString = atob(uploadBase64)
       const bytes = new Uint8Array(binaryString.length)
       for (let i = 0; i < binaryString.length; i++) {

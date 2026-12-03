@@ -129,7 +129,9 @@ const handleAuditSuccess = () => {
 
 // ── 数据加载 ─────────────────────────────────────────────────────────
 
+let listRequest = 0
 const fetchList = async () => {
+  const request = ++listRequest
   loading.value = true
   try {
     const params: ModifyApplyQuery = {
@@ -144,10 +146,11 @@ const fetchList = async () => {
     }
     delete (params as any).applyTime
     const res = await modifyApplyList(params)
+    if (request !== listRequest) return
     list.value = res.records
     pager.totalCount = res.total
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 
@@ -156,8 +159,13 @@ const handlePageChange = (page: number) => {
   fetchList()
 }
 
+const refreshList = () => {
+  pager.currentPage = 1
+  return fetchList()
+}
+
 defineExpose({
-  fetchList,
+  refreshList,
   openDetail,
 })
 const route = useRoute()
@@ -172,11 +180,6 @@ watch(() => route.query.detailId, (detailId) => {
     }
   }
 }, { immediate: true })
-
-watch(() => props.queryParams, () => {
-  pager.currentPage = 1
-  fetchList()
-}, { deep: true })
 
 onMounted(() => {
   fetchList()

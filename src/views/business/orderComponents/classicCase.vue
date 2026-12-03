@@ -121,14 +121,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { MoreFilled, View, Monitor, Link } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import { classicCaseDetail, classicCaseList, ClassicCaseListQuery, type ClassicCaseVO } from '@/api/order'
-import QRCode from 'qrcode'
+import { buildShareQrImage } from '../../../utils/shareQrImage'
 import $axios from '@/utils/http'
 import dayjs from 'dayjs'
 
@@ -174,88 +174,30 @@ const handleDicomView = async (row: ClassicCaseVO) => {
 
 const showQRCodeDialog = ref(false)
 const qrCodeUrl = ref('')
-const qrCodePatientName = ref('')
-const qrCodeOrderCode = ref('')
 const qrHospitalName = ref('')
 const qrCodeShareImage = ref('')
 
+let qrRequest = 0
 const handleEncodeView = async (row: ClassicCaseVO) => {
+  const request = ++qrRequest
+  showQRCodeDialog.value = false
   try {
-    qrCodeOrderCode.value = row.orderCode || ''
-    qrHospitalName.value = row.hospitalName || ''
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
     const orderId = res.paths.stlList.params.orderId
     const param = {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
-    qrCodePatientName.value = row.patientName || ''
-    qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
-      width: 240,
-      margin: 3,
-      errorCorrectionLevel: 'H',
-      color: {
-        dark: '#000000',
-      },
-    })
-    await nextTick()
-    await buildShareQrImage(qrCodeShareImage.value)
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    const png = await buildShareQrImage(url, row.orderCode || '', row.patientName || '')
+    if (request !== qrRequest) return
+    qrHospitalName.value = row.hospitalName || ''
+    qrCodeUrl.value = url
+    qrCodeShareImage.value = png
     showQRCodeDialog.value = true
   } catch {
+    if (request === qrRequest) ElMessage.error('获取二维码失败')
   }
-}
-
-const buildShareQrImage = async (qrDataUrl: string) => {
-  const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = qrDataUrl
-  })
-
-  const padding = 12
-  const width = qrImg.width
-  const footerHeight = 20
-  const height = qrImg.height + padding * 2 + footerHeight
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, width, height)
-
-  const qrX = (width - qrImg.width) / 2
-  const qrY = padding
-  ctx.drawImage(qrImg, qrX, qrY, qrImg.width, qrImg.height)
-
-  const cx = width / 2
-  const cy = qrY + qrImg.height / 2
-  const label = 'JOYE'
-  const labelFont = 'bold 20px Fira Code'
-  ctx.font = labelFont
-  const metrics = ctx.measureText(label)
-  const labelW = metrics.width + 16
-  const labelH = 30
-  ctx.fillStyle = '#ffffff'
-  ctx.beginPath()
-  ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
-  ctx.fill()
-  ctx.fillStyle = '#dbb96c'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(label, cx, cy)
-
-  const lineHeight = 10
-  const nameY = qrY + qrImg.height + lineHeight * 1.1
-  ctx.fillStyle = '#374151'
-  ctx.font = 'bold 14px sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
-
-  qrCodeShareImage.value = canvas.toDataURL('image/png')
 }
 
 const copyUrl = async () => {

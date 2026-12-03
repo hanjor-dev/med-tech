@@ -29,15 +29,13 @@
       </div>
     </template>
 
-    <template #filter-extra-actions>
-    </template>
-
     <!-- ══ 主表格面板 ══ -->
     <div class="page-body-panel">
       <el-card class="list-card" shadow="never">
         <template #header>
           <div class="card-header">
             <div class="card-title">产品检验列表</div>
+            <el-button link size="small" :loading="resettingColumns" @click="restoreColumns">恢复默认列</el-button>
             
             <el-input v-model="headerScanCode"
               placeholder="扫码枪扫描产品编号"
@@ -528,6 +526,8 @@
 </template>
 
 <script setup lang="ts">
+import { reorderVisibleColumns } from '@/utils/orderDisplayColumns'
+import { useColumnPreferences } from '@/utils/useColumnPreferences'
 import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -545,7 +545,7 @@ import {
   getQcList, getQcProducts, markProductPass,
   markProductFail, transferToPack,
   getDevicesByCenter, fillPackInfo, transferPackToStorage, getProductionRecordDetail,
-  qualityColumnConfigGet, qualityColumnConfigSave,
+  qualityColumnConfigGet, qualityColumnConfigSave, qualityColumnConfigReset,
   getQcStatistics,
   type CenterDeviceGroupVO, type ProductionColumnItem, type QcStatisticsVO,
 } from '@/api/production'
@@ -609,12 +609,13 @@ const initColumnSortable = () => {
       const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
-      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
-      qualityColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
+      allColumns.value = reorderVisibleColumns(allColumns.value, cols)
+      saveColumnOrder(() => qualityColumnConfigSave({ columns: allColumns.value }))
     },
   })
 }
+
+const { resettingColumns, saveColumnOrder, restoreColumns } = useColumnPreferences(qualityColumnConfigReset, () => loadColumnConfig())
 
 const loadColumnConfig = async () => {
   if (columnSortable) { columnSortable.destroy(); columnSortable = null }
@@ -685,17 +686,26 @@ const filteredTableData = computed(() => tableData.value)
 const pagedTableData = computed(() => tableData.value)
 
 // ========== Methods ==========
+const listFilters = () => ({
+  keyword: filterInputsData.orderNo.trim() || undefined,
+  recordNo: filterInputsData.productionCode.trim() || undefined,
+})
+
+let listRequest = 0
 const loadData = async () => {
+  const request = ++listRequest
   loading.value = true
   try {
-    const res = await getQcList({ pageNum: pageInfo.currentPage, pageSize: pageInfo.pageSize, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
+    const res = await getQcList({ ...listFilters(), pageNum: pageInfo.currentPage, pageSize: pageInfo.pageSize, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
+    if (request !== listRequest) return
     tableData.value = res.records ?? []
     pageInfo.totalCount = res.total ?? 0
   } catch (error) {
+    if (request !== listRequest) return
     ElMessage.error('加载质检列表失败')
     console.error('加载质检列表失败', error)
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 

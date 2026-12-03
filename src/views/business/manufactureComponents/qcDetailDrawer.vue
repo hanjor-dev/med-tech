@@ -49,8 +49,7 @@
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.productionBatchNo || '—' }}</div>
           <div class="dwd-order-grid__label">订单编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.orderCode || '—' }}</div>
-          <div class="dwd-order-grid__label">虚拟单号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.publicOrderCode || '—' }}</div>
+
           <div class="dwd-order-grid__label">数据包编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.designPackageCode || '—' }}</div>
           <div class="dwd-order-grid__label">产品总数</div>

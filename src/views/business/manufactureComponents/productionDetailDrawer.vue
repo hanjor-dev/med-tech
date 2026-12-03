@@ -67,8 +67,6 @@
           <div class="dwd-order-grid__label">订单编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.orderCode || '—' }}</div>
 
-          <div class="dwd-order-grid__label">虚拟单号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.publicOrderCode || '—' }}</div>
 
           <div class="dwd-order-grid__label">数据包编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.designPackageCode || '—' }}</div>
@@ -185,8 +183,8 @@
                 <span class="dwd-file-card__name">指令单</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" @click="previewFile(detail.instructionFile!.fileUrl, '指令单', 'instruction')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, (detail.patientName || '') + '指令单.xlsx')">下载</el-button>
+                <el-button size="small" @click="previewFile(detail.instructionFile!)">预览</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="downloadDocument(detail.instructionFile!)">下载</el-button>
               </div>
             </div>
             <div v-if="detail.drawingFile" class="dwd-file-card">
@@ -197,8 +195,8 @@
                 <span class="dwd-file-card__name">图纸</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" @click="previewFile(detail.drawingFile!.fileUrl, '图纸.xlsx', 'drawing')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, (detail.patientName || '') + '图纸.xlsx')">下载</el-button>
+                <el-button size="small" @click="previewFile(detail.drawingFile!)">预览</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="downloadDocument(detail.drawingFile!)">下载</el-button>
               </div>
             </div>
             <div v-if="detail.dataPackageFile" class="dwd-file-card">
@@ -222,8 +220,8 @@
                 <span class="dwd-file-card__name">{{ detail.flowCardFile.fileName || '流转卡' }}</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" @click="previewFile(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡', 'instruction')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.flowCardFile!.fileUrl, (detail.patientName || '') + (detail.flowCardFile!.fileName || '流转卡.xlsx'))">下载</el-button>
+                <el-button size="small" @click="previewFile(detail.flowCardFile!)">预览</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="downloadDocument(detail.flowCardFile!)">下载</el-button>
               </div>
             </div>
           </div>
@@ -308,7 +306,7 @@
     </div>
   </dialog-modal>
 
-  <file-preview-dialog v-model="previewVisible" :file-url="previewUrl" :file-name="previewFileName" />
+  <file-preview-dialog v-model="previewVisible" :file="previewDocument" />
 </template>
 
 <script setup lang="ts">
@@ -318,7 +316,8 @@ import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import ProcessingDocumentFile from '../designComponents/processingDocumentFile.vue'
 import FilePreviewDialog from './filePreviewDialog.vue'
-import { getProductionRecordDetail, downloadDesignPackage, batchUpdateUdi, type ProductionRecordDetailVO } from '@/api/production'
+import { getProductionRecordDetail, downloadDesignPackage, batchUpdateUdi, type FileInfo, type ProductionRecordDetailVO } from '@/api/production'
+import { downloadDisplayFile } from '@/utils/downloadDisplayFile'
 import { statusLabel, statusStyle } from '../statusConfig'
 import dayjs from 'dayjs'
 
@@ -387,16 +386,14 @@ watch(() => [props.modelValue, props.id] as const, async ([open, id], _, onClean
 watch(visible, (val) => { if (!val) { emit('update:modelValue', false); emit('close') } })
 
 const previewVisible = ref(false)
-const previewUrl = ref<string | null>(null)
-const previewFileName = ref('')
-const previewFileType = ref<'drawing' | 'instruction'>('instruction')
+const previewDocument = ref<FileInfo | null>(null)
 
-const previewFile = (url: string, name: string, type: 'drawing' | 'instruction') => {
-  previewUrl.value = url
-  previewFileName.value = name
-  previewFileType.value = type
+const previewFile = (file: FileInfo) => {
+  previewDocument.value = file
   previewVisible.value = true
 }
+
+const downloadDocument = (file: FileInfo) => downloadDisplayFile(file.downloadUrl, file.fileName)
 
 const triggerDownload = async (url: string, name: string) => {
   const response = await fetch(url)
