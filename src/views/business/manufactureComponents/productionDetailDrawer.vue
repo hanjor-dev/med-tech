@@ -233,12 +233,12 @@
             <span class="form-section-num">03</span>
             <span class="form-section-line"></span>
             <span class="form-section-title">产品列表</span>
-            <span class="form-section-count">{{ detailProducts.length }} 件成品 · {{ modelCount }} 个模型</span>
+            <span class="form-section-count">{{ detailProducts.length }} 件产品 · {{ modelCount }} 个模型</span>
           </div>
           <div class="dwd-rebuild-grid">
             <div v-for="item in detailProducts" :key="item.id" class="dwd-rebuild-card">
               <div class="dwd-rebuild-card__header">
-                <div class="dwd-rebuild-card__name">{{ item.productName || '成品' }}</div>
+                <div class="dwd-rebuild-card__name">{{ item.productName || '产品' }}</div>
               </div>
               <div class="dwd-rebuild-card__reqs">
                 <div class="dwd-rebuild-req">

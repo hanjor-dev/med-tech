@@ -59,11 +59,13 @@
             <el-table-column label="产品编号" min-width="160">
               <template #default="{ row }">{{ row.productNo || '—' }}</template>
             </el-table-column>
-            <el-table-column label="产品名称" min-width="140" show-overflow-tooltip>
+            <el-table-column label="产品名称" min-width="200">
               <template #default="{ row }">{{ row.productName || '—' }}</template>
             </el-table-column>
-            <el-table-column label="文件名" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.fileName ? row.fileName.replace(/\.[^/.]+$/, '') : '—' }}</template>
+            <el-table-column label="文件名" min-width="160">
+              <template #default="{ row }">
+                <ProductModelFilesCell :files="row.modelFileNames" :file-name="row.fileName" />
+              </template>
             </el-table-column>
             <el-table-column label="流转卡编号" min-width="180">
               <template #default="{ row }">{{ row.recordNo || '—' }}</template>
@@ -207,7 +209,7 @@
               </el-table-column>
               <el-table-column v-else :prop="col.field" :label="col.label"
                 :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
-                :fixed="col.fixed || undefined" show-overflow-tooltip>
+                :fixed="col.fixed || undefined" :show-overflow-tooltip="col.field !== 'designPackageCode'">
                 <template #default="{ row }">
                   <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
                 </template>
@@ -313,6 +315,7 @@ import PageBox from '@/components/pageBox.vue'
 import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
+import ProductModelFilesCell from './manufactureComponents/productModelFilesCell.vue'
 import ProductExportDialog from './manufactureComponents/productExportDialog.vue'
 import { scanRecord, getProductionRecordDetail, getProductionRecordList, getProductionRecordStatistics, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, productionColumnConfigReset, batchUpdateUdi, type ProductionRecordVO, type ProductionRecordStatisticsVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'

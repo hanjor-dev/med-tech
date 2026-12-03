@@ -308,6 +308,8 @@ export const submitToQc = (recordId: number) =>
 // 23.23 获取待质检产品列表
 export interface QcProductVO {
   id: number
+  fileName?: string
+  modelFileNames?: string[]
   productNo: string
   productName: string
   status: string
@@ -405,6 +407,7 @@ export interface ProductionProductDetailVO {
   productNo: string
   productName: string
   fileName: string
+  modelFileNames?: string[]
   status: string
   qcResult: string | null
   udiCode: string | null
@@ -448,7 +451,7 @@ export interface ProductionColumnConfigVO {
 export async function productionColumnConfigGet(): Promise<ProductionColumnConfigVO> {
   const res: any = await $axios('/production/column-config', { method: 'get' })
   const config = (res?.data || res) as ProductionColumnConfigVO
-  return { ...config, columns: mergeOrderDisplayColumns(config.columns ?? [], 'orderCode', '订单流水号') }
+  return { ...config, columns: mergeOrderDisplayColumns(config.columns ?? [], 'orderCode', '订单编号') }
 }
 
 export const productionColumnConfigReset = () =>

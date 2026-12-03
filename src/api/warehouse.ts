@@ -30,6 +30,10 @@ export interface WarehouseListProductVO {
 
 export interface WarehouseRecordVO {
   provideUdi?: number | null
+  recordId: number
+  pendingWarehouseInCount: number
+  warehousedCount: number
+  warehouseOutCount: number
   id: number
   recordNo: string
   orderId: number
@@ -96,6 +100,7 @@ export interface WarehouseProductVO {
   materialName: string
   colorName: string
   fileName: string
+  modelFileNames?: string[]
   status: string
   qcResult: string | null
   udiCode: string | null
@@ -124,7 +129,7 @@ export interface WarehouseDetailVO {
   printDeviceId: number
   printDeviceCode: string
   printDeviceName: string
-  totalProductCount: number
+  totalCount: number
   qualifiedCount: number
   unqualifiedCount: number
   status: number

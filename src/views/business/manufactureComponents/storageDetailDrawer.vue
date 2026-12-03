@@ -29,7 +29,7 @@
         <!-- 统计条 -->
         <div class="sdd-stats">
           <div class="sdd-stat">
-            <span class="sdd-stat__num">{{ detail.totalProductCount }}</span>
+            <span class="sdd-stat__num">{{ detail.totalCount }}</span>
             <span class="sdd-stat__label">总数</span>
           </div>
           <div class="sdd-stat sdd-stat--pending">
@@ -73,7 +73,7 @@
           <div class="sdd-prod-grid">
             <div v-for="p in detail.products" :key="p.id" class="sdd-prod-card">
               <div class="sdd-prod-card__header">
-                <div class="sdd-prod-card__name">{{ p.fileName || p.productName }}</div>
+                <div class="sdd-prod-card__name">{{ p.productName || p.productNo }}</div>
                 <div class="sdd-prod-card__tags">
                   <span class="sdd-pill" :class="`sdd-pill--${prodStatus(p.status)}`">
                     {{ { warehoused: '已入库', warehouse_out: '已出库' }[p.status] ?? '待入库' }}
@@ -87,6 +87,7 @@
                   <span class="sdd-prod-card__key">编号</span>
                   <span class="sdd-prod-card__val sdd-prod-card__val--mono">{{ p.productNo || '—' }}</span>
                 </div>
+                <ProductModelList :files="p.modelFileNames" :file-name="p.fileName" />
                 <div v-if="p.specName" class="sdd-prod-card__row">
                   <span class="sdd-prod-card__key">规格</span>
                   <span class="sdd-prod-card__val">{{ p.specName }}</span>
@@ -148,6 +149,7 @@
 
 <script setup lang="ts">
 import UdiBadge from '@/components/UdiBadge.vue'
+import ProductModelList from './productModelList.vue'
 import { ref, computed, watch } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'

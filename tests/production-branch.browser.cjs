@@ -152,7 +152,7 @@ const assert = require('node:assert/strict')
       designPackageCode: '包-' + id,
       totalProductCount: id === 42 ? 2 : 3,
       products: id === 42 ? [
-        { id: 421, productNo: 'GUIDE-01', fileName: '定位导板.stl',
+        { id: 421, productNo: 'GUIDE-01', productName: '手术导板', fileName: '定位导板.stl',
           modelFileNames: ['定位导板.stl', '槽10.stl', '槽11.stl', '槽12.stl', '槽13.stl', '槽14.stl'] },
         { id: 422, productNo: 'GUIDE-02', fileName: '截骨导板.stl' },
       ] : [],
@@ -167,6 +167,18 @@ const assert = require('node:assert/strict')
             },
       processingPostalAddress: '合成邮寄地址',
       processingDeliveryTime: '2026-12-01 16:00:00',
+    })
+    let inspected = false
+    let firstPieceStatus = 'pending_warehouse_in'
+    const productWrites = []
+    const warehouseCard = () => ({
+      recordId: 42, recordNo: 'FC-42', totalCount: 2,
+      pendingWarehouseInCount: firstPieceStatus === 'pending_warehouse_in' ? 2 : 1,
+      warehousedCount: firstPieceStatus === 'warehoused' ? 1 : 0,
+      warehouseOutCount: firstPieceStatus === 'warehouse_out' ? 1 : 0,
+      products: record(42).products.map((product, i) => ({
+        ...product, status: i === 0 ? firstPieceStatus : 'pending_warehouse_in',
+      })),
     })
     await page.route('**/*', async (route) => {
       const req = route.request(),
@@ -195,14 +207,19 @@ const assert = require('node:assert/strict')
           ],
         }
       else if (p === '/production/qc/42/products')
-        data = [
-          {
-            id: 51,
-            productNo: 'QC-001',
-            productName: '测试模型',
-            qcResult: 'pass',
-          },
-        ]
+        data = record(42).products.map((product, i) => ({ ...product, qcResult: i === 0 && !inspected ? null : 'pass' }))
+      else if (p === '/production/qc/product/421/pass') {
+        inspected = true
+        productWrites.push(p)
+      } else if (p === '/production/warehouse/list') {
+        const { products, ...summary } = warehouseCard()
+        data = { records: [summary], total: 1 }
+      }
+      else if (p === '/production/warehouse/detail/42') data = warehouseCard()
+      else if (p === '/production/warehouse/in/products/421' || p === '/production/warehouse/out/products/421') {
+        firstPieceStatus = p.includes('/in/') ? 'warehoused' : 'warehouse_out'
+        productWrites.push(p)
+      }
       else if (p === '/production/qc/42/transfer-to-pack') {
         packaging = true
         data = null
@@ -210,7 +227,7 @@ const assert = require('node:assert/strict')
         data = {
           user: { id: 8, roleCode: 'designer', realName: '合成用户' },
           permissions: perms,
-          menus: ['design', 'manufacture', 'quality', 'order'].map((name) => ({
+          menus: ['design', 'manufacture', 'quality', 'storage', 'order'].map((name) => ({
             resourceType: 2,
             path: '/' + name,
             resourceName: name,
@@ -222,7 +239,7 @@ const assert = require('node:assert/strict')
         }
       else if (p.endsWith('/column-config'))
         data = {
-          columns: ['orderCode', 'action'].map((field, i) => ({
+          columns: (p === '/production/warehouse/column-config' ? ['warehouseCountSummary', 'action'] : ['orderCode', 'action']).map((field, i) => ({
             field,
             label: field,
             visible: true,
@@ -340,6 +357,11 @@ const assert = require('node:assert/strict')
       } else if (/^\/production\/record\/\d+$/.test(p))
         data = record(Number(p.split('/').at(-1)))
       else if (p === '/production/record/scan') data = record(42)
+      else if (p === '/production/product/list') data = { total: 3, records: [
+        { productNo: 'MODEL-01', modelFileNames: ['长文件名'.repeat(18) + '.stl', ...record(42).products[0].modelFileNames] },
+        { productNo: 'MODEL-02', fileName: '单个.stl' },
+        { productNo: 'MODEL-03', modelFileNames: [] },
+      ] }
       else if (p === '/production/record/list' || p === '/production/qc/list')
         data = { records: [record(41), record(42)], total: 2 }
       else if (p.endsWith('/statistics') || p.endsWith('/params')) data = {}
@@ -711,7 +733,7 @@ const assert = require('node:assert/strict')
       await newCard.getByRole('spinbutton').nth(1).fill('2')
       await dialog.locator('textarea').fill('修改说明')
       await dialog.getByRole('button', { name: '保存申请单', exact: true }).click()
-      assert.equal(await dialog.getByRole('tab', { name:'加工申请单文件' }).getAttribute('aria-selected'), 'true')
+      await dialog.getByRole('tab', { name: '加工申请单文件', selected: true }).waitFor()
       const savedRevision = records.get('2/11').revision
       await dialog.getByRole('tab', { name: '填写加工申请单' }).click()
       await dialog.getByRole('button', { name: '保存申请单', exact: true }).click()
@@ -876,6 +898,20 @@ const assert = require('node:assert/strict')
         await upload.waitFor({ state: 'hidden' })
         assert.equal(await page.getByRole('dialog').count(), 0)
       }
+      await page.goto(base + '/#/manufacture')
+      await page.getByRole('button', { name: '产品明细', exact: true }).click()
+      const modelRow = page.getByRole('row').filter({ hasText: 'MODEL-01' })
+      await modelRow.getByText('共 7 个', { exact: true }).waitFor()
+      assert.ok(await modelRow.locator('.model-files-first').evaluate(el => el.scrollWidth > el.clientWidth))
+      await modelRow.locator('.model-files-summary').hover()
+      const visibleFiles = page.getByRole('list', { name: '打印模型文件' })
+      await visibleFiles.waitFor()
+      assert.deepEqual(await visibleFiles.getByRole('listitem').allTextContents(),
+        ['长文件名'.repeat(18) + '.stl', ...record(42).products[0].modelFileNames])
+      const legacyRow = page.getByRole('row').filter({ hasText: 'MODEL-02' })
+      assert.equal(await legacyRow.locator('.model-files-summary').innerText(), '单个.stl')
+      assert.equal(await page.getByRole('row').filter({ hasText: 'MODEL-03' }).locator('.model-files-summary').count(), 0)
+      await page.getByRole('button', { name: '生产管理', exact: true }).click()
       await page.goto(base + '/#/manufacture?detailId=41&action=flowcard')
       const flow = page.locator('.flow-card-dialog')
       await flow.getByText('UV固化', { exact: true }).first().waitFor()
@@ -924,12 +960,28 @@ const assert = require('node:assert/strict')
       await page.goto(base + '/#/manufacture?detailId=42&action=flowcard')
       await flow.getByText('包-42', { exact: true }).first().waitFor()
       await flow.getByRole('button', { name: '开始', exact: true }).waitFor()
+      assert.equal(await flow.locator('.fps-count').innerText(), '共 2 个')
+      const productTable = flow.locator('.fc-product-table')
+      const headers = await productTable.getByRole('columnheader').allTextContents()
+      const fileColumn = headers.indexOf('文件名称')
+      assert.ok(fileColumn >= 0)
+      const modelRows = await productTable.locator('tbody tr').evaluateAll(rows =>
+        rows.map(row => Array.from(row.cells, cell => ({ text: cell.textContent.trim(), span: cell.rowSpan }))))
+      assert.equal(modelRows.length, 7)
+      assert.deepEqual(modelRows[0].map(cell => cell.span), headers.map((_, col) => col === fileColumn ? 1 : 6))
+      assert.deepEqual(modelRows[0].slice(0, 2).map(cell => cell.text), ['1', 'GUIDE-01'])
+      assert.equal(modelRows[0][fileColumn].text, '定位导板.stl')
+      assert.deepEqual(modelRows.slice(1, 6), ['槽10.stl', '槽11.stl', '槽12.stl', '槽13.stl', '槽14.stl']
+        .map(text => [{ text, span: 1 }]))
+      assert.deepEqual(modelRows[6].map(cell => cell.span), headers.map(() => 1))
+      assert.deepEqual(modelRows[6].slice(0, 2).map(cell => cell.text), ['2', 'GUIDE-02'])
+      assert.equal(modelRows[6][fileColumn].text, '截骨导板.stl')
       assert.equal(await flow.getByText('UV固化', { exact: true }).count(), 0)
       await flow.locator('.el-dialog__headerbtn').click()
       await flow.waitFor({ state: 'hidden' })
       await page.goto(base + '/#/manufacture?detailId=42&action=preview')
       await page.getByText('合成邮寄地址', { exact: true }).waitFor()
-      await page.getByText('2 件成品 · 7 个模型', { exact: true }).waitFor()
+      await page.getByText('2 件产品 · 7 个模型', { exact: true }).waitFor()
       const cards = page.locator('.dwd-rebuild-card')
       assert.equal(await cards.count(), 2)
       assert.deepEqual(await cards.filter({ hasText: 'GUIDE-01' }).getByRole('listitem').allTextContents(),
@@ -961,15 +1013,46 @@ const assert = require('node:assert/strict')
       perms.splice(0, perms.length, 'quality:Start', 'quality:ToPackaging')
       await page.goto(base + '/#/quality')
       await page.reload()
+      await page.getByRole('row').filter({ has: page.getByRole('button', { name: '质检', exact: true }) })
+        .getByRole('button', { name: '详情', exact: true }).click()
+      const qcDetail = page.getByRole('dialog').filter({ has: page.locator('.dwd-rebuild-grid') })
+      const qcCard = qcDetail.locator('.dwd-rebuild-card').filter({ hasText: 'GUIDE-01' })
+      await qcCard.getByText('手术导板', { exact: true }).waitFor()
+      const guideFiles = record(42).products[0].modelFileNames
+      assert.deepEqual(await qcCard.getByRole('listitem').allTextContents(), guideFiles)
+      await qcDetail.getByTitle('关闭').click()
       await page
         .getByRole('button', { name: '质检', exact: true })
         .first()
         .click()
-      await page.getByText('QC-001', { exact: true }).waitFor()
+      await page.getByRole('row').filter({ hasText: 'GUIDE-01' }).getByRole('button', { name: '质检', exact: true }).click()
+      const inspection = page.getByRole('dialog').filter({ has: page.locator('.product-qc-shell') })
+      assert.deepEqual(await inspection.getByRole('listitem').allTextContents(), guideFiles)
+      await inspection.getByRole('button', { name: '合格 产品通过质检', exact: true }).click()
+      await inspection.getByRole('button', { name: '确认', exact: true }).click()
       await page.getByRole('button', { name: '质检完成，流转到包装' }).click()
       await page.getByRole('button', { name: '确认流转' }).click()
       await page.getByText('已流转到包装', { exact: true }).waitFor()
       assert.equal(packaging, true)
+      await page.goto(base + '/#/storage')
+      await page.getByRole('cell', { name: '2 / 0 / 0' }).waitFor()
+      for (const mode of ['详情', '入库', '出库']) {
+        await page.getByRole('row').getByRole('button', { name: mode, exact: true }).click()
+        const drawer = page.getByRole('dialog').filter({ has: page.locator('.sdd-layout') })
+        const piece = drawer.locator('.sdd-prod-card').filter({ hasText: 'GUIDE-01' })
+        await piece.getByText('手术导板', { exact: true }).waitFor()
+        assert.deepEqual(await piece.getByRole('listitem').allTextContents(), guideFiles)
+        assert.deepEqual(await drawer.locator('.sdd-prod-card').filter({ hasText: 'GUIDE-02' }).getByRole('listitem').allTextContents(), ['截骨导板.stl'])
+        assert.equal(await drawer.locator('.sdd-stat__num').first().innerText(), '2')
+        if (mode !== '详情') {
+          await piece.getByRole('button', { name: mode, exact: true }).click()
+          await piece.getByText('已' + mode, { exact: true }).waitFor()
+        }
+        await drawer.getByTitle('关闭').click()
+        await drawer.waitFor({ state: 'hidden' })
+      }
+      assert.deepEqual(productWrites, ['/production/qc/product/421/pass', '/production/warehouse/in/products/421', '/production/warehouse/out/products/421'])
+      await page.getByRole('cell', { name: '1 / 0 / 1' }).waitFor()
       perms.splice(
         0,
         perms.length,

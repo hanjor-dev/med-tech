@@ -74,11 +74,11 @@
             <!-- 待入/已入/已出 -->
             <el-table-column v-else-if="col.field === 'warehouseCountSummary'" :label="col.label" :width="col.width || 130" align="center">
               <template #default="{ row }">
-                <span style="color:#d97706;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'pending_warehouse_in').length ?? 0 }}</span>
+                <span style="color:#d97706;font-weight:600">{{ row.pendingWarehouseInCount }}</span>
                 <span style="color:#cbd5e1"> / </span>
-                <span style="color:#059669;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'warehoused').length ?? 0 }}</span>
+                <span style="color:#059669;font-weight:600">{{ row.warehousedCount }}</span>
                 <span style="color:#cbd5e1"> / </span>
-                <span style="color:#3b82f6;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'warehouse_out').length ?? 0 }}</span>
+                <span style="color:#3b82f6;font-weight:600">{{ row.warehouseOutCount }}</span>
               </template>
             </el-table-column>
             <!-- 状态 -->
@@ -119,7 +119,7 @@
             <!-- 通用列 -->
             <el-table-column v-else :prop="col.field" :label="col.label"
               :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
-              :fixed="col.fixed || undefined" show-overflow-tooltip>
+              :fixed="col.fixed || undefined" :show-overflow-tooltip="!['designPackageCode', 'hospitalName', 'patientName'].includes(col.field)">
               <template #default="{ row }">
                 <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
               </template>
@@ -166,13 +166,13 @@ import type { ElTable } from 'element-plus'
 
 const DEFAULT_WAREHOUSE_COLUMNS: ProductionColumnItem[] = [
   { field: 'recordNo', label: '流转卡编号', visible: true, sort: 1, width: 160, fixed: null },
-  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 160, fixed: null },
+  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 200, fixed: null },
   { field: 'status', label: '状态', visible: true, sort: 3, width: 90, fixed: null },
   { field: 'productionBatchNo', label: '生产批号', visible: true, sort: 4, width: 140, fixed: null },
-  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 130, fixed: null },
+  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 240, fixed: null },
   { field: 'hospitalDeptName', label: '科室', visible: true, sort: 6, width: 110, fixed: null },
   { field: 'doctorName', label: '医生', visible: true, sort: 7, width: 90, fixed: null },
-  { field: 'patientName', label: '患者', visible: true, sort: 8, width: 90, fixed: null },
+  { field: 'patientName', label: '患者', visible: true, sort: 8, width: 140, fixed: null },
   { field: 'isUrgent', label: '加急', visible: true, sort: 9, width: 65, fixed: null },
   { field: 'isPostal', label: '邮寄', visible: true, sort: 10, width: 65, fixed: null },
   { field: 'expectedDeliveryDate', label: '期望交付', visible: true, sort: 11, width: 110, fixed: null },
