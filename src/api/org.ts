@@ -206,9 +206,14 @@ export function orgAll() {
 }
 
 /** 导出机构列表 */
-export const exportOrgList = async () => {
-  const res = await $axios('/system/org/export', { method: 'get', responseType: 'blob' })
+export const exportOrgList = async (orgTypes: string[]) => {
+  const res = await $axios('/system/org/export', {
+    method: 'get',
+    params: { orgTypes: orgTypes.join(',') },
+    responseType: 'blob',
+  })
   const result = handleBlobResponse(res)
+  if (result.blob.type.includes('json')) throw new Error('机构导出失败')
   if (result.fileName.startsWith('download_')) {
     result.fileName = `机构导出_${new Date().toISOString().split('T')[0]}.xlsx`
   }

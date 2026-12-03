@@ -41,7 +41,7 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">机构列表</div>
-            <el-button link type="primary" size="small" @click="handleExport">
+            <el-button link type="primary" size="small" :disabled="exporting" @click="openExportDialog">
               <el-icon><Download /></el-icon>
               导出
             </el-button>
@@ -232,6 +232,39 @@
       </div>
     </div>
   </list-template>
+
+  <float-dialog v-model="exportDialogVisible" title="导出机构" class="org-export-dialog"
+    width="min(440px, calc(100vw - 32px))" :minimizable="false">
+    <template #title>
+      <div class="org-export-title">
+        <span class="org-export-icon" aria-hidden="true"><el-icon><Download /></el-icon></span>
+        <div>
+          <h2>导出机构</h2>
+          <p>每种机构类型将导出到独立工作表</p>
+        </div>
+      </div>
+    </template>
+    <section class="org-export-body" aria-label="导出范围">
+      <div class="org-export-label">
+        <span>机构类型</span>
+        <span aria-live="polite">已选 {{ exportTypes.length }} 项</span>
+      </div>
+      <el-checkbox-group v-if="orgTypeOptions.length" v-model="exportTypes" aria-label="机构类型"
+        class="org-export-options" :disabled="exporting">
+        <el-checkbox v-for="item in orgTypeOptions" :key="item.value" :value="item.value"
+          class="org-export-option">
+          {{ item.label }}
+        </el-checkbox>
+      </el-checkbox-group>
+      <el-empty v-else description="暂无可选机构类型" :image-size="48" />
+    </section>
+    <template #footer>
+      <el-button @click="exportDialogVisible = false">关闭</el-button>
+      <el-button type="primary" :loading="exporting" :disabled="!exportTypes.length" @click="handleExport">
+        确认导出
+      </el-button>
+    </template>
+  </float-dialog>
 
   <!-- 新建/编辑机构弹窗 -->
   <float-dialog
@@ -947,9 +980,20 @@ const handleCreate = () => {
   orgDialogVisible.value = true
 }
 
+const exportDialogVisible = ref(false)
+const exportTypes = ref<string[]>([])
+const exporting = ref(false)
+
+const openExportDialog = () => {
+  exportTypes.value = []
+  exportDialogVisible.value = true
+}
+
 const handleExport = async () => {
+  if (exporting.value || !exportTypes.value.length) return
+  exporting.value = true
   try {
-    const { blob, fileName } = await exportOrgList()
+    const { blob, fileName } = await exportOrgList(exportTypes.value)
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -958,9 +1002,12 @@ const handleExport = async () => {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+    exportDialogVisible.value = false
     ElMessage.success('导出成功')
   } catch (error) {
     ElMessage.error('导出失败')
+  } finally {
+    exporting.value = false
   }
 }
 
@@ -1259,6 +1306,78 @@ const orgRules: FormRules = {
 
 <style lang="scss" scoped>
 @use '@/assets/style/authCommon.scss' as *;
+
+// ── 机构导出 ──
+:global(.el-dialog.org-export-dialog) {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.org-export-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  h2 { margin: 0; font-size: 17px; line-height: 1.5; color: var(--el-text-color-primary); }
+  p { margin: 3px 0 0; font-size: 13px; color: var(--el-text-color-regular); }
+}
+
+.org-export-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  font-size: 20px;
+}
+
+.org-export-body {
+  padding: 18px 24px 22px;
+  max-height: min(48vh, 480px);
+  overflow-y: auto;
+}
+
+.org-export-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: var(--el-text-color-primary);
+  font-size: 14px;
+  font-weight: 600;
+
+  span:last-child { color: var(--el-text-color-regular); font-size: 12px; font-weight: 400; }
+}
+
+.org-export-options {
+  display: grid;
+  gap: 8px;
+}
+
+.org-export-option.el-checkbox {
+  box-sizing: border-box;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 12px;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+  white-space: normal;
+
+  :deep(.el-checkbox__label) { padding: 0; overflow-wrap: anywhere; }
+  &:hover:not(.is-disabled) { border-color: var(--el-color-primary-light-5); }
+  &.is-checked {
+    border-color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+  }
+  &:has(input:focus-visible) { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
+}
 
 // ── 机构信息列 ──
 .org-info-cell {
