@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>上传设计文件 - UI Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #eef3f9;
+      --surface: #ffffff;
+      --surface-raised: #f4f8fd;
+      --surface-hover: #edf5ff;
+
+      --blue: #1e6fd9;
+      --blue-mid: #3b8af5;
+      --blue-light: #dbeeff;
+      --blue-pale: #f0f8ff;
+      --blue-dark: #1557b0;
+
+      --teal: #0d9488;
+      --teal-light: #e0f2fe;
+      --teal-dark: #0f766e;
+
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --success: #059669;
+      --success-light: #d1fae5;
+
+      --text: #0f172a;
+      --text-mid: #1e3a5f;
+      --text-muted: #4a6a8a;
+      --text-faint: #7a9ab8;
+      --text-xfaint: #b0c8e0;
+
+      --border: #d0dfe9;
+      --border-mid: #aec5db;
+      --border-strong: #7a9ab8;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 12px 40px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-blue: 0 4px 20px rgba(30, 111, 217, 0.2);
+      --shadow-teal: 0 4px 20px rgba(13, 148, 136, 0.2);
+
+      --radius-xs: 4px;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      --font: 'Noto Sans SC', 'DM Sans', -apple-system, sans-serif;
+      --font-mono: 'DM Mono', 'Fira Code', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-35%);
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(ellipse, rgba(30,111,217,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ─── Dialog ──────────────────────────────────────────── */
+    .dialog {
+      position: relative;
+      width: 960px;
+      max-width: 100%;
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      animation: dialogIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes dialogIn {
+      from { opacity: 0; transform: scale(0.96) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ─── Dialog Header ─────────────────────────────────── */
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: relative;
+    }
+
+    .dialog-header::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--blue-mid), transparent);
+      opacity: 0.25;
+    }
+
+    .dialog-header__left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dialog-header__title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .dialog-header__subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-weight: 400;
+    }
+
+    .dialog-header__actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dialog-close {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .dialog-close:hover {
+      background: var(--surface-hover);
+      color: var(--blue);
+      border-color: var(--blue-light);
+    }
+
+    /* ─── Step Indicator ─────────────────────────────── */
+    .step-bar {
+      display: flex;
+      align-items: center;
+      padding: 12px 24px;
+      background: var(--surface-raised);
+      border-bottom: 1px solid var(--border);
+      gap: 0;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .step-item__circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .step-item__line {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      margin: 0 8px;
+      border-radius: 2px;
+      transition: background 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .step-item__line::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--blue);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      border-radius: 2px;
+    }
+
+    .step-item:last-child .step-item__line { display: none; }
+
+    .step-item--done .step-item__circle {
+      background: var(--blue);
+      color: white;
+      box-shadow: 0 2px 8px rgba(30, 111, 217, 0.3);
+    }
+
+    .step-item--active .step-item__circle {
+      background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+      color: white;
+      box-shadow: 0 2px 8px rgba(30, 111, 217, 0.35);
+      transform: scale(1.1);
+    }
+
+    .step-item--pending .step-item__circle {
+      background: var(--surface);
+      color: var(--text-faint);
+      border: 2px solid var(--border-mid);
+    }
+
+    .step-item--done + .step-item .step-item__line::after,
+    .step-item--active .step-item__line::after {
+      transform: scaleX(1);
+    }
+
+    .step-item__label {
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .step-item--done .step-item__label { color: var(--blue-dark); }
+    .step-item--active .step-item__label { color: var(--blue); font-weight: 700; }
+    .step-item--pending .step-item__label { color: var(--text-faint); }
+
+    .step-item__badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: var(--radius-full);
+      flex-shrink: 0;
+    }
+
+    .step-item--done .step-item__badge {
+      background: var(--blue-light);
+      color: var(--blue-dark);
+    }
+
+    .step-item--active .step-item__badge {
+      background: var(--blue-light);
+      color: var(--blue);
+    }
+
+    .step-item--pending .step-item__badge {
+      background: var(--surface);
+      color: var(--text-faint);
+      border: 1px solid var(--border);
+    }
+
+    /* ─── Dialog Body ───────────────────────────────────── */
+    .dialog-body {
+      display: flex;
+      height: 520px;
+      overflow: hidden;
+    }
+
+    /* ─── Left Info Panel ──────────────────────────────── */
+    .info-panel {
+      width: 260px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      background: var(--surface-raised);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .info-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; right: -1px;
+      width: 1px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--blue-mid) 0%, transparent 40%, transparent 60%, var(--blue-mid) 100%);
+      opacity: 0.1;
+    }
+
+    .info-panel__section {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .info-panel__eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .info-panel__eyebrow::before {
+      content: '';
+      width: 10px;
+      height: 2px;
+      background: var(--blue);
+      border-radius: 1px;
+    }
+
+    .info-panel__title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      letter-spacing: -0.3px;
+      line-height: 1.3;
+    }
+
+    .info-panel__sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .info-panel__bar {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .order-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .order-field__label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .order-field__value {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-mid);
+    }
+
+    .order-field__value--mono {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--blue-dark);
+    }
+
+    .order-field__value--muted {
+      color: var(--text-faint);
+    }
+
+    .order-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .order-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .order-tag--teal {
+      background: #d1fae5;
+      color: #059669;
+    }
+
+    .order-tag--blue {
+      background: var(--blue-light);
+      color: var(--blue-dark);
+    }
+
+    .order-tag--amber {
+      background: var(--amber-light);
+      color: var(--amber);
+    }
+
+    .order-tag--gray {
+      background: var(--border);
+      color: var(--text-muted);
+    }
+
+    /* ─── Upload Panel (right) ─────────────────────────── */
+    .upload-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .upload-panel__header {
+      padding: 16px 22px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .upload-panel__title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .upload-panel__num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--blue);
+      background: var(--blue-light);
+      padding: 2px 6px;
+      border-radius: var(--radius-xs);
+      letter-spacing: 0.5px;
+    }
+
+    .upload-panel__name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .upload-panel__badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upload-panel__badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+
+    .upload-panel__badge--count {
+      background: var(--blue-light);
+      color: var(--blue);
+      font-family: var(--font-mono);
+    }
+
+    .upload-panel__badge--required {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .upload-panel__badge--optional {
+      background: var(--border);
+      color: var(--text-muted);
+    }
+
+    .upload-panel__clear {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: var(--radius-xs);
+      transition: all 0.15s;
+      border: none;
+      background: transparent;
+      font-family: var(--font);
+    }
+
+    .upload-panel__clear:hover {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .upload-panel__scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-mid) transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ─── Drop Zone ─────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border-mid);
+      border-radius: var(--radius-lg);
+      background: var(--surface-raised);
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      animation: zoneIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes zoneIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .drop-zone:hover,
+    .drop-zone--dragover {
+      border-color: var(--blue);
+      background: var(--blue-pale);
+      box-shadow: 0 0 0 4px rgba(30, 111, 217, 0.06), var(--shadow-sm);
+      transform: translateY(-1px);
+    }
+
+    .drop-zone__icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--blue-light), var(--blue-pale));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--blue);
+      flex-shrink: 0;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .drop-zone:hover .drop-zone__icon,
+    .drop-zone--dragover .drop-zone__icon {
+      background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+      color: white;
+      transform: scale(1.08) translateY(-2px);
+      box-shadow: 0 4px 16px rgba(30, 111, 217, 0.35);
+    }
+
+    .drop-zone__icon--teal {
+      background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+      color: var(--teal);
+    }
+
+    .drop-zone:hover .drop-zone__icon--teal {
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      color: white;
+      box-shadow: 0 4px 16px rgba(13, 148, 136, 0.3);
+    }
+
+    .drop-zone__icon--amber {
+      background: linear-gradient(135deg, var(--amber-light), #fffbeb);
+      color: var(--amber);
+    }
+
+    .drop-zone:hover .drop-zone__icon--amber {
+      background: linear-gradient(135deg, var(--amber), var(--blue-dark));
+      color: white;
+      box-shadow: 0 4px 16px rgba(217, 119, 6, 0.3);
+    }
+
+    .drop-zone__text {
+      text-align: center;
+    }
+
+    .drop-zone__main {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-mid);
+      margin-bottom: 3px;
+    }
+
+    .drop-zone__sub {
+      font-size: 11.5px;
+      color: var(--text-faint);
+    }
+
+    .drop-zone__formats {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .drop-zone__format {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-light);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .drop-zone__format--teal {
+      color: var(--teal-dark);
+      background: #d1fae5;
+    }
+
+    .drop-zone__format--amber {
+      color: var(--amber);
+      background: var(--amber-light);
+    }
+
+    /* ─── File List ─────────────────────────────────────── */
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .file-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+      animation: fileIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @keyframes fileIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .file-card:nth-child(1) { animation-delay: 0.05s; }
+    .file-card:nth-child(2) { animation-delay: 0.12s; }
+    .file-card:nth-child(3) { animation-delay: 0.19s; }
+    .file-card:nth-child(4) { animation-delay: 0.26s; }
+
+    .file-card:hover {
+      border-color: var(--blue);
+      box-shadow: 0 2px 8px rgba(30, 111, 217, 0.08);
+      transform: translateX(2px);
+    }
+
+    .file-card--pkg {
+      border-left: 3px solid var(--blue);
+    }
+    .file-card--pkg .file-card__icon-wrap {
+      background: linear-gradient(135deg, var(--blue-light), var(--blue-pale));
+      color: var(--blue);
+    }
+
+    .file-card--model {
+      border-left: 3px solid var(--teal);
+    }
+    .file-card--model:hover {
+      border-color: var(--teal);
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.1);
+    }
+    .file-card--model .file-card__icon-wrap {
+      background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+      color: var(--teal);
+    }
+
+    .file-card--report {
+      border-left: 3px solid var(--amber);
+    }
+    .file-card--report:hover {
+      border-color: var(--amber);
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.1);
+    }
+    .file-card--report .file-card__icon-wrap {
+      background: linear-gradient(135deg, var(--amber-light), #fffbeb);
+      color: var(--amber);
+    }
+
+    .file-card__icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .file-card__info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-card__name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-mid);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 3px;
+    }
+
+    .file-card__meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .file-card__size {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-faint);
+    }
+
+    .file-card__pkg-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--blue-dark);
+      background: var(--blue-light);
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+
+    .file-card__progress {
+      margin-top: 5px;
+    }
+
+    .file-card__progress-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .file-card__progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue-mid), var(--blue));
+      border-radius: var(--radius-full);
+      transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .file-card__status {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .file-card__status--uploading .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--blue-light);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .file-card__status--done { color: var(--success); }
+    .file-card__status--fail { color: var(--danger); }
+
+    .file-card__action {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-faint);
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .file-card__action:hover {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* ─── Tips Bar ─────────────────────────────────────── */
+    .tips-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--blue-pale);
+      border: 1px solid rgba(30, 111, 217, 0.15);
+      border-radius: var(--radius);
+      animation: zoneIn 0.4s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .tips-bar__icon {
+      color: var(--blue);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .tips-bar__text {
+      font-size: 12px;
+      color: var(--blue-dark);
+      line-height: 1.5;
+    }
+
+    /* ─── Summary Bar ────────────────────────────────────── */
+    .summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      padding: 12px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-raised);
+      flex-shrink: 0;
+      animation: zoneIn 0.4s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .summary-item__label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .summary-item__value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-mid);
+    }
+
+    .summary-item__value--accent { color: var(--blue); }
+
+    .summary-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+    }
+
+    /* ─── Dialog Footer ────────────────────────────────── */
+    .dialog-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      position: relative;
+    }
+
+    .dialog-footer::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-mid), transparent);
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 18px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+      border-color: var(--blue-light);
+      color: var(--text-mid);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+      color: white;
+      border-color: transparent;
+      box-shadow: var(--shadow-blue);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 24px rgba(30, 111, 217, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow-blue);
+    }
+
+    .btn svg { width: 14px; height: 14px; }
+
+    /* ─── Responsive ────────────────────────────────────── */
+    @media (max-width: 800px) {
+      .dialog-body { flex-direction: column; height: auto; max-height: 80vh; }
+      .info-panel { width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 200px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dialog">
+  <!-- Header -->
+  <div class="dialog-header">
+    <div class="dialog-header__left">
+      <div class="dialog-header__title">上传设计文件</div>
+      <div class="dialog-header__subtitle">订单号：ORD-2026-0412-001</div>
+    </div>
+    <div class="dialog-header__actions">
+      <button class="dialog-close" title="关闭">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step Bar -->
+  <div class="step-bar">
+    <div class="step-item step-item--done">
+      <div class="step-item__circle">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <div class="step-item__line"></div>
+    </div>
+    <div class="step-item step-item--active">
+      <div class="step-item__circle">2</div>
+      <div class="step-item__label">可视化模型</div>
+      <span class="step-item__badge">2</span>
+      <div class="step-item__line"></div>
+    </div>
+    <div class="step-item step-item--pending">
+      <div class="step-item__circle">3</div>
+      <div class="step-item__label">设计报告</div>
+      <span class="step-item__badge">0</span>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="dialog-body">
+
+    <!-- Left Info Panel -->
+    <div class="info-panel">
+      <div class="info-panel__section">
+        <div class="info-panel__eyebrow">Order Detail</div>
+        <div class="info-panel__title">北京积水潭医院</div>
+        <div class="info-panel__sub">颅骨修复体 · 颧骨植入物<br>预计 2026-04-28 前交付</div>
+      </div>
+
+      <div class="info-panel__bar">
+        <div class="order-field">
+          <span class="order-field__label">订单编号</span>
+          <span class="order-field__value order-field__value--mono">ORD-2026-0412-001</span>
+        </div>
+        <div class="order-field">
+          <span class="order-field__label">患者姓名</span>
+          <span class="order-field__value">李明（化名）</span>
+        </div>
+        <div class="order-field">
+          <span class="order-field__label">主治医生</span>
+          <span class="order-field__value">张医生</span>
+        </div>
+        <div class="order-field">
+          <span class="order-field__label">数据包</span>
+          <div class="order-tags">
+            <span class="order-tag order-tag--blue">PKG-2026-0001</span>
+            <span class="order-tag order-tag--teal">PKG-2026-0002</span>
+          </div>
+        </div>
+        <div class="order-field">
+          <span class="order-field__label">邮寄</span>
+          <div class="order-tags">
+            <span class="order-tag order-tag--teal">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="margin-right:2px"><polyline points="20 6 9 17 4 12"/></svg>
+              是
+            </span>
+            <span class="order-tag order-tag--gray">北京市西城区新街口东街 38 号</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Upload Panel -->
+    <div class="upload-panel">
+
+      <div class="upload-panel__header">
+        <div class="upload-panel__title">
+          <span class="upload-panel__num">02</span>
+          <span class="upload-panel__name">可视化模型</span>
+        </div>
+        <div class="upload-panel__badges">
+          <span class="upload-panel__badge upload-panel__badge--optional">选填</span>
+          <span class="upload-panel__badge upload-panel__badge--count">2</span>
+          <button class="upload-panel__clear">清空</button>
+        </div>
+      </div>
+
+      <div class="upload-panel__scroll">
+
+        <!-- Drop Zone -->
+        <div class="drop-zone" id="drop-zone">
+          <div class="drop-zone__icon drop-zone__icon--teal">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="drop-zone__text">
+            <div class="drop-zone__main">点击或拖拽上传可视化模型</div>
+            <div class="drop-zone__sub">每个文件单独上传</div>
+          </div>
+          <div class="drop-zone__formats">
+            <span class="drop-zone__format drop-zone__format--teal">3DPDF</span>
+            <span class="drop-zone__format drop-zone__format--teal">PLY</span>
+            <span class="drop-zone__format drop-zone__format--teal">STL</span>
+            <span class="drop-zone__format drop-zone__format--teal">OBJ</span>
+            <span class="drop-zone__format drop-zone__format--teal">PDF</span>
+          </div>
+        </div>
+
+        <!-- File List (uploading state) -->
+        <div class="file-list" id="file-list">
+          <div class="file-card file-card--model">
+            <div class="file-card__icon-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+            </div>
+            <div class="file-card__info">
+              <div class="file-card__name">skull_visualization_v2.ply</div>
+              <div class="file-card__meta">
+                <span class="file-card__size">18.4 MB</span>
+              </div>
+              <div class="file-card__progress">
+                <div class="file-card__progress-bar">
+                  <div class="file-card__progress-fill" style="width: 62%;" id="progress-fill"></div>
+                </div>
+              </div>
+            </div>
+            <div class="file-card__status file-card__status--uploading">
+              <div class="spinner"></div>
+            </div>
+            <button class="file-card__action">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Done file -->
+          <div class="file-card file-card--model">
+            <div class="file-card__icon-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+            </div>
+            <div class="file-card__info">
+              <div class="file-card__name">mandible_surface.obj</div>
+              <div class="file-card__meta">
+                <span class="file-card__size">6.2 MB</span>
+              </div>
+            </div>
+            <div class="file-card__status file-card__status--done">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+            </div>
+            <button class="file-card__action">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="tips-bar">
+          <svg class="tips-bar__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span class="tips-bar__text">可视化模型用于医患沟通展示，支持 3DPDF、PLY、STL、OBJ 等格式，便于术前直观沟通</span>
+        </div>
+
+      </div>
+
+      <!-- Summary -->
+      <div class="summary-bar">
+        <div class="summary-item">
+          <span class="summary-item__label">数据包</span>
+          <span class="summary-item__value">2 个</span>
+        </div>
+        <div class="summary-sep"></div>
+        <div class="summary-item">
+          <span class="summary-item__label">可视化模型</span>
+          <span class="summary-item__value">2 个</span>
+        </div>
+        <div class="summary-sep"></div>
+        <div class="summary-item">
+          <span class="summary-item__label">设计报告</span>
+          <span class="summary-item__value">0 个</span>
+        </div>
+        <div class="summary-sep"></div>
+        <div class="summary-item">
+          <span class="summary-item__label">文件总数</span>
+          <span class="summary-item__value summary-item__value--accent">4 个</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="dialog-footer">
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+      返回上一步
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-ghost">取消</button>
+      <button class="btn btn-primary" id="upload-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        完成上传
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const dropZone = document.getElementById('drop-zone');
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('drop-zone--dragover');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('drop-zone--dragover');
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drop-zone--dragover');
+    dropZone.style.borderColor = 'var(--teal)';
+    dropZone.style.background = 'var(--blue-pale)';
+    setTimeout(() => {
+      dropZone.style.borderColor = '';
+      dropZone.style.background = '';
+    }, 1000);
+  });
+
+  // Simulate progress animation
+  const fill = document.getElementById('progress-fill');
+  if (fill) {
+    let progress = 62;
+    const interval = setInterval(() => {
+      progress += Math.random() * 8;
+      if (progress >= 100) {
+        progress = 100;
+        clearInterval(interval);
+      }
+      fill.style.width = progress + '%';
+    }, 600);
+  }
+</script>
+
+</body>
+</html>

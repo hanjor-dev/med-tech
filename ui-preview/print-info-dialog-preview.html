@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>填写打印信息 - UI Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,700&family=DM+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0f4f9;
+      --surface: #ffffff;
+      --surface-raised: #f8faff;
+      --surface-hover: #f0f2ff;
+
+      --indigo: #5b5fdb;
+      --indigo-mid: #7c7fe8;
+      --indigo-light: #eef0ff;
+      --indigo-pale: #f5f6ff;
+      --indigo-dark: #3d40c8;
+
+      --teal: #0d9488;
+      --teal-light: #e0f5f3;
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --success: #059669;
+      --success-light: #d1fae5;
+
+      --text: #0f172a;
+      --text-mid: #334155;
+      --text-muted: #64748b;
+      --text-faint: #94a3b8;
+      --text-xfaint: #cbd5e1;
+
+      --border: #e2e8f0;
+      --border-mid: #cbd5e1;
+      --border-strong: #94a3b8;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 12px 40px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-indigo: 0 4px 20px rgba(91, 95, 219, 0.18);
+
+      --radius-xs: 4px;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      --font: 'Noto Sans SC', 'DM Sans', -apple-system, sans-serif;
+      --font-mono: 'DM Mono', 'Fira Code', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* Ambient glow */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-40%);
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(ellipse, rgba(91,95,219,0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ─── Dialog ──────────────────────────────────────────── */
+    .dialog {
+      position: relative;
+      width: 1120px;
+      max-width: 100%;
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      animation: dialogIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes dialogIn {
+      from { opacity: 0; transform: scale(0.96) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ─── Dialog Header ─────────────────────────────────── */
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: relative;
+    }
+
+    .dialog-header::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--indigo-mid), transparent);
+      opacity: 0.3;
+    }
+
+    .dialog-header__left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dialog-header__title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .dialog-header__subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-weight: 400;
+    }
+
+    .dialog-header__actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dialog-close {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .dialog-close:hover {
+      background: var(--surface-hover);
+      color: var(--text-mid);
+      border-color: var(--indigo-light);
+    }
+
+    /* ─── Dialog Body ───────────────────────────────────── */
+    .dialog-body {
+      display: flex;
+      height: 580px;
+      overflow: hidden;
+    }
+
+    /* ─── Package Sidebar ───────────────────────────────── */
+    .pkg-sidebar {
+      width: 256px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-raised);
+      position: relative;
+    }
+
+    .pkg-sidebar::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: -1px;
+      width: 1px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--indigo-mid) 0%, transparent 40%, transparent 60%, var(--indigo-mid) 100%);
+      opacity: 0.12;
+    }
+
+    .pkg-sidebar__header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 16px 12px;
+      flex-shrink: 0;
+    }
+
+    .pkg-sidebar__num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--indigo);
+      background: var(--indigo-light);
+      padding: 2px 6px;
+      border-radius: var(--radius-xs);
+      letter-spacing: 0.5px;
+    }
+
+    .pkg-sidebar__title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-mid);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      flex: 1;
+    }
+
+    .pkg-sidebar__count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--indigo);
+      background: var(--indigo-light);
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .pkg-sidebar__refresh {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius);
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-faint);
+      transition: all 0.15s;
+    }
+
+    .pkg-sidebar__refresh:hover {
+      background: var(--indigo-pale);
+      color: var(--indigo);
+    }
+
+    .pkg-sidebar__list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 12px 16px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-mid) transparent;
+    }
+
+    /* Package item */
+    .pkg-item {
+      padding: 11px 12px;
+      border-radius: var(--radius-lg);
+      border: 1.5px solid transparent;
+      background: var(--surface);
+      cursor: pointer;
+      margin-bottom: 6px;
+      transition: all 0.2s ease;
+      position: relative;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .pkg-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 0;
+      background: var(--indigo);
+      border-radius: 0 2px 2px 0;
+      transition: height 0.2s ease;
+    }
+
+    .pkg-item:hover {
+      border-color: var(--indigo-light);
+      background: var(--surface-hover);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pkg-item:hover::before {
+      height: 40%;
+    }
+
+    .pkg-item--active {
+      border-color: var(--indigo);
+      background: var(--indigo-pale);
+      box-shadow: var(--shadow-indigo);
+    }
+
+    .pkg-item--active::before {
+      height: 70%;
+    }
+
+    .pkg-item__header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 7px;
+    }
+
+    .pkg-item__icon {
+      color: var(--indigo);
+      flex-shrink: 0;
+    }
+
+    .pkg-item__name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pkg-item__badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-faint);
+      background: var(--border);
+      padding: 1px 5px;
+      border-radius: var(--radius-xs);
+      flex-shrink: 0;
+    }
+
+    .pkg-item--active .pkg-item__badge {
+      background: var(--indigo-light);
+      color: var(--indigo-dark);
+    }
+
+    .pkg-item__files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+
+    .pkg-item__tag {
+      font-size: 10px;
+      color: var(--indigo-mid);
+      background: var(--indigo-light);
+      border-radius: 4px;
+      padding: 1px 6px;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .pkg-item__more {
+      font-size: 10px;
+      color: var(--text-faint);
+      align-self: center;
+    }
+
+    .pkg-item__status {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    /* ─── Main Info Panel ───────────────────────────────── */
+    .info-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .info-panel__header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .info-panel__num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--indigo);
+      background: var(--indigo-light);
+      padding: 2px 6px;
+      border-radius: var(--radius-xs);
+      letter-spacing: 0.5px;
+    }
+
+    .info-panel__title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-mid);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      flex: 1;
+    }
+
+    .info-panel__badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--amber);
+      background: var(--amber-light);
+      padding: 1px 7px;
+      border-radius: var(--radius-full);
+    }
+
+    /* ─── Order Context Bar ────────────────────────────── */
+    .order-bar {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      background: var(--surface-raised);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .order-bar::-webkit-scrollbar { display: none; }
+
+    .order-bar__item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 0 18px;
+      border-right: 1px solid var(--border);
+      min-width: 90px;
+      flex-shrink: 0;
+    }
+
+    .order-bar__item:first-child { padding-left: 0; }
+    .order-bar__item:last-child { border-right: none; }
+
+    .order-bar__label {
+      font-size: 10px;
+      color: var(--text-faint);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .order-bar__value {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+
+    .order-bar__value--postal {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      max-width: 200px;
+    }
+
+    .order-bar__tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+
+    .order-bar__tag--yes {
+      background: var(--teal-light);
+      color: var(--teal);
+    }
+
+    .order-bar__tag--no {
+      background: var(--border);
+      color: var(--text-muted);
+    }
+
+    /* ─── Scrollable Content ─────────────────────────────── */
+    .info-panel__scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 20px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-mid) transparent;
+    }
+
+    /* ─── Product Row Cards ─────────────────────────────── */
+    .product-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .product-card {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      animation: cardIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .product-card:nth-child(1) { animation-delay: 0.05s; }
+    .product-card:nth-child(2) { animation-delay: 0.12s; }
+    .product-card:nth-child(3) { animation-delay: 0.19s; }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .product-card:hover {
+      border-color: #c7d2fe;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Card Header */
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: linear-gradient(135deg, var(--indigo-pale) 0%, #f0f0ff 100%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header__num {
+      width: 26px;
+      height: 26px;
+      background: linear-gradient(135deg, var(--indigo), var(--indigo-dark));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(91,95,219,0.3);
+    }
+
+    .card-header__num-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .card-header__title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-mid);
+      letter-spacing: 0.3px;
+      flex: 1;
+    }
+
+    .card-header__badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--indigo-mid);
+      background: var(--indigo-light);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+
+    .card-header__delete {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius);
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-faint);
+      transition: all 0.15s;
+    }
+
+    .card-header__delete:hover {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    /* Card Body */
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Field Groups */
+    .field-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .field-row > * {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .field-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-col--span2 { flex: 2; }
+    .field-col--span3 { flex: 3; }
+
+    .field-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .field-label__req {
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    /* Form controls */
+    .form-select,
+    .form-input {
+      height: 32px;
+      padding: 0 10px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font);
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .form-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+      cursor: pointer;
+    }
+
+    .form-select:focus,
+    .form-input:focus {
+      border-color: var(--indigo-mid);
+      box-shadow: 0 0 0 3px rgba(91,95,219,0.1);
+    }
+
+    .form-select--readonly,
+    .form-input--readonly {
+      background: var(--surface-raised);
+      color: var(--text-muted);
+      cursor: default;
+    }
+
+    .form-input-number {
+      height: 32px;
+      padding: 0 8px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font);
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .form-input-number:focus-within {
+      border-color: var(--indigo-mid);
+      box-shadow: 0 0 0 3px rgba(91,95,219,0.1);
+    }
+
+    .form-input-number input {
+      width: 100%;
+      border: none;
+      outline: none;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      background: transparent;
+      color: var(--text);
+      -moz-appearance: textfield;
+    }
+
+    .form-input-number input::-webkit-outer-spin-button,
+    .form-input-number input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .form-textarea {
+      height: 64px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font);
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      resize: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+      line-height: 1.5;
+    }
+
+    .form-textarea:focus {
+      border-color: var(--indigo-mid);
+      box-shadow: 0 0 0 3px rgba(91,95,219,0.1);
+    }
+
+    /* Print Model multi-select chips */
+    .model-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 36px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .model-chips:focus-within,
+    .model-chips:hover {
+      border-color: var(--indigo-mid);
+      box-shadow: 0 0 0 3px rgba(91,95,219,0.1);
+    }
+
+    .model-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--indigo-light);
+      color: var(--indigo-dark);
+      border-radius: var(--radius);
+      padding: 3px 8px 3px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid rgba(91,95,219,0.15);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .model-chip:hover {
+      background: var(--indigo);
+      color: white;
+    }
+
+    .model-chip__close {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      transition: background 0.1s;
+    }
+
+    .model-chip:hover .model-chip__close {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .model-chip__placeholder {
+      font-size: 11px;
+      color: var(--text-faint);
+      padding: 2px 4px;
+    }
+
+    /* Divider line */
+    .field-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 -4px;
+    }
+
+    /* ─── Add Product Button ─────────────────────────────── */
+    .add-product-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: 2px dashed var(--border-mid);
+      border-radius: var(--radius-lg);
+      background: transparent;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      width: 100%;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .add-product-btn:hover {
+      border-color: var(--indigo-mid);
+      color: var(--indigo);
+      background: var(--indigo-pale);
+    }
+
+    .add-product-btn__icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--indigo-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--indigo);
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .add-product-btn:hover .add-product-btn__icon {
+      background: var(--indigo);
+      color: white;
+    }
+
+    /* ─── Dialog Footer ────────────────────────────────── */
+    .dialog-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 24px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      position: relative;
+    }
+
+    .dialog-footer::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-mid), transparent);
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 18px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+      border-color: var(--indigo-light);
+      color: var(--text-mid);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--indigo), var(--indigo-dark));
+      color: white;
+      border-color: transparent;
+      box-shadow: var(--shadow-indigo);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 24px rgba(91,95,219,0.3);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow-indigo);
+    }
+
+    /* ─── Responsive ────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .dialog-body { flex-direction: column; height: auto; max-height: 80vh; }
+      .pkg-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 200px; }
+      .pkg-sidebar__list { display: flex; flex-direction: row; overflow-x: auto; padding: 8px 12px; }
+      .pkg-item { min-width: 180px; flex-shrink: 0; margin-bottom: 0; margin-right: 8px; }
+      .info-panel { min-height: 400px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dialog">
+  <!-- Header -->
+  <div class="dialog-header">
+    <div class="dialog-header__left">
+      <div class="dialog-header__title">填写打印信息</div>
+      <div class="dialog-header__subtitle">订单号：ORD-2026-0412-001</div>
+    </div>
+    <div class="dialog-header__actions">
+      <button class="dialog-close" title="关闭">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="dialog-body">
+
+    <!-- Package Sidebar -->
+    <div class="pkg-sidebar">
+      <div class="pkg-sidebar__header">
+        <span class="pkg-sidebar__num">01</span>
+        <span class="pkg-sidebar__title">数据包</span>
+        <span class="pkg-sidebar__count">2</span>
+        <button class="pkg-sidebar__refresh" title="刷新">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="pkg-sidebar__list">
+
+        <div class="pkg-item pkg-item--active">
+          <div class="pkg-item__header">
+            <svg class="pkg-item__icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            </svg>
+            <span class="pkg-item__name">PKG-2026-0001</span>
+            <span class="pkg-item__badge">×3</span>
+          </div>
+          <div class="pkg-item__files">
+            <span class="pkg-item__tag">skull_model_v2</span>
+            <span class="pkg-item__tag">mandible_scan</span>
+            <span class="pkg-item__tag">surface_data</span>
+          </div>
+          <div class="pkg-item__status">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            已填 2 条
+          </div>
+        </div>
+
+        <div class="pkg-item">
+          <div class="pkg-item__header">
+            <svg class="pkg-item__icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            </svg>
+            <span class="pkg-item__name">PKG-2026-0002</span>
+            <span class="pkg-item__badge">×1</span>
+          </div>
+          <div class="pkg-item__files">
+            <span class="pkg-item__tag">spine_model_v1</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Info Panel -->
+    <div class="info-panel">
+      <div class="info-panel__header">
+        <span class="info-panel__num">02</span>
+        <span class="info-panel__title">生产产品信息</span>
+        <span class="info-panel__badge">必填</span>
+      </div>
+
+      <!-- Order Context Bar -->
+      <div class="order-bar">
+        <div class="order-bar__item">
+          <span class="order-bar__label">订单编号</span>
+          <span class="order-bar__value">ORD-2026-0412-001</span>
+        </div>
+        <div class="order-bar__item">
+          <span class="order-bar__label">客户</span>
+          <span class="order-bar__value">北京积水潭医院</span>
+        </div>
+        <div class="order-bar__item">
+          <span class="order-bar__label">联系人</span>
+          <span class="order-bar__value">张医生</span>
+        </div>
+        <div class="order-bar__item">
+          <span class="order-bar__label">患者姓名</span>
+          <span class="order-bar__value">李明（化名）</span>
+        </div>
+        <div class="order-bar__item">
+          <span class="order-bar__label">医院</span>
+          <span class="order-bar__value">北京积水潭医院</span>
+        </div>
+        <div class="order-bar__item">
+          <span class="order-bar__label">预交货</span>
+          <span class="order-bar__value">2026-04-28</span>
+        </div>
+        <div class="order-bar__item">
+          <span class="order-bar__label">是否邮寄</span>
+          <span class="order-bar__tag order-bar__tag--yes">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            是
+          </span>
+        </div>
+        <div class="order-bar__item" style="max-width: 220px;">
+          <span class="order-bar__label">邮寄地址</span>
+          <span class="order-bar__value order-bar__value--postal">北京市西城区新街口东街 38 号 骨科楼 3F</span>
+        </div>
+      </div>
+
+      <!-- Scrollable Content -->
+      <div class="info-panel__scroll">
+
+        <div class="product-rows">
+
+          <!-- Product Card 1 -->
+          <div class="product-card">
+            <div class="card-header">
+              <div class="card-header__num">
+                <span class="card-header__num-text">1</span>
+              </div>
+              <span class="card-header__title">产品 1</span>
+              <span class="card-header__badge">颅颌面</span>
+              <button class="card-header__delete" title="删除">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-body">
+
+              <!-- Row 1: Category / Product / Spec -->
+              <div class="field-row">
+                <div class="field-col">
+                  <label class="field-label">产品分类<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择分类</option>
+                    <option value="CMF" selected>颅颌面</option>
+                    <option value="DENTAL">口腔种植</option>
+                    <option value="ORTHO">正畸</option>
+                    <option value="SPINE">脊柱</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">产品名称<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择产品</option>
+                    <option value="P1" selected>颅骨修复体</option>
+                    <option value="P2">下颌骨假体</option>
+                    <option value="P3">颧骨植入物</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">型号规格<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择规格</option>
+                    <option value="S1" selected>大型 · 左侧颅骨 L</option>
+                    <option value="S2">中型 · 右侧颅骨 M</option>
+                    <option value="S3">小型 · 前额区 S</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Row 2: Material / Color / Quantity -->
+              <div class="field-row">
+                <div class="field-col">
+                  <label class="field-label">材质<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择材质</option>
+                    <option value="PEEK" selected>PEEK</option>
+                    <option value="TI">钛合金</option>
+                    <option value="RESIN">光敏树脂</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">颜色<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择颜色</option>
+                    <option value="C1" selected>肤色</option>
+                    <option value="C2">骨白</option>
+                    <option value="C3">深灰</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">数量<span class="field-label__req">*</span></label>
+                  <div class="form-input-number">
+                    <input type="number" value="1" min="1" max="99" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 3: Delivery Date / Product Mark / Cert No -->
+              <div class="field-row">
+                <div class="field-col">
+                  <label class="field-label">预交日期</label>
+                  <input type="date" class="form-input" value="2026-04-28" />
+                </div>
+                <div class="field-col">
+                  <label class="field-label">产品标识</label>
+                  <input type="text" class="form-input" placeholder="用于追溯" value="CRANIAL-0423-001" />
+                </div>
+                <div class="field-col">
+                  <label class="field-label">注册证号</label>
+                  <input type="text" class="form-input form-input--readonly" value="国械注准 2026314xxxx" readonly />
+                </div>
+              </div>
+
+              <!-- Print Models (multi-select chips) -->
+              <div class="field-col">
+                <label class="field-label">打印模型<span class="field-label__req">*</span></label>
+                <div class="model-chips" tabindex="0">
+                  <span class="model-chip">
+                    skull_model_v2
+                    <span class="model-chip__close">×</span>
+                  </span>
+                  <span class="model-chip">
+                    mandible_scan
+                    <span class="model-chip__close">×</span>
+                  </span>
+                  <span class="model-chip__placeholder">+ 添加模型…</span>
+                </div>
+              </div>
+
+              <!-- Row 4: Remark (full width) -->
+              <div class="field-col" style="flex: unset;">
+                <label class="field-label">备注</label>
+                <textarea class="form-textarea" placeholder="选填，例如特殊工艺要求、后处理说明等">左颞部骨缺损，约 3.2×2.8 cm，需做术后 CT 数据匹配验证</textarea>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Product Card 2 -->
+          <div class="product-card">
+            <div class="card-header">
+              <div class="card-header__num">
+                <span class="card-header__num-text">2</span>
+              </div>
+              <span class="card-header__title">产品 2</span>
+              <span class="card-header__badge">颅颌面</span>
+              <button class="card-header__delete" title="删除">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="field-row">
+                <div class="field-col">
+                  <label class="field-label">产品分类<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择分类</option>
+                    <option value="CMF" selected>颅颌面</option>
+                    <option value="DENTAL">口腔种植</option>
+                    <option value="ORTHO">正畸</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">产品名称<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择产品</option>
+                    <option value="P2" selected>颧骨植入物</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">型号规格<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择规格</option>
+                    <option value="S4" selected>中型 · 颧骨 M</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-col">
+                  <label class="field-label">材质<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择材质</option>
+                    <option value="PEEK" selected>PEEK</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">颜色<span class="field-label__req">*</span></label>
+                  <select class="form-select">
+                    <option value="">请选择颜色</option>
+                    <option value="C1" selected>肤色</option>
+                  </select>
+                </div>
+                <div class="field-col">
+                  <label class="field-label">数量<span class="field-label__req">*</span></label>
+                  <div class="form-input-number">
+                    <input type="number" value="1" min="1" max="99" />
+                  </div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-col">
+                  <label class="field-label">预交日期</label>
+                  <input type="date" class="form-input" placeholder="选择日期" />
+                </div>
+                <div class="field-col">
+                  <label class="field-label">产品标识</label>
+                  <input type="text" class="form-input" placeholder="用于追溯" />
+                </div>
+                <div class="field-col">
+                  <label class="field-label">注册证号</label>
+                  <input type="text" class="form-input form-input--readonly" value="国械注准 2026314xxxx" readonly />
+                </div>
+              </div>
+              <div class="field-col">
+                <label class="field-label">打印模型<span class="field-label__req">*</span></label>
+                <div class="model-chips" tabindex="0">
+                  <span class="model-chip__placeholder" style="font-size: 12px; color: var(--text-faint);">请选择打印模型…</span>
+                </div>
+              </div>
+              <div class="field-col" style="flex: unset;">
+                <label class="field-label">备注</label>
+                <textarea class="form-textarea" placeholder="选填，例如特殊工艺要求、后处理说明等"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Product -->
+          <button class="add-product-btn">
+            <span class="add-product-btn__icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+            添加产品
+          </button>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="dialog-footer">
+    <button class="btn btn-ghost">取消</button>
+    <button class="btn btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+      </svg>
+      保存打印信息
+    </button>
+  </div>
+</div>
+
+</body>
+</html>

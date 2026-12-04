@@ -13,13 +13,15 @@
           </div>
           <el-row :gutter="24">
             <el-col :span="8">
-              <el-form-item label="订单类型" prop="orderType">
+              <el-form-item label="订单类型" prop="orderType" :class="{ 'order-type-with-udi': showUdiOption }">
                 <el-select v-model="form.orderType" placeholder="请选择订单类型" style="width: 100%"
                   :disabled="!canEditOrderTypeInModify">
                   <el-option v-if="qualificationType === 1" label="医疗器械" :value="1" />
                   <el-option label="非医疗器械" :value="2" />
                 </el-select>
               </el-form-item>
+              <el-checkbox v-if="showUdiOption" v-model="form.provideUdi" class="udi-option"
+                :true-value="1" :false-value="0" :disabled="!canEditBasicInfo">提供UDI码</el-checkbox>
             </el-col>
             <el-col :span="8">
               <el-form-item label="是否需要实体交付" prop="needsPhysicalDelivery">
@@ -115,7 +117,7 @@
             </el-col>
             <el-col :span="8">
               <el-form-item label="是否加急">
-                <el-select v-model="form.isUrgent" placeholder="是否加急" style="width: 100%" :disabled="!canEditBasicInfo">
+                <el-select v-model="form.isUrgent" placeholder="是否加急" style="width: 100%" :disabled="!canEditBasicInfo" @change="onIsUrgentChange">
                   <el-option label="否" :value="0" />
                   <el-option label="是（加急处理）" :value="1" />
                 </el-select>
@@ -176,6 +178,9 @@
                 <el-button v-if="canEditRebuildItems" link type="danger" size="small"
                   @click="removeRebuildItem(idx)">删除</el-button>
               </div>
+              <div v-if="item.exceedsWorkHours" class="rebuild-item-overtime-tip">
+                订单耗时超出工作时段，请确认订单加急产生的费用
+              </div>
               <div class="rebuild-item-detail-fields">
                 <div class="rebuild-field-display">
                   <span class="field-label" v-if="item.projectDesc">项目说明：</span>
@@ -223,17 +228,17 @@
     <template #footer-btn>
       <el-button class="btn btn-ghost" @click="visible = false">取消</el-button>
       <el-button class="btn btn-ghost" v-if="!isModifyMode" @click="handleSaveDraft"
-        :loading="savingDraft">保存为草稿</el-button>
+        :loading="savingDraft" :disabled="!formInitialized">保存为草稿</el-button>
       <el-button class="btn btn-primary" v-if="!isModifyMode" type="primary" @click="handleSaveAndUpload"
-        :loading="saving">
+        :loading="saving" :disabled="!formInitialized">
         下一步，上传附件
       </el-button>
       <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary"
-        @click="handleModifyNext" :loading="saving">
+        @click="handleModifyNext" :loading="saving" :disabled="!formInitialized">
         下一步，修改附件
       </el-button>
       <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary" @click="handleSaveModified"
-        :loading="saving">
+        :loading="saving" :disabled="!formInitialized">
         确认修改
       </el-button>
     </template>
@@ -269,7 +274,7 @@ import { bodyPartOptions } from '@/api/bodyPart'
 import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildProject'
 import imageAreaPicker from '@/components/imageAreaPicker.vue'
 import uploadFile from '@/components/uploadFile.vue'
-import { getDictOptions, type DictOption } from '@/utils/dict'
+import { getDictOptions, getDictItems, type DictOption } from '@/utils/dict'
 
 // ============================================================
 // Props / Emits
@@ -447,6 +452,7 @@ interface OrderItemForm {
   projectId: number
   projectName: string
   projectEstimatedHours: number
+  exceedsWorkHours?: boolean
   categoryCode: string
   categoryName: string
   projectDesc: string
@@ -457,6 +463,7 @@ interface OrderItemForm {
 
 interface OrderFormData {
   orderType: number
+  provideUdi: 0 | 1
   needsPhysicalDelivery: number
   businessType?: string
   orgId: number
@@ -488,6 +495,7 @@ const originalOrderData = ref<any>(null)
 
 const getDefaultForm = (): OrderFormData => ({
   orderType: 1,
+  provideUdi: 0,
   needsPhysicalDelivery: 1,
   businessType: undefined,
   orgId: (userInfo.userInfos.orgId as number) || 0,
@@ -697,6 +705,7 @@ const newOrderItem = (
   projectId,
   projectName,
   projectEstimatedHours: estimatedHours,
+  exceedsWorkHours: false,
   formingRequirement: formingReq,
   categoryCode,
   categoryName,
@@ -708,6 +717,8 @@ const newOrderItem = (
 // resetAddForm 清空添加表单（切换项目时用）
 const removeRebuildItem = (idx: number) => {
   form.items.splice(idx, 1)
+  // 删除后累计工时变化，需重新刷新超时段提示
+  refreshItemsWorkHoursTip(false)
 }
 
 const onAddBodyPartChange = (bodyPartId: number) => {
@@ -750,7 +761,7 @@ const onAddProjectChange = (projectId: number) => {
   const key = `${addForm.categoryCode}-${addForm.bodyPartId}`
   const pj = projectOptionsMap.value[key]?.find(p => p.id === projectId)
   if (pj) {
-    form.items.push(newOrderItem(
+    const item = newOrderItem(
       addForm.bodyPartId as number,
       addForm.bodyPartName,
       pj.id,
@@ -761,7 +772,10 @@ const onAddProjectChange = (projectId: number) => {
       addForm.categoryName,
       pj.description || '',
       '',
-    ))
+    )
+    form.items.push(item)
+    // 按累计工时刷新超时段提示（超出时自动置为加急）
+    refreshItemsWorkHoursTip(true)
     // 清空添加表单，准备下一个
     addForm.projectId = undefined
     addForm.projectName = ''
@@ -794,6 +808,254 @@ const projectOptionsMap = ref<Record<string, RebuildProjectVO[]>>({})
 // ============================================================
 // 数据加载
 // ============================================================
+const DEFAULT_WORK_HOURS = { start: 9, end: 24 }
+const workHours = ref({ ...DEFAULT_WORK_HOURS })
+
+/** 工作时段字典：父级 18（子项 18.1，取数组第一个） */
+const WORK_HOURS_DICT_TYPE = '18'
+
+/**
+ * 解析工作时段文本，支持 "9-24"、"9:00-24:00"、"09:00,24:00" 等格式
+ * @returns 解析成功返回 { start, end }，失败返回 null
+ */
+const parseTimeRange = (raw: unknown): { start: number; end: number } | null => {
+  const text = String(raw ?? '').trim()
+  if (!text) return null
+  // 排除字典编码等非时段文本（如 "18.1"）
+  if (!/[^\d.:]/.test(text)) return null
+  const tokens = text.match(/\d{1,2}(?::\d{1,2})?/g)
+  if (!tokens || tokens.length < 2) return null
+  const toHours = (token: string): number => {
+    const [h, m] = token.split(':')
+    return Number(h) + (m ? Number(m) / 60 : 0)
+  }
+  const start = toHours(tokens[0])
+  const end = toHours(tokens[1])
+  // 合法性校验：0 <= start < end <= 24
+  if (!(start >= 0 && start < end && end <= 24)) return null
+  return { start, end }
+}
+
+/**
+ * 从「成型需求」描述中解析生产（打印）工时
+ * 固定格式："打印预计4小时10分" → 4 + 10/60 小时
+ * @returns 解析失败返回 0
+ */
+const parseProductionHours = (formingRequirement?: string): number => {
+  const text = String(formingRequirement ?? '').trim()
+  if (!text) return 0
+  const matched = text.match(/(\d+(?:\.\d+)?)\s*小时(?:\s*(\d+(?:\.\d+)?)\s*分)?/)
+  if (!matched) return 0
+  const hours = Number(matched[1]) || 0
+  const minutes = matched[2] ? Number(matched[2]) || 0 : 0
+  return hours + minutes / 60
+}
+
+// ============================================================
+// 工时计算
+// ============================================================
+
+/** 是否需要实体交付（决定是否计入生产时长） */
+const isPhysicalDelivery = () => form.needsPhysicalDelivery === 1
+
+/** 整单设计时长（各重建项目 projectEstimatedHours 之和） */
+const getTotalDesignHours = (): number =>
+  form.items.reduce((sum, item) => sum + (Number(item.projectEstimatedHours) || 0), 0)
+
+/** 整单生产时长（从各重建项目的「成型需求」中匹配提取，如"打印预计4小时10分"） */
+const getTotalProductionHours = (): number =>
+  form.items.reduce((sum, item) => sum + parseProductionHours(item.formingRequirement), 0)
+
+/**
+ * 整单所需工时（小时）
+ * - 需要实体交付：设计时长 + 生产时长 + 1 小时
+ * - 不需要实体交付：设计时长 + 1 小时
+ */
+const getRequiredLeadHours = (): number => {
+  const designHours = getTotalDesignHours()
+  if (!isPhysicalDelivery()) return designHours + 1
+  return designHours + getTotalProductionHours() + 1
+}
+
+/**
+ * 计算当前时刻到当天工作时段结束所剩的可用工时（小时）
+ * 例：时段 9:00-24:00，现在 17:00 → 剩余 7 小时
+ *     现在 8:00（未到开始）→ 剩余 15 小时（完整时段）
+ *     现在 24:00 之后（已过结束）→ 剩余 0 小时
+ */
+const getRemainingWorkHours = (now: Date = new Date()): number => {
+  const { start, end } = workHours.value
+  const hour = now.getHours() + now.getMinutes() / 60
+  if (hour >= end) return 0
+  if (hour <= start) return end - start
+  return end - hour
+}
+
+/**
+ * 计算「当前时刻 → 期望交付时间」之间可用的工作工时（小时）
+ * 只统计落在工作时段内的时长：
+ *   - 今天：当前时刻 → 当天时段结束
+ *   - 次日及以后：每个完整的工作时段，直到期望交付时间为止
+ * 例：时段 9:00-24:00，现在 17:00，期望交付 次日 12:00
+ *     → 今天剩余 7h + 次日 9:00-12:00 的 3h = 10h
+ * @param deadline 期望交付时间；未传或无效时退化为「今日剩余可用工时」
+ */
+const getAvailableWorkHours = (deadline?: string | Date, now: Date = new Date()): number => {
+  const { start, end } = workHours.value
+  const deadlineDate = deadline ? new Date(deadline) : null
+  if (!deadlineDate || Number.isNaN(deadlineDate.getTime()) || deadlineDate.getTime() <= now.getTime()) {
+    // 未选择期望交付时间（或已过期）→ 只看今天剩余时段
+    return getRemainingWorkHours(now)
+  }
+
+  let total = 0
+  // 从今天开始逐天累加工作时段，与 [now, deadline] 求交集
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const lastDay = new Date(deadlineDate.getFullYear(), deadlineDate.getMonth(), deadlineDate.getDate())
+  let guard = 0
+  while (cursor.getTime() <= lastDay.getTime() && guard < 366) {
+    const workStart = new Date(cursor)
+    workStart.setHours(start, 0, 0, 0)
+    // end 可能为 24，setHours(24) 会自动进位到次日 0 点
+    const workEnd = new Date(cursor)
+    workEnd.setHours(end, 0, 0, 0)
+
+    const segStart = Math.max(workStart.getTime(), now.getTime())
+    const segEnd = Math.min(workEnd.getTime(), deadlineDate.getTime())
+    if (segEnd > segStart) {
+      total += (segEnd - segStart) / (60 * 60 * 1000)
+    }
+    cursor.setDate(cursor.getDate() + 1)
+    guard++
+  }
+  return total
+}
+
+// ============================================================
+// 判断一：选择重建项目后 —— 决定是否显示 tip 提示、是否自动加急
+// 依据：累计设计时长 vs 「当前时刻 → 期望交付时间」之间可用的工作工时
+//       （工作时段 9:00-24:00，现在 17:00，期望交付次日 12:00 → 可用 7h + 3h = 10h）
+// 注意：判断一只比较「设计时长」，生产（打印）时长只在判断二中参与整单所需工时计算
+// ============================================================
+
+/** 单个重建项目的设计耗时 */
+const getItemDesignHours = (item: OrderItemForm): number =>
+  Number(item.projectEstimatedHours) || 0
+
+/** 是否加急：由系统根据工时规则自动置为加急（区别于用户手动选择） */
+const autoUrgentApplied = ref(false)
+
+/** 用户手动修改「是否加急」时，清除自动加急标记，避免后续覆盖用户的选择 */
+const onIsUrgentChange = () => {
+  autoUrgentApplied.value = false
+}
+
+/**
+ * 按加入顺序累计整单设计时长，超出「当前 → 期望交付时间」可用工作工时时，所有重建项目均显示 tip
+ * 例：时段 9:00-24:00，现在 18:10，期望交付当日 22:10（可用 3.997h）
+ *     设计时长累计 3h → 未超出 → 不提示、不加急
+ * @param autoUrgent 为 true 时，若整单超出则自动置为加急
+ */
+const refreshItemsWorkHoursTip = (autoUrgent = false) => {
+  const remaining = getAvailableWorkHours(form.expectedDeliveryDate)
+  let cumulative = 0
+  form.items.forEach((item) => {
+    cumulative += getItemDesignHours(item)
+  })
+  // 整单累计设计时长超出可用工作工时 → 所有项目均提示
+  const exceeded = cumulative > remaining
+  form.items.forEach((item) => {
+    item.exceedsWorkHours = exceeded
+  })
+  if (exceeded) {
+    // 超出 → 自动加急（仅当当前未加急时视为系统自动置入，便于后续自动取消）
+    if (autoUrgent && form.isUrgent !== 1) {
+      form.isUrgent = 1
+      autoUrgentApplied.value = true
+    }
+  } else if (autoUrgentApplied.value) {
+    // 不再超出 → 若加急是系统自动置的，自动取消；用户手动改过的则保留
+    form.isUrgent = 0
+    autoUrgentApplied.value = false
+  }
+}
+
+// ============================================================
+// 判断二：提交订单时 —— 弹出「此单既定耗时可能导致无法顺利交付」确认框
+// 依据：期望交付日期 vs 现在 + 整单所需工时（设计时长 + 生产时长 + 1 小时）
+// ============================================================
+
+const confirmTightDelivery = async (): Promise<boolean> => {
+  if (!form.expectedDeliveryDate || form.items.length === 0) return true
+  const expected = new Date(form.expectedDeliveryDate).getTime()
+  if (Number.isNaN(expected)) return true
+  const readyAt = Date.now() + getRequiredLeadHours() * 60 * 60 * 1000
+  if (expected >= readyAt) return true
+  try {
+    await ElMessageBox.confirm('此单既定耗时可能导致无法顺利交付，请谨慎选择', '交付时间提示', {
+      confirmButtonText: '继续操作',
+      cancelButtonText: '返回修改',
+      type: 'warning',
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 从数据字典获取工作时段
+ * 主入口：getDictOptions('18') 取数组中的第一个值（18.1），再取其字典值（如 "9:00-24:00"）
+ * 兜底：getDictItems('18') 取原始数据中的 dictValue
+ */
+const loadWorkHoursFromDict = async (): Promise<{ start: number; end: number } | null> => {
+  // 候选文本，顺序即优先级
+  const candidates: string[] = []
+  const push = (raw: unknown) => {
+    const text = String(raw ?? '').trim()
+    if (text) candidates.push(text)
+  }
+
+  // 1) 字典下拉选项：getDictOptions('18') → 取第一个（18.1）
+  let firstOption: DictOption | undefined
+  try {
+    const options = await getDictOptions(WORK_HOURS_DICT_TYPE)
+    firstOption = options[0]
+    if (firstOption) {
+      push(firstOption.label)
+      push(firstOption.value)
+    }
+  } catch {
+    // ignore
+  }
+
+  // 2) 字典原始数据：getDictItems('18')，取 dictValue（如 "9:00-24:00"）
+  try {
+    const items = await getDictItems(WORK_HOURS_DICT_TYPE)
+    const target = firstOption
+      ? items.find(item => item.id === firstOption.id || item.dictCode === firstOption.value)
+      : items[0]
+    if (target) {
+      push(target.dictValue)
+      push(target.dictName)
+    }
+  } catch {
+    // ignore
+  }
+
+  for (const text of candidates) {
+    const range = parseTimeRange(text)
+    if (range) return range
+  }
+  return null
+}
+
+const loadOrderTimeConfig = async () => {
+  // 工作时段：数据字典 18（取第一个子项 18.1），取不到则用默认值
+  const dictRange = await loadWorkHoursFromDict()
+  workHours.value = dictRange ?? { ...DEFAULT_WORK_HOURS }
+}
+
 const loadDictData = async () => {
   const [bizType, bodyParts, categories] = await Promise.all([
     getDictOptions('11'),
@@ -850,6 +1112,8 @@ const onPostalChange = (val: number) => {
 // 异地打印(2)等同于否(0)，传给后端时需要转换
 const onNeedsPhysicalDeliveryChange = (val: number) => {
   // 仅本地记录用户选择的值，提交时会在 buildSubmitData/buildModifyFullPayload 中转换
+  // 交付方式变化会影响总耗时（是否计入生产时长），需刷新超时段提示
+  refreshItemsWorkHoursTip(false)
 }
 
 // ============================================================
@@ -891,6 +1155,7 @@ const handleSaveDraft = async () => {
 // ── 保存并上传附件 ─────────────────────────────────────────────
 const handleSaveAndUpload = async () => {
   if (!(await validateForm())) return
+  if (!(await confirmTightDelivery())) return
   saving.value = true
   const data = buildSubmitData()
   // 暂存数据不调用接口，等附件上传完后再一起提交
@@ -913,6 +1178,7 @@ const buildModifyFullPayload = (): OrderModifyFullDTO => {
   console.log(order.imageDataFiles)
   return {
     orderType: form.orderType,
+    provideUdi: form.orderType === 1 ? form.provideUdi : 0,
     needsPhysicalDelivery: form.needsPhysicalDelivery,
     businessType: form.businessType,
     hospitalId: form.hospitalId,
@@ -954,6 +1220,7 @@ const buildModifyFullPayload = (): OrderModifyFullDTO => {
 
 const handleSaveModified = async () => {
   if (!validateModifyForm()) return
+  if (!(await confirmTightDelivery())) return
   if (!props.orderData) return
 
   // 管理员/企业管理员：直接调用 orderModifyFullV2
@@ -1025,6 +1292,7 @@ const handleSaveModified = async () => {
 
 const handleModifyNext = async () => {
   if (!validateModifyForm()) return
+  if (!(await confirmTightDelivery())) return
   if (!props.orderData) return
   saving.value = true
   try {
@@ -1058,6 +1326,7 @@ const validateForm = async (): Promise<boolean> => {
 const initFormFromDraft = (draft: DraftDetailVO) => {
   Object.assign(form, getDefaultForm(), {
     ...draft,
+    provideUdi: draft.orderType === 1 && draft.provideUdi === 1 ? 1 : 0,
     hospitalDeptId: draft.hospitalDeptId ?? undefined,
     hospitalName: draft.hospitalName || '',
     hospitalDeptName: draft.hospitalDeptName || '',
@@ -1082,6 +1351,7 @@ const initFormFromDraft = (draft: DraftDetailVO) => {
       item.id,
     )
   )
+  refreshItemsWorkHoursTip(false)
 
   // 回显审批文件
   const approvalFiles: any[] = (draft as any).approvalFiles || []
@@ -1101,6 +1371,7 @@ const initFormFromDraftDTO = (data: DraftDTO) => {
   const deptId = raw.hospitalDeptId ?? raw.deptId
   Object.assign(form, getDefaultForm(), {
     ...data,
+    provideUdi: data.orderType === 1 && data.provideUdi === 1 ? 1 : 0,
     hospitalId: raw.hospitalId != null ? Number(raw.hospitalId) : undefined,
     hospitalDeptId: deptId != null ? Number(deptId) : undefined,
     hospitalDeptName: raw.hospitalDeptName ?? raw.deptName ?? '',
@@ -1129,6 +1400,7 @@ const initFormFromDraftDTO = (data: DraftDTO) => {
       it.id,
     )
   })
+  refreshItemsWorkHoursTip(false)
 }
 
 // 修改模式：从订单详情初始化
@@ -1136,6 +1408,7 @@ const initFormFromOrder = (order: any) => {
   const deptId = order.hospitalDeptId ?? order.deptId
   Object.assign(form, getDefaultForm(), {
     ...order,
+    provideUdi: order.orderType === 1 && order.provideUdi === 1 ? 1 : 0,
     hospitalDeptId: deptId != null ? Number(deptId) : undefined,
     hospitalDeptName: order.hospitalDeptName ?? order.deptName ?? '',
     hospitalId: order.hospitalId != null ? Number(order.hospitalId) : undefined,
@@ -1162,6 +1435,7 @@ const initFormFromOrder = (order: any) => {
       item.id,
     )
   )
+  refreshItemsWorkHoursTip(false)
 
   // 回显审批文件
   const approvalFiles: any[] = order.approvalFiles || []
@@ -1182,6 +1456,7 @@ const resetForm = () => {
   Object.assign(form, getDefaultForm())
   selectedDoctorName.value = ''
   originalOrderData.value = null
+  qualificationType.value = null
   deptOptions.value = []
   resetAddForm()
   isDealer.value = false
@@ -1191,33 +1466,49 @@ const resetForm = () => {
 // ============================================================
 // 监听
 // ============================================================
-watch(visible, async (val) => {
+const formInitialized = ref(false)
+const showUdiOption = computed(() => formInitialized.value && form.orderType === 1 &&
+  (qualificationType.value === 1 || isModifyMode.value || !!props.draft))
+watch(() => form.orderType, type => {
+  if (type !== 1) form.provideUdi = 0
+})
+watch(visible, async (val, _, onCleanup) => {
+  let active = true
+  onCleanup(() => { active = false })
+  formInitialized.value = false
   if (val) {
     if (props.restoredFormData && !props.reCreate) {
       // 上一步返回：直接用恢复的数据，不走新建/草稿逻辑
       initFormFromDraftDTO(props.restoredFormData)
-      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      await Promise.all([loadDictData(), loadOrderTimeConfig(), loadHospitals(), loadDeptOptions()])
+      if (!active) return
+      refreshItemsWorkHoursTip(false)
     } else if(props.restoredFormData && props.reCreate){
-      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      await Promise.all([loadDictData(), loadOrderTimeConfig(), loadHospitals(), loadDeptOptions()])
+      if (!active) return
       qualificationType.value = props.restoredFormData.orderType ?? null
       initFormFromOrder(props.restoredFormData)
     } else if (isModifyMode.value && props.orderData) {
       // 修改模式：先加载字典和医院，再初始化表单
-      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      await Promise.all([loadDictData(), loadOrderTimeConfig(), loadHospitals(), loadDeptOptions()])
+      if (!active) return
       qualificationType.value = props.orderData.orderType ?? null
       initFormFromOrder(props.orderData)
     } else if (props.draft) {
-      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      await Promise.all([loadDictData(), loadOrderTimeConfig(), loadHospitals(), loadDeptOptions()])
+      if (!active) return
       qualificationType.value = props.draft.orderType ?? null
       initFormFromDraft(props.draft)
     } else {
       resetForm()
-      await Promise.all([loadDictData(), loadHospitals(), loadDeptOptions()])
+      await Promise.all([loadDictData(), loadOrderTimeConfig(), loadHospitals(), loadDeptOptions()])
+      if (!active) return
       // 根据机构资质类型自动设置订单类型
       const orgId = userInfo.userInfos.orgId as number
       if (orgId) {
         try {
           const orgRes = await orgDetail(orgId) as any
+          if (!active) return
           qualificationType.value = orgRes?.qualificationType ?? null
           isDealer.value = orgRes?.orgType === '1.2'
           isServiceProvider.value = orgRes?.orgType === '1.4'
@@ -1229,6 +1520,7 @@ watch(visible, async (val) => {
         }
       }
     }
+    if (active) formInitialized.value = true
   }
 })
 
@@ -1347,7 +1639,11 @@ const formatDateStr = (date: Date) => {
 }
 
 watch(() => form.expectedDeliveryDate, (newVal) => {
-  if (!newVal) return
+  if (!newVal) {
+    // 清空期望交付时间 → 退化为只看今日剩余时段，重新判断
+    refreshItemsWorkHoursTip(false)
+    return
+  }
   const selectedDate = new Date(newVal)
   const selectedDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate())
   const minDay = minDeliveryDate.value
@@ -1367,6 +1663,8 @@ watch(() => form.expectedDeliveryDate, (newVal) => {
       form.expectedDeliveryDate = formatDateStr(minDateTime)
     }
   }
+  // 期望交付时间变化 → 可用工作工时变化，需重新判断是否超时/加急
+  refreshItemsWorkHoursTip(false)
 })
 
 </script>
@@ -1441,6 +1739,18 @@ watch(() => form.expectedDeliveryDate, (newVal) => {
   border-radius: 6px;
   border: 1px solid rgba(16, 185, 129, 0.2);
   flex-shrink: 0;
+}
+
+.rebuild-item-overtime-tip {
+  margin: 10px 14px 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #9a3412;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 8px;
 }
 
 .rebuild-item-form-row {
@@ -1609,5 +1919,33 @@ watch(() => form.expectedDeliveryDate, (newVal) => {
   font-size: 12px;
   color: #64748b;
   margin-left: auto;
+}
+.order-type-with-udi { margin-bottom: 0; }
+
+.udi-option {
+  --el-checkbox-text-color: #941c35;
+  --el-checkbox-checked-text-color: #941c35;
+  --el-checkbox-checked-bg-color: #ac2540;
+  --el-checkbox-checked-input-border-color: #ac2540;
+  --el-checkbox-input-border-color-hover: #ac2540;
+  --el-checkbox-input-border: 1px solid #ab7680;
+  --el-checkbox-font-weight: 600;
+  height: 28px;
+  margin: 6px 0;
+  padding: 0 9px;
+  border: 1px solid #ebc7ce;
+  border-radius: 5px;
+  background: #fff6f7;
+
+  &:hover:not(.is-disabled),
+  &.is-checked:not(.is-disabled) {
+    border-color: #c77b8a;
+    background: #fce8ec;
+  }
+
+  &.is-disabled {
+    border-color: var(--el-border-color-lighter);
+    background: var(--el-fill-color-light);
+  }
 }
 </style>

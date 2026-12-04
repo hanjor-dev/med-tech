@@ -576,8 +576,7 @@ const selectTab = (key: string) => {
 </template>
 
 <style scoped>
-/* Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+/* 内网环境无法访问 Google Fonts，回退到本地字体 */
 
 /* Variables */
 .dashboard-page {
@@ -603,7 +602,7 @@ const selectTab = (key: string) => {
 .dashboard-page {
   width: 100%;
   max-height: 100vh;
-  font-family: 'Noto Sans SC', sans-serif;
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   background: var(--bg-primary);
   color: var(--text-primary);
 }
@@ -686,14 +685,14 @@ const selectTab = (key: string) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-weight: 700;
   font-size: 18px;
   box-shadow: 0 0 20px var(--glow-blue);
 }
 
 .header-title h1 {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -778,7 +777,7 @@ const selectTab = (key: string) => {
 }
 
 .current-time {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-size: 22px;
   font-weight: 600;
   color: var(--text-primary);
@@ -826,7 +825,7 @@ const selectTab = (key: string) => {
 }
 
 .card-title {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
@@ -888,7 +887,7 @@ const selectTab = (key: string) => {
 }
 
 .stat-value {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-size: 36px;
   font-weight: 700;
   background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
@@ -1102,7 +1101,7 @@ const selectTab = (key: string) => {
   top: -20px;
   left: 50%;
   transform: translateX(-50%);
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
@@ -1326,7 +1325,7 @@ const selectTab = (key: string) => {
 }
 
 .donut-value {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-size: 28px;
   font-weight: 700;
   color: var(--text-primary);
@@ -1384,7 +1383,7 @@ const selectTab = (key: string) => {
 }
 
 .metric-value {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Rajdhani', 'Segoe UI', 'Arial', sans-serif;
   font-size: 24px;
   font-weight: 700;
 }

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>资源管理整体效果图</title>
+  <style>
+    :root {
+      --bg: #eef3fb;
+      --panel: #ffffff;
+      --line: #e4eaf5;
+      --text: #1f2937;
+      --muted: #7a879b;
+      --brand: #2f5bff;
+      --brand-soft: rgba(47, 91, 255, 0.1);
+      --ok: #16a34a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow-lg: 0 22px 44px rgba(16, 24, 40, 0.12);
+      --shadow-md: 0 12px 24px rgba(16, 24, 40, 0.08);
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 560px at -20% -20%, #d7e4ff 0%, transparent 62%),
+        radial-gradient(860px 420px at 120% -18%, #d7f1ff 0%, transparent 64%),
+        var(--bg);
+      min-height: 100vh;
+      padding: 32px 28px 42px;
+    }
+
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2f5bff 45%, #3b82f6 100%);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      padding: 26px 28px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      right: -180px;
+      top: -250px;
+      background: rgba(255,255,255,.1);
+      filter: blur(2px);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      right: -90px;
+      bottom: -280px;
+      background: rgba(255,255,255,.08);
+    }
+
+    .hero-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.2;
+      letter-spacing: .01em;
+      font-weight: 700;
+    }
+
+    .hero-subtitle {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: rgba(255,255,255,.86);
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      padding: 0 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: default;
+      white-space: nowrap;
+    }
+
+    .btn-light {
+      background: rgba(255,255,255,.18);
+      color: #fff;
+      border-color: rgba(255,255,255,.22);
+      backdrop-filter: blur(6px);
+    }
+
+    .btn-white {
+      background: #fff;
+      color: #1d4ed8;
+      border-color: #fff;
+    }
+
+    .stats {
+      position: relative;
+      z-index: 1;
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.15);
+      border-radius: 12px;
+      padding: 12px 14px;
+      backdrop-filter: blur(6px);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: rgba(255,255,255,.8);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      line-height: 1;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .tabs-wrap {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .tabs-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.97), rgba(255,255,255,.93)),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(47, 91, 255, 0.03) 0 8px,
+          rgba(47, 91, 255, 0.012) 8px 16px
+        );
+    }
+
+    .tab {
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: #fff;
+      color: #4b5563;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #c7d2e5;
+    }
+
+    .tab.active {
+      color: var(--brand);
+      border-color: rgba(47, 91, 255, 0.24);
+      background: linear-gradient(180deg, #fff, #f8faff);
+      box-shadow: 0 8px 18px rgba(47, 91, 255, 0.14);
+    }
+
+    .tab.active .dot {
+      background: var(--brand);
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, .14);
+    }
+
+    .tabs-note {
+      margin-left: auto;
+      font-size: 12px;
+      color: #93a1b5;
+      letter-spacing: .02em;
+      padding-right: 4px;
+    }
+
+    .tabs-content {
+      padding: 14px;
+      background: #fbfcff;
+      display: grid;
+      grid-template-columns: 1.25fr .95fr;
+      gap: 14px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .card-hd {
+      height: 52px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 14px;
+      background: linear-gradient(180deg, #fff, #fafcff);
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .title::before {
+      content: "";
+      width: 4px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--brand);
+      box-shadow: 0 0 0 4px rgba(47, 91, 255, 0.12);
+    }
+
+    .tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search {
+      height: 32px;
+      min-width: 180px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f5f7fb;
+      color: #99a3b6;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+
+    .btn-primary {
+      height: 32px;
+      border-radius: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--brand);
+      background: var(--brand);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .card-bd {
+      padding: 12px;
+    }
+
+    .menu-row {
+      height: 56px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #4b5563;
+    }
+
+    .menu-row:last-child { margin-bottom: 0; }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .badge.ok { color: #166534; background: rgba(34, 197, 94, .14); }
+    .badge.warn { color: #92400e; background: rgba(245, 158, 11, .16); }
+
+    .right-stack {
+      display: grid;
+      grid-template-rows: auto auto;
+      gap: 14px;
+    }
+
+    .mini-table {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .tr {
+      display: grid;
+      grid-template-columns: 1.4fr .8fr .6fr;
+      align-items: center;
+      min-height: 40px;
+      font-size: 13px;
+      color: #4b5563;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      padding: 0 10px;
+    }
+
+    .tr:last-child { border-bottom: 0; }
+    .tr.head { background: #f8faff; color: #64748b; font-weight: 600; }
+
+    .dialog-demo {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .dialog-hd {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog-hd h4 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .dialog-hd p {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dialog-form {
+      padding: 12px 14px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1f2937;
+    }
+
+    .ipt {
+      height: 36px;
+      border: 1px solid #dee4ef;
+      border-radius: 9px;
+      background: #f5f7fa;
+      color: #9aa3b2;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      text-align: center;
+      color: #95a2b6;
+      font-size: 12px;
+    }
+
+    @media (max-width: 1140px) {
+      .stats { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+      .tabs-content { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1 class="hero-title">资源管理</h1>
+          <p class="hero-subtitle">管理系统菜单与功能权限，支持统一搜索、状态切换与弹窗配置</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-light">导出配置</button>
+          <button class="btn btn-white">新增资源</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">一级菜单</div><div class="stat-value">4</div></div>
+        <div class="stat"><div class="stat-label">二级菜单</div><div class="stat-value">12</div></div>
+        <div class="stat"><div class="stat-label">功能权限</div><div class="stat-value">36</div></div>
+        <div class="stat"><div class="stat-label">已启用</div><div class="stat-value">29</div></div>
+      </div>
+    </section>
+
+    <section class="tabs-wrap">
+      <header class="tabs-header">
+        <div class="tab active"><span class="dot"></span>菜单权限</div>
+        <div class="tab"><span class="dot"></span>功能权限</div>
+        <div class="tabs-note">Tabs + Card + Dialog 统一视觉系统预览</div>
+      </header>
+
+      <div class="tabs-content">
+        <article class="card">
+          <div class="card-hd">
+            <div class="title">菜单结构</div>
+            <div class="tools">
+              <div class="search">搜索菜单名称...</div>
+              <button class="btn-primary">+ 新增菜单</button>
+            </div>
+          </div>
+          <div class="card-bd">
+            <div class="menu-row"><span>首页 /dashboard</span><span class="badge ok">启用</span></div>
+            <div class="menu-row"><span>订单管理 /orders</span><span class="badge ok">启用</span></div>
+            <div class="menu-row"><span>资源管理 /permissions/resources</span><span class="badge warn">禁用</span></div>
+            <div class="menu-row"><span>角色管理 /permissions/roles</span><span class="badge ok">启用</span></div>
+          </div>
+        </article>
+
+        <div class="right-stack">
+          <article class="card">
+            <div class="card-hd">
+              <div class="title">功能权限总览</div>
+              <button class="btn-primary">+ 新增功能</button>
+            </div>
+            <div class="card-bd">
+              <div class="mini-table">
+                <div class="tr head"><span>功能编码</span><span>模块</span><span>状态</span></div>
+                <div class="tr"><span>order:view</span><span>订单</span><span style="color:var(--ok)">启用</span></div>
+                <div class="tr"><span>workorder:close</span><span>工单</span><span style="color:var(--warn)">禁用</span></div>
+                <div class="tr"><span>system:role</span><span>系统</span><span style="color:var(--ok)">启用</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="dialog-demo">
+            <div class="dialog-hd">
+              <h4>新增功能权限</h4>
+              <p>用于配置模块功能编码、描述与权限状态</p>
+            </div>
+            <div class="dialog-form">
+              <div class="field"><label>功能名称 *</label><div class="ipt">请输入功能名称</div></div>
+              <div class="field"><label>功能编码 *</label><div class="ipt">module:action</div></div>
+              <div class="field"><label>所属模块 *</label><div class="ipt">选择所属模块</div></div>
+              <div class="field"><label>状态</label><div class="ipt">启用</div></div>
+              <div class="field full"><label>功能描述</label><div class="ipt">请输入功能描述</div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">预览文件：ui-preview/resource-management-overall-preview.html</div>
+  </div>
+</body>
+</html>

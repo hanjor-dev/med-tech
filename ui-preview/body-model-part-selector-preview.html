@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>重建项目 - 身体部位选择</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --blue: #6366f1;
+      --green: #10b981;
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --border: #e8ecf2;
+      --text: #1e293b;
+      --muted: #94a3b8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+
+    body {
+      font-family: 'Inter', 'PingFang SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .preview-container {
+      width: 100%;
+      max-width: 980px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(30,41,59,0.07), 0 1px 4px rgba(30,41,59,0.04);
+    }
+
+    .dialog-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 28px; border-bottom: 1px solid #f1f3f7; background: var(--surface);
+    }
+    .dialog-header-left { display: flex; align-items: center; gap: 14px; }
+    .dialog-title { font-size: 17px; font-weight: 700; color: #0f172a; letter-spacing: -0.3px; }
+    .dialog-subtitle { font-size: 12px; color: #64748b; background: #f8fafc; padding: 4px 12px; border-radius: 20px; border: 1px solid #e2e8f0; font-weight: 500; }
+    .dialog-close {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid #e2e8f0;
+      background: #f8fafc; color: #94a3b8; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.15s;
+      font-size: 15px; -webkit-tap-highlight-color: transparent;
+    }
+    .dialog-close:hover { background: #f1f5f9; color: #475569; border-color: #cbd5e1; transform: scale(1.05); }
+    .dialog-close:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+    .step-progress {
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px 28px 12px; background: #fafbfd;
+      border-bottom: 1px solid #f1f3f7; gap: 0;
+    }
+    .sp-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .sp-dot {
+      width: 30px; height: 30px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace;
+    }
+    .sp-dot.done { background: var(--green); border: 2px solid var(--green); color: #fff; }
+    .sp-dot.active { background: var(--surface); border: 2px solid var(--blue); color: var(--blue); box-shadow: 0 0 0 4px rgba(99,102,241,0.12); }
+    .sp-label { font-size: 11px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+    .sp-label.active { color: var(--blue); font-weight: 600; }
+    .sp-line { width: 100px; height: 2px; background: #e2e8f0; margin: 0 12px; margin-bottom: 22px; }
+    .sp-line.done { background: var(--green); }
+
+    .dialog-body { padding: 28px; }
+    .section { margin-bottom: 20px; }
+
+    .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .section-num { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 700; color: var(--blue); background: rgba(99,102,241,0.08); padding: 3px 8px; border-radius: 6px; letter-spacing: 0.5px; }
+    .section-title { font-size: 13px; font-weight: 700; color: #0f172a; letter-spacing: 0.6px; text-transform: uppercase; }
+    .section-line { flex: 1; height: 1px; background: linear-gradient(90deg, #e2e8f0 60%, transparent); }
+    .section-toolbar { margin-left: auto; }
+    .btn-add {
+      display: flex; align-items: center; gap: 6px; padding: 7px 14px;
+      background: rgba(99,102,241,0.07); border: 1px solid rgba(99,102,241,0.18);
+      border-radius: 10px; color: var(--blue); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-add:hover { background: rgba(99,102,241,0.13); border-color: var(--blue); transform: translateY(-1px); box-shadow: 0 3px 10px rgba(99,102,241,0.15); }
+    .btn-add:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+    .body-model-layout { display: grid; grid-template-columns: 160px 1fr; gap: 24px; align-items: start; }
+
+    .body-model-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px 14px 16px; box-shadow: 0 2px 12px rgba(30,41,59,0.04);
+    }
+    .body-model-title { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 12px; text-align: center; }
+    .body-model-wrapper { display: flex; justify-content: center; align-items: center; min-height: 380px; }
+
+    /* ─── Body SVG ─── */
+    .body-svg { width: 100%; max-width: 140px; height: auto; display: block; overflow: visible; }
+
+    /* 身体轮廓（淡粉肤色 + 柔和描边） */
+    .body-fill {
+      fill: url(#bodyGrad);
+      stroke: #d4c4bc;
+      stroke-width: 1.2;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    /* 可点透明区域 */
+    .zone {
+      cursor: pointer;
+      transition: fill 0.2s, stroke 0.2s, stroke-width 0.2s, filter 0.2s;
+      fill: rgba(255,255,255,0);
+      stroke: transparent;
+      stroke-width: 0;
+    }
+    .zone:hover {
+      fill: rgba(99,102,241,0.14);
+      stroke: rgba(99,102,241,0.4);
+      stroke-width: 1.5;
+    }
+    .zone.selected {
+      fill: rgba(99,102,241,0.22);
+      stroke: #6366f1;
+      stroke-width: 2;
+      filter: drop-shadow(0 3px 10px rgba(99,102,241,0.4));
+    }
+    .zone.has-items {
+      fill: rgba(16,185,129,0.18);
+      stroke: #10b981;
+      stroke-width: 2;
+      filter: drop-shadow(0 3px 10px rgba(16,185,129,0.35));
+    }
+
+    /* 部位名称标签 */
+    .zone-label {
+      font-family: 'DM Mono', monospace; font-size: 7px;
+      fill: #1e293b; pointer-events: none; font-weight: 600;
+      text-anchor: middle; dominant-baseline: middle;
+      opacity: 0; transition: opacity 0.18s;
+      paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round;
+    }
+    .zone:hover ~ .zone-label,
+    .zone.selected ~ .zone-label,
+    .zone.has-items ~ .zone-label { opacity: 1; }
+
+    /* 中心分割线 */
+    .spine-line {
+      stroke: #d4c4bc;
+      stroke-width: 1;
+      stroke-dasharray: none;
+      pointer-events: none;
+    }
+    /* 体表细节线（模拟参考图中的微妙线条） */
+    .detail-line {
+      stroke: #ddcfc9;
+      stroke-width: 0.8;
+      fill: none;
+      pointer-events: none;
+    }
+
+    .body-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f3f7; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #64748b; font-weight: 500; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .legend-swatch.available { background: #e8ecf2; border: 1.5px solid #c8d3e0; }
+    .legend-swatch.selected { background: rgba(99,102,241,0.3); border: 1.5px solid #6366f1; }
+    .legend-swatch.added { background: rgba(16,185,129,0.3); border: 1.5px solid #10b981; }
+
+    /* ─── Right panel ─── */
+    .selected-parts-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; max-height: 510px; overflow-y: auto;
+      box-shadow: 0 2px 12px rgba(30,41,59,0.04);
+    }
+    .selected-parts-card::-webkit-scrollbar { width: 4px; }
+    .selected-parts-card::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
+
+    .selected-parts-title {
+      font-size: 10px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.2px;
+      margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .selected-count { font-size: 11px; background: #f1f5f9; padding: 3px 10px; border-radius: 10px; color: #64748b; font-weight: 600; transition: background 0.2s, color 0.2s; }
+    .selected-count.has-items { background: rgba(16,185,129,0.1); color: var(--green); }
+
+    .selected-part-item {
+      background: #fafbfd; border: 1px solid var(--border); border-radius: 14px;
+      margin-bottom: 10px; overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .selected-part-item:hover { border-color: #d1d9e6; box-shadow: 0 2px 10px rgba(30,41,59,0.06); transform: translateY(-1px); }
+    .selected-part-item.has-projects { border-color: rgba(16,185,129,0.3); }
+
+    .selected-part-header {
+      display: flex; align-items: center; padding: 11px 14px;
+      background: var(--surface); border-bottom: 1px solid #f4f6fa; gap: 8px;
+    }
+    .part-badge { font-family: 'DM Mono', monospace; font-size: 9px; font-weight: 700; color: var(--blue); background: rgba(99,102,241,0.08); padding: 2px 7px; border-radius: 5px; flex-shrink: 0; }
+    .part-name { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+    .part-count { font-size: 10px; color: var(--green); background: rgba(16,185,129,0.07); padding: 2px 8px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.18); font-weight: 600; }
+    .btn-remove {
+      width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+      background: #fafbfc; color: #c0cad8; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
+      font-size: 11px; flex-shrink: 0; -webkit-tap-highlight-color: transparent;
+    }
+    .btn-remove:hover { background: rgba(239,68,68,0.06); border-color: rgba(239,68,68,0.2); color: #ef4444; }
+    .btn-remove:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+
+    .selected-part-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .project-tag {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 11px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 12px; color: #475567; font-weight: 500;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .project-tag:hover { border-color: var(--blue); background: rgba(99,102,241,0.03); }
+    .project-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .project-hours { margin-left: auto; font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+    .selector-row { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid #f4f6fa; }
+    .category-select {
+      flex: 1; height: 30px; background: var(--surface);
+      border: 1px solid #e2e8f0; border-radius: 8px;
+      color: #64748b; font-size: 12px; padding: 0 10px;
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .category-select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+    .btn-select-part {
+      height: 30px; padding: 0 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap; -webkit-tap-highlight-color: transparent;
+      background: rgba(99,102,241,0.07); border: 1px solid rgba(99,102,241,0.18); color: var(--blue);
+    }
+    .btn-select-part:hover { background: rgba(99,102,241,0.13); border-color: var(--blue); }
+    .btn-select-part:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .btn-select-part.selected { background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.25); color: var(--green); }
+    .btn-select-part.selected:hover { background: rgba(16,185,129,0.14); border-color: var(--green); }
+
+    .dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 28px; border-top: 1px solid #f1f3f7; background: #fafbfd; }
+    .btn-secondary {
+      height: 40px; padding: 0 22px; background: var(--surface); border: 1px solid #e2e8f0;
+      border-radius: 10px; color: #475569; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-secondary:hover { background: #f8fafc; border-color: #cbd5e1; color: #1e293b; }
+    .btn-secondary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .btn-primary {
+      height: 40px; padding: 0 22px; background: var(--blue); border: none;
+      border-radius: 10px; color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+      box-shadow: 0 3px 12px rgba(99,102,241,0.3);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-primary:hover { background: #4f46e5; box-shadow: 0 5px 18px rgba(99,102,241,0.4); transform: translateY(-1px); }
+    .btn-primary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 700px) { .body-model-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="preview-container">
+  <div class="dialog-header">
+    <div class="dialog-header-left">
+      <span class="dialog-title">新建订单</span>
+      <span class="dialog-subtitle">添加重建项目</span>
+    </div>
+    <button class="dialog-close" aria-label="关闭弹窗">✕</button>
+  </div>
+
+  <div class="step-progress" role="navigation" aria-label="步骤进度">
+    <div class="sp-item"><div class="sp-dot done" aria-label="步骤 1 已完成">✓</div><span class="sp-label">填写信息</span></div>
+    <div class="sp-line done"></div>
+    <div class="sp-item"><div class="sp-dot active" aria-current="step">2</div><span class="sp-label active">添加重建项目</span></div>
+  </div>
+
+  <div class="dialog-body">
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">05</span>
+        <span class="section-title">重建项目</span>
+        <span class="section-line"></span>
+        <div class="section-toolbar">
+          <button class="btn-add" aria-label="添加重建项目">＋ 添加项目</button>
+        </div>
+      </div>
+
+      <div class="body-model-layout">
+        <!-- 左侧人体模型 -->
+        <div class="body-model-card">
+          <div class="body-model-title">点击选择身体部位</div>
+          <div class="body-model-wrapper">
+            <svg class="body-svg" viewBox="0 0 220 540" xmlns="http://www.w3.org/2000/svg" aria-label="人体部位选择图">
+
+              <defs>
+                <!-- 淡粉肤色渐变（参考图色调） -->
+                <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f5d8c6"/>
+                  <stop offset="50%" stop-color="#eedcc8"/>
+                  <stop offset="100%" stop-color="#dcc8b4"/>
+                </linearGradient>
+              </defs>
+
+              <!--
+                参考图分析（viewBox 220x540）：
+                - 头部：cx=110, cy=36, rx=28, ry=30（较大头部，更卡通/医疗风格）
+                - 颈部：细长，连接头与肩
+                - 肩部：圆弧形，宽于躯干
+                - 胸：宽肩窄腰，柔和轮廓
+                - 腹部：自然过渡
+                - 骨盆：略宽
+                - 双臂：与肩部自然衔接，向外微张
+                - 双腿：自然分开站立
+              -->
+
+              <!-- ╔══════════════════════════════════════╗ -->
+              <!-- ║              HEAD                  ║ -->
+              <!-- ╚══════════════════════════════════════╝ -->
+              <!-- 头部轮廓 -->
+              <ellipse class="body-fill" cx="110" cy="36" rx="28" ry="30"/>
+
+              <!-- ╔══════════════════════════════════════╗ -->
+              <!-- ║           NECK                      ║ -->
+              <!-- ╚══════════════════════════════════════╝ -->
+              <!-- 颈部（透明可点） -->
+              <path class="zone" id="zone-neck"
+                d="M99 64 L99 88 Q99 90 99 92 L121 92 Q121 90 121 88 L121 64 Q110 62 99 64 Z"/>
+              <text class="zone-label" x="110" y="78">颈部</text>
+
+              <!-- ╔══════════════════════════════════════╗ -->
+              <!-- ║        SHOULDER BAR                 ║ -->
+              <!-- ╚══════════════════════════════════════╝ -->
+              <!-- 肩部外轮廓 -->
+              <path class="body-fill"
+                d="M56 94 Q60 88 68 88 Q82 88 95 92 Q103 94 110 94 Q117 94 125 92 Q138 88 152 88 Q160 88 164 94 L162 110 Q160 118 154 118 L66 118 Q60 118 58 110 Z"/>
+
+              <!-- 肩部可点（合并进胸部） -->
+
+              <!-- ╔══════════════════════════════════════╗ -->
+              <!-- ║         CHEST / THORAX              ║ -->
+              <!-- ╚══════════════════════════════════════╝ -->
+              <!-- 胸部外轮廓 -->
+              <path class="body-fill"
+                d="M58 110 Q54 115 54 122
+                   L52 190
+                   Q52 196 56 198
+                   L76 198
+                   Q78 196 80 192 L80 158
+                   Q80 152 81 152
+                   Q82 152 83 158 L83 192
+                   Q84 196 88 198
+                   Q100 198 110 198
+                   Q120 198 132 198
+                   Q136 196 137 192 L137 158
+                   Q138 152 139 152
+                   Q140 152 141 158 L141 192
+                   Q142 196 144 198
+                   L164 198
+                   Q168 196 168 190
+                   L166 122
+                   Q166 115 162 110
+                   Z"/>
+
+              <!-- 胸部可点区域 -->
+              <path class="zone" id="zone-chest"
+                d="M54 118 Q56 114 60 114
+                   L160 114
+                   Q164 114 166 118
+                   L168 172
+                   Q168 180 164 184
+                   L56 184
+                   Q52 180 52 172 Z"/>
+              <text class="zone-label" x="110" y="150">胸部</text>
+
+              <!-- 中心分割线（参考图中的中线） -->
+              <line class="spine-line" x1="110" y1="118" x2="110" y2="184" stroke-dasharray="2,3" opacity="0.4"/>
+
+              <!-- ╔══════════════════════════════════════╗ -->
+              <!-- ║          ABDOMEN                   ║ -->
+              <!-- ╚══════════════════════════════════════╝ -->
+              <!-- 腹部外轮廓 -->
+              <path class="body-fill"
+                d="M52 186 Q48 192 48 200
+                   L46 240
+                   Q46 246 50 248
+                   L170 248
+                   Q174 246 174 240
+                   L172 200
+                   Q172 192 168 186
+                   Z"/>
+
+              <!-- 腹部可点区域 -->
+              <path class="zone" id="zone-abdomen"
+                d="M48 188 Q44 196 46 210 L50 240 Q52 244 58 244 L162 244 Q168 244 170 240 L174 210 Q176 196 172 188 Z"/>
+              <text class="zone-label" x="110" y="218">腹部</text>
+              <line class="spine-line" x1="110" y1="188" x2="110" y2="244" stroke-dasharray="2,3" opacity="0.4"/>
+
+              <!-- ╔══════════════════════════════════════╗ -->
+              <!-- ║          PELVIS                    ║ -->
+              <!-- ╚══════════════════════════════════════╝ -->
+              <!-- 骨盆外轮廓 -->
+              <path class="body-fill"
+                d="M48 250 Q44 256 44 264
+                   L42 310
+                   Q42 316 46 318
+                   L174 318
+                   Q178 316 178 310
+                   L176 264
+                   Q176 256 172 250
+                   Z"/>
+
+              <!-- 骨盆可点区域 -->
+              <path class="zone" id="zone-pelvis"
+                d="M44 252 Q40 260 42 278 L46 310 Q50 316 110 316 Q170 316 174 310 L178 278 Q180 260 176 252 Z"/>
+              <text class="zone-label" x="110" y="286">骨盆</text>
+
+              <!-- ─────────────────────────────────── -->
+              <!-- ─── LEFT ARM ──────────────────── -->
+              <!-- ─────────────────────────────────── -->
+              <!-- 左臂外轮廓（自然下垂，微外张） -->
+              <path class="body-fill"
+                d="M56 94
+                   Q40 94 34 100
+                   L22 145
+                   Q18 168 20 200
+                   L24 248
+                   Q26 266 30 276
+                   Q34 284 40 282
+                   Q48 280 50 270
+                   L52 250
+                   Q53 230 52 210
+                   L50 160
+                   Q48 140 52 115
+                   Q54 100 56 94 Z"/>
+
+              <!-- 左上臂可点 -->
+              <path class="zone" id="zone-left-upper-arm"
+                d="M34 102 Q40 96 52 98 L54 130 Q50 136 46 140 L32 140 Q26 136 30 102 Z"/>
+              <text class="zone-label" x="42" y="120">左上臂</text>
+
+              <!-- 左肘可点 -->
+              <circle class="zone" id="zone-left-elbow" cx="40" cy="160" r="10"/>
+              <text class="zone-label" x="40" y="160">左肘</text>
+
+              <!-- 左前臂可点 -->
+              <path class="zone" id="zone-left-forearm"
+                d="M26 170 Q20 188 22 220 L28 258 Q34 268 40 264 L42 230 Q44 200 42 175 Q40 165 38 170 Z"/>
+              <text class="zone-label" x="34" y="215">左前臂</text>
+
+              <!-- 左手可点 -->
+              <ellipse class="zone" id="zone-left-hand" cx="38" cy="278" rx="10" ry="14"/>
+              <text class="zone-label" x="38" y="296">左手</text>
+
+              <!-- ─────────────────────────────────── -->
+              <!-- ─── RIGHT ARM ─────────────────── -->
+              <!-- ─────────────────────────────────── -->
+              <path class="body-fill"
+                d="M164 94
+                   Q180 94 186 100
+                   L198 145
+                   Q202 168 200 200
+                   L196 248
+                   Q194 266 190 276
+                   Q186 284 180 282
+                   Q172 280 170 270
+                   L168 250
+                   Q167 230 168 210
+                   L170 160
+                   Q172 140 168 115
+                   Q166 100 164 94 Z"/>
+
+              <path class="zone" id="zone-right-upper-arm"
+                d="M168 98 L170 130 Q166 136 162 140 L148 140 Q144 136 148 102 Q156 96 168 98 Z"/>
+              <text class="zone-label" x="160" y="120">右上臂</text>
+
+              <circle class="zone" id="zone-right-elbow" cx="180" cy="160" r="10"/>
+              <text class="zone-label" x="180" y="160">右肘</text>
+
+              <path class="zone" id="zone-right-forearm"
+                d="M194 170 Q200 188 198 220 L192 258 Q186 268 180 264 L178 230 Q176 200 178 175 Q180 165 182 170 Z"/>
+              <text class="zone-label" x="186" y="215">右前臂</text>
+
+              <ellipse class="zone" id="zone-right-hand" cx="182" cy="278" rx="10" ry="14"/>
+              <text class="zone-label" x="182" y="296">右手</text>
+
+              <!-- ─────────────────────────────────── -->
+              <!-- ─── LEFT LEG ──────────────────── -->
+              <!-- ─────────────────────────────────── -->
+              <!-- 左腿外轮廓 -->
+              <path class="body-fill"
+                d="M76 320
+                   Q70 326 68 350
+                   Q66 390 68 430
+                   Q69 450 74 468
+                   Q78 482 90 486
+                   Q102 488 112 480
+                   Q118 474 116 464
+                   Q112 420 110 370
+                   Q109 340 108 320
+                   Z"/>
+
+              <!-- 左大腿可点 -->
+              <path class="zone" id="zone-left-thigh"
+                d="M70 324 Q66 350 68 400 L108 400 Q110 370 108 340 Q106 324 100 320 Z"/>
+              <text class="zone-label" x="88" y="362">左大腿</text>
+
+              <!-- 左膝可点 -->
+              <circle class="zone" id="zone-left-knee" cx="88" cy="430" r="11"/>
+              <text class="zone-label" x="88" y="430">左膝</text>
+
+              <!-- 左小腿可点 -->
+              <path class="zone" id="zone-left-calf"
+                d="M74 442 Q70 460 72 492 L104 492 Q106 478 104 450 Q102 440 100 442 Z"/>
+              <text class="zone-label" x="88" y="468">左小腿</text>
+
+              <!-- 左足可点 -->
+              <ellipse class="zone" id="zone-left-foot" cx="92" cy="502" rx="16" ry="10"/>
+              <text class="zone-label" x="92" y="516">左足</text>
+
+              <!-- ─────────────────────────────────── -->
+              <!-- ─── RIGHT LEG ─────────────────── -->
+              <!-- ─────────────────────────────────── -->
+              <path class="body-fill"
+                d="M144 320
+                   Q150 326 152 350
+                   Q154 390 152 430
+                   Q151 450 146 468
+                   Q142 482 130 486
+                   Q118 488 108 480
+                   Q102 474 104 464
+                   Q108 420 110 370
+                   Q111 340 112 320
+                   Z"/>
+
+              <path class="zone" id="zone-right-thigh"
+                d="M112 320 Q114 324 114 340 Q116 370 112 400 L152 400 Q154 350 150 324 Q144 320 138 320 Z"/>
+              <text class="zone-label" x="132" y="362">右大腿</text>
+
+              <circle class="zone" id="zone-right-knee" cx="132" cy="430" r="11"/>
+              <text class="zone-label" x="132" y="430">右膝</text>
+
+              <path class="zone" id="zone-right-calf"
+                d="M116 442 Q118 440 120 450 Q122 478 116 492 L148 492 Q150 460 146 442 Z"/>
+              <text class="zone-label" x="132" y="468">右小腿</text>
+
+              <ellipse class="zone" id="zone-right-foot" cx="128" cy="502" rx="16" ry="10"/>
+              <text class="zone-label" x="128" y="516">右足</text>
+
+            </svg>
+          </div>
+
+          <div class="body-legend" role="list" aria-label="图例说明">
+            <div class="legend-item" role="listitem"><div class="legend-swatch available"></div><span>悬停显示部位名称</span></div>
+            <div class="legend-item" role="listitem"><div class="legend-swatch selected"></div><span>已选中</span></div>
+            <div class="legend-item" role="listitem"><div class="legend-swatch added"></div><span>已添加重建项目</span></div>
+          </div>
+        </div>
+
+        <!-- 右侧已选部位面板 -->
+        <div class="selected-parts-card" role="region" aria-label="已选身体部位列表">
+          <div class="selected-parts-title">
+            已选部位
+            <span class="selected-count has-items" id="partCounter" aria-live="polite">2 个部位</span>
+          </div>
+
+          <!-- 胸部 - 已有项目 -->
+          <div class="selected-part-item has-projects" id="card-zone-chest">
+            <div class="selected-part-header">
+              <span class="part-badge">01</span>
+              <span class="part-name">胸部</span>
+              <span class="part-count">2 项</span>
+              <button class="btn-remove" aria-label="移除胸部" data-zone="zone-chest">✕</button>
+            </div>
+            <div class="selected-part-body">
+              <div class="project-tag">
+                <div class="project-dot" aria-hidden="true"></div>
+                <span>肋骨三维重建</span>
+                <span class="project-hours">4h</span>
+              </div>
+              <div class="project-tag">
+                <div class="project-dot" aria-hidden="true"></div>
+                <span>胸骨成形术导板</span>
+                <span class="project-hours">6h</span>
+              </div>
+            </div>
+            <div class="selector-row">
+              <label for="cat-chest" class="sr-only">选择分类</label>
+              <select class="category-select" id="cat-chest">
+                <option value="">选择分类…</option>
+                <option value="1">种植类</option>
+                <option value="2">修复类</option>
+                <option value="3">导板类</option>
+              </select>
+              <button class="btn-select-part selected" data-zone="zone-chest">✓ 已添加</button>
+            </div>
+          </div>
+
+          <!-- 左膝 -->
+          <div class="selected-part-item" id="card-zone-left-knee">
+            <div class="selected-part-header">
+              <span class="part-badge">02</span>
+              <span class="part-name">左膝</span>
+              <button class="btn-remove" aria-label="移除左膝" data-zone="zone-left-knee">✕</button>
+            </div>
+            <div class="selected-part-body">
+              <div style="font-size: 12px; color: #94a3b8; padding: 4px 0;">暂无重建项目，请选择分类后添加</div>
+            </div>
+            <div class="selector-row">
+              <label for="cat-left-knee" class="sr-only">选择分类</label>
+              <select class="category-select" id="cat-left-knee">
+                <option value="">选择分类…</option>
+                <option value="1">种植类</option>
+                <option value="2" selected>修复类</option>
+                <option value="3">导板类</option>
+              </select>
+              <button class="btn-select-part" data-zone="zone-left-knee">+ 添加项目</button>
+            </div>
+          </div>
+
+          <!-- 右前臂（动态）-->
+          <div class="selected-part-item" id="card-zone-right-forearm" style="display: none;">
+            <div class="selected-part-header">
+              <span class="part-badge">03</span>
+              <span class="part-name">右前臂</span>
+              <button class="btn-remove" aria-label="移除右前臂" data-zone="zone-right-forearm">✕</button>
+            </div>
+            <div class="selected-part-body">
+              <div style="font-size: 12px; color: #94a3b8; padding: 4px 0;">暂无重建项目，请选择分类后添加</div>
+            </div>
+            <div class="selector-row">
+              <label for="cat-right-forearm" class="sr-only">选择分类</label>
+              <select class="category-select" id="cat-right-forearm">
+                <option value="">选择分类…</option>
+              </select>
+              <button class="btn-select-part" data-zone="zone-right-forearm">+ 添加项目</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-footer">
+    <button class="btn-secondary">保存草稿</button>
+    <button class="btn-primary">保存并提交</button>
+  </div>
+</div>
+
+<script>
+  const selectedZones = new Set(['zone-chest', 'zone-left-knee']);
+  const zoneCards = {
+    'zone-right-forearm': 'card-zone-right-forearm',
+  };
+  const zoneNames = {
+    'zone-neck': '颈部', 'zone-chest': '胸部', 'zone-abdomen': '腹部', 'zone-pelvis': '骨盆',
+    'zone-left-upper-arm': '左上臂', 'zone-left-elbow': '左肘', 'zone-left-forearm': '左前臂', 'zone-left-hand': '左手',
+    'zone-right-upper-arm': '右上臂', 'zone-right-elbow': '右肘', 'zone-right-forearm': '右前臂', 'zone-right-hand': '右手',
+    'zone-left-thigh': '左大腿', 'zone-left-knee': '左膝', 'zone-left-calf': '左小腿', 'zone-left-foot': '左足',
+    'zone-right-thigh': '右大腿', 'zone-right-knee': '右膝', 'zone-right-calf': '右小腿', 'zone-right-foot': '右足',
+  };
+
+  document.querySelectorAll('.zone').forEach(el => {
+    const id = el.id;
+    if (!id) return;
+    if (selectedZones.has(id)) el.classList.add(id === 'zone-chest' ? 'has-items' : 'selected');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', zoneNames[id] || id);
+    el.addEventListener('click', () => toggleZone(id));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleZone(id); } });
+  });
+
+  document.querySelectorAll('.btn-remove[data-zone]').forEach(btn => {
+    btn.addEventListener('click', () => { const zone = btn.dataset.zone; if (selectedZones.has(zone)) toggleZone(zone); });
+  });
+
+  function toggleZone(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const trunkParts = new Set(['zone-neck', 'zone-chest', 'zone-abdomen', 'zone-pelvis']);
+
+    if (selectedZones.has(id)) {
+      if (trunkParts.has(id)) return;
+      selectedZones.delete(id);
+      el.classList.remove('selected', 'has-items');
+    } else {
+      selectedZones.add(id);
+      el.classList.add('selected');
+      const cardId = zoneCards[id];
+      if (cardId) { const card = document.getElementById(cardId); if (card) card.style.display = 'block'; }
+    }
+
+    const counter = document.getElementById('partCounter');
+    if (counter) { counter.textContent = `${selectedZones.size} 个部位`; counter.classList.toggle('has-items', selectedZones.size > 0); }
+  }
+</script>
+
+</body>
+</html>

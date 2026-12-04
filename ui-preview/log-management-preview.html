@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>操作日志管理 — 医工宝</title>
+  <style>
+    /* ═══════════════════════════════════════════════════
+       ELEMENT PLUS (CDN)
+    ═══════════════════════════════════════════════════ */
+    @import url('https://unpkg.com/element-plus@2.13.5/dist/index.css');
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand: #2f5bff;
+      --brand-light: rgba(47,91,255,0.08);
+      --brand-dark: #1d35d6;
+      --brand-ring: rgba(47,91,255,0.15);
+      --bg-page: #f0f2f5;
+      --bg-card: #ffffff;
+      --bg-input: #f9fafb;
+      --border: #e5e7eb;
+      --border-light: #e8edf5;
+      --text-heading: #111827;
+      --text-body: #374151;
+      --text-muted: #9ca3af;
+      --text-placeholder: #c9cdd4;
+      --success: #16a34a;
+      --success-bg: rgba(22,163,74,0.08);
+      --success-border: rgba(22,163,74,0.18);
+      --danger: #e11d48;
+      --danger-bg: rgba(225,29,72,0.08);
+      --danger-border: rgba(225,29,72,0.15);
+      --warning: #d97706;
+      --warning-bg: rgba(217,119,6,0.08);
+      --warning-border: rgba(217,119,6,0.15);
+      --info: #7c3aed;
+      --info-bg: rgba(124,58,237,0.08);
+      --info-border: rgba(124,58,237,0.15);
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow: 0 2px 8px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 6px 16px rgba(0,0,0,0.08);
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius: 8px;
+      --radius-lg: 10px;
+      --radius-xl: 12px;
+      --font-head: 'Manrope', 'PingFang SC', sans-serif;
+      --font-body: 'DM Sans', 'PingFang SC', sans-serif;
+    }
+
+    html, body {
+      font-family: var(--font-body);
+      background: var(--bg-page);
+      color: var(--text-body);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    ::selection { background: rgba(47,91,255,0.15); color: var(--text-heading); }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 99px; }
+
+    /* ═══════════════════════════════════════════════════
+       LIST-PAGE (list-template container)
+    ═══════════════════════════════════════════════════ */
+    .list-page {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 15px 20px;
+      background: var(--bg-page);
+    }
+
+    /* ── Hero ── */
+    .page-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      animation: fadeSlideUp 0.4s ease 0.08s both;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .page-hero-text { flex: 1; }
+    .page-eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--brand);
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .page-eyebrow::before {
+      content: '';
+      width: 14px;
+      height: 2px;
+      background: var(--brand);
+      border-radius: 2px;
+    }
+    .page-title {
+      font-family: var(--font-head);
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-heading);
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+      margin: 0 0 5px;
+    }
+    .page-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin: 0;
+      max-width: 500px;
+    }
+
+    /* ── Filter Bar ── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeSlideUp 0.4s ease 0.15s both;
+      flex-wrap: wrap;
+    }
+    .filter-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-left: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      flex: 1;
+      max-width: 230px;
+      transition: all 0.18s ease;
+    }
+    .filter-input-wrap:focus-within {
+      border-color: rgba(47,91,255,0.4);
+      box-shadow: 0 0 0 3px var(--brand-ring);
+      background: var(--bg-card);
+    }
+    .filter-icon { color: var(--text-muted); font-size: 13px; flex-shrink: 0; }
+    .filter-text-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-heading);
+      height: 30px;
+      line-height: 30px;
+    }
+    .filter-text-input::placeholder { color: var(--text-placeholder); }
+    .el-select { --el-select-input-focus-border-color: var(--brand); }
+    .el-input__wrapper { border-radius: var(--radius-sm) !important; }
+
+    /* ── Stats Row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+      animation: fadeSlideUp 0.4s ease 0.12s both;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .stat-icon-box {
+      width: 42px; height: 42px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .stat-icon-box.total { background: var(--brand-light); }
+    .stat-icon-box.success { background: var(--success-bg); }
+    .stat-icon-box.danger { background: var(--danger-bg); }
+    .stat-icon-box.warning { background: var(--warning-bg); }
+    .stat-body { flex: 1; }
+    .stat-label { font-size: 11.5px; color: var(--text-muted); font-weight: 500; margin-bottom: 3px; }
+    .stat-value {
+      font-family: var(--font-head);
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-heading);
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+    .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+    .stat-sub .trend-up { color: var(--success); font-weight: 600; }
+    .stat-sub .trend-down { color: var(--danger); font-weight: 600; }
+
+    /* ── Filter Select ── */
+    .filter-select {
+      width: 130px;
+      font-size: 13px;
+    }
+
+    /* ── Filter Actions ── */
+    .filter-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-filter-reset {
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s;
+      font-family: inherit;
+    }
+    .btn-filter-reset:hover { border-color: rgba(47,91,255,0.4); color: var(--brand); background: var(--brand-light); }
+    .btn-filter-export {
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-body);
+      cursor: pointer;
+      transition: all 0.18s;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-filter-export:hover { border-color: rgba(47,91,255,0.4); color: var(--brand); }
+
+    /* ── Page Main ── */
+    .page-main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       LIST CARD (el-card)
+    ═══════════════════════════════════════════════════ */
+    .list-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .el-card__body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* ── Card Header ── */
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-input);
+      flex-shrink: 0;
+    }
+    .card-title {
+      position: relative;
+      padding-left: 18px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-heading);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 3px;
+      width: 4px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--brand);
+    }
+    .card-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 7px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 99px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      width: 28px; height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 13px;
+    }
+    .icon-btn:hover { border-color: rgba(47,91,255,0.4); color: var(--brand); background: var(--brand-light); }
+
+    /* ── Roles List Wrap (table container) ── */
+    .roles-list-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .roles-list-wrap .el-table {
+      --el-table-row-hover-bg-color: rgba(47,91,255,0.04);
+      --el-table-current-row-bg-color: #f3f4f6;
+      flex: 1;
+    }
+
+    /* ── Table Row Content ── */
+    .log-module-cell { display: flex; flex-direction: column; gap: 4px; }
+    .log-module-name { font-weight: 600; font-size: 13px; color: var(--text-heading); }
+    .log-biz-row { display: flex; align-items: center; gap: 6px; }
+    .log-biz-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .log-biz-badge.create { background: var(--success-bg); color: var(--success); }
+    .log-biz-badge.update { background: var(--brand-light); color: var(--brand); }
+    .log-biz-badge.delete { background: var(--danger-bg); color: var(--danger); }
+    .log-biz-badge.query { background: var(--info-bg); color: var(--info); }
+    .log-biz-badge.export { background: var(--warning-bg); color: var(--warning); }
+    .log-biz-badge.other { background: #f1f5f9; color: #64748b; }
+    .log-biz-desc { font-size: 11.5px; color: var(--text-muted); }
+
+    .log-op-cell { display: flex; flex-direction: column; gap: 3px; }
+    .log-op-url { display: flex; align-items: center; gap: 5px; }
+    .method-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      font-family: 'Courier New', monospace;
+      min-width: 34px;
+      text-align: center;
+    }
+    .method-badge.get { background: var(--success-bg); color: var(--success); }
+    .method-badge.post { background: var(--brand-light); color: var(--brand); }
+    .method-badge.put { background: var(--warning-bg); color: var(--warning); }
+    .method-badge.delete { background: var(--danger-bg); color: var(--danger); }
+    .url-text {
+      font-family: 'Courier New', monospace;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      max-width: 160px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-user-cell { display: flex; flex-direction: column; gap: 2px; }
+    .log-user-name { font-weight: 600; font-size: 13px; color: var(--text-heading); }
+    .log-user-realname { font-size: 11.5px; color: var(--text-muted); }
+
+    .log-ip-cell {}
+    .log-ip-addr { font-family: 'Courier New', monospace; font-size: 12px; color: var(--text-body); }
+    .log-ip-location { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .log-status-cell { display: flex; flex-direction: column; gap: 4px; }
+    .log-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      width: fit-content;
+    }
+    .log-status-badge.success { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+    .log-status-badge.failed { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+    .log-status-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .log-error-msg { font-size: 11px; color: var(--danger); max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .log-duration-cell {}
+    .log-duration-val {
+      font-family: var(--font-head);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-body);
+    }
+    .log-duration-unit { font-size: 10px; color: var(--text-muted); margin-left: 1px; font-weight: 500; }
+    .log-duration-bar-wrap { width: 52px; height: 3px; background: #e5e7eb; border-radius: 99px; margin-top: 5px; overflow: hidden; }
+    .log-duration-bar { height: 100%; border-radius: 99px; background: var(--brand); transition: width 0.3s; }
+    .log-duration-bar.slow { background: var(--warning); }
+    .log-duration-bar.danger { background: var(--danger); }
+
+    .log-time-cell {}
+    .log-time-date { font-size: 12px; color: var(--text-body); font-weight: 500; }
+    .log-time-clock { font-size: 11px; color: var(--text-muted); margin-top: 2px; font-family: 'Courier New', monospace; }
+
+    .log-actions-cell { display: flex; align-items: center; gap: 3px; }
+    .log-act-btn {
+      width: 28px; height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-xs);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text-muted);
+      font-size: 12px;
+      background: transparent;
+    }
+    .log-act-btn:hover { border-color: var(--border); background: #f3f4f6; color: var(--text-body); }
+    .log-act-btn.view:hover { border-color: rgba(47,91,255,0.3); background: var(--brand-light); color: var(--brand); }
+
+    /* ── Expand Detail ── */
+    .detail-panel {
+      background: #fafbff;
+      padding: 16px 20px;
+      border-top: 1px solid var(--border-light);
+      animation: expandIn 0.2s ease-out;
+    }
+    @keyframes expandIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .detail-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .detail-item { display: flex; flex-direction: column; gap: 4px; }
+    .detail-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .detail-val {
+      font-family: 'Courier New', monospace;
+      font-size: 11.5px;
+      color: var(--text-body);
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      word-break: break-all;
+      max-height: 52px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .detail-val.get { color: var(--success); font-weight: 700; }
+    .detail-val.post { color: var(--brand); font-weight: 700; }
+    .detail-val.error { color: var(--danger); }
+
+    /* ── Table footer / Pagination ── */
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg-input);
+      border-top: 1px solid var(--border-light);
+      flex-shrink: 0;
+    }
+    .table-info { font-size: 12px; color: var(--text-muted); }
+    .table-info strong { color: var(--text-heading); font-weight: 700; }
+    .el-pagination { --el-pagination-hover-color: var(--brand); }
+
+    /* ── Data Empty ── */
+    .data-empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px;
+    }
+
+    /* ── Hero Right (export button) ── */
+    .hero-right { display: flex; align-items: center; gap: 8px; }
+    .btn-hero-glass {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .btn-hero-glass:hover { border-color: rgba(47,91,255,0.4); color: var(--brand); }
+    .btn-hero-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 16px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--brand);
+      background: var(--brand);
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.18s;
+      box-shadow: 0 2px 8px rgba(47,91,255,0.25);
+    }
+    .btn-hero-export:hover { background: var(--brand-dark); border-color: var(--brand-dark); box-shadow: 0 4px 12px rgba(47,91,255,0.35); }
+  </style>
+</head>
+<body>
+<div class="list-page">
+
+  <!-- ═══ HERO ═══ -->
+  <div class="page-hero">
+    <div class="page-hero-text">
+      <div class="page-eyebrow">基础管理 · Basic Management</div>
+      <h1 class="page-title">操作日志</h1>
+      <p class="page-desc">完整记录系统所有接口调用，含模块、操作类型、操作用户、IP 定位、响应状态与执行耗时。敏感数据已自动脱敏。</p>
+    </div>
+    <div class="hero-right">
+      <button class="btn-hero-glass">⟳ 刷新</button>
+      <button class="btn-hero-export">⬇ 导出 Excel</button>
+    </div>
+  </div>
+
+  <!-- ═══ STATS ═══ -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon-box total">📋</div>
+      <div class="stat-body">
+        <div class="stat-label">日志总数</div>
+        <div class="stat-value">12,847</div>
+        <div class="stat-sub">近 30 天 <span class="trend-up">▲ 8.2%</span></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon-box success">✓</div>
+      <div class="stat-body">
+        <div class="stat-label">成功操作</div>
+        <div class="stat-value">12,351</div>
+        <div class="stat-sub">占比 96.1% <span class="trend-up">▲ 1.3%</span></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon-box danger">✕</div>
+      <div class="stat-body">
+        <div class="stat-label">失败操作</div>
+        <div class="stat-value">496</div>
+        <div class="stat-sub">占比 3.9% <span class="trend-down">▼ 12.4%</span></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon-box warning">⚡</div>
+      <div class="stat-body">
+        <div class="stat-label">平均耗时</div>
+        <div class="stat-value">238<span style="font-size:13px;font-weight:500;color:var(--text-muted)">ms</span></div>
+        <div class="stat-sub">P95: 680ms &nbsp;|&nbsp; P99: 1.2s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FILTER BAR ═══ -->
+  <div class="filter-bar">
+    <!-- 搜索框 -->
+    <div class="filter-input-wrap">
+      <span class="filter-icon">🔍</span>
+      <input class="filter-text-input" type="text" placeholder="搜索模块、操作描述…" />
+    </div>
+    <!-- Select: 业务类型 -->
+    <el-select class="filter-select" placeholder="业务类型" clearable>
+      <el-option label="全部" value="" />
+      <el-option label="新增" value="1" />
+      <el-option label="修改" value="2" />
+      <el-option label="删除" value="3" />
+      <el-option label="查询" value="4" />
+      <el-option label="导出" value="5" />
+      <el-option label="其他" value="6" />
+    </el-select>
+    <!-- Select: 操作状态 -->
+    <el-select class="filter-select" placeholder="操作状态" clearable>
+      <el-option label="全部" value="" />
+      <el-option label="成功" value="1" />
+      <el-option label="失败" value="0" />
+    </el-select>
+    <!-- Select: 操作用户 -->
+    <el-select class="filter-select" placeholder="操作用户" clearable>
+      <el-option label="admin" value="admin" />
+      <el-option label="manager" value="manager" />
+      <el-option label="doctor01" value="doctor01" />
+      <el-option label="operator" value="operator" />
+    </el-select>
+    <!-- 筛选操作按钮 -->
+    <div class="filter-actions">
+      <button class="btn-filter-reset">↺ 重置</button>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN CONTENT ═══ -->
+  <div class="page-main">
+    <el-card class="list-card" shadow="never">
+
+      <!-- Card Header -->
+      <template #header>
+        <div class="card-header">
+          <div class="card-title">
+            日志列表
+            <span class="card-count">10</span>
+          </div>
+          <div class="header-actions">
+            <div class="icon-btn" title="刷新">⟳</div>
+            <div class="icon-btn" title="导出">⬇</div>
+          </div>
+        </div>
+      </template>
+
+      <!-- Table -->
+      <div class="roles-list-wrap">
+        <el-table :data="tableData" style="width: 100%" :header-cell-style="{ background: '#f9fafb' }">
+
+          <!-- Col: 模块 / 操作 -->
+          <el-table-column label="模块 / 操作" min-width="20%">
+            <template #default="{ row }">
+              <div class="log-module-cell">
+                <span class="log-module-name">{{ row.module }}</span>
+                <div class="log-biz-row">
+                  <span :class="['log-biz-badge', row.bizTypeClass]">{{ row.bizTypeName }}</span>
+                  <span class="log-biz-desc">{{ row.description }}</span>
+                </div>
+              </div>
+            </template>
+          </el-table-column>
+
+          <!-- Col: 请求地址 -->
+          <el-table-column label="请求地址" min-width="18%">
+            <template #default="{ row }">
+              <div class="log-op-cell">
+                <div class="log-op-url">
+                  <span :class="['method-badge', row.methodClass]">{{ row.method }}</span>
+                  <span class="url-text">{{ row.url }}</span>
+                </div>
+              </div>
+            </template>
+          </el-table-column>
+
+          <!-- Col: 操作用户 -->
+          <el-table-column label="操作用户" min-width="11%">
+            <template #default="{ row }">
+              <div class="log-user-cell">
+                <span class="log-user-name">{{ row.username }}</span>
+                <span class="log-user-realname">{{ row.realName }}</span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <!-- Col: IP / 位置 -->
+          <el-table-column label="IP / 位置" min-width="13%">
+            <template #default="{ row }">
+              <div class="log-ip-cell">
+                <div class="log-ip-addr">{{ row.ip }}</div>
+                <div class="log-ip-location">{{ row.location }}</div>
+              </div>
+            </template>
+          </el-table-column>
+
+          <!-- Col: 状态 -->
+          <el-table-column label="状态" width="110">
+            <template #default="{ row }">
+              <div class="log-status-cell">
+                <span :class="['log-status-badge', row.statusClass]">
+                  <span class="log-status-dot"></span>
+                  {{ row.statusName }}
+                </span>
+                <span v-if="row.errorMessage" class="log-error-msg" :title="row.errorMessage">{{ row.errorMessage }}</span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <!-- Col: 耗时 -->
+          <el-table-column label="耗时" width="100">
+            <template #default="{ row }">
+              <div class="log-duration-cell">
+                <span class="log-duration-val" :style="row.durationStyle">{{ row.duration }}<span class="log-duration-unit">ms</span></span>
+                <div class="log-duration-bar-wrap">
+                  <div :class="['log-duration-bar', row.durationBarClass]" :style="{ width: row.durationBar }"></div>
+                </div>
+              </div>
+            </template>
+          </el-table-column>
+
+          <!-- Col: 操作时间 -->
+          <el-table-column label="操作时间" width="115">
+            <template #default="{ row }">
+              <div class="log-time-cell">
+                <div class="log-time-date">{{ row.date }}</div>
+                <div class="log-time-clock">{{ row.time }}</div>
+              </div>
+            </template>
+          </el-table-column>
+
+          <!-- Col: 操作 -->
+          <el-table-column label="" width="70">
+            <template #default="{ row }">
+              <div class="log-actions-cell">
+                <button class="log-act-btn view" title="查看详情">👁</button>
+              </div>
+            </template>
+          </el-table-column>
+
+        </el-table>
+      </div>
+
+      <!-- Footer Pagination -->
+      <div class="table-footer">
+        <div class="table-info">共 <strong>12,847</strong> 条，当前第 <strong>1</strong> / <strong>1,285</strong> 页</div>
+        <el-pagination background layout="prev, pager, next" :total="12847" :page-size="10" :current-page="1" />
+      </div>
+
+    </el-card>
+  </div>
+
+</div>
+
+<script>
+  // Mock data
+  const tableData = [
+    {
+      module: '用户管理', bizTypeName: '新增', bizTypeClass: 'create', description: '创建用户 zhangsan',
+      method: 'POST', methodClass: 'post', url: '/system/user',
+      username: 'admin', realName: '刘子明',
+      ip: '192.168.1.100', location: '广东省深圳市',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 156, durationBar: '22%', durationBarClass: '', durationStyle: '',
+      date: '2026-03-30', time: '10:00:00'
+    },
+    {
+      module: '角色管理', bizTypeName: '修改', bizTypeClass: 'update', description: '更新角色权限配置',
+      method: 'PUT', methodClass: 'put', url: '/auth/role/5',
+      username: 'admin', realName: '刘子明',
+      ip: '192.168.1.100', location: '广东省深圳市',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 89, durationBar: '13%', durationBarClass: '', durationStyle: '',
+      date: '2026-03-30', time: '10:05:23'
+    },
+    {
+      module: '系统参数', bizTypeName: '查询', bizTypeClass: 'query', description: '查询系统配置列表',
+      method: 'GET', methodClass: 'get', url: '/system/param/page',
+      username: 'operator', realName: '李运营',
+      ip: '10.0.0.58', location: '内网',
+      status: 0, statusName: '失败', statusClass: 'failed', errorMessage: '数据查询超时，请稍后重试',
+      duration: 3200, durationBar: '100%', durationBarClass: 'danger', durationStyle: 'color: var(--danger)',
+      date: '2026-03-30', time: '10:12:05'
+    },
+    {
+      module: '数据导出', bizTypeName: '导出', bizTypeClass: 'export', description: '导出用户列表 Excel',
+      method: 'GET', methodClass: 'get', url: '/system/user/export',
+      username: 'admin', realName: '刘子明',
+      ip: '192.168.1.100', location: '广东省深圳市',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 2450, durationBar: '76%', durationBarClass: 'slow', durationStyle: 'color: var(--warning)',
+      date: '2026-03-30', time: '10:30:11'
+    },
+    {
+      module: '账户管理', bizTypeName: '删除', bizTypeClass: 'delete', description: '删除账户 wangwu',
+      method: 'DELETE', methodClass: 'delete', url: '/auth/account/12',
+      username: 'admin', realName: '刘子明',
+      ip: '192.168.1.105', location: '广东省广州市',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 203, durationBar: '30%', durationBarClass: '', durationStyle: '',
+      date: '2026-03-30', time: '11:02:44'
+    },
+    {
+      module: '字典管理', bizTypeName: '其他', bizTypeClass: 'other', description: '批量导入字典数据',
+      method: 'POST', methodClass: 'post', url: '/system/dict/import',
+      username: 'manager', realName: '王经理',
+      ip: '172.16.0.22', location: '内网',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 1870, durationBar: '58%', durationBarClass: 'slow', durationStyle: 'color: var(--warning)',
+      date: '2026-03-30', time: '11:45:00'
+    },
+    {
+      module: '登录认证', bizTypeName: '登录', bizTypeClass: 'create', description: '用户登录系统',
+      method: 'POST', methodClass: 'post', url: '/auth/login',
+      username: 'doctor01', realName: '陈医生',
+      ip: '113.89.245.31', location: '广东省深圳市',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 45, durationBar: '7%', durationBarClass: '', durationStyle: '',
+      date: '2026-03-30', time: '14:22:10'
+    },
+    {
+      module: '资源管理', bizTypeName: '修改', bizTypeClass: 'update', description: '更新菜单权限配置',
+      method: 'PUT', methodClass: 'put', url: '/auth/resource/3',
+      username: 'admin', realName: '刘子明',
+      ip: '192.168.1.100', location: '广东省深圳市',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 312, durationBar: '45%', durationBarClass: '', durationStyle: '',
+      date: '2026-03-30', time: '15:08:37'
+    },
+    {
+      module: '用户管理', bizTypeName: '查询', bizTypeName2: '查询', bizTypeClass: 'query', description: '分页查询用户列表',
+      method: 'GET', methodClass: 'get', url: '/system/user/page',
+      username: 'doctor01', realName: '陈医生',
+      ip: '113.89.245.31', location: '广东省深圳市',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 78, durationBar: '11%', durationBarClass: '', durationStyle: '',
+      date: '2026-03-30', time: '15:45:02'
+    },
+    {
+      module: '系统参数', bizTypeName: '修改', bizTypeClass: 'update', description: '更新会话超时配置',
+      method: 'PUT', methodClass: 'put', url: '/system/param/3',
+      username: 'manager', realName: '王经理',
+      ip: '172.16.0.22', location: '内网',
+      status: 1, statusName: '成功', statusClass: 'success', errorMessage: null,
+      duration: 134, durationBar: '19%', durationBarClass: '', durationStyle: '',
+      date: '2026-03-30', time: '16:30:55'
+    },
+  ];
+
+  const { createApp, ref } = Vue;
+  const app = createApp({
+    setup() {
+      return { tableData };
+    }
+  });
+  app.use(ElementPlus);
+  app.mount('body');
+</script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>权限弹框 UI 预览</title>
+  <style>
+    :root {
+      --bg: #eef1f8;
+      --overlay: rgba(15, 23, 42, 0.42);
+      --panel: #ffffff;
+      --line: #e6eaf2;
+      --text: #1f2937;
+      --subtext: #6b7280;
+      --muted: #9aa3b2;
+      --input-bg: #f4f6fb;
+      --input-border: #dce2ee;
+      --primary: #409eff;
+      --primary-deep: #3a8ee6;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      background: radial-gradient(circle at 20% 20%, #f7f9ff 0%, var(--bg) 45%, #e8ecf5 100%);
+      min-height: 100vh;
+      color: var(--text);
+    }
+
+    .stage {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.65), rgba(255,255,255,.2));
+      pointer-events: none;
+    }
+
+    .overlay {
+      width: 100%;
+      max-width: 1320px;
+      border-radius: 18px;
+      background: var(--overlay);
+      backdrop-filter: blur(2px);
+      padding: 30px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .preview-title {
+      margin: 0 0 20px;
+      color: #e8edf8;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .dialogs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(440px, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .tag {
+      margin-bottom: 10px;
+      color: #cdd6e8;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .dialog {
+      background: var(--panel);
+      border-radius: var(--radius);
+      border: 1px solid #dde3ef;
+      box-shadow: 0 24px 48px rgba(7, 16, 35, 0.28);
+      overflow: hidden;
+    }
+
+    .dialog-header {
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+
+    .dialog-header h3 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .dialog-header p {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--subtext);
+    }
+
+    .close {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      color: var(--muted);
+      font-size: 20px;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .body {
+      padding: 16px 22px 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 14px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      color: #202939;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .required {
+      color: #ef4444;
+      font-size: 13px;
+    }
+
+    .control {
+      height: 40px;
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      background: var(--input-bg);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      color: #4b5563;
+      font-size: 15px;
+    }
+
+    .control.muted {
+      color: #8a94a7;
+    }
+
+    .select::after {
+      content: "⌄";
+      margin-left: auto;
+      color: #9aa3b2;
+      font-size: 16px;
+      transform: translateY(-1px);
+    }
+
+    .switch-wrap {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #374151;
+      font-size: 15px;
+    }
+
+    .switch {
+      width: 42px;
+      height: 22px;
+      border-radius: 999px;
+      background: #111827;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+    }
+
+    .switch::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 22px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.2);
+    }
+
+    .footer {
+      padding: 16px 22px 22px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn {
+      min-width: 88px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: default;
+      border: 1px solid transparent;
+      display: grid;
+      place-items: center;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: #334155;
+      border-color: #d7dde9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-deep);
+    }
+
+    @media (max-width: 1080px) {
+      .dialogs {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="overlay">
+      <p class="preview-title">Permission Dialog Visual Preview</p>
+      <div class="dialogs">
+        <div>
+          <div class="tag">菜单权限弹框</div>
+          <section class="dialog">
+            <header class="dialog-header">
+              <h3>新增菜单</h3>
+              <p>用于配置导航入口、路由路径与菜单显示状态</p>
+              <span class="close">×</span>
+            </header>
+            <div class="body">
+              <div class="grid">
+                <div class="field">
+                  <div class="label">菜单名称 <span class="required">*</span></div>
+                  <div class="control muted">请输入菜单名称</div>
+                </div>
+                <div class="field">
+                  <div class="label">菜单路径 <span class="required">*</span></div>
+                  <div class="control muted">/example</div>
+                </div>
+                <div class="field">
+                  <div class="label">上级菜单</div>
+                  <div class="control select">根菜单（一级菜单）</div>
+                </div>
+                <div class="field">
+                  <div class="label">菜单图标</div>
+                  <div class="control muted">LayoutDashboard</div>
+                </div>
+                <div class="field">
+                  <div class="label">排序号 <span class="required">*</span></div>
+                  <div class="control">1</div>
+                </div>
+                <div class="field">
+                  <div class="label">状态</div>
+                  <div class="switch-wrap">
+                    <span class="switch"></span>
+                    <span>启用</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <footer class="footer">
+              <button class="btn btn-outline">取消</button>
+              <button class="btn btn-primary">保存</button>
+            </footer>
+          </section>
+        </div>
+
+        <div>
+          <div class="tag">功能权限弹框</div>
+          <section class="dialog">
+            <header class="dialog-header">
+              <h3>新增功能权限</h3>
+              <p>用于配置模块功能编码、描述与权限状态</p>
+              <span class="close">×</span>
+            </header>
+            <div class="body">
+              <div class="grid">
+                <div class="field">
+                  <div class="label">功能名称 <span class="required">*</span></div>
+                  <div class="control muted">请输入功能名称</div>
+                </div>
+                <div class="field">
+                  <div class="label">功能编码 <span class="required">*</span></div>
+                  <div class="control muted">module:action</div>
+                </div>
+                <div class="field">
+                  <div class="label">所属模块 <span class="required">*</span></div>
+                  <div class="control select">订单管理</div>
+                </div>
+                <div class="field">
+                  <div class="label">状态</div>
+                  <div class="switch-wrap">
+                    <span class="switch"></span>
+                    <span>启用</span>
+                  </div>
+                </div>
+                <div class="field full">
+                  <div class="label">功能描述</div>
+                  <div class="control muted">请输入功能描述</div>
+                </div>
+              </div>
+            </div>
+            <footer class="footer">
+              <button class="btn btn-outline">取消</button>
+              <button class="btn btn-primary">保存</button>
+            </footer>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -19,6 +19,7 @@ export interface DraftVO {
   id: number
   orderCode?: string
   orderType: number
+  provideUdi?: 0 | 1
   orderTypeName: string
   needsPhysicalDelivery: number
   businessType: string
@@ -67,6 +68,7 @@ export interface DraftDetailVO {
   operatorName: string
   operatorPhone: string
   orderType: number
+  provideUdi?: 0 | 1
   orderTypeName: string
   needsPhysicalDelivery: number
   needsPhysicalDeliveryName: string
@@ -105,6 +107,7 @@ export interface DraftDetailVO {
 export interface DraftDTO {
   id?: number
   orderType: number
+  provideUdi?: 0 | 1
   needsPhysicalDelivery: number
   businessType: string
   orgId: number
@@ -182,6 +185,7 @@ export interface OrderVO {
   id: number
   orderCode: string
   orderType: number
+  provideUdi?: 0 | 1
   orderTypeName: string
   needsPhysicalDelivery: number
   businessType: string
@@ -289,12 +293,14 @@ export interface OrderDetailVO extends OrderVO {
   approvalFiles?: ImageFileVO[]
   modelList?: ModelListItem[]
   reports?: DesignReportVO[]
+  /** 订单详情中加工申请单摘要仅返回归档版本。 */
   packageList?: PackageListItem[]
 }
 
 /** 直接创建订单请求 */
 export interface CreateOrderDTO {
   orderType: number
+  provideUdi?: 0 | 1
   needsPhysicalDelivery: number
   businessType: string
   orgId: number
@@ -528,8 +534,8 @@ export async function orderPageQuery(params: OrderPageQuery): Promise<OrderPageV
  * 查询订单详情
  * GET /order/{id}
  */
-export async function orderDetail(id: number): Promise<OrderDetailVO> {
-  const res: any = await $axios(`/order/${id}`, { method: 'get' })
+export async function orderDetail(id: number | string, localErrorHandling = false): Promise<OrderDetailVO> {
+  const res: any = await $axios(`/order/${encodeURIComponent(id)}`, { method: 'get', localErrorHandling })
   return res as OrderDetailVO
 }
 
@@ -1041,6 +1047,7 @@ export interface OrderModifyDirectDTO {
  */
 export interface OrderModifyFullDTO {
   orderType?: number
+  provideUdi?: 0 | 1
   needsPhysicalDelivery?: number
   businessType?: string
   hospitalId?: number

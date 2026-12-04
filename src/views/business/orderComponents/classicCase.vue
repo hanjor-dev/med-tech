@@ -106,14 +106,29 @@
   <!-- 经典案例详情弹窗 -->
   <order-detail-dialog v-model="showDetailDialog" :order="detailOrder"
     :is-classic-case="true" />
+
+  <!-- 二维码弹窗 -->
+  <dialog-modal v-model="showQRCodeDialog" :title="qrHospitalName || '影像预览二维码'" width="360px"
+    @modal-close="showQRCodeDialog = false">
+    <div class="qrcode-wrapper">
+      <img v-if="qrCodeShareImage" :src="qrCodeShareImage" alt="二维码" class="qrcode-img" />
+    </div>
+    <template #footer-btn>
+      <el-button type="primary" @click="copyUrl">复制链接</el-button>
+      <el-button @click="openUrl">打开链接</el-button>
+    </template>
+  </dialog-modal>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ElMessage } from 'element-plus'
 import { MoreFilled, View, Monitor, Link } from '@element-plus/icons-vue'
 import pageBox from '@/components/pageBox.vue'
+import dialogModal from '@/components/dialogModal.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import { classicCaseDetail, classicCaseList, ClassicCaseListQuery, type ClassicCaseVO } from '@/api/order'
+import QRCode from 'qrcode'
 import $axios from '@/utils/http'
 import dayjs from 'dayjs'
 
@@ -155,14 +170,113 @@ const handleDicomView = async (row: ClassicCaseVO) => {
   }
 }
 
+// ── 二维码弹窗 ───────────────────────────────────────────────────────
+
+const showQRCodeDialog = ref(false)
+const qrCodeUrl = ref('')
+const qrCodePatientName = ref('')
+const qrCodeOrderCode = ref('')
+const qrHospitalName = ref('')
+const qrCodeShareImage = ref('')
+
 const handleEncodeView = async (row: ClassicCaseVO) => {
   try {
-    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
-    const encoded = btoa(JSON.stringify(res))
-    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}`
-    window.open(url, '_blank')
+    qrCodeOrderCode.value = row.orderCode || ''
+    qrHospitalName.value = row.hospitalName || ''
+    const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } }) as any
+    const orderId = res.paths.stlList.params.orderId
+    const param = {
+      paths: res.paths.stlList.path
+    }
+    const encoded = btoa(JSON.stringify(param))
+    qrCodeUrl.value = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    qrCodePatientName.value = row.patientName || ''
+    qrCodeShareImage.value = await QRCode.toDataURL(qrCodeUrl.value, {
+      width: 240,
+      margin: 3,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#000000',
+      },
+    })
+    await nextTick()
+    await buildShareQrImage(qrCodeShareImage.value)
+    showQRCodeDialog.value = true
   } catch {
   }
+}
+
+const buildShareQrImage = async (qrDataUrl: string) => {
+  const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = qrDataUrl
+  })
+
+  const padding = 12
+  const width = qrImg.width
+  const footerHeight = 20
+  const height = qrImg.height + padding * 2 + footerHeight
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
+
+  const qrX = (width - qrImg.width) / 2
+  const qrY = padding
+  ctx.drawImage(qrImg, qrX, qrY, qrImg.width, qrImg.height)
+
+  const cx = width / 2
+  const cy = qrY + qrImg.height / 2
+  const label = 'JOYE'
+  const labelFont = 'bold 20px Fira Code'
+  ctx.font = labelFont
+  const metrics = ctx.measureText(label)
+  const labelW = metrics.width + 16
+  const labelH = 30
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.rect(cx - labelW / 2, cy - labelH / 2, labelW, labelH)
+  ctx.fill()
+  ctx.fillStyle = '#dbb96c'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(label, cx, cy)
+
+  const lineHeight = 10
+  const nameY = qrY + qrImg.height + lineHeight * 1.1
+  ctx.fillStyle = '#374151'
+  ctx.font = 'bold 14px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(`${qrCodeOrderCode.value}-${qrCodePatientName.value}`, width / 2, nameY)
+
+  qrCodeShareImage.value = canvas.toDataURL('image/png')
+}
+
+const copyUrl = async () => {
+  const text = qrCodeUrl.value
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+  }
+  ElMessage.success('链接已复制')
+}
+
+const openUrl = () => {
+  window.open(qrCodeUrl.value, '_blank')
 }
 
 // ── 数据加载 ─────────────────────────────────────────────────────────
@@ -240,5 +354,18 @@ onMounted(() => {
   justify-content: center;
 
 
+}
+
+// 二维码弹窗样式
+.qrcode-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 10px;
+}
+
+.qrcode-img {
+  display: block;
+  max-width: 100%;
 }
 </style>

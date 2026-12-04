@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { resolve } from "path";
 
@@ -9,9 +9,35 @@ const pathResolve = (dir: string) => {
 const alias: Record<string, string> = {
   "@": pathResolve("./src/"),
 };
+
+// ── 构建版本号（每次打包唯一），用于线上更新提醒 ─────────────────────────────
+const APP_VERSION = `v_${Date.now()}`;
+
+/** 打包时向 dist 根目录输出 version.json，前端轮询该文件与 __APP_VERSION__ 比对 */
+function appVersionPlugin(): Plugin {
+  return {
+    name: "app-version",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: JSON.stringify(
+          { version: APP_VERSION, buildTime: new Date().toLocaleString("zh-CN") },
+          null,
+          2
+        ),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   resolve: { alias },
-  plugins: [vue()],
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
+  },
+  plugins: [vue(), appVersionPlugin()],
   css: {
     preprocessorOptions: {
       scss: {
@@ -32,9 +58,9 @@ export default defineConfig({
     host: "0.0.0.0",
     proxy: {
       ["/yi"]: {
-        // target: "http://yigongbao.hanjor.top/api",
+        target: "http://yigongbao.hanjor.top/api",
         // target: "http://81.70.104.108:8082/api",
-          target: "http://localhost:8081/api",
+          // target: "http://localhost:8081/api",
         changeOrigin: true,
         secure: false,
         ws: true,

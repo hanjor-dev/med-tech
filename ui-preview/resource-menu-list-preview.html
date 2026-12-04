@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>菜单结构列表效果图</title>
+  <style>
+    :root {
+      --bg: #eef3fb;
+      --panel: #ffffff;
+      --line: #e4eaf5;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2f5bff;
+      --primary-soft: rgba(47, 91, 255, 0.1);
+      --ok-bg: #111827;
+      --ok-text: #ffffff;
+      --off-bg: #f3f4f6;
+      --off-text: #6b7280;
+      --danger: #ef4444;
+      --shadow: 0 14px 30px rgba(31, 41, 55, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1000px 500px at -15% -20%, #d7e6ff 0%, transparent 62%),
+        radial-gradient(700px 380px at 110% -15%, #d7f3ff 0%, transparent 64%),
+        var(--bg);
+      padding: 32px 24px;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .title {
+      margin: 0 0 6px;
+      font-size: 30px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.93)),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(47, 91, 255, 0.03) 0 8px,
+          rgba(47, 91, 255, 0.012) 8px 16px
+        );
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: "";
+      width: 4px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search {
+      width: 250px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #f5f7fb;
+      color: #94a3b8;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .add-btn {
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .menu-list {
+      background: #fbfcff;
+      padding: 12px;
+    }
+
+    .menu-item-wrapper {
+      border: 1px solid #e8edf5;
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .menu-item-wrapper:last-child {
+      margin-bottom: 0;
+    }
+
+    .menu-item {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+    }
+
+    .menu-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .arrow-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid #dfe5f1;
+      color: #64748b;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .icon-tag {
+      padding: 2px 8px;
+      border: 1px solid #dbe4f1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      flex-shrink: 0;
+    }
+
+    .menu-info {
+      min-width: 0;
+    }
+
+    .menu-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .menu-path {
+      font-size: 13px;
+      color: #64748b;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      max-width: 360px;
+    }
+
+    .menu-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .sort {
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .switch {
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      position: relative;
+      background: #111827;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 20px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .switch.off {
+      background: #d1d5db;
+    }
+
+    .switch.off::after {
+      left: 2px;
+    }
+
+    .status {
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .status.on {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .status.off {
+      background: var(--off-bg);
+      color: var(--off-text);
+    }
+
+    .ops {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: #475569;
+    }
+
+    .op {
+      width: 18px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .op.danger {
+      color: var(--danger);
+    }
+
+    .children {
+      border-top: 1px solid #eef2f8;
+      background: #fcfdff;
+    }
+
+    .child {
+      padding-left: 46px;
+      border-bottom: 1px solid #eff3f8;
+    }
+
+    .child:last-child {
+      border-bottom: 0;
+    }
+
+    .empty {
+      margin-top: 12px;
+      height: 90px;
+      border: 1px dashed #d7deea;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1 class="title">资源管理</h1>
+    <p class="subtitle">菜单结构列表视觉方向预览（对应 resource.vue 的菜单权限区域）</p>
+
+    <section class="card">
+      <header class="card-header">
+        <div class="card-title">菜单结构</div>
+        <div class="actions">
+          <div class="search">搜索菜单名称...</div>
+          <button class="add-btn">＋ 新增菜单</button>
+        </div>
+      </header>
+
+      <div class="menu-list">
+        <article class="menu-item-wrapper">
+          <div class="menu-item">
+            <div class="menu-left">
+              <div class="arrow-btn">⌄</div>
+              <span class="icon-tag">Shield</span>
+              <div class="menu-info">
+                <div class="menu-name">权限配置</div>
+                <div class="menu-path">/permissions</div>
+              </div>
+            </div>
+            <div class="menu-right">
+              <div class="sort">排序: 4</div>
+              <div class="switch"></div>
+              <span class="status on">启用</span>
+              <div class="ops">
+                <span class="op">⊕</span>
+                <span class="op">✎</span>
+                <span class="op danger">🗑</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="children">
+            <div class="menu-item child">
+              <div class="menu-left">
+                <div class="menu-info">
+                  <div class="menu-name">资源管理</div>
+                  <div class="menu-path">/permissions/resources</div>
+                </div>
+              </div>
+              <div class="menu-right">
+                <div class="sort">排序: 1</div>
+                <div class="switch"></div>
+                <span class="status on">启用</span>
+                <div class="ops">
+                  <span class="op">✎</span>
+                  <span class="op danger">🗑</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="menu-item child">
+              <div class="menu-left">
+                <div class="menu-info">
+                  <div class="menu-name">角色管理</div>
+                  <div class="menu-path">/permissions/roles</div>
+                </div>
+              </div>
+              <div class="menu-right">
+                <div class="sort">排序: 2</div>
+                <div class="switch off"></div>
+                <span class="status off">禁用</span>
+                <div class="ops">
+                  <span class="op">✎</span>
+                  <span class="op danger">🗑</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="menu-item-wrapper">
+          <div class="menu-item">
+            <div class="menu-left">
+              <div class="arrow-btn">›</div>
+              <span class="icon-tag">ShoppingCart</span>
+              <div class="menu-info">
+                <div class="menu-name">订单管理</div>
+                <div class="menu-path">/orders</div>
+              </div>
+            </div>
+            <div class="menu-right">
+              <div class="sort">排序: 2</div>
+              <div class="switch"></div>
+              <span class="status on">启用</span>
+              <div class="ops">
+                <span class="op">⊕</span>
+                <span class="op">✎</span>
+                <span class="op danger">🗑</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="empty">暂无更多菜单项</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

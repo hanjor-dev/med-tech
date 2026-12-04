@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的工单 - 3D 打印设计管理系统</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── Reset ─────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 14px; scroll-behavior: smooth; }
+
+    /* ─── Variables ────────────────────────────────────────────────────────── */
+    :root {
+      /* Palette — "Digital Atelier": warm parchment base, deep teal accents */
+      --bg:           #f4f1ec;
+      --surface:      #ffffff;
+      --surface-alt:  #faf8f5;
+      --surface-dim:  #ede9e2;
+      --border:       #ddd8cf;
+      --border-strong:#c8c2b8;
+
+      --primary:      #0e7490;      /* deep teal */
+      --primary-mid:  #0891b2;      /* mid teal */
+      --primary-light:#e0f7fa;
+      --primary-dark: #0c5a6e;
+
+      --accent:       #c2772a;      /* warm amber — highlights */
+      --accent-light: #fef3e2;
+
+      --success:      #059669;
+      --success-light:#d1fae5;
+
+      --warning:      #d97706;
+      --warning-light:#fef3c7;
+
+      --danger:       #dc2626;
+      --danger-light: #fee2e2;
+
+      --violet:       #7c3aed;
+      --violet-light: #ede9fe;
+
+      /* Text */
+      --text:         #1c1917;
+      --text-mid:     #57534e;
+      --text-muted:   #a8a29e;
+      --text-faint:   #d6cfc8;
+
+      /* Typography */
+      --font-display: 'Syne', sans-serif;
+      --font-body:    'DM Sans', sans-serif;
+
+      /* Spacing / Radius */
+      --r-sm:  6px;
+      --r:     10px;
+      --r-lg:  16px;
+      --r-xl:  22px;
+
+      /* Shadows — layered, warm-tinted */
+      --shadow-sm:  0 1px 3px rgba(28,25,23,.07), 0 1px 2px rgba(28,25,23,.05);
+      --shadow:     0 4px 14px rgba(28,25,23,.09), 0 2px 4px rgba(28,25,23,.05);
+      --shadow-lg:  0 12px 32px rgba(28,25,23,.12), 0 4px 10px rgba(28,25,23,.06);
+      --shadow-xl:  0 24px 60px rgba(28,25,23,.15), 0 8px 20px rgba(28,25,23,.08);
+    }
+
+    /* ─── Base ────────────────────────────────────────────────────────────── */
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Page Shell ───────────────────────────────────────────────────────── */
+    .page-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ─── Sidebar ─────────────────────────────────────────────────────────── */
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: #1c1917;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 50;
+    }
+
+    .sidebar-logo {
+      padding: 24px 20px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .sidebar-logo-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sidebar-logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-mid));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sidebar-logo-icon svg { width: 18px; height: 18px; color: #fff; }
+    .sidebar-logo-text {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: #f5f4f1;
+      letter-spacing: -.3px;
+      line-height: 1.2;
+    }
+    .sidebar-logo-sub {
+      font-size: 10px;
+      color: rgba(255,255,255,.3);
+      letter-spacing: 0.5px;
+      margin-top: 1px;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+      overflow-y: auto;
+    }
+    .sidebar-nav::-webkit-scrollbar { width: 0; }
+
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.2);
+      padding: 12px 8px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: var(--r-sm);
+      color: rgba(255,255,255,.5);
+      cursor: pointer;
+      transition: all .18s;
+      font-size: 13.5px;
+      font-weight: 450;
+      position: relative;
+      user-select: none;
+    }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: .7; }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.8); }
+    .nav-item:hover svg { opacity: 1; }
+    .nav-item.active {
+      background: rgba(14,116,144,.25);
+      color: #67e8f9;
+    }
+    .nav-item.active svg { opacity: 1; color: var(--primary-mid); }
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 60%;
+      background: var(--primary-mid);
+      border-radius: 0 2px 2px 0;
+    }
+    .nav-badge {
+      margin-left: auto;
+      background: rgba(220,38,38,.7);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      padding: 16px 12px;
+      border-top: 1px solid rgba(255,255,255,.07);
+    }
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .sidebar-user:hover { background: rgba(255,255,255,.06); }
+    .user-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-mid), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f5f4f1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-role {
+      font-size: 11px;
+      color: rgba(255,255,255,.35);
+      margin-top: 1px;
+    }
+
+    /* ─── Main Content ─────────────────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      margin-left: 220px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ─── Topbar ───────────────────────────────────────────────────────────── */
+    .topbar {
+      height: 58px;
+      background: rgba(244,241,236,.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 28px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      gap: 16px;
+    }
+    .topbar-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .topbar-breadcrumb span { color: var(--text-mid); font-weight: 500; }
+    .topbar-breadcrumb svg { width: 12px; height: 12px; opacity: .5; }
+
+    .topbar-spacer { flex: 1; }
+
+    .topbar-icon-btn {
+      width: 34px; height: 34px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-mid);
+      transition: all .15s;
+      position: relative;
+    }
+    .topbar-icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .topbar-icon-btn svg { width: 16px; height: 16px; }
+    .topbar-icon-btn .notif-dot {
+      position: absolute;
+      top: 5px; right: 5px;
+      width: 7px; height: 7px;
+      background: var(--danger);
+      border-radius: 50%;
+      border: 1.5px solid var(--bg);
+    }
+
+    /* ─── Page Content ─────────────────────────────────────────────────────── */
+    .page-content {
+      flex: 1;
+      padding: 28px 28px 40px;
+      max-width: 1280px;
+    }
+
+    /* ─── Hero ─────────────────────────────────────────────────────────────── */
+    .page-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 20px;
+    }
+
+    .hero-left {}
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      width: 20px; height: 2px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.8px;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+    .hero-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      font-weight: 400;
+      max-width: 500px;
+      line-height: 1.6;
+    }
+
+    /* ─── Stats Row ────────────────────────────────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px 20px 16px;
+      position: relative;
+      overflow: hidden;
+      cursor: default;
+      transition: all .2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-card:hover {
+      box-shadow: var(--shadow);
+      transform: translateY(-2px);
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 0 0 var(--r-lg) var(--r-lg);
+    }
+    .stat-card--0::after { background: linear-gradient(90deg, var(--primary), #22d3ee); }
+    .stat-card--1::after { background: linear-gradient(90deg, var(--accent), #fbbf24); }
+    .stat-card--2::after { background: linear-gradient(90deg, #8b5cf6, #c084fc); }
+    .stat-card--3::after { background: linear-gradient(90deg, var(--danger), #f87171); }
+    .stat-card--4::after { background: linear-gradient(90deg, var(--success), #34d399); }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -1px;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .stat-sub strong { color: var(--text-mid); font-weight: 600; }
+
+    .stat-icon {
+      position: absolute;
+      top: 14px; right: 14px;
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stat-icon svg { width: 17px; height: 17px; }
+    .stat-card--0 .stat-icon { background: var(--primary-light); color: var(--primary); }
+    .stat-card--1 .stat-icon { background: var(--accent-light); color: var(--accent); }
+    .stat-card--2 .stat-icon { background: var(--violet-light); color: var(--violet); }
+    .stat-card--3 .stat-icon { background: var(--danger-light); color: var(--danger); }
+    .stat-card--4 .stat-icon { background: var(--success-light); color: var(--success); }
+
+    /* ─── Status Pipeline ──────────────────────────────────────────────────── */
+    .pipeline-bar {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      gap: 0;
+    }
+    .pipeline-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: all .15s;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .pipeline-step:hover { background: var(--surface-alt); color: var(--text-mid); }
+    .pipeline-step.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: rgba(14,116,144,.2);
+      font-weight: 600;
+    }
+    .pipeline-step .pip-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .pipeline-step--wait .pip-dot { background: var(--text-faint); }
+    .pipeline-step--active .pip-dot { background: var(--warning); box-shadow: 0 0 0 3px rgba(217,119,6,.15); }
+    .pipeline-step--review .pip-dot { background: var(--violet); }
+    .pipeline-step--reject .pip-dot { background: var(--danger); }
+    .pipeline-step--done .pip-dot { background: var(--success); }
+
+    .pipeline-divider {
+      width: 1px; height: 18px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .pipeline-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      padding: 1px 6px;
+      border-radius: 10px;
+      min-width: 20px;
+      text-align: center;
+    }
+    .pipeline-step.active .pipeline-count {
+      background: rgba(14,116,144,.15);
+      color: var(--primary);
+    }
+
+    /* ─── Filter Bar ───────────────────────────────────────────────────────── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+
+    .filter-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      height: 34px;
+      flex: 1;
+      max-width: 260px;
+      transition: all .18s;
+    }
+    .filter-search:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(14,116,144,.08);
+      background: #fff;
+    }
+    .filter-search svg { color: var(--text-muted); width: 14px; height: 14px; flex-shrink: 0; }
+    .filter-search input {
+      border: none; background: transparent; outline: none;
+      font-size: 13px; color: var(--text); width: 100%;
+      font-family: var(--font-body);
+    }
+    .filter-search input::placeholder { color: var(--text-muted); }
+
+    .filter-select {
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 0 10px;
+      font-size: 13px;
+      color: var(--text-mid);
+      background: var(--surface);
+      cursor: pointer;
+      transition: all .18s;
+      outline: none;
+      font-family: var(--font-body);
+      min-width: 120px;
+    }
+    .filter-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(14,116,144,.08); }
+
+    .filter-sep { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; }
+
+    .filter-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+    /* ─── Buttons ──────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 14px; border-radius: var(--r-sm);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: all .15s; border: 1px solid transparent;
+      font-family: var(--font-body); white-space: nowrap;
+    }
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-mid);
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface-alt); }
+
+    .btn-outline {
+      background: transparent;
+      border-color: var(--border-strong);
+      color: var(--text-mid);
+    }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      box-shadow: 0 4px 12px rgba(14,116,144,.3);
+    }
+    .btn-primary svg { width: 14px; height: 14px; }
+
+    .btn-danger {
+      background: transparent;
+      border-color: rgba(220,38,38,.4);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: var(--danger-light); border-color: var(--danger); }
+
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* ─── Table Card ──────────────────────────────────────────────────────── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .table-count {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .table-count strong { color: var(--text); font-weight: 600; }
+
+    /* ─── Table ────────────────────────────────────────────────────────────── */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table thead tr { background: var(--surface-alt); }
+    .data-table thead th {
+      padding: 11px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      letter-spacing: .6px;
+      user-select: none;
+      text-transform: uppercase;
+    }
+    .data-table thead th:first-child { padding-left: 18px; }
+
+    .data-table tbody tr {
+      border-bottom: 1px solid #f0ece6;
+      transition: background .12s;
+    }
+    .data-table tbody tr:last-child { border-bottom: none; }
+    .data-table tbody tr:hover { background: #f7f5f1; }
+    .data-table tbody tr.selected { background: var(--primary-light) !important; }
+
+    .data-table tbody td {
+      padding: 13px 14px;
+      font-size: 13px;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    .data-table tbody td:first-child { padding-left: 18px; }
+
+    /* ─── Row — Status Pill ───────────────────────────────────────────────── */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .status-pill::before {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+    }
+    .status-pill--wait    { background: #f3f4f6; color: #6b7280; }
+    .status-pill--wait::before    { background: #9ca3af; }
+    .status-pill--active  { background: var(--warning-light); color: #92400e; }
+    .status-pill--active::before  { background: var(--warning); box-shadow: 0 0 0 2px rgba(217,119,6,.2); }
+    .status-pill--review  { background: var(--violet-light); color: #5b21b6; }
+    .status-pill--review::before  { background: var(--violet); }
+    .status-pill--reject  { background: var(--danger-light); color: #991b1b; }
+    .status-pill--reject::before  { background: var(--danger); }
+    .status-pill--done   { background: var(--success-light); color: #065f46; }
+    .status-pill--done::before   { background: var(--success); }
+
+    /* ─── Urgent Badge ────────────────────────────────────────────────────── */
+    .badge-urgent {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      letter-spacing: .3px;
+    }
+    .badge-pkg {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* ─── Action Buttons ───────────────────────────────────────────────────── */
+    .action-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-text {
+      font-size: 12px; font-weight: 600; color: var(--primary);
+      background: none; border: 1px solid rgba(14,116,144,.3);
+      cursor: pointer; padding: 4px 10px;
+      border-radius: var(--r-sm);
+      transition: all .15s; font-family: var(--font-body);
+    }
+    .btn-text:hover { background: var(--primary-light); border-color: var(--primary); }
+    .btn-text--start {
+      color: #059669;
+      border-color: rgba(5,150,105,.3);
+    }
+    .btn-text--start:hover { background: var(--success-light); border-color: var(--success); }
+
+    /* ─── Expand Detail ───────────────────────────────────────────────────── */
+    .expand-detail { display: none; animation: slideDown .2s ease; }
+    .expand-detail.show { display: table-row; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .expand-detail td { padding: 0 !important; }
+    .expand-inner {
+      padding: 16px 20px 16px 50px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    .expand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px 24px;
+    }
+    .expand-field {}
+    .expand-field-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .expand-field-value {
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .expand-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 12px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .project-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .project-tag {
+      font-size: 11.5px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-mid);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .project-tag strong { color: var(--primary); }
+
+    /* ─── Timeline Progress ───────────────────────────────────────────────── */
+    .row-progress {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .progress-dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .progress-dot.done { background: var(--primary); border-color: var(--primary); }
+    .progress-dot.active { border-color: var(--primary); background: var(--primary-light); }
+    .progress-dot svg { width: 8px; height: 8px; color: #fff; }
+    .progress-line {
+      flex: 1;
+      height: 2px;
+      background: var(--border-strong);
+      border-radius: 2px;
+    }
+    .progress-line.done { background: var(--primary); }
+
+    /* ─── Pagination ───────────────────────────────────────────────────────── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .pagination-info { font-size: 12.5px; color: var(--text-muted); }
+    .pagination-info strong { color: var(--text); font-weight: 600; }
+    .pagination-controls { display: flex; align-items: center; gap: 5px; }
+    .page-btn {
+      width: 32px; height: 32px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-mid);
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s; font-family: var(--font-body);
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .page-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .page-btn svg { width: 13px; height: 13px; }
+
+    .page-size-select {
+      height: 32px; padding: 0 8px;
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      font-size: 12.5px; background: var(--surface); cursor: pointer;
+      outline: none; font-family: var(--font-body);
+      color: var(--text-mid);
+    }
+
+    /* ─── Entrance Animations ────────────────────────────────────────────── */
+    .page-content > * {
+      animation: fadeUp .4s ease both;
+    }
+    .stats-row   { animation-delay: .05s; }
+    .pipeline-bar { animation-delay: .1s; }
+    .filter-bar  { animation-delay: .15s; }
+    .table-card  { animation-delay: .2s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .stats-row { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-shell">
+  <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-mark">
+        <div class="sidebar-logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="sidebar-logo-text">医工宝</div>
+          <div class="sidebar-logo-sub">MedTech Platform</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">业务模块</div>
+      <div class="nav-item" onclick="location.hash='#'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        工作台
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        订单管理
+        <span class="nav-badge">128</span>
+      </div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        我的工单
+        <span class="nav-badge" style="background:rgba(14,116,144,.7);">12</span>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        设计审核
+      </div>
+
+      <div class="nav-section-label" style="margin-top:12px;">基础数据</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        产品管理
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        部位管理
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        机构管理
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar">王</div>
+        <div class="user-info">
+          <div class="user-name">王设计师</div>
+          <div class="user-role">设计师 · 设计部</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ──────────────────────────────────────────────────────────────── -->
+  <main class="main">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-breadcrumb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        首页
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        <span>我的工单</span>
+      </div>
+      <div class="topbar-spacer"></div>
+      <button class="topbar-icon-btn" title="消息通知">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-dot"></span>
+      </button>
+      <button class="topbar-icon-btn" title="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </header>
+
+    <!-- Page Content -->
+    <div class="page-content">
+      <!-- Hero -->
+      <div class="page-hero">
+        <div class="hero-left">
+          <div class="hero-eyebrow">Designer Workstation</div>
+          <h1 class="hero-title">我的工单</h1>
+          <p class="hero-desc">管理设计阶段全部工单，随时查看进度。上传文件、填写打印信息、生成指令单与图纸，直至提交审核。</p>
+        </div>
+        <div class="hero-actions" style="display:flex;gap:10px;align-items:center;">
+          <div style="font-size:12px;color:var(--text-muted);padding:0 4px;">
+            设计师：王设计师 · 设计部
+          </div>
+          <button class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出记录
+          </button>
+          <button class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            新建工单
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card stat-card--0">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <div class="stat-label">全部工单</div>
+          <div class="stat-value">12</div>
+          <div class="stat-sub">待处理 <strong>4</strong> · 设计中 <strong>5</strong></div>
+        </div>
+        <div class="stat-card stat-card--1">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="stat-label">待设计</div>
+          <div class="stat-value">4</div>
+          <div class="stat-sub">优先接单处理</div>
+        </div>
+        <div class="stat-card stat-card--2">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </div>
+          <div class="stat-label">设计中</div>
+          <div class="stat-value">5</div>
+          <div class="stat-sub">今日新增 <strong>+2</strong></div>
+        </div>
+        <div class="stat-card stat-card--3">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="stat-label">被驳回</div>
+          <div class="stat-value">2</div>
+          <div class="stat-sub">需修改后重新提交</div>
+        </div>
+        <div class="stat-card stat-card--4">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div class="stat-label">审核中</div>
+          <div class="stat-value">1</div>
+          <div class="stat-sub">等待审核结果</div>
+        </div>
+      </div>
+
+      <!-- Status Pipeline -->
+      <div class="pipeline-bar">
+        <div class="pipeline-step pipeline-step--wait active" onclick="setFilter('all', this)">
+          <span class="pip-dot"></span>
+          全部
+          <span class="pipeline-count">12</span>
+        </div>
+        <div class="pipeline-divider"></div>
+        <div class="pipeline-step pipeline-step--wait" onclick="setFilter('wait', this)">
+          <span class="pip-dot"></span>
+          待设计
+          <span class="pipeline-count">4</span>
+        </div>
+        <div class="pipeline-divider"></div>
+        <div class="pipeline-step pipeline-step--active" onclick="setFilter('active', this)">
+          <span class="pip-dot"></span>
+          设计中
+          <span class="pipeline-count">5</span>
+        </div>
+        <div class="pipeline-divider"></div>
+        <div class="pipeline-step pipeline-step--review" onclick="setFilter('review', this)">
+          <span class="pip-dot"></span>
+          审核中
+          <span class="pipeline-count">1</span>
+        </div>
+        <div class="pipeline-divider"></div>
+        <div class="pipeline-step pipeline-step--reject" onclick="setFilter('reject', this)">
+          <span class="pip-dot"></span>
+          驳回
+          <span class="pipeline-count">2</span>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" placeholder="搜索订单编号 / 患者姓名…" />
+        </div>
+        <select class="filter-select" id="filter-hospital">
+          <option value="">全部医院</option>
+          <option>北京协和医院</option>
+          <option>复旦大学附属华山医院</option>
+          <option>四川大学华西医院</option>
+        </select>
+        <select class="filter-select" id="filter-biz">
+          <option value="">全部业务类型</option>
+          <option>脊椎手术</option>
+          <option>关节置换</option>
+          <option>骨折复位</option>
+        </select>
+        <select class="filter-select" id="filter-urgent">
+          <option value="">全部加急</option>
+          <option>是</option>
+          <option>否</option>
+        </select>
+        <select class="filter-select" id="filter-delivery">
+          <option value="">全部交付</option>
+          <option>需实体交付</option>
+          <option>不需实体交付</option>
+        </select>
+        <div class="filter-sep"></div>
+        <div class="filter-actions">
+          <button class="btn btn-ghost btn-sm" onclick="resetFilters()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4"/></svg>
+            重置
+          </button>
+          <button class="btn btn-primary btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            搜索
+          </button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-count">共 <strong id="total-count">12</strong> 条记录，已选中 <strong id="sel-count">0</strong> 项</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-ghost btn-sm" id="batch-btn" disabled onclick="batchAction()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              批量接单
+            </button>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:40px;">
+                  <div class="checkbox" id="check-all" onclick="toggleAll(this)">
+                    <svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </th>
+                <th style="min-width:155px;">订单编号</th>
+                <th style="min-width:75px;">患者姓名</th>
+                <th style="min-width:140px;">医院</th>
+                <th style="min-width:80px;">医生</th>
+                <th style="min-width:100px;">重建项目</th>
+                <th style="width:60px;">加急</th>
+                <th style="width:80px;">数据包</th>
+                <th style="min-width:130px;">期望交付</th>
+                <th style="min-width:90px;">开始设计</th>
+                <th style="min-width:90px;">状态</th>
+                <th style="width:130px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="table-body">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+          <div class="pagination-info">
+            显示 <strong>1–10</strong> 条，共 <strong id="total-pages">12</strong> 条
+          </div>
+          <div class="pagination-controls">
+            <select class="page-size-select">
+              <option>10条/页</option>
+              <option selected>20条/页</option>
+              <option>50条/页</option>
+            </select>
+            <button class="page-btn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div><!-- /page-content -->
+  </main>
+</div><!-- /page-shell -->
+
+<script>
+  /* ── Data ─────────────────────────────────────────────────────────────────── */
+  const workorders = [
+    {
+      id: 1,
+      orderCode: '52022656031463',
+      patientName: '张三',
+      hospitalName: '北京协和医院',
+      deptName: '骨科',
+      doctorName: '李医生',
+      areaName: '北京市',
+      bizTypeName: '脊椎手术',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 1,
+      status: 'wait',
+      statusLabel: '待设计',
+      statusClass: 'status-pill--wait',
+      rebuildSummary: '左髋骨导板, 右髋骨模型',
+      rebuildProjects: [{body: '左髋骨', project: '导板'}, {body: '右髋骨', project: '模型'}],
+      packageCount: 0,
+      expectedDelivery: '2026-04-20 18:00',
+      designStartTime: null,
+      createTime: '2026-04-15 14:30',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '李四', phone: '138****0001', designer: '—', designStart: null}
+    },
+    {
+      id: 2,
+      orderCode: '52022656031464',
+      patientName: '李四',
+      hospitalName: '复旦大学附属华山医院',
+      deptName: '神经外科',
+      doctorName: '赵医生',
+      areaName: '上海市',
+      bizTypeName: '关节置换',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 0,
+      status: 'active',
+      statusLabel: '设计中',
+      statusClass: 'status-pill--active',
+      rebuildSummary: '颈椎椎板',
+      rebuildProjects: [{body: '颈椎', project: '椎板'}],
+      packageCount: 1,
+      expectedDelivery: '2026-04-22 14:00',
+      designStartTime: '2026-04-16 09:00',
+      createTime: '2026-04-14 10:15',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '李四', phone: '138****0002', designer: '王设计师', designStart: '2026-04-16 09:00'}
+    },
+    {
+      id: 3,
+      orderCode: '52022656031465',
+      patientName: '王五',
+      hospitalName: '四川大学华西医院',
+      deptName: '口腔颌面外科',
+      doctorName: '孙医生',
+      areaName: '四川省',
+      bizTypeName: '骨折复位',
+      orderTypeName: '非医疗器械',
+      needsDelivery: '否',
+      isUrgent: 1,
+      status: 'active',
+      statusLabel: '设计中',
+      statusClass: 'status-pill--active',
+      rebuildSummary: '下颌骨模型',
+      rebuildProjects: [{body: '下颌骨', project: '模型'}],
+      packageCount: 2,
+      expectedDelivery: '2026-04-18 10:00',
+      designStartTime: '2026-04-15 14:00',
+      createTime: '2026-04-13 09:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '王六', phone: '139****0003', designer: '王设计师', designStart: '2026-04-15 14:00'}
+    },
+    {
+      id: 4,
+      orderCode: '52022656031466',
+      patientName: '赵六',
+      hospitalName: '中山大学附属第一医院',
+      deptName: '心外科',
+      doctorName: '周医生',
+      areaName: '广东省',
+      bizTypeName: '脊椎手术',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 1,
+      status: 'review',
+      statusLabel: '审核中',
+      statusClass: 'status-pill--review',
+      rebuildSummary: '胸椎导板, 腰椎模型',
+      rebuildProjects: [{body: '胸椎', project: '导板'}, {body: '腰椎', project: '模型'}],
+      packageCount: 1,
+      expectedDelivery: '2026-04-25 09:00',
+      designStartTime: '2026-04-14 08:30',
+      createTime: '2026-04-12 16:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '王六', phone: '139****0004', designer: '王设计师', designStart: '2026-04-14 08:30'}
+    },
+    {
+      id: 5,
+      orderCode: '52022656031467',
+      patientName: '孙七',
+      hospitalName: '华中科技大学同济医院',
+      deptName: '骨科',
+      doctorName: '吴医生',
+      areaName: '湖北省',
+      bizTypeName: '关节置换',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 0,
+      status: 'reject',
+      statusLabel: '驳回',
+      statusClass: 'status-pill--reject',
+      rebuildSummary: '膝关节模型',
+      rebuildProjects: [{body: '膝关节', project: '模型'}],
+      packageCount: 1,
+      expectedDelivery: '2026-04-28 11:00',
+      designStartTime: '2026-04-13 10:00',
+      createTime: '2026-04-11 08:30',
+      rejectReason: '打印材质与规格不匹配，请重新选择',
+      detail: {org: 'XX医疗科技', operator: '李四', phone: '138****0005', designer: '王设计师', designStart: '2026-04-13 10:00'}
+    },
+    {
+      id: 6,
+      orderCode: '52022656031468',
+      patientName: '周八',
+      hospitalName: '浙江大学医学院附属第二医院',
+      deptName: '眼科',
+      doctorName: '郑医生',
+      areaName: '浙江省',
+      bizTypeName: '骨折复位',
+      orderTypeName: '非医疗器械',
+      needsDelivery: '否',
+      isUrgent: 0,
+      status: 'wait',
+      statusLabel: '待设计',
+      statusClass: 'status-pill--wait',
+      rebuildSummary: '眼眶模型',
+      rebuildProjects: [{body: '眼眶', project: '模型'}],
+      packageCount: 0,
+      expectedDelivery: '2026-04-23 10:00',
+      designStartTime: null,
+      createTime: '2026-04-14 11:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '王六', phone: '139****0006', designer: '—', designStart: null}
+    },
+    {
+      id: 7,
+      orderCode: '52022656031469',
+      patientName: '吴九',
+      hospitalName: '中南大学湘雅医院',
+      deptName: '泌尿外科',
+      doctorName: '冯医生',
+      areaName: '湖南省',
+      bizTypeName: '脊椎手术',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 1,
+      status: 'active',
+      statusLabel: '设计中',
+      statusClass: 'status-pill--active',
+      rebuildSummary: '骶髂关节导板',
+      rebuildProjects: [{body: '骶髂关节', project: '导板'}],
+      packageCount: 2,
+      expectedDelivery: '2026-04-17 08:00',
+      designStartTime: '2026-04-15 16:30',
+      createTime: '2026-04-13 15:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '李四', phone: '138****0007', designer: '王设计师', designStart: '2026-04-15 16:30'}
+    },
+    {
+      id: 8,
+      orderCode: '52022656031470',
+      patientName: '郑十',
+      hospitalName: '山东省立医院',
+      deptName: '血管外科',
+      doctorName: '钱医生',
+      areaName: '山东省',
+      bizTypeName: '关节置换',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 0,
+      status: 'reject',
+      statusLabel: '驳回',
+      statusClass: 'status-pill--reject',
+      rebuildSummary: '股骨模型, 胫骨模型',
+      rebuildProjects: [{body: '股骨', project: '模型'}, {body: '胫骨', project: '模型'}],
+      packageCount: 1,
+      expectedDelivery: '2026-04-26 14:00',
+      designStartTime: '2026-04-12 09:00',
+      createTime: '2026-04-10 09:00',
+      rejectReason: '图纸中模型标注信息缺失，请补充 3D 效果图',
+      detail: {org: 'XX医疗科技', operator: '王六', phone: '139****0008', designer: '王设计师', designStart: '2026-04-12 09:00'}
+    },
+    {
+      id: 9,
+      orderCode: '52022656031471',
+      patientName: '冯一',
+      hospitalName: '西安交通大学第一附属医院',
+      deptName: '脊柱外科',
+      doctorName: '陈医生',
+      areaName: '陕西省',
+      bizTypeName: '骨折复位',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 0,
+      status: 'active',
+      statusLabel: '设计中',
+      statusClass: 'status-pill--active',
+      rebuildSummary: '脊柱椎弓根导板',
+      rebuildProjects: [{body: '脊柱', project: '导板'}],
+      packageCount: 3,
+      expectedDelivery: '2026-04-30 15:00',
+      designStartTime: '2026-04-15 08:00',
+      createTime: '2026-04-14 14:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '李四', phone: '138****0009', designer: '王设计师', designStart: '2026-04-15 08:00'}
+    },
+    {
+      id: 10,
+      orderCode: '52022656031472',
+      patientName: '钱二',
+      hospitalName: '江苏省人民医院',
+      deptName: '肝胆外科',
+      doctorName: '林医生',
+      areaName: '江苏省',
+      bizTypeName: '脊椎手术',
+      orderTypeName: '非医疗器械',
+      needsDelivery: '否',
+      isUrgent: 0,
+      status: 'wait',
+      statusLabel: '待设计',
+      statusClass: 'status-pill--wait',
+      rebuildSummary: '肝脏血管模型',
+      rebuildProjects: [{body: '肝脏', project: '血管模型'}],
+      packageCount: 0,
+      expectedDelivery: '2026-04-29 10:00',
+      designStartTime: null,
+      createTime: '2026-04-15 16:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '王六', phone: '139****0010', designer: '—', designStart: null}
+    },
+    {
+      id: 11,
+      orderCode: '52022656031473',
+      patientName: '孙三',
+      hospitalName: '中南大学湘雅医院',
+      deptName: '骨科',
+      doctorName: '刘医生',
+      areaName: '湖南省',
+      bizTypeName: '关节置换',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 1,
+      status: 'active',
+      statusLabel: '设计中',
+      statusClass: 'status-pill--active',
+      rebuildSummary: '肩关节模型',
+      rebuildProjects: [{body: '肩关节', project: '模型'}],
+      packageCount: 1,
+      expectedDelivery: '2026-04-19 12:00',
+      designStartTime: '2026-04-16 07:30',
+      createTime: '2026-04-15 08:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '李四', phone: '138****0011', designer: '王设计师', designStart: '2026-04-16 07:30'}
+    },
+    {
+      id: 12,
+      orderCode: '52022656031474',
+      patientName: '周四',
+      hospitalName: '四川大学华西医院',
+      deptName: '口腔颌面外科',
+      doctorName: '徐医生',
+      areaName: '四川省',
+      bizTypeName: '骨折复位',
+      orderTypeName: '医疗器械',
+      needsDelivery: '是',
+      isUrgent: 0,
+      status: 'wait',
+      statusLabel: '待设计',
+      statusClass: 'status-pill--wait',
+      rebuildSummary: '颅骨修复模型',
+      rebuildProjects: [{body: '颅骨', project: '修复模型'}],
+      packageCount: 0,
+      expectedDelivery: '2026-05-05 18:00',
+      designStartTime: null,
+      createTime: '2026-04-16 10:00',
+      rejectReason: null,
+      detail: {org: 'XX医疗科技', operator: '王六', phone: '139****0012', designer: '—', designStart: null}
+    },
+  ];
+
+  /* ── Render ──────────────────────────────────────────────────────────────── */
+  const ICON_EXPAND_OPEN = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M7.21 14.32a6 6 0 0 1 5.44-4.94H16a1 1 0 0 1 0 2H12.65a6 6 0 0 1-5.44-4.94A1 1 0 0 1 8 5H4a1 1 0 0 1 0-2h4a3 3 0 0 0 3 3h-1.79z" clip-rule="evenodd"/></svg>`;
+  const ICON_EXPAND_CLOSE = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M5.22 14.78a7 7 0 0 1 0-9.9 1 1 0 0 1 1.63.9v2.82a5 5 0 0 0 2.56 4.53 1 1 0 0 1-.67 1.65H4a1 1 0 0 1 0-2h3.74a3 3 0 0 0 2.56-1.08V5.78a1 1 0 1 1 2 0v7.26a1 1 0 0 1-1.05.97A7.001 7.001 0 0 1 5.22 14.78z" clip-rule="evenodd"/></svg>`;
+  const ICON_CHECK = `<svg viewBox="0 0 12 12" fill="none" width="10" height="10"><path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const ICON_WAIT = `<svg viewBox="0 0 14 14" fill="none" width="10" height="10"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M7 4v3.5l2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+
+  let expandedRows = new Set();
+
+  function renderTable(filter = 'all') {
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = '';
+
+    const filtered = filter === 'all' ? workorders : workorders.filter(w => w.status === filter);
+    document.getElementById('total-count').textContent = filtered.length;
+    document.getElementById('total-pages').textContent = filtered.length;
+
+    filtered.forEach((w, i) => {
+      // Main row
+      const tr = document.createElement('tr');
+      const isExpanded = expandedRows.has(w.id);
+
+      tr.innerHTML = `
+        <td>
+          <div class="checkbox row-check" onclick="event.stopPropagation(); toggleRow(this)">
+            <svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div class="expand-arrow ${isExpanded ? 'expanded' : ''}" onclick="toggleExpand(this, ${w.id})"
+                 style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);transition:transform .2s;flex-shrink:0;">
+              ${isExpanded ? ICON_EXPAND_CLOSE : ICON_EXPAND_OPEN}
+            </div>
+            <span style="font-weight:600;font-size:12.5px;letter-spacing:.3px;">${w.orderCode}</span>
+          </div>
+        </td>
+        <td><span style="font-weight:500;">${w.patientName}</span></td>
+        <td><span style="color:var(--text-mid);font-size:12.5px;">${w.hospitalName}</span></td>
+        <td><span style="color:var(--text-mid);font-size:12.5px;">${w.doctorName}</span></td>
+        <td>
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            ${w.rebuildProjects.map(p => `<span class="project-tag"><strong>${p.body}</strong> ${p.project}</span>`).join('')}
+          </div>
+        </td>
+        <td>${w.isUrgent ? '<span class="badge-urgent">加急</span>' : '<span style="color:var(--text-faint);font-size:12px;">—</span>'}</td>
+        <td>
+          ${w.packageCount > 0
+            ? `<span class="badge-pkg"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="10" height="10"><path d="M2 4.5C2 3.67 2.67 3 3.5 3h2C6.33 3 7 3.67 7 4.5v1C7 6.33 6.33 7 5.5 7h-2C2.67 7 2 6.33 2 5.5v-1z" fill="currentColor" opacity=".5"/><path d="M9 7.5C9 6.67 9.67 6 10.5 6h2c.83 0 1.5.67 1.5 1.5v1c0 .83-.67 1.5-1.5 1.5h-2c-.83 0-1.5-.67-1.5-1.5v-1z" fill="currentColor" opacity=".5"/><path d="M4 9h8M4 11h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>${w.packageCount} 个</span>`
+            : '<span style="color:var(--text-faint);font-size:12px;">未上传</span>'}
+        </td>
+        <td><span style="color:var(--text-mid);font-size:12px;">${w.expectedDelivery}</span></td>
+        <td><span style="color:var(--text-mid);font-size:12px;">${w.designStartTime ? w.designStartTime.split(' ')[0] : '—'}</span></td>
+        <td><span class="status-pill ${w.statusClass}">${w.statusLabel}</span></td>
+        <td>
+          <div class="action-cell">
+            ${w.status === 'wait'
+              ? `<button class="btn-text btn-text--start" onclick="startDesign(${w.id})">接单</button>`
+              : `<button class="btn-text" onclick="openDetail(${w.id})">处理</button>`}
+            <button class="btn-text" style="color:var(--text-muted);border-color:var(--border);" onclick="openDetail(${w.id})">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+
+      // Expand detail row
+      const detailTr = document.createElement('tr');
+      detailTr.className = `expand-detail ${isExpanded ? 'show' : ''}`;
+      detailTr.id = `expand-${w.id}`;
+      detailTr.innerHTML = `
+        <td colspan="12">
+          <div class="expand-inner">
+            <div class="expand-grid">
+              <div class="expand-field">
+                <div class="expand-field-label">提单机构</div>
+                <div class="expand-field-value">${w.detail.org}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">操作员</div>
+                <div class="expand-field-value">${w.detail.operator}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">联系电话</div>
+                <div class="expand-field-value">${w.detail.phone}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">地区</div>
+                <div class="expand-field-value">${w.areaName}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">科室</div>
+                <div class="expand-field-value">${w.deptName}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">设计师</div>
+                <div class="expand-field-value">${w.detail.designer || '—'}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">订单类型</div>
+                <div class="expand-field-value">${w.orderTypeName}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">是否实体交付</div>
+                <div class="expand-field-value">${w.needsDelivery}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">开始设计时间</div>
+                <div class="expand-field-value">${w.detail.designStart || '—'}</div>
+              </div>
+              <div class="expand-field">
+                <div class="expand-field-label">创建时间</div>
+                <div class="expand-field-value">${w.createTime}</div>
+              </div>
+            </div>
+
+            ${w.rejectReason ? `
+            <div style="margin-top:12px;padding:10px 14px;background:var(--danger-light);border:1px solid rgba(220,38,38,.2);border-radius:var(--r-sm);display:flex;align-items:flex-start;gap:8px;">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16" style="color:var(--danger);flex-shrink:0;margin-top:1px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:#991b1b;margin-bottom:2px;">驳回原因</div>
+                <div style="font-size:12.5px;color:#7f1d1d;">${w.rejectReason}</div>
+              </div>
+            </div>` : ''}
+          </div>
+        </td>
+      `;
+      tbody.appendChild(detailTr);
+    });
+  }
+
+  /* ── Expand ───────────────────────────────────────────────────────────────── */
+  function toggleExpand(arrow, id) {
+    const detail = document.getElementById(`expand-${id}`);
+    const isOpen = detail.classList.contains('show');
+
+    if (isOpen) {
+      detail.classList.remove('show');
+      expandedRows.delete(id);
+    } else {
+      detail.classList.add('show');
+      expandedRows.add(id);
+    }
+
+    // Update arrow icon
+    const td = arrow.closest('tr').querySelector('.expand-arrow');
+    if (td) {
+      td.innerHTML = isOpen ? ICON_EXPAND_OPEN : ICON_EXPAND_CLOSE;
+      td.style.transform = isOpen ? '' : 'rotate(90deg)';
+    }
+  }
+
+  /* ── Checkbox ───────────────────────────────────────────────────────────── */
+  function toggleAll(el) {
+    el.classList.toggle('checked');
+    const checked = el.classList.contains('checked');
+    document.querySelectorAll('.row-check').forEach(cb => {
+      cb.classList.toggle('checked', checked);
+    });
+    document.getElementById('sel-count').textContent = checked ? document.querySelectorAll('.row-check').length : '0';
+    document.getElementById('batch-btn').disabled = !checked;
+  }
+
+  function toggleRow(el) {
+    el.classList.toggle('checked');
+    const checked = document.querySelectorAll('.row-check.checked').length;
+    document.getElementById('sel-count').textContent = checked;
+    document.getElementById('batch-btn').disabled = checked === 0;
+  }
+
+  /* ── Filter ──────────────────────────────────────────────────────────────── */
+  function setFilter(filter, el) {
+    document.querySelectorAll('.pipeline-step').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    renderTable(filter);
+  }
+
+  function resetFilters() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('filter-hospital').value = '';
+    document.getElementById('filter-biz').value = '';
+    document.getElementById('filter-urgent').value = '';
+    document.getElementById('filter-delivery').value = '';
+    renderTable('all');
+    document.querySelectorAll('.pipeline-step').forEach(s => s.classList.remove('active'));
+    document.querySelector('.pipeline-step').classList.add('active');
+  }
+
+  /* ── Actions ─────────────────────────────────────────────────────────────── */
+  function startDesign(id) {
+    alert(`开始设计工单 #${id}`);
+  }
+
+  function openDetail(id) {
+    alert(`打开工单详情 #${id}`);
+  }
+
+  function batchAction() {
+    alert('批量接单');
+  }
+
+  /* ── Init ─────────────────────────────────────────────────────────────────── */
+  renderTable('all');
+</script>
+</body>
+</html>

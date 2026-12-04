@@ -19,7 +19,9 @@
         @mousemove="onTableScrollMouseMove" @mouseup="onTableScrollMouseUp" @mouseleave="onTableScrollMouseLeave">
         <el-table :data="orderList" v-loading="loading" @sort-change="handleTableSortChange" stripe ref="orderTableRef"
           :header-cell-style="{ background: '#f9fafb' }" :row-class-name="tableRowClass" height="100%">
-          <el-table-column type="index" label="序号" width="55" align="center" fixed />
+          <el-table-column type="index" label="序号" width="72" align="center" fixed>
+            <template #default="scope"><UdiBadge :provide-udi="scope.row.provideUdi" :index="scope.$index + 1" /></template>
+          </el-table-column>
           <!-- 动态列 -->
           <template v-for="col in visibleColumns" :key="col.field">
             <!-- 订单编号-->
@@ -446,36 +448,36 @@
                   <el-button text :icon="MoreFilled" />
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item @click.stop="handleView(row)">
-                        <span class="icon-tag" v-permission="'order:View'">
+                      <el-dropdown-item v-if="userInfo.hasPermission('order:View')" @click.stop="handleView(row)">
+                        <span class="icon-tag">
                           <el-icon>
                             <View />
                           </el-icon>查看详情
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleModify(row)" v-if="row.status !== 9010">
-                        <span class="icon-tag" v-permission="'order:Modify'">
+                      <el-dropdown-item @click.stop="handleModify(row)" v-if="userInfo.hasPermission('order:Modify') && (row.status !== 9010)">
+                        <span class="icon-tag">
                           <el-icon>
                             <EditPen />
                           </el-icon>修改订单
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleResubmit(row)" v-if="row.status === 1040">
-                        <span class="icon-tag" v-permission="'order:Review'">
+                      <el-dropdown-item @click.stop="handleResubmit(row)" v-if="userInfo.hasPermission('order:Review') && (row.status === 1040)">
+                        <span class="icon-tag">
                           <el-icon>
                             <Upload />
                           </el-icon>重新提交订单
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleRecreateOrder(row)" divided>
-                        <span class="icon-tag" v-permission="'order:Add'">
+                      <el-dropdown-item v-if="userInfo.hasPermission('order:Add')" @click.stop="handleRecreateOrder(row)" divided>
+                        <span class="icon-tag">
                           <el-icon>
                             <CirclePlus />
                           </el-icon>再来一单
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-if="row.status !== 9010">
-                        <span class="icon-tag" v-permission="'order:ModifyHistory'">
+                      <el-dropdown-item @click.stop="handleViewModifyLog(row)" v-if="userInfo.hasPermission('order:ModifyHistory') && (row.status !== 9010)">
+                        <span class="icon-tag">
                           <el-icon>
                             <Edit />
                           </el-icon>修改历史
@@ -483,37 +485,37 @@
                       </el-dropdown-item>
 
                       <el-dropdown-item @click.stop="handleAssignDesigner(row)"
-                        v-if="row.status === 1030 || row.status === 2010 || row.status === 2020">
-                        <span class="icon-tag" v-permission="'design:AssignDesigner'">
+                        v-if="userInfo.hasPermission('design:AssignDesigner') && (row.status === 1030 || row.status === 2010 || row.status === 2020)">
+                        <span class="icon-tag">
                           <el-icon>
                             <User />
                           </el-icon>分配设计师
                         </span>
                       </el-dropdown-item>
 
-                      <el-dropdown-item @click.stop="handleCancel(row)" v-if="row.status !== 9010">
-                        <span class="icon-tag" v-permission="'order:Cancel'">
+                      <el-dropdown-item @click.stop="handleCancel(row)" v-if="userInfo.hasPermission('order:Cancel') && (row.status !== 9010)">
+                        <span class="icon-tag">
                           <el-icon>
                             <Remove />
                           </el-icon>订单取消
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleCancelHistory(row)">
-                        <span class="icon-tag" v-permission="'order:CancelHistory'">
+                      <el-dropdown-item v-if="userInfo.hasPermission('order:CancelHistory')" @click.stop="handleCancelHistory(row)">
+                        <span class="icon-tag">
                           <el-icon>
                             <Clock />
                           </el-icon>查看取消历史
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleDicomView(row)" divided>
-                        <span class="icon-tag" v-permission="'order:DicomView'">
+                      <el-dropdown-item v-if="userInfo.hasPermission('order:DicomView')" @click.stop="handleDicomView(row)" divided>
+                        <span class="icon-tag">
                           <el-icon>
                             <Monitor />
                           </el-icon>可视化预览
                         </span>
                       </el-dropdown-item>
-                      <el-dropdown-item @click.stop="handleEncodeView(row)" v-if="row.status !== 9010">
-                        <span class="icon-tag" v-permission="'order:EncodeView'">
+                      <el-dropdown-item @click.stop="handleEncodeView(row)" v-if="userInfo.hasPermission('order:EncodeView') && (row.status !== 9010)">
+                        <span class="icon-tag">
                           <el-icon>
                             <Link />
                           </el-icon>生成二维码
@@ -521,9 +523,9 @@
                       </el-dropdown-item>
 
                       <el-dropdown-item @click.stop="handleMarkClassicCase(row)"
-                        v-if="(row.needsPhysicalDelivery === 1 && (row.phase === 80 || row.status === 6030 || row.status === 8081)) || (row.needsPhysicalDelivery !== 1 && (row.status === 2030 || row.status === 8010))"
+                        v-if="userInfo.hasPermission('order:MarkCase') && ((row.needsPhysicalDelivery === 1 && (row.phase === 80 || row.status === 6030 || row.status === 8081)) || (row.needsPhysicalDelivery !== 1 && (row.status === 2030 || row.status === 8010)))"
                         divided :disabled="addMarkLoading">
-                        <span class="icon-tag" v-permission="'order:MarkCase'">
+                        <span class="icon-tag">
                           <el-icon>
                             <Star />
                           </el-icon>标记为经典案例
@@ -570,7 +572,7 @@
 
   <!-- 新建订单弹窗 -->
   <order-create-dialog v-model="showCreateDialog" @success="handleCreateSuccess"
-    @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" :re-create="true" />
+    @save-and-upload="onCreateSaveAndUpload" :restored-form-data="prevFormData" :re-create="recreatingOrder" />
 
   <!-- 新建订单 - 文件上传 -->
   <FileUploadDialog v-model="showFileUploadDialog" :draft-id="uploadingDraftId" :order-form-data="uploadingFormData"
@@ -706,6 +708,7 @@
 </template>
 
 <script setup lang="ts">
+import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ElTable } from 'element-plus'
@@ -1027,8 +1030,11 @@ const showFileUploadDialog = ref(false)
 const uploadingDraftId = ref<number | null>(null)
 const uploadingFormData = ref<DraftDTO | null>(null)
 const prevFormData = ref<DraftDTO | null>(null)
+const recreatingOrder = ref(false)
 
 const handleCreate = () => {
+  recreatingOrder.value = false
+  uploadingDraftId.value = null
   prevFormData.value = null
   showCreateDialog.value = true
 }
@@ -1036,6 +1042,7 @@ const handleCreate = () => {
 const buildRestoredOrderForm = (row: OrderVO): DraftDTO => {
   return {
     orderType: row.orderType,
+    provideUdi: row.provideUdi ?? 0,
     needsPhysicalDelivery: row.needsPhysicalDelivery,
     businessType: row.businessType,
     orgId: row.orgId,
@@ -1065,9 +1072,10 @@ const handleRecreateOrder = async (row: OrderVO) => {
   try {
     const detail = (await orderDetail(row.id)) as any
     const source = detail || row
+    recreatingOrder.value = true
+    uploadingDraftId.value = null
     prevFormData.value = buildRestoredOrderForm(source)
     showCreateDialog.value = true
-    // nextTick(() => { prevFormData.value = null })
   } catch {
     ElMessage.error('加载订单详情失败，请重试')
   }
@@ -1094,11 +1102,10 @@ const onUploadSuccess = () => {
 const onUploadPrev = (payload: { formData: DraftDTO | null; draftId: number | null }) => {
   showFileUploadDialog.value = false
   if (payload.formData || payload.draftId) {
+    recreatingOrder.value = false
     prevFormData.value = payload.formData
     uploadingDraftId.value = payload.draftId
     showCreateDialog.value = true
-    // 弹窗打开后清除恢复数据，防止下次新建时误用
-    nextTick(() => { prevFormData.value = null })
   }
 }
 

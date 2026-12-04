@@ -1,7 +1,10 @@
 <template>
   <dialog-modal v-model="visible" :title="isDraft ? '草稿详情' : isClassicCase ? '经典案例详情' : '订单详情'"
     :subtitle="(order?.orderCode ? `订单号：${order.orderCode}` : '') || (order?.id ? `草稿 ${order.id}` : '')"
-    width="1100px" :show-footer="!isDraft" @modal-close="visible = false">
+    width="1100px" :show-footer="!isDraft" @modal-close="visible = false" @closed="approvalPreviewUrl = undefined">
+    <template #title-badge>
+      <UdiBadge :provide-udi="order?.provideUdi" />
+    </template>
     <template #subtitle-action>
       <button v-if="order?.orderCode" class="dwd-copy-btn" title="复制订单号" @click="handleCopyOrderCode">
         复制
@@ -191,7 +194,10 @@
                 </div>
                 <div v-if="item.otherRequirement" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">其他</span>
-                  <span class="dwd-rebuild-req__text">{{ item.otherRequirement }}</span>
+                  <el-tooltip :content="item.otherRequirement" :show-after="0" placement="top"
+                    popper-style="max-width: min(420px, 90vw); white-space: pre-wrap; overflow-wrap: anywhere">
+                    <span class="dwd-rebuild-req__text">{{ item.otherRequirement }}</span>
+                  </el-tooltip>
                 </div>
               </div>
               <div class="dwd-rebuild-card__footer" v-if="item.projectEstimatedHours">
@@ -310,6 +316,9 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
+                <el-button v-if="isApprovalImage(f) && (f.fileUrl || f.downloadUrl)" link class="dwd-img-card__dl"
+                  :icon="View" title="预览图片" :aria-label="`预览图片：${f.fileName}`"
+                  @click="approvalPreviewUrl = f.fileUrl || f.downloadUrl" />
                 <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -321,6 +330,9 @@
             </div>
           </div>
         </section>
+
+        <el-image-viewer v-if="visible && approvalPreviewUrl" :url-list="[approvalPreviewUrl]" teleported
+          @close="approvalPreviewUrl = undefined" />
 
         <!-- 空状态 -->
         <div
@@ -356,6 +368,9 @@
                     <span v-if="pkg.batchId" class="dwd-pkg-card__append-badge">追加</span>
                   </div>
                   <div class="dwd-pkg-card__tags">
+                    <el-tag v-if="pkg.productionType === 1 || pkg.productionType === 2" size="small" effect="plain">
+                      {{ pkg.productionType === 1 ? '医疗器械' : '非医疗器械' }}
+                    </el-tag>
                     <el-tag size="small" effect="light" v-if="pkg.latestInstruction">指令单</el-tag>
                     <el-tag size="small" type="primary" effect="light" v-if="pkg.latestDrawings?.length">图纸</el-tag>
                     <span class="dwd-pkg-card__file-count">{{ pkg.fileCount }} 个文件</span>
@@ -389,7 +404,9 @@
                 </div>
 
                 <!-- 版本信息 -->
-                <div v-if="pkg.latestInstruction || pkg.latestDrawings?.length" class="dwd-pkg-versions">
+                <div v-if="pkg.processingApplication || pkg.latestInstruction || pkg.latestDrawings?.length" class="dwd-pkg-versions">
+                  <processing-document-file v-if="pkg.processingApplication" :file="pkg.processingApplication"
+                    :archived="pkg.processingStatus === 'ARCHIVED'" :revision="pkg.processingApplication.revision" can-preview />
                   <div v-if="pkg.latestInstruction" class="dwd-pkg-ver dwd-pkg-ver--instr">
                     <div class="dwd-pkg-ver__label">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2">
@@ -610,13 +627,15 @@
 </template>
 
 <script setup lang="ts">
+import UdiBadge from '@/components/UdiBadge.vue'
 import { computed, ref } from 'vue'
+import ProcessingDocumentFile from '../designComponents/processingDocumentFile.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { ElTag, ElButton, ElIcon, ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheckFilled } from '@element-plus/icons-vue'
+import { CircleCheckFilled, View } from '@element-plus/icons-vue'
 import { StarFilled } from '@element-plus/icons-vue'
 import { orderAuditPass, orderAuditReject, orderManualComplete, classicCaseDetail } from '@/api/order'
-import type { OrderVO, OrderDetailVO, DraftDetailVO } from '@/api/order'
+import type { OrderVO, OrderDetailVO, DraftDetailVO, ImageFileVO } from '@/api/order'
 import { Session } from '@/utils/storage'
 import { useUserInfo } from '@/stores/userInfo'
 import dayjs from 'dayjs'
@@ -767,6 +786,12 @@ const handleManualComplete = async () => {
   } finally {
     completeLoading.value = false
   }
+}
+
+const approvalPreviewUrl = ref<string>()
+const isApprovalImage = (file: ImageFileVO) => {
+  const ext = file.fileExt?.replace(/^\./, '') || file.fileName?.match(/\.([^.]+)$/)?.[1]
+  return /^(jpe?g|png|webp|gif|bmp|avif|svg|ico)$/i.test(ext ?? '')
 }
 
 // ── 文件下载 ──────────────────────────────────────────────────────

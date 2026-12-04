@@ -32,6 +32,7 @@ export interface ProductionProductVO {
 }
 
 export interface ProductionRecordVO {
+  provideUdi?: number | null
   id: number
   recordNo: string
   publicOrderCode?: string
@@ -87,6 +88,7 @@ export interface ProductionRecordStatisticsVO {
 }
 
 interface FileInfo {
+  id?: string
   fileName?: string
   fileUrl: string
   downloadUrl?: string
@@ -104,6 +106,10 @@ export interface ProductionRecordDetailVO extends ProductionRecordVO {
   isPostal: number
   expectedDeliveryDate: string
   designPackageId?: number
+  processingApplicationId?: number | null
+  processingApplicationFile?: FileInfo | null
+  processingPostalAddress?: string | null
+  processingDeliveryTime?: string | null
   instructionFile?: FileInfo
   drawingFile?: FileInfo
   dataPackageFile?: FileInfo
@@ -244,7 +250,7 @@ export const getFlowCard = (id: number) =>
 // ── 流转卡详情（真实接口） ────────────────────────────────────────────────────
 
 export const scanRecord = (recordNo: string) =>
-  $axios.get<ProductionRecordDetailVO>('/production/record/scan', { params: { recordNo } })
+  $axios.get<unknown, ProductionRecordDetailVO>('/production/record/scan', { params: { recordNo } })
 
 export const getProcessList = (recordId: number) =>
   $axios.get<ProcessStepVO[]>(`/production/process/${recordId}/list`)
@@ -325,6 +331,7 @@ export const transferToPack = (recordId: number) =>
 
 // 23.22 质检列表
 export interface QcRecordVO {
+  provideUdi?: number | null
   id: number
   recordNo: string
   orderType: number
@@ -388,6 +395,7 @@ export const getDevicesByCenter = (params: { deviceType: string }) =>
 
 // 23.12 分页查询产品明细列表
 export interface ProductionProductDetailVO {
+  provideUdi?: number | null
   id: number
   productNo: string
   productName: string
