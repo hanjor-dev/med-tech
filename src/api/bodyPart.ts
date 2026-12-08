@@ -15,6 +15,7 @@ export interface BodyPartVO {
   statusName: string
   remark?: string
   scope?: string
+  allowedCategoryCodes: string[]
   createTime: string
   updateTime: string
   children?: BodyPartVO[]
@@ -47,6 +48,7 @@ export interface BodyPartDetailVO {
   statusName: string
   remark?: string
   scope?: string
+  allowedCategoryCodes: string[]
   createTime: string
   updateTime: string
 }
@@ -60,6 +62,7 @@ export interface CreateBodyPartDTO {
   status?: number
   remark?: string
   scope?: string
+  allowedCategoryCodes?: string[]
 }
 
 /** 更新部位请求 */
@@ -70,9 +73,20 @@ export interface UpdateBodyPartDTO {
   status?: number
   remark?: string
   scope?: string
+  allowedCategoryCodes?: string[]
+}
+
+export interface BodyPartOrderCategory {
+  bodyPartId: number
+  categoryCode: string
+  categoryName: string
 }
 
 // ========== API 函数 ==========
+
+export async function bodyPartOrderCategories(): Promise<BodyPartOrderCategory[]> {
+  return $axios.get<BodyPartOrderCategory[], BodyPartOrderCategory[]>('/basic/body-part/order-categories')
+}
 
 /**
  * 获取部位树形结构

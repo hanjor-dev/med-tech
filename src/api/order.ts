@@ -137,6 +137,8 @@ export interface DraftDTO {
 
 /** 草稿重建项目 */
 export interface DraftItemDTO {
+  categoryCode?: string
+  categoryName?: string
   bodyPartId?: number
   bodyPartName?: string
   projectId?: number
@@ -330,6 +332,7 @@ export interface CreateOrderDTO {
 
 /** 创建订单明细 */
 export interface CreateOrderItemDTO {
+  categoryCode?: string
   bodyPartId: number
   projectId: number
   projectEstimatedHours?: number
@@ -1076,6 +1079,7 @@ export interface OrderModifyFullDTO {
   expectedDeliveryDate?: string
   items?: Array<{
     id?: number
+    categoryCode?: string
     bodyPartId?: number
     bodyPartName?: string
     projectId?: number

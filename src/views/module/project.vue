@@ -108,6 +108,9 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <template v-if="row.entityType === 'bodyPart'">
+                        <el-dropdown-item v-if="hasPermission('project:Edit')" command="edit">
+                          <el-icon><Edit /></el-icon>编辑部位
+                        </el-dropdown-item>
                         <el-dropdown-item v-if="hasPermission('project:Add')" command="addChild">
                           <el-icon><Plus /></el-icon>新建重建项目
                         </el-dropdown-item>
@@ -201,6 +204,10 @@
               <p class="detail-label">创建时间</p>
               <p class="detail-value">{{ formatDate(selectedItem.createTime) }}</p>
             </div>
+            <div v-if="selectedItem.entityType === 'bodyPart'" class="detail-item">
+              <p class="detail-label">可用重建类型</p>
+              <p class="detail-value">{{ selectedItem.allowedCategoryCodes?.map(categoryLabel).join('、') || '未配置' }}</p>
+            </div>
             <div class="detail-actions">
               <el-button style="flex: 1" @click="handleEdit(selectedItem)" v-permission="'project:Edit'">
                 <el-icon><Edit /></el-icon>编辑
@@ -217,12 +224,14 @@
     v-model="partDialogVisible"
     :title="editingPart ? '编辑部位' : '新建部位'"
     subtitle="配置部位基本信息"
+    :loading="savingPart"
+    :close-on-press-escape="!savingPart"
     width="560px"
-    @modal-close="partDialogVisible = false"
+    @modal-close="!savingPart && (partDialogVisible = false)"
     @modal-confirm="handleSavePart"
   >
     <div class="dialog-shell">
-      <el-form :model="partForm" label-position="top" :rules="partRules" ref="partFormRef" class="auth-dialog-form">
+      <el-form :model="partForm" :disabled="savingPart" label-position="top" :rules="partRules" ref="partFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="部位名称" prop="name">
@@ -243,6 +252,13 @@
                 </el-tag>
                 <el-tag v-else type="info" size="small">未设置</el-tag>
               </div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="可用重建类型">
+              <el-select v-model="partForm.allowedCategoryCodes" multiple clearable placeholder="选择该部位可用的重建类型">
+                <el-option v-for="option in categoryCodeOptions" :key="option.value" :label="option.label" :value="option.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -284,12 +300,14 @@
     v-model="projectDialogVisible"
     :title="editingProject ? '编辑重建项目' : '新建重建项目'"
     subtitle="配置重建项目基本信息"
+    :loading="savingProject"
+    :close-on-press-escape="!savingProject"
     width="680px"
-    @modal-close="projectDialogVisible = false"
+    @modal-close="!savingProject && (projectDialogVisible = false)"
     @modal-confirm="handleSaveProject"
   >
     <div class="dialog-shell">
-      <el-form :model="projectForm" label-position="top" :rules="projectRules" ref="projectFormRef" class="auth-dialog-form">
+      <el-form :model="projectForm" :disabled="savingProject" label-position="top" :rules="projectRules" ref="projectFormRef" class="auth-dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="关联部位" prop="bodyPartId">
@@ -300,22 +318,25 @@
                     ? (bodyPartSelectOptions.find(p => p.id === projectForm.bodyPartId)?.name ?? '已选择部位')
                     : '点击选择部位' }}
                 </el-button>
-                <el-tag v-if="projectForm.bodyPartId" type="success" size="small" closable @close="projectForm.bodyPartId = null">
+                <el-tag v-if="projectForm.bodyPartId" type="success" size="small" :closable="!editingProject" @close="selectProjectBodyPart(null)">
                   已设置
                 </el-tag>
                 <el-tag v-else type="info" size="small">未设置</el-tag>
               </div>
               <div v-if="mirrorBodyPart && !editingProject" style="margin-top: 6px;">
-                <el-checkbox v-model="mirrorChecked">
+                <el-checkbox v-model="mirrorChecked" :disabled="!canCreateMirror">
                   同时为「{{ mirrorBodyPart.name }}」创建相同项目
                 </el-checkbox>
               </div>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="项目分类">
-              <el-select v-model="projectForm.categoryCode" placeholder="请选择项目分类" clearable style="width: 100%">
-                <el-option v-for="item in categoryCodeOptions" :key="item.value" :label="item.label" :value="item.value" />
+            <el-form-item label="项目分类" prop="categoryCode">
+              <el-select v-model="projectForm.categoryCode" :disabled="!projectCategoryOptions.length"
+                :placeholder="projectCategoryPlaceholder" style="width: 100%">
+                <el-option v-if="isOriginalCategory && projectForm.categoryCode && !categoryIsAllowed"
+                  :value="projectForm.categoryCode" :label="editingProject?.categoryName || categoryLabel(projectForm.categoryCode)" disabled />
+                <el-option v-for="item in projectCategoryOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -597,6 +618,7 @@ const { hasPermission } = useUserInfo()
 // ========== 统一树节点类型 ==========
 type TreeNode = BodyPartVO | RebuildProjectVO
 interface PartForm {
+  allowedCategoryCodes: string[]
   name: string
   scope: string
   sort: number
@@ -648,6 +670,7 @@ let pendingParentType: 'bodyPart' | 'project' | null = null
 let lastOperatedBodyPartId: number | null = null
 
 const partForm = ref<PartForm>({
+  allowedCategoryCodes: [],
   name: '',
   scope: '',
   sort: 0,
@@ -714,13 +737,11 @@ const filterSelects = computed(() => [
 const onFilterChange = (key: string, value: any) => {
   if (key === 'categoryCode') filterCategory.value = value
   if (key === 'status') filterStatus.value = value
-  loadData()
 }
 
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
   if (modelKey === 'keyword') {
     filterKeyword.value = value || undefined
-    loadData()
   }
 }
 
@@ -779,14 +800,33 @@ const bodyPartTableData = shallowRef<any[]>([])
 
 // ========== 部位下拉选项（从部位列表中提取） ==========
 const bodyPartSelectOptions = computed(() =>
-  bodyPartTableData.value.map((item: any) => ({ id: item.id, name: item.name, code: item.code, imageLocation: item.scope }))
+  bodyPartTableData.value.map((part: BodyPartVO) => ({
+    id: part.id, name: part.name, code: part.code, status: part.status, allowedCategoryCodes: part.allowedCategoryCodes ?? [],
+  }))
 )
+
+const categoryLabel = (code: string) => categoryCodeOptions.value.find(option => option.value === code)?.label ?? code
+const projectBodyPart = computed(() => bodyPartSelectOptions.value.find(part => part.id === projectForm.value.bodyPartId))
+const projectCategoryOptions = computed(() => {
+  const part = projectBodyPart.value
+  if (!part || part.status !== 1) return []
+  return categoryCodeOptions.value.filter(option => part.allowedCategoryCodes.includes(option.value))
+})
+const projectCategoryPlaceholder = computed(() => {
+  if (!projectBodyPart.value) return '请先选择部位'
+  if (projectBodyPart.value.status !== 1) return '该部位已停用'
+  return projectCategoryOptions.value.length ? '请选择项目分类' : '该部位未配置可用类型'
+})
+const categoryIsAllowed = computed(() => projectCategoryOptions.value.some(option => option.value === projectForm.value.categoryCode))
+const isOriginalCategory = computed(() => !!editingProject.value &&
+  projectForm.value.bodyPartId === editingProject.value.bodyPartId &&
+  projectForm.value.categoryCode === (editingProject.value.categoryCode ?? ''))
 
 // ========== 镜像部位（左↔右） ==========
 const mirrorChecked = ref(false)
 const mirrorBodyPart = computed(() => {
   if (!projectForm.value.bodyPartId) return null
-  const current = bodyPartSelectOptions.value.find(p => p.id === projectForm.value.bodyPartId)
+  const current = projectBodyPart.value
   if (!current) return null
   let mirrorName = ''
   if (current.name.includes('左')) mirrorName = current.name.replace('左', '右')
@@ -795,13 +835,20 @@ const mirrorBodyPart = computed(() => {
   return bodyPartSelectOptions.value.find(p => p.name === mirrorName) ?? null
 })
 
-const onBodyPartImageSelect = (part: any) => {
-  if (!part) return
-  projectForm.value.bodyPartId = part.id
+const canCreateMirror = computed(() => categoryIsAllowed.value && mirrorBodyPart.value?.status === 1 &&
+  mirrorBodyPart.value.allowedCategoryCodes.includes(projectForm.value.categoryCode))
+watch(canCreateMirror, allowed => { if (!allowed) mirrorChecked.value = false })
+
+const selectProjectBodyPart = (id: number | null) => {
+  if (projectForm.value.bodyPartId !== id) {
+    projectForm.value.bodyPartId = id
+    projectForm.value.categoryCode = ''
+    mirrorChecked.value = false
+  }
 }
 
 const onBodyPartPickerConfirm = (part: { id: number; code: string; name: string }) => {
-  projectForm.value.bodyPartId = part.id
+  selectProjectBodyPart(part.id)
 }
 
 // ========== 给项目节点标记实体类型（递归处理子项目） ==========
@@ -815,15 +862,16 @@ const markProjectEntityType = (list: any[], bodyPartId: number | string): any[] 
   }))
 
 // ========== 加载部位列表 ==========
+let treeRequest = 0
 const loadData = async () => {
+  const request = ++treeRequest
   loading.value = true
   try {
-    const bodyParts = await bodyPartList()
-    // 调用 rebuildProjectFullTree 获取完整的部位+项目树
-    const allProjects = await rebuildProjectTree({
-      categoryCode: filterCategory.value || undefined,
-      keyword: filterKeyword.value || undefined,
-    })
+    const [bodyParts, allProjects] = await Promise.all([
+      bodyPartList(),
+      rebuildProjectTree({ categoryCode: filterCategory.value || undefined, keyword: filterKeyword.value || undefined }),
+    ])
+    if (request !== treeRequest) return
     // 按 bodyPartId 分组
     const projectMap = new Map<number, RebuildProjectVO[]>()
     for (const p of allProjects) {
@@ -842,8 +890,8 @@ const loadData = async () => {
   } catch {
     // error handled by interceptor
   } finally {
-    loading.value = false
-    if (lastOperatedBodyPartId != null) {
+    if (request === treeRequest) loading.value = false
+    if (request === treeRequest && lastOperatedBodyPartId != null) {
       const targetId = lastOperatedBodyPartId
       nextTick(() => {
         const row = bodyPartTableData.value.find((bp: any) => bp.id === targetId)
@@ -853,14 +901,14 @@ const loadData = async () => {
   }
 }
 
-watch([filterCategory, filterKeyword], () => {
+watch([filterCategory, filterKeyword, filterStatus], () => {
   loadData()
 })
 
 onMounted(async () => {
   // 字典 dictCode="13" 是项目分类，dictCode="7" 是专业方向
   const [categoryCodeData, specialtyData] = await Promise.all([getDictOptions('13'), getDictOptions('7')])
-  categoryCodeOptions.value = categoryCodeData
+  categoryCodeOptions.value = categoryCodeData.filter(option => option.label?.trim())
   specialtyOptions.value = specialtyData.map(d => ({ label: d.label, value: d.value }))
   loadData()
 })
@@ -881,7 +929,7 @@ const handleCreatePart = () => {
   editingPart.value = null
   pendingParentType = null
   pendingParentId = null
-  partForm.value = { name: '', scope: '', sort: 0, enabled: true, remark: '' }
+  partForm.value = { allowedCategoryCodes: [], name: '', scope: '', sort: 0, enabled: true, remark: '' }
   partDialogVisible.value = true
 }
 
@@ -892,6 +940,7 @@ const handleEditPart = (part: BodyPartVO) => {
   scopePickerInitialCode.value = part.code ?? null
   partForm.value = {
     name: part.name,
+    allowedCategoryCodes: [...(part.allowedCategoryCodes ?? [])],
     scope: part.scope ?? '',
     sort: part.sort ?? 0,
     enabled: part.status === 1,
@@ -1007,50 +1056,55 @@ const handleView = async (row: any) => {
   detailDialogVisible.value = true
 }
 
+const savingPart = ref(false)
 const handleSavePart = async () => {
-  if (!partFormRef.value) return
+  if (!partFormRef.value || savingPart.value) return
   await partFormRef.value.validate(async (valid) => {
-    if (valid) {
+    if (valid && !savingPart.value) {
+      savingPart.value = true
       try {
-        const payload: any = {
+        const codes = partForm.value.allowedCategoryCodes
+        const originalCodes = editingPart.value?.allowedCategoryCodes ?? []
+        const unchanged = editingPart.value && codes.length === originalCodes.length && codes.every(code => originalCodes.includes(code))
+        const payload = {
           name: partForm.value.name,
-          parentId: pendingParentType === 'bodyPart' && pendingParentId ? pendingParentId : 0,
+          allowedCategoryCodes: unchanged ? undefined : codes,
           sort: partForm.value.sort || undefined,
-          status: partForm.value.enabled ? 1 : 0,
+          status: editingPart.value ? undefined : (partForm.value.enabled ? 1 : 0),
           remark: partForm.value.remark || undefined,
           scope: partForm.value.scope || undefined,
         }
         if (editingPart.value) {
-          await bodyPartUpdate(editingPart.value.id, {
-            name: partForm.value.name,
-            sort: partForm.value.sort || undefined,
-            status: partForm.value.enabled ? 1 : 0,
-            remark: partForm.value.remark || undefined,
-            scope: partForm.value.scope || undefined,
-          })
+          await bodyPartUpdate(editingPart.value.id, payload)
           ElMessage.success('修改成功')
         } else {
-          await bodyPartCreate(payload)
+          await bodyPartCreate({ ...payload, parentId: pendingParentType === 'bodyPart' && pendingParentId ? pendingParentId : 0 })
           ElMessage.success('创建成功')
         }
         partDialogVisible.value = false
         loadData()
       } catch {
         // error handled by interceptor
+      } finally {
+        savingPart.value = false
       }
     }
   })
 }
 
+const savingProject = ref(false)
 const handleSaveProject = async () => {
-  if (!projectFormRef.value) return
+  if (!projectFormRef.value || savingProject.value) return
   await projectFormRef.value.validate(async (valid) => {
     if (valid) {
       if (!projectForm.value.bodyPartId) {
         ElMessage.warning('请选择关联部位')
         return
       }
+      if (savingProject.value) return
+      savingProject.value = true
       try {
+        const mirror = mirrorChecked.value && canCreateMirror.value ? mirrorBodyPart.value : null
         const payload = {
           bodyPartId: projectForm.value.bodyPartId,
           parentId: projectForm.value.parentId,
@@ -1064,40 +1118,36 @@ const handleSaveProject = async () => {
           description: projectForm.value.description || undefined,
           formingRequirements: projectForm.value.formingRequirements || undefined,
           sort: projectForm.value.sort || undefined,
-          status: projectForm.value.enabled ? 1 : 0,
+          status: editingProject.value ? undefined : (projectForm.value.enabled ? 1 : 0),
           remark: projectForm.value.remark || undefined,
         }
         if (editingProject.value) {
           await rebuildProjectUpdate(editingProject.value.id, {
-            bodyPartId: projectForm.value.bodyPartId,
-            parentId: projectForm.value.parentId,
-            name: projectForm.value.name,
-            standardPrice: projectForm.value.standardPrice ?? undefined,
-            urgentPrice: projectForm.value.urgentPrice ?? undefined,
-            categoryCode: projectForm.value.categoryCode || undefined,
-            specialty: projectForm.value.specialty || undefined,
-            estimatedHours: projectForm.value.estimatedHours ?? undefined,
-            points: projectForm.value.points ?? undefined,
-            description: projectForm.value.description || undefined,
-            formingRequirements: projectForm.value.formingRequirements || undefined,
-            sort: projectForm.value.sort || undefined,
-            status: projectForm.value.enabled ? 1 : 0,
-            remark: projectForm.value.remark || undefined,
+            ...payload,
+            categoryCode: isOriginalCategory.value ? undefined : payload.categoryCode,
           })
           ElMessage.success('修改成功')
         } else {
-          await rebuildProjectCreate(payload as any)
-          if (mirrorChecked.value && mirrorBodyPart.value) {
-            await rebuildProjectCreate({ ...payload, bodyPartId: mirrorBodyPart.value.id } as any)
+          await rebuildProjectCreate(payload)
+          if (mirror) {
+            try {
+              await rebuildProjectCreate({ ...payload, bodyPartId: mirror.id })
+              ElMessage.success('已创建主项目和镜像项目')
+            } catch {
+              ElMessage.warning(`主项目已创建，请在${mirror.name}下核对镜像项目`)
+            }
+          } else {
+            ElMessage.success('创建成功')
           }
-          ElMessage.success('创建成功')
         }
-        lastOperatedBodyPartId = projectForm.value.bodyPartId
+        lastOperatedBodyPartId = payload.bodyPartId
         mirrorChecked.value = false
         projectDialogVisible.value = false
         loadData()
       } catch {
         // error handled by interceptor
+      } finally {
+        savingProject.value = false
       }
     }
   })
@@ -1131,6 +1181,13 @@ const handleToggleStatus = async (row: any) => {
     return
   }
   const newStatus = row.status === 1 ? 0 : 1
+  if (newStatus === 1 && row.entityType === 'rebuildProject') {
+    const part = bodyPartSelectOptions.value.find(part => part.id === row.bodyPartId)
+    if (part?.status !== 1 || !part.allowedCategoryCodes.includes(row.categoryCode) || !categoryCodeOptions.value.some(c => c.value === row.categoryCode)) {
+      ElMessage.warning('请先为项目选择该部位可用的重建类型')
+      return
+    }
+  }
   try {
     await ElMessageBox.confirm(
       `确定要${newStatus === 1 ? '启用' : '停用'}「${row.name}」吗？`,
@@ -1160,6 +1217,11 @@ const partRules: FormRules = {
 }
 
 const projectRules: FormRules = {
+  categoryCode: [{
+    validator: (_, __, done) => done(categoryIsAllowed.value || isOriginalCategory.value
+      ? undefined : new Error('请选择该部位可用的重建类型')),
+    trigger: 'change',
+  }],
   bodyPartId: [{ required: true, message: '请选择关联部位', trigger: 'change' }],
   name: [{ required: true, message: '请输入重建项目名称', trigger: 'blur' }],
 }
