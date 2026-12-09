@@ -40,6 +40,18 @@ const DashboardRoute: RouteRecordRaw = {
   },
 };
 
+//-- design dashboard Route
+const DesignDashboardRoute: RouteRecordRaw = {
+  path: "/design-dashboard",
+  name: "designDashboard",
+  component: () => import("@/views/business/designDashboard.vue"),
+  meta: {
+    title: "设计大屏",
+    isLink: "",
+    requiredLogin: false,
+  },
+};
+
 // ── Root Layout Route ────────────────────────────────────────────────────────
 const rootRoute: RouteRecordRaw = {
   path: "/",
@@ -143,7 +155,7 @@ const generateWholeRoutes = (menus: MenuVO[]): RouteRecordRaw[] => {
 // ── 创建 router ──────────────────────────────────────────────────────────────
 const router = createRouter({
   history: createWebHashHistory(),
-  routes: [rootRoute, LoginRoute, DashboardRoute],
+  routes: [rootRoute, LoginRoute, DashboardRoute, DesignDashboardRoute],
 });
 
 // ── 初始化 stores（此时 menus 可能尚未加载，暂不设置路由） ────────────────────────
