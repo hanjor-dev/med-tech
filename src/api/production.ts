@@ -502,3 +502,122 @@ export const exportProductionProductLedger = async (params: {
 
 export const releaseDevice = (id: number) =>
   $axios.post(`/production/record/${id}/release-device`)
+
+// ── 生产大屏（免登录） ──────────────────────────────────────────────────────
+
+export type ProductionTimeRange = 'today' | 'week' | 'month' | 'year'
+
+export interface ProductionScreenOverviewQuery {
+  timeRange?: ProductionTimeRange
+  centerId?: number | null
+  workOrderLimit?: number
+}
+
+export interface ProductionStatsChange {
+  totalOrders?: number
+  urgentOrders?: number
+  totalProducts?: number
+  completionRate?: number
+}
+
+export interface ProductionScreenStats {
+  totalOrders: number
+  urgentOrders: number
+  totalProducts: number
+  completionRate: number
+  changes: ProductionStatsChange
+}
+
+export interface ProductionTodayStatsChange {
+  todayOrders?: number
+  completed?: number
+  inProgress?: number
+  urgent?: number
+}
+
+export interface ProductionScreenTodayStats {
+  todayOrders: number
+  completed: number
+  inProgress: number
+  urgent: number
+  changes: ProductionTodayStatsChange
+}
+
+export interface ProductionProcessStep {
+  name: string
+  icon: string
+  iconClass: string
+  barClass: string
+  count: number
+  percentage: number
+}
+
+export interface ProductionDayCapacity {
+  label: string
+  value: number
+  height: number
+  gradient: string
+}
+
+export interface ProductionDeviceStatus {
+  deviceId: string
+  name: string
+  status: string
+  task?: string
+}
+
+export interface ProductionCenter {
+  centerId: number
+  name: string
+  status: 'online' | 'warning' | 'error' | string
+  devices: ProductionDeviceStatus[]
+  alerts?: string[]
+}
+
+export interface ProductionDeviceSummary {
+  online: number
+  running: number
+  offline: number
+}
+
+export interface ProductionOrderDistribution {
+  total: number
+  medicalCount: number
+  nonMedicalCount: number
+  medical: number
+  nonMedical: number
+}
+
+export interface ProductionCoreMetric {
+  label: string
+  value: string
+  color: string
+}
+
+export interface ProductionWorkOrder {
+  id: string
+  urgent: boolean
+  status: string
+  progress: string
+  statusClass: string
+  productName?: string
+  centerName?: string
+}
+
+export interface ProductionScreenOverviewVO {
+  serverTime: string
+  refreshIntervalSeconds: number
+  stats: ProductionScreenStats
+  todayStats: ProductionScreenTodayStats
+  processSteps: ProductionProcessStep[]
+  dayCapacity: ProductionDayCapacity[]
+  deviceSummary: ProductionDeviceSummary
+  centers: ProductionCenter[]
+  orderDistribution: ProductionOrderDistribution
+  coreMetrics: ProductionCoreMetric[]
+  workOrders: ProductionWorkOrder[]
+}
+
+/** 生产大屏总览（免登录，静默处理错误以便大屏持续轮询） */
+export const getProductionScreenOverview = (data?: ProductionScreenOverviewQuery): Promise<ProductionScreenOverviewVO> =>
+  $axios.post('/dashboard/production-screen/overview', data ?? {}, { localErrorHandling: true }) as any

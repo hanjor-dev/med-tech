@@ -60,7 +60,7 @@ export default defineConfig({
       ["/yi"]: {
         // target: "http://yigongbao.hanjor.top/api",
         // target: "http://81.70.104.108:8082/api",
-          target: "http://localhost:8081/api",
+          target: "http://150.158.82.46:8083/yi",
         changeOrigin: true,
         secure: false,
         ws: true,

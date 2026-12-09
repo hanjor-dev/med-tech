@@ -81,6 +81,7 @@ export interface DeviceVO {
   centerId: number
   centerName: string
   state: number
+  stateName?: string
   connectionStatus: number
   processingMinutes: number | null
   lastHeartbeat: string

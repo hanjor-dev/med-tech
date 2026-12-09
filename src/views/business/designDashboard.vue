@@ -101,58 +101,39 @@
             </div>
 
             <div class="wl-table-head">
-              <span class="wl-col-name">设计师</span>
-              <span class="wl-col-num">正在设计</span>
-              <span class="wl-col-num">待设计</span>
-              <span class="wl-col-warn">延期预警</span>
-              <span class="wl-col-bar">负载分布</span>
+              <div v-for="g in 2" :key="g" class="wl-group wl-group--head">
+                <span class="wl-col-name">设计师</span>
+                <span class="wl-col-num">正在设计</span>
+                <span class="wl-col-num">待设计</span>
+                <span class="wl-col-warn">延期预警</span>
+              </div>
             </div>
 
-            <div
-              ref="workloadScrollRef"
-              class="wl-table-body"
-              @mouseenter="pauseWorkloadScroll = true"
-              @mouseleave="pauseWorkloadScroll = false"
-            >
+            <div ref="workloadScrollRef" class="wl-table-body" @mouseenter="pauseWorkloadScroll = true"
+              @mouseleave="pauseWorkloadScroll = false">
               <div v-if="designerTasks.length === 0" class="ds-empty">暂无设计师数据</div>
-              <div v-for="(d, idx) in designerTasks" :key="d.designerId" class="wl-row">
-                <div class="wl-col-name wl-user">
-                  <div class="wl-avatar" :style="{ background: avatarColor(idx) }">
-                    {{ (d.designerName || '?').slice(0, 1) }}
-                    <span class="online-dot" :class="d.online ? 'is-on' : 'is-off'" :title="d.online ? '在线' : '离线'" />
+              <div v-for="(pair, rowIdx) in designerPairs" :key="rowIdx" class="wl-row">
+                <div v-for="(d, colIdx) in pair" :key="d.designerId" class="wl-group">
+                  <div class="wl-col-name wl-user">
+                    <div class="wl-avatar" :style="{ background: avatarColor(rowIdx * 2 + colIdx) }">
+                      {{ (d.designerName || '?').slice(0, 1) }}
+                      <span class="online-dot" :class="d.online ? 'is-on' : 'is-off'" :title="d.online ? '在线' : '离线'" />
+                    </div>
+                    <div class="wl-user-meta">
+                      <div class="wl-user-name">{{ d.designerName }}</div>
+                      <div class="wl-user-sub">{{ d.specialtyNames || '设计工程师' }}</div>
+                    </div>
                   </div>
-                  <div class="wl-user-meta">
-                    <div class="wl-user-name">{{ d.designerName }}</div>
-                    <div class="wl-user-sub">{{ d.specialtyNames || '设计工程师' }}</div>
-                  </div>
-                </div>
-                <div class="wl-col-num wl-num-teal">{{ d.designingCount }}</div>
-                <div class="wl-col-num wl-num-plain">{{ d.pendingDesignCount || '—' }}</div>
-                <div class="wl-col-warn">
-                  <span v-if="d.overdueWarningCount > 0" class="warn-chip">
-                    <i class="dot dot--red" />{{ d.overdueWarningCount }} 例超时
-                  </span>
-                  <span v-else class="muted-dash">—</span>
-                </div>
-                <div class="wl-col-bar">
-                  <div class="wl-bar-track">
-                    <div
-                      v-if="normalDesigningCount(d) > 0"
-                      class="wl-seg wl-seg--teal"
-                      :style="{ width: barPercent(normalDesigningCount(d)) }"
-                    />
-                    <div
-                      v-if="d.pendingDesignCount > 0"
-                      class="wl-seg wl-seg--amber"
-                      :style="{ width: barPercent(d.pendingDesignCount) }"
-                    />
-                    <div
-                      v-if="d.overdueWarningCount > 0"
-                      class="wl-seg wl-seg--red"
-                      :style="{ width: barPercent(d.overdueWarningCount) }"
-                    />
+                  <div class="wl-col-num wl-num-teal">{{ d.designingCount }}</div>
+                  <div class="wl-col-num wl-num-plain">{{ d.pendingDesignCount || '—' }}</div>
+                  <div class="wl-col-warn">
+                    <span v-if="d.overdueWarningCount > 0" class="warn-chip">
+                      <i class="dot dot--red" />{{ d.overdueWarningCount }} 例超时
+                    </span>
+                    <span v-else class="muted-dash">—</span>
                   </div>
                 </div>
+                <div v-if="pair.length === 1" class="wl-group wl-group--empty" />
               </div>
             </div>
           </div>
@@ -199,22 +180,13 @@
               </div>
               <div class="ds-card__meta">加急优先 · 提交早者优先</div>
             </div>
-            <div
-              ref="priorityScrollRef"
-              class="priority-list"
-              @mouseenter="pausePriorityScroll = true"
-              @mouseleave="pausePriorityScroll = false"
-            >
+            <div ref="priorityScrollRef" class="priority-list" @mouseenter="pausePriorityScroll = true"
+              @mouseleave="pausePriorityScroll = false">
               <div v-if="priorityOrders.length === 0" class="ds-empty">当前无待处理设计订单</div>
-              <div
-                v-for="order in priorityOrders"
-                :key="order.orderId"
-                class="priority-item"
-                :class="{
-                  'is-urgent': order.isUrgent === 1,
-                  'is-overdue': order.isOverdue,
-                }"
-              >
+              <div v-for="order in priorityOrders" :key="order.orderId" class="priority-item" :class="{
+                'is-urgent': order.isUrgent === 1,
+                'is-overdue': order.isOverdue,
+              }">
                 <div class="priority-rank">{{ String(order.priorityRank).padStart(2, '0') }}</div>
                 <div class="priority-main">
                   <div class="priority-top">
@@ -224,7 +196,8 @@
                     <span v-if="order.isOverdue" class="p-badge p-badge--amber">超80%</span>
                   </div>
                   <div class="priority-sub">
-                    患者 {{ order.patientName || '—' }} · 设计师 {{ order.designerName }} · 项目 {{ order.itemCount }} 项 · 耗时 {{ formatHours(order.estimatedHours) }}h
+                    患者 {{ order.patientName || '—' }} · 设计师 {{ order.designerName }} · 项目 {{ order.itemCount }} 项 · 耗时
+                    {{ formatHours(order.estimatedHours) }}h
                   </div>
                 </div>
                 <div class="priority-time">{{ formatShortDateTime(order.createTime) }}</div>
@@ -244,18 +217,20 @@
                 <span class="ds-card__en">WORKLOAD PRESSURE</span>
               </div>
               <div class="ds-card__meta">
-                在线 {{ onlineStats.onlineCount }}/{{ onlineStats.totalCount }}
                 <template v-if="pressureChart.highestPressureDesignerName">
-                  · 负载 <strong>{{ pressureChart.highestPressureDesignerName }}</strong> 最高
+                  负载 <strong>{{ pressureChart.highestPressureDesignerName }}</strong> 最高
                 </template>
               </div>
             </div>
 
             <div class="pressure-online-row">
               <span class="pressure-online-num">{{ onlineStats.onlineCount }}</span>
-              <div class="pressure-online-label">
-                <div>设计师在线</div>
-                <div class="pressure-online-total">共 {{ onlineStats.totalCount }} 人</div>
+              <span class="pressure-online-label">设计师在线</span>
+              <span class="pressure-online-total">共 {{ onlineStats.totalCount }} 人</span>
+
+              <div class="pressure-legend">
+                <span><i class="lg-box lg-box--teal" />设计中</span>
+                <span><i class="lg-box lg-box--amber" />待设计</span>
               </div>
             </div>
 
@@ -269,11 +244,6 @@
                 </div>
                 <span class="pbar-total">{{ row.total }}</span>
               </div>
-            </div>
-
-            <div class="pressure-legend">
-              <span><i class="lg-box lg-box--teal" />设计中</span>
-              <span><i class="lg-box lg-box--amber" />待设计</span>
             </div>
           </div>
 
@@ -297,18 +267,9 @@
 
             <div class="video-stage">
               <template v-if="currentVideo">
-                <video
-                  ref="videoElRef"
-                  :key="currentVideo.id"
-                  :src="currentVideo.videoUrl"
-                  :poster="currentVideo.coverUrl || undefined"
-                  :muted="videoMuted"
-                  autoplay
-                  playsinline
-                  class="video-player"
-                  @ended="nextVideo"
-                  @error="nextVideo"
-                />
+                <video ref="videoElRef" :key="currentVideo.id" :src="currentVideo.videoUrl"
+                  :poster="currentVideo.coverUrl || undefined" :muted="videoMuted" autoplay playsinline
+                  class="video-player" @ended="nextVideo" @error="nextVideo" />
                 <div class="video-caption">{{ currentVideo.title }}</div>
               </template>
               <div v-else class="video-placeholder">
@@ -320,59 +281,101 @@
         </div>
       </section>
 
-      <!-- ==================== 下半区：本月设计师出错记录 ==================== -->
-      <section class="ds-card ds-error-card">
-        <div class="ds-card__head">
-          <div class="ds-card__title">
-            <span class="accent-bar accent-bar--amber" />
-            <span>本月设计师出错记录</span>
-            <span class="ds-card__en">DESIGNER ERROR LOG</span>
+      <!-- ==================== 下半区：设备运行 / 部门工作安排 / 项目分类 ==================== -->
+      <section class="ds-bottom-grid">
+        <!-- 公司设备运行情况 -->
+        <div class="ds-card ds-device-card">
+          <div class="ds-card__head">
+            <div class="ds-card__title">
+              <span class="accent-bar accent-bar--teal" />
+              <span>公司设备运行情况</span>
+              <span class="ds-card__en">EQUIPMENT STATUS</span>
+            </div>
+            <div class="ds-card__meta">共 {{ deviceStats.total }} 台设备</div>
           </div>
-          <div class="ds-card__meta">
-            {{ errorSummary.totalCount }} 条记录 · 累计扣分
-            <strong class="text-danger">{{ formatPoints(errorSummary.totalDeductPoints) }}</strong> 分
+
+          <div class="device-strip">
+            <div class="device-strip__bar">
+              <div v-for="s in deviceStates" :key="s.name" class="device-strip__seg"
+                :class="`device-strip__seg--${s.tone}`" :style="{ width: s.pct }" :title="`${s.name} ${s.count} 台`" />
+            </div>
+            <div class="device-strip__legend">
+              <span v-for="s in deviceStates" :key="s.name" class="device-legend-chip">
+                <i class="device-legend-chip__dot" :class="`is-${s.tone}`" />
+                {{ s.name }}
+                <b>{{ s.count }}</b>
+              </span>
+              <span class="device-legend-chip device-legend-chip--total">
+                共 <b>{{ deviceStats.total }}</b> 台
+              </span>
+            </div>
+          </div>
+
+          <div class="device-list">
+            <div v-if="deviceList.length === 0" class="ds-empty">暂无设备数据</div>
+            <div v-for="d in deviceList" :key="d.id" class="device-row">
+              <i class="device-row__dot" :class="`is-${d.tone}`" />
+              <span class="device-row__name">{{ d.deviceName }}</span>
+              <span class="device-row__center">{{ d.centerName }}</span>
+              <span class="device-row__state" :class="`is-${d.tone}`">{{ d.stateName }}</span>
+            </div>
           </div>
         </div>
 
-        <div class="err-table-head">
-          <span class="ec-seq">序号</span>
-          <span class="ec-time">发生时间</span>
-          <span class="ec-name">姓名</span>
-          <span class="ec-proj">项目</span>
-          <span class="ec-code">订单号</span>
-          <span class="ec-pat">患者</span>
-          <span class="ec-type">错误类型</span>
-          <span class="ec-desc">犯错情况描述</span>
-          <span class="ec-lvl">错误等级</span>
-          <span class="ec-pts">扣分</span>
-          <span class="ec-handle">处理方式</span>
-          <span class="ec-rec">记录人</span>
-          <span class="ec-imp">影响评估</span>
+        <!-- 部门工作安排 -->
+        <div class="ds-card ds-schedule-card">
+          <div class="ds-card__head">
+            <div class="ds-card__title">
+              <span class="accent-bar accent-bar--amber" />
+              <span>部门工作安排</span>
+              <span class="ds-card__en">DEPT SCHEDULE</span>
+            </div>
+            <div class="ds-card__meta">{{ todayShortDate }}</div>
+          </div>
+
+          <div class="schedule-list">
+            <div v-for="item in deptSchedules" :key="item.id" class="schedule-row">
+              <span class="schedule-time">{{ item.time }}</span>
+              <span class="schedule-dept">{{ item.dept }}</span>
+              <span class="schedule-task ellipsis" :title="item.task">{{ item.task }}</span>
+              <span class="schedule-tag" :class="`schedule-tag--${item.status}`">{{ item.statusName }}</span>
+            </div>
+          </div>
         </div>
 
-        <div
-          ref="errorScrollRef"
-          class="err-table-body"
-          @mouseenter="pauseErrorScroll = true"
-          @mouseleave="pauseErrorScroll = false"
-        >
-          <div v-if="errorRecords.length === 0" class="ds-empty">本月暂无设计师出错记录</div>
-          <div v-for="item in errorRecords" :key="item.id" class="err-row">
-            <span class="ec-seq muted-num">{{ String(item.seqNo).padStart(2, '0') }}</span>
-            <span class="ec-time">{{ formatShortDateTime(item.occurTime) }}</span>
-            <span class="ec-name strong-text">{{ item.designerName }}</span>
-            <span class="ec-proj ellipsis" :title="item.projectName">{{ item.projectName || '—' }}</span>
-            <span class="ec-code mono-text ellipsis" :title="item.orderCode">{{ item.orderCode || '—' }}</span>
-            <span class="ec-pat ellipsis">{{ item.patientName || '—' }}</span>
-            <span class="ec-type ellipsis">{{ item.errorType }}</span>
-            <span class="ec-desc ellipsis" :title="item.errorDesc">{{ item.errorDesc }}</span>
-            <span class="ec-lvl">
-              <span class="lvl-tag" :class="errorLevelClass(item.errorLevel)">{{ item.errorLevel }}</span>
-            </span>
-            <span class="ec-pts text-danger strong-text">-{{ formatPoints(item.deductPoints) }}</span>
-            <span class="ec-handle ellipsis" :title="item.handleMethod">{{ item.handleMethod || '—' }}</span>
-            <span class="ec-rec ellipsis">{{ item.recorderName }}</span>
-            <span class="ec-imp ellipsis" :title="item.impactAssessment">{{ item.impactAssessment || '—' }}</span>
+        <!-- 项目分类 -->
+        <div class="ds-card ds-category-card">
+          <div class="ds-card__head">
+            <div class="ds-card__title">
+              <span class="accent-bar accent-bar--red" />
+              <span>项目分类</span>
+              <span class="ds-card__en">PROJECT MIX</span>
+            </div>
+            <div class="ds-card__meta">本月 {{ projectCategoryTotal }} 项</div>
+          </div>
+
+          <div class="category-body">
+            <div class="category-pie-wrap">
+              <svg class="category-pie" viewBox="0 0 42 42" role="img">
+                <circle class="category-pie__bg" cx="21" cy="21" r="15.9155" />
+                <circle v-for="s in projectCategoryPie" :key="s.key" class="category-pie__seg"
+                  :class="`category-pie__seg--${s.key}`" cx="21" cy="21" r="15.9155"
+                  :stroke-dasharray="`${s.pct} ${100 - s.pct}`" :stroke-dashoffset="s.offset" />
+              </svg>
+              <div class="category-pie__center">
+                <strong>{{ projectCategoryTotal }}</strong>
+                <em>项目总数</em>
+              </div>
+            </div>
+
+            <div class="category-legend">
+              <div v-for="c in projectCategoryStats" :key="c.name" class="category-legend__item">
+                <i class="category-dot" :class="`category-dot--${c.key}`" />
+                <span class="category-legend__name">{{ c.name }}</span>
+                <span class="category-legend__count">{{ c.count }}</span>
+                <span class="category-legend__pct">{{ c.sharePct }}%</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -408,6 +411,7 @@ import {
   type DesignScreenContentVO,
   type DesignScreenOverviewVO,
 } from '@/api/designScreen'
+import { listDevice, type DeviceVO } from '@/api/basic'
 
 const THEME_STORAGE_KEY = 'yigongbao_design_dashboard_theme'
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -425,9 +429,9 @@ function toggleTheme() {
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen?.().catch(() => {})
+    document.documentElement.requestFullscreen?.().catch(() => { })
   } else {
-    document.exitFullscreen?.().catch(() => {})
+    document.exitFullscreen?.().catch(() => { })
   }
 }
 
@@ -496,16 +500,22 @@ const content = ref<DesignScreenContentVO>({
   notices: [],
   videos: [],
 })
-
 const mainStats = computed(() => overview.value.mainStats)
 const todayStats = computed(() => overview.value.todayStats)
 const onlineStats = computed(() => overview.value.onlineStats)
 const designerTasks = computed(() => overview.value.designerTasks || [])
+// 负载列表按一行两组排布
+const designerPairs = computed(() => {
+  const list = designerTasks.value
+  const pairs: (typeof list)[] = []
+  for (let i = 0; i < list.length; i += 2) {
+    pairs.push(list.slice(i, i + 2))
+  }
+  return pairs
+})
 const pressureChart = computed(() => overview.value.pressureChart)
 const priorityOrders = computed(() => overview.value.priorityOrders || [])
 
-const errorSummary = computed(() => content.value.errorSummary)
-const errorRecords = computed(() => content.value.errorRecords || [])
 const notices = computed(() => content.value.notices || [])
 const videos = computed(() => content.value.videos || [])
 
@@ -521,24 +531,6 @@ const normalRatioWidth = computed(() => {
   if (total <= 0) return '0%'
   return `${Math.round((todayStats.value.todayNormalCount / total) * 100)}%`
 })
-
-// 设计师负载条最大基准
-const maxDesignerTotal = computed(() => {
-  let max = 1
-  for (const d of designerTasks.value) {
-    const sum = (d.designingCount || 0) + (d.pendingDesignCount || 0)
-    if (sum > max) max = sum
-  }
-  return max
-})
-
-function normalDesigningCount(d: DesignScreenOverviewVO['designerTasks'][number]) {
-  return Math.max(0, (d.designingCount || 0) - (d.overdueWarningCount || 0))
-}
-
-function barPercent(count: number) {
-  return `${Math.min(100, Math.round((count / maxDesignerTotal.value) * 100))}%`
-}
 
 // 压力柱状图数据行（同时兼容后端 xAxis / xaxis）
 const pressureRows = computed(() => {
@@ -577,7 +569,7 @@ function nextVideo() {
   if (videos.value.length <= 1) {
     if (videoElRef.value) {
       videoElRef.value.currentTime = 0
-      videoElRef.value.play?.().catch(() => {})
+      videoElRef.value.play?.().catch(() => { })
     }
     return
   }
@@ -587,6 +579,139 @@ function nextVideo() {
 function toggleVideoMute() {
   videoMuted.value = !videoMuted.value
 }
+
+// ==================== 公司设备运行情况 ====================
+
+const devices = ref<DeviceVO[]>([])
+
+const deviceStats = computed(() => {
+  let idle = 0
+  let occupied = 0
+  for (const d of devices.value) {
+    // state: 1 空闲，其它（工作中/报警/离线等）视为占用
+    if (d.state === 1) idle++
+    else occupied++
+  }
+  return { idle, occupied, total: devices.value.length }
+})
+
+const deviceOccupiedPct = computed(() => {
+  const total = deviceStats.value.total || 0
+  if (total <= 0) return 0
+  return Math.round((deviceStats.value.occupied / total) * 100)
+})
+
+// 设备状态归色：空闲 / 占用 / 报警 / 离线
+const DEVICE_STATE_TONES: Array<{ name: string; tone: string }> = [
+  { name: '空闲', tone: 'idle' },
+  { name: '工作中', tone: 'busy' },
+  { name: '报警', tone: 'alarm' },
+  { name: '离线', tone: 'offline' },
+]
+
+function deviceTone(stateName?: string, state?: number) {
+  if (stateName === '空闲' || state === 1) return 'idle'
+  if (stateName === '报警') return 'alarm'
+  if (stateName === '离线') return 'offline'
+  return 'busy'
+}
+
+// 状态汇总条
+const deviceStates = computed(() => {
+  const counts = new Map<string, number>()
+  for (const d of devices.value) {
+    const tone = deviceTone(d.stateName, d.state)
+    counts.set(tone, (counts.get(tone) || 0) + 1)
+  }
+  const total = devices.value.length || 1
+  return DEVICE_STATE_TONES
+    .map(s => ({ ...s, count: counts.get(s.tone) || 0 }))
+    .filter(s => s.count > 0)
+    .map(s => ({ ...s, pct: `${(s.count / total) * 100}%` }))
+})
+
+// 设备明细（占用/报警优先展示，便于值班快速定位）
+const deviceList = computed(() => {
+  const weight: Record<string, number> = { alarm: 0, busy: 1, idle: 2, offline: 3 }
+  return devices.value
+    .map(d => ({
+      id: d.id,
+      deviceName: d.deviceName || d.deviceId,
+      centerName: d.centerName || '未分配中心',
+      stateName: d.stateName || '未知',
+      tone: deviceTone(d.stateName, d.state),
+    }))
+    .sort((a, b) => (weight[a.tone] ?? 9) - (weight[b.tone] ?? 9))
+})
+
+async function fetchDevices() {
+  try {
+    // 后端单页上限 100，分页拉全量
+    const all: DeviceVO[] = []
+    let pageNum = 1
+    for (; pageNum <= 10; pageNum++) {
+      const res = await listDevice({ pageNum, pageSize: 100 })
+      const records = res?.records || []
+      all.push(...records)
+      if (records.length < 100 || all.length >= (res?.total || 0)) break
+    }
+    devices.value = all
+  } catch {
+    // 大屏常亮，静默重试
+  }
+}
+
+// ==================== 部门工作安排 ====================
+
+interface ScheduleItem {
+  id: number
+  time: string
+  dept: string
+  task: string
+  status: 'doing' | 'todo' | 'done'
+  statusName: string
+}
+
+// TODO: 后端「部门工作安排」接口待接入，当前使用占位数据
+const deptSchedules = ref<ScheduleItem[]>([
+  { id: 1, time: '08:30', dept: '设计部', task: '晨会 · 昨日病例复盘', status: 'done', statusName: '已完成' },
+  { id: 2, time: '09:00', dept: '设计部', task: '下颌骨导板设计评审', status: 'doing', statusName: '进行中' },
+  { id: 3, time: '13:30', dept: '生产部', task: 'SLA 打印排产', status: 'todo', statusName: '待开始' },
+  { id: 4, time: '15:00', dept: '质量部', task: '本月质检抽检', status: 'todo', statusName: '待开始' },
+])
+
+// ==================== 项目分类（模型 / 导板 / 假体 / 支辅具） ====================
+
+// TODO: 后端项目分类统计接口待接入，当前使用占位数据
+const projectCategoryStats = computed(() => {
+  const items = [
+    { key: 'model', name: '模型', count: 86 },
+    { key: 'guide', name: '导板', count: 64 },
+    { key: 'prosthesis', name: '假体', count: 38 },
+    { key: 'brace', name: '支辅具', count: 21 },
+  ]
+  const total = Math.max(1, items.reduce((sum, i) => sum + i.count, 0))
+  return items.map(i => ({
+    ...i,
+    sharePct: Math.round((i.count / total) * 100),
+  }))
+})
+
+// 饼图扇区（SVG 圆环 stroke-dasharray 方案，从 12 点方向顺时针）
+const projectCategoryPie = computed(() => {
+  const total = projectCategoryTotal.value || 1
+  let acc = 0
+  return projectCategoryStats.value.map(i => {
+    const pct = (i.count / total) * 100
+    const seg = { key: i.key, pct, offset: (100 - acc) % 100 }
+    acc += pct
+    return seg
+  })
+})
+
+const projectCategoryTotal = computed(() =>
+  projectCategoryStats.value.reduce((sum, i) => sum + i.count, 0),
+)
 
 // ==================== 底部轮播 ====================
 
@@ -609,10 +734,8 @@ function advanceNotice() {
 
 const workloadScrollRef = ref<HTMLElement | null>(null)
 const priorityScrollRef = ref<HTMLElement | null>(null)
-const errorScrollRef = ref<HTMLElement | null>(null)
 const pauseWorkloadScroll = ref(false)
 const pausePriorityScroll = ref(false)
-const pauseErrorScroll = ref(false)
 
 function tickAutoScroll(el: HTMLElement | null, paused: boolean) {
   if (!el || paused) return
@@ -629,6 +752,7 @@ function tickAutoScroll(el: HTMLElement | null, paused: boolean) {
 let overviewTimer: number | null = null
 let contentTimer: number | null = null
 let clockTimer: number | null = null
+let deviceTimer: number | null = null
 let noticeTimer: number | null = null
 let scrollTimer: number | null = null
 
@@ -680,12 +804,6 @@ function formatHours(val?: number | null) {
   return Number(val).toFixed(1)
 }
 
-function formatPoints(val?: number | null) {
-  if (val == null || Number.isNaN(Number(val))) return '0'
-  const num = Number(val)
-  return Number.isInteger(num) ? String(num) : num.toFixed(1)
-}
-
 function formatSigned(val?: number | null) {
   const n = Number(val || 0)
   return n > 0 ? `+${n}` : String(n)
@@ -709,25 +827,20 @@ function statusBadgeClass(status: number) {
   return 'p-badge--teal'
 }
 
-function errorLevelClass(level: string) {
-  if (level === '严重' || level === '重大') return 'lvl-tag--danger'
-  if (level === '一般') return 'lvl-tag--warn'
-  return 'lvl-tag--mild'
-}
-
 onMounted(() => {
   updateClock()
   fetchOverview()
   fetchContent()
+  fetchDevices()
 
   clockTimer = window.setInterval(updateClock, 1000)
   restartOverviewTimer()
   contentTimer = window.setInterval(fetchContent, 60_000)
+  deviceTimer = window.setInterval(fetchDevices, 60_000)
   noticeTimer = window.setInterval(advanceNotice, 8000)
   scrollTimer = window.setInterval(() => {
     tickAutoScroll(workloadScrollRef.value, pauseWorkloadScroll.value)
     tickAutoScroll(priorityScrollRef.value, pausePriorityScroll.value)
-    tickAutoScroll(errorScrollRef.value, pauseErrorScroll.value)
   }, 60)
 
   document.addEventListener('fullscreenchange', onFullscreenChange)
@@ -737,6 +850,7 @@ onBeforeUnmount(() => {
   if (clockTimer) window.clearInterval(clockTimer)
   if (overviewTimer) window.clearInterval(overviewTimer)
   if (contentTimer) window.clearInterval(contentTimer)
+  if (deviceTimer) window.clearInterval(deviceTimer)
   if (noticeTimer) window.clearInterval(noticeTimer)
   if (scrollTimer) window.clearInterval(scrollTimer)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
@@ -989,9 +1103,18 @@ onBeforeUnmount(() => {
   width: 3px;
   height: 13px;
   border-radius: 2px;
-  &--amber { background: var(--accent-amber); }
-  &--teal { background: var(--accent-teal); }
-  &--red { background: var(--accent-red); }
+
+  &--amber {
+    background: var(--accent-amber);
+  }
+
+  &--teal {
+    background: var(--accent-teal);
+  }
+
+  &--red {
+    background: var(--accent-red);
+  }
 }
 
 /* ==================== 左上：订单流转总览 ==================== */
@@ -1006,6 +1129,7 @@ onBeforeUnmount(() => {
 }
 
 .pipeline-item {
+  position: relative;
   background: var(--bg-card-inner);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
@@ -1019,6 +1143,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding-right: 30px;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -1040,12 +1165,16 @@ onBeforeUnmount(() => {
 .pipeline-foot {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
   font-size: 11px;
   color: var(--text-muted);
+  min-width: 0;
 }
 
 .mini-bars {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 10px;
   display: flex;
   align-items: flex-end;
   gap: 2px;
@@ -1057,11 +1186,26 @@ onBeforeUnmount(() => {
     width: 3px;
     border-radius: 1px;
     background: var(--text-secondary);
-    &:nth-child(1) { height: 5px; }
-    &:nth-child(2) { height: 9px; }
-    &:nth-child(3) { height: 7px; }
-    &:nth-child(4) { height: 13px; }
-    &:nth-child(5) { height: 10px; }
+
+    &:nth-child(1) {
+      height: 5px;
+    }
+
+    &:nth-child(2) {
+      height: 9px;
+    }
+
+    &:nth-child(3) {
+      height: 7px;
+    }
+
+    &:nth-child(4) {
+      height: 13px;
+    }
+
+    &:nth-child(5) {
+      height: 10px;
+    }
   }
 }
 
@@ -1073,9 +1217,25 @@ onBeforeUnmount(() => {
 .wl-table-head,
 .wl-row {
   display: grid;
-  grid-template-columns: 155px 76px 76px 110px 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 8px;
+  gap: 0 14px;
+}
+
+.wl-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px minmax(56px, 76px);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wl-group--head {
+  padding: 0;
+}
+
+.wl-group--empty {
+  display: block;
 }
 
 .wl-table-head {
@@ -1091,7 +1251,10 @@ onBeforeUnmount(() => {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .wl-row {
@@ -1134,8 +1297,13 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   border: 1.5px solid var(--bg-card);
 
-  &.is-on { background: #22c55e; }
-  &.is-off { background: #64748b; }
+  &.is-on {
+    background: #22c55e;
+  }
+
+  &.is-off {
+    background: #64748b;
+  }
 }
 
 .wl-user-meta {
@@ -1177,27 +1345,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--accent-red);
-}
-
-.wl-bar-track {
-  height: 6px;
-  width: 100%;
-  border-radius: 99px;
-  background: var(--track-bg);
-  display: flex;
-  overflow: hidden;
-  gap: 2px;
-}
-
-.wl-seg {
-  height: 100%;
-  border-radius: 99px;
-  &--teal { background: var(--accent-teal); }
-  &--amber { background: var(--accent-amber); }
-  &--red { background: var(--accent-red); }
+  white-space: nowrap;
 }
 
 /* ==================== 中上：今日订单流入 ==================== */
@@ -1244,9 +1395,17 @@ onBeforeUnmount(() => {
   }
 }
 
-.fill-amber { background: var(--accent-amber); }
-.fill-red { background: var(--accent-red); }
-.fill-teal { background: var(--accent-teal); }
+.fill-amber {
+  background: var(--accent-amber);
+}
+
+.fill-red {
+  background: var(--accent-red);
+}
+
+.fill-teal {
+  background: var(--accent-teal);
+}
 
 /* ==================== 中下：订单优先级 ==================== */
 .ds-priority-card {
@@ -1261,7 +1420,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 7px;
   scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .priority-item {
@@ -1333,11 +1495,31 @@ onBeforeUnmount(() => {
   padding: 1px 5px;
   border-radius: 4px;
   font-weight: 600;
-  &--red { background: rgba(239, 68, 68, 0.18); color: var(--accent-red); }
-  &--amber { background: rgba(245, 158, 11, 0.18); color: var(--accent-amber); }
-  &--teal { background: rgba(13, 148, 136, 0.16); color: var(--accent-teal); }
-  &--blue { background: rgba(37, 99, 235, 0.16); color: var(--accent-blue); }
-  &--slate { background: rgba(100, 116, 139, 0.18); color: var(--text-secondary); }
+
+  &--red {
+    background: rgba(239, 68, 68, 0.18);
+    color: var(--accent-red);
+  }
+
+  &--amber {
+    background: rgba(245, 158, 11, 0.18);
+    color: var(--accent-amber);
+  }
+
+  &--teal {
+    background: rgba(13, 148, 136, 0.16);
+    color: var(--accent-teal);
+  }
+
+  &--blue {
+    background: rgba(37, 99, 235, 0.16);
+    color: var(--accent-blue);
+  }
+
+  &--slate {
+    background: rgba(100, 116, 139, 0.18);
+    color: var(--text-secondary);
+  }
 }
 
 /* ==================== 右上：设计师压力分布 ==================== */
@@ -1348,12 +1530,12 @@ onBeforeUnmount(() => {
 .pressure-online-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
 .pressure-online-num {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
   color: var(--accent-teal);
   line-height: 1;
@@ -1370,16 +1552,28 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
+.pressure-online-row .pressure-legend {
+  margin-top: 0;
+  margin-left: auto;
+}
+
 .pressure-bars {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 5px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .pbar-row {
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: 54px 1fr 24px;
   align-items: center;
@@ -1404,8 +1598,14 @@ onBeforeUnmount(() => {
 
 .pbar-seg {
   height: 100%;
-  &--teal { background: var(--accent-teal); }
-  &--amber { background: var(--accent-amber); }
+
+  &--teal {
+    background: var(--accent-teal);
+  }
+
+  &--amber {
+    background: var(--accent-amber);
+  }
 }
 
 .pbar-total {
@@ -1434,8 +1634,14 @@ onBeforeUnmount(() => {
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  &--teal { background: var(--accent-teal); }
-  &--amber { background: var(--accent-amber); }
+
+  &--teal {
+    background: var(--accent-teal);
+  }
+
+  &--amber {
+    background: var(--accent-amber);
+  }
 }
 
 /* ==================== 右下：16:9 教学视频 ==================== */
@@ -1530,54 +1736,397 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
-/* ==================== 下半区：本月设计师出错记录 ==================== */
-.ds-error-card {
-  flex: 0.88;
-}
-
-.err-table-head,
-.err-row {
+/* ==================== 下半区：设备运行 / 部门工作安排 / 项目分类 ==================== */
+.ds-bottom-grid {
+  flex: 0 0 auto;
   display: grid;
-  grid-template-columns: 42px 96px 68px 110px 135px 68px 86px 1.6fr 68px 52px 96px 68px 1.1fr;
-  align-items: center;
-  gap: 8px;
-  padding: 0 8px;
+  grid-template-columns: 1.6fr 1.45fr 0.7fr;
+  gap: 10px;
 }
 
-.err-table-head {
-  flex: 0 0 28px;
-  font-size: 11px;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.err-table-body {
-  flex: 1;
+.ds-device-card,
+.ds-schedule-card,
+.ds-category-card {
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+  height: 208px;
 }
 
-.err-row {
-  min-height: 30px;
-  font-size: 12px;
-  border-bottom: 1px solid var(--border-subtle);
+/* 公司设备运行情况 */
+.device-strip {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
 
-  &:hover {
-    background: var(--bg-card-hover);
+.device-strip__bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track-bg);
+  display: flex;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.device-strip__seg {
+  height: 100%;
+  transition: width 0.4s ease;
+
+  &--idle {
+    background: var(--accent-teal);
+  }
+
+  &--busy {
+    background: var(--accent-amber);
+  }
+
+  &--alarm {
+    background: var(--accent-red);
+  }
+
+  &--offline {
+    background: #64748b;
   }
 }
 
-.lvl-tag {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: 4px;
+.device-strip__legend {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
   font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.device-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  b {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+  }
+
+  &--total {
+    margin-left: auto;
+    color: var(--text-muted);
+  }
+}
+
+.device-legend-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+
+  &.is-idle {
+    background: var(--accent-teal);
+  }
+
+  &.is-busy {
+    background: var(--accent-amber);
+  }
+
+  &.is-alarm {
+    background: var(--accent-red);
+  }
+
+  &.is-offline {
+    background: #64748b;
+  }
+}
+
+.lg-box--idle {
+  background: var(--accent-teal);
+}
+
+.lg-box--busy {
+  background: var(--accent-amber);
+}
+
+.device-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.device-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 70px 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border-subtle);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.device-row__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+
+  &.is-idle {
+    background: var(--accent-teal);
+  }
+
+  &.is-busy {
+    background: var(--accent-amber);
+  }
+
+  &.is-alarm {
+    background: var(--accent-red);
+  }
+
+  &.is-offline {
+    background: #64748b;
+  }
+}
+
+.device-row__name {
+  color: var(--text-primary);
   font-weight: 600;
-  &--mild { background: rgba(16, 185, 129, 0.16); color: var(--accent-teal); }
-  &--warn { background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); }
-  &--danger { background: rgba(239, 68, 68, 0.18); color: var(--accent-red); }
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-row__center {
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-row__state {
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.is-idle {
+    color: var(--accent-teal);
+  }
+
+  &.is-busy {
+    color: var(--accent-amber);
+  }
+
+  &.is-alarm {
+    color: var(--accent-red);
+  }
+
+  &.is-offline {
+    color: var(--text-muted);
+  }
+}
+
+/* 部门工作安排 */
+.schedule-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.schedule-row {
+  display: grid;
+  grid-template-columns: 40px 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--accent-amber);
+  font-size: 11px;
+}
+
+.schedule-time {
+  font-weight: 700;
+  color: var(--accent-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-dept {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.schedule-task {
+  color: var(--text-primary);
+}
+
+.schedule-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--doing {
+    background: rgba(245, 158, 11, 0.18);
+    color: var(--accent-amber);
+  }
+
+  &--todo {
+    background: rgba(100, 116, 139, 0.18);
+    color: var(--text-secondary);
+  }
+
+  &--done {
+    background: rgba(13, 148, 136, 0.16);
+    color: var(--accent-teal);
+  }
+}
+
+/* 项目分类（饼图） */
+.category-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.category-pie-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+}
+
+.category-pie {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.category-pie__bg {
+  fill: none;
+  stroke: var(--track-bg);
+  stroke-width: 6;
+}
+
+.category-pie__seg {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: butt;
+  transition: stroke-dasharray 0.4s ease;
+
+  &--model {
+    stroke: var(--accent-teal);
+  }
+
+  &--guide {
+    stroke: var(--accent-blue);
+  }
+
+  &--prosthesis {
+    stroke: var(--accent-amber);
+  }
+
+  &--brace {
+    stroke: var(--accent-red);
+  }
+}
+
+.category-pie__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  pointer-events: none;
+
+  strong {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  em {
+    font-style: normal;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+}
+
+.category-legend {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.category-legend__item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 34px 38px;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.category-legend__name {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.category-legend__count {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.category-legend__pct {
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.category-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+
+  &--model {
+    background: var(--accent-teal);
+  }
+
+  &--guide {
+    background: var(--accent-blue);
+  }
+
+  &--prosthesis {
+    background: var(--accent-amber);
+  }
+
+  &--brace {
+    background: var(--accent-red);
+  }
 }
 
 /* ==================== 底部轮播小窗 ==================== */
@@ -1603,9 +2152,20 @@ onBeforeUnmount(() => {
   background: rgba(13, 148, 136, 0.16);
   color: var(--accent-teal);
 
-  &--regulation { background: rgba(239, 68, 68, 0.16); color: var(--accent-red); }
-  &--training { background: rgba(16, 185, 129, 0.16); color: var(--accent-teal); }
-  &--knowledge { background: rgba(37, 99, 235, 0.16); color: var(--accent-blue); }
+  &--regulation {
+    background: rgba(239, 68, 68, 0.16);
+    color: var(--accent-red);
+  }
+
+  &--training {
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--accent-teal);
+  }
+
+  &--knowledge {
+    background: rgba(37, 99, 235, 0.16);
+    color: var(--accent-blue);
+  }
 }
 
 .ticker-title {
@@ -1639,8 +2199,13 @@ onBeforeUnmount(() => {
 }
 
 @keyframes tickerProgress {
-  from { width: 0%; }
-  to { width: 100%; }
+  from {
+    width: 0%;
+  }
+
+  to {
+    width: 100%;
+  }
 }
 
 .ticker-date {
@@ -1656,20 +2221,59 @@ onBeforeUnmount(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  &--blue { background: var(--accent-blue); }
-  &--amber { background: var(--accent-amber); }
-  &--teal { background: var(--accent-teal); }
-  &--indigo { background: #818cf8; }
-  &--red { background: var(--accent-red); }
+
+  &--blue {
+    background: var(--accent-blue);
+  }
+
+  &--amber {
+    background: var(--accent-amber);
+  }
+
+  &--teal {
+    background: var(--accent-teal);
+  }
+
+  &--indigo {
+    background: #818cf8;
+  }
+
+  &--red {
+    background: var(--accent-red);
+  }
 }
 
-.text-amber { color: var(--accent-amber); }
-.text-danger { color: var(--accent-red); }
-.text-teal { color: var(--accent-teal); }
-.strong-text { font-weight: 600; }
-.muted-dash, .muted-num { color: var(--text-muted); }
-.mono-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
-.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.text-amber {
+  color: var(--accent-amber);
+}
+
+.text-danger {
+  color: var(--accent-red);
+}
+
+.text-teal {
+  color: var(--accent-teal);
+}
+
+.strong-text {
+  font-weight: 600;
+}
+
+.muted-dash,
+.muted-num {
+  color: var(--text-muted);
+}
+
+.mono-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .ds-empty {
   height: 100%;
