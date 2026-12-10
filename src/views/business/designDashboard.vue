@@ -334,6 +334,7 @@
           </div>
 
           <div class="schedule-list">
+            <div v-if="deptSchedules.length === 0" class="ds-empty">今日暂无部门工作安排</div>
             <div v-for="item in deptSchedules" :key="item.id" class="schedule-row">
               <span class="schedule-time">{{ item.time }}</span>
               <span class="schedule-dept">{{ item.dept }}</span>
@@ -491,12 +492,11 @@ const overview = ref<DesignScreenOverviewVO>({
     points: [],
   },
   priorityOrders: [],
+  projectCategories: [],
 })
 
 const content = ref<DesignScreenContentVO>({
-  errorMonth: dayjs().format('YYYY-MM'),
-  errorSummary: { totalCount: 0, totalDeductPoints: 0 },
-  errorRecords: [],
+  deptSchedules: [],
   notices: [],
   videos: [],
 })
@@ -588,8 +588,8 @@ const deviceStats = computed(() => {
   let idle = 0
   let occupied = 0
   for (const d of devices.value) {
-    // state: 1 空闲，其它（工作中/报警/离线等）视为占用
-    if (d.state === 1) idle++
+    // device.state: 0 空闲, 1 工作中, 3 报警, 6 离线
+    if (deviceTone(d.stateName, d.state) === 'idle') idle++
     else occupied++
   }
   return { idle, occupied, total: devices.value.length }
@@ -610,9 +610,9 @@ const DEVICE_STATE_TONES: Array<{ name: string; tone: string }> = [
 ]
 
 function deviceTone(stateName?: string, state?: number) {
-  if (stateName === '空闲' || state === 1) return 'idle'
-  if (stateName === '报警') return 'alarm'
-  if (stateName === '离线') return 'offline'
+  if (stateName === '空闲' || state === 0) return 'idle'
+  if (stateName === '报警' || state === 3) return 'alarm'
+  if (stateName === '离线' || state === 6) return 'offline'
   return 'busy'
 }
 
@@ -663,38 +663,21 @@ async function fetchDevices() {
 
 // ==================== 部门工作安排 ====================
 
-interface ScheduleItem {
-  id: number
-  time: string
-  dept: string
-  task: string
-  status: 'doing' | 'todo' | 'done'
-  statusName: string
-}
-
-// TODO: 后端「部门工作安排」接口待接入，当前使用占位数据
-const deptSchedules = ref<ScheduleItem[]>([
-  { id: 1, time: '08:30', dept: '设计部', task: '晨会 · 昨日病例复盘', status: 'done', statusName: '已完成' },
-  { id: 2, time: '09:00', dept: '设计部', task: '下颌骨导板设计评审', status: 'doing', statusName: '进行中' },
-  { id: 3, time: '13:30', dept: '生产部', task: 'SLA 打印排产', status: 'todo', statusName: '待开始' },
-  { id: 4, time: '15:00', dept: '质量部', task: '本月质检抽检', status: 'todo', statusName: '待开始' },
-])
+const deptSchedules = computed(() => content.value.deptSchedules || [])
 
 // ==================== 项目分类（模型 / 导板 / 假体 / 支辅具） ====================
 
-// TODO: 后端项目分类统计接口待接入，当前使用占位数据
+const DEFAULT_PROJECT_CATEGORIES = [
+  { key: 'model', name: '模型', count: 0, sharePct: 0 },
+  { key: 'guide', name: '导板', count: 0, sharePct: 0 },
+  { key: 'prosthesis', name: '假体', count: 0, sharePct: 0 },
+  { key: 'brace', name: '支辅具', count: 0, sharePct: 0 },
+]
+
 const projectCategoryStats = computed(() => {
-  const items = [
-    { key: 'model', name: '模型', count: 86 },
-    { key: 'guide', name: '导板', count: 64 },
-    { key: 'prosthesis', name: '假体', count: 38 },
-    { key: 'brace', name: '支辅具', count: 21 },
-  ]
-  const total = Math.max(1, items.reduce((sum, i) => sum + i.count, 0))
-  return items.map(i => ({
-    ...i,
-    sharePct: Math.round((i.count / total) * 100),
-  }))
+  const list = overview.value.projectCategories
+  if (!list || list.length === 0) return DEFAULT_PROJECT_CATEGORIES
+  return list
 })
 
 // 饼图扇区（SVG 圆环 stroke-dasharray 方案，从 12 点方向顺时针）

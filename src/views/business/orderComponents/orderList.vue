@@ -758,6 +758,7 @@ import { rebuildProjectByBodyPart } from '@/api/rebuildProject'
 import { userList } from '@/api/user'
 import { areaTree } from '@/data/area'
 import { bodyPartOptions } from '@/api/bodyPart'
+import { designModelList } from '@/api/design'
 import dayjs from 'dayjs'
 
 defineOptions({ name: 'OrderList' })
@@ -1231,7 +1232,8 @@ const handleEncodeView = async (row: OrderVO) => {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    const { remark } = await designModelList(row.id)
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}&remark=${encodeURIComponent(remark ?? '')}&name=${encodeURIComponent(row.patientName ?? '')}`
     const png = await buildShareQrImage(url, row.orderCode || '', row.patientName || '')
     if (request !== qrRequest) return
     qrHospitalName.value = row.hospitalName || ''
@@ -1339,7 +1341,8 @@ const handleDicomView = async (row: OrderVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}`
+    const { remark } = await designModelList(row.id)
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&remark=${encodeURIComponent(remark ?? '')}&name=${encodeURIComponent(row.patientName ?? '')}`
     window.open(url, '_blank')
   } catch {
   }

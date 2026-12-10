@@ -13,79 +13,41 @@ export interface PageResult<T> {
   current: number
 }
 
-export interface ErrorRecordPageQuery {
+export type ScheduleTaskStatus = 'todo' | 'doing' | 'done'
+
+export interface SchedulePageQuery {
   current?: number
   size?: number
-  occurMonth?: string
-  designerName?: string
-  errorType?: string
-  errorLevel?: string
-  visibleOnScreen?: number | null
+  scheduleDate?: string | null
+  deptName?: string
+  taskStatus?: string
+  status?: number | null
   keyword?: string
 }
 
-export interface ErrorRecordSaveDTO {
+export interface ScheduleSaveDTO {
   id?: number | null
-  occurTime: string
-  designerId?: number | null
-  designerName: string
-  orderId?: number | null
-  orderCode?: string
-  projectId?: number | null
-  projectName?: string
-  patientName?: string
-  errorType: string
-  errorDesc: string
-  errorLevel: string
-  deductPoints?: number
-  handleMethod?: string
-  recorderId?: number | null
-  recorderName?: string
-  impactAssessment?: string
+  scheduleDate?: string | null
+  scheduleTime: string
+  deptName: string
+  taskContent: string
+  taskStatus?: ScheduleTaskStatus
   sortOrder?: number
-  visibleOnScreen?: number
+  status?: number
 }
 
-export interface ErrorRecordAdminVO {
+export interface ScheduleAdminVO {
   id: number
-  occurTime: string
-  occurMonth: string
-  designerId?: number | null
-  designerName: string
-  orderId?: number | null
-  orderCode?: string
-  projectId?: number | null
-  projectName?: string
-  patientName?: string
-  errorType: string
-  errorDesc: string
-  errorLevel: string
-  deductPoints: number
-  handleMethod?: string
-  recorderId?: number | null
-  recorderName: string
-  impactAssessment?: string
+  scheduleDate?: string | null
+  scheduleTime: string
+  deptName: string
+  taskContent: string
+  taskStatus: ScheduleTaskStatus
+  taskStatusName: string
   sortOrder: number
-  visibleOnScreen: number
+  status: number
   createTime?: string
   updateTime?: string
-}
-
-export interface ErrorRecordAutofillVO {
-  orderId: number
-  orderCode: string
-  publicOrderCode?: string
-  patientName?: string
-  designerId?: number | null
-  designerName?: string
-  projectName?: string
-}
-
-export interface ImportResultVO {
-  totalRows: number
-  successCount: number
-  failCount: number
-  errors: string[]
 }
 
 export interface NoticePageQuery {
@@ -175,42 +137,26 @@ function authHeaders(): Record<string, string> {
 }
 
 // ============================================================
-// 出错信息台账管理 API
+// 部门工作安排管理 API
 // ============================================================
 
-export const pageErrorRecords = (data: ErrorRecordPageQuery): Promise<PageResult<ErrorRecordAdminVO>> =>
-  $axios.post('/dashboard/design-screen/admin/error-record/page', data) as any
+export const pageSchedules = (data: SchedulePageQuery): Promise<PageResult<ScheduleAdminVO>> =>
+  $axios.post('/dashboard/design-screen/admin/schedule/page', data) as any
 
-export const createErrorRecord = (data: ErrorRecordSaveDTO): Promise<number> =>
-  $axios.post('/dashboard/design-screen/admin/error-record/create', data) as any
+export const createSchedule = (data: ScheduleSaveDTO): Promise<number> =>
+  $axios.post('/dashboard/design-screen/admin/schedule/create', data) as any
 
-export const updateErrorRecord = (data: ErrorRecordSaveDTO): Promise<void> =>
-  $axios.post('/dashboard/design-screen/admin/error-record/update', data) as any
+export const updateSchedule = (data: ScheduleSaveDTO): Promise<void> =>
+  $axios.post('/dashboard/design-screen/admin/schedule/update', data) as any
 
-export const deleteErrorRecords = (ids: number[]): Promise<void> =>
-  $axios.post('/dashboard/design-screen/admin/error-record/delete', { ids }) as any
+export const updateScheduleTaskStatus = (id: number, taskStatus: ScheduleTaskStatus): Promise<void> =>
+  $axios.post('/dashboard/design-screen/admin/schedule/task-status', { id, taskStatus }) as any
 
-export const autofillErrorRecordByOrderCode = (orderCode: string): Promise<ErrorRecordAutofillVO> =>
-  $axios.post('/dashboard/design-screen/admin/error-record/order-autofill', { orderCode }) as any
+export const updateScheduleStatus = (id: number, status: number): Promise<void> =>
+  $axios.post('/dashboard/design-screen/admin/schedule/status', { id, status }) as any
 
-export const downloadErrorRecordTemplate = (): Promise<Blob> =>
-  $axios.get('/dashboard/design-screen/admin/error-record/template', { responseType: 'blob' }) as any
-
-export const exportErrorRecordsExcel = (data: ErrorRecordPageQuery): Promise<Blob> =>
-  $axios.post('/dashboard/design-screen/admin/error-record/export', data, { responseType: 'blob' }) as any
-
-export async function importErrorRecordsExcel(file: File): Promise<ImportResultVO> {
-  const formData = new FormData()
-  formData.append('file', file)
-  const res = await fetch('/yi/dashboard/design-screen/admin/error-record/import', {
-    method: 'POST',
-    headers: authHeaders(),
-    body: formData,
-  })
-  const json = await res.json()
-  if (json.code !== 200) throw new Error(json.message || '导入失败')
-  return json.data as ImportResultVO
-}
+export const deleteSchedules = (ids: number[]): Promise<void> =>
+  $axios.post('/dashboard/design-screen/admin/schedule/delete', { ids }) as any
 
 // ============================================================
 // 底部轮播信息管理 API
@@ -282,6 +228,22 @@ export const updateDesignScreenConfig = (data: Partial<DesignScreenConfigVO>): P
 // 大屏展示端公开接口（无需登录）
 // ============================================================
 
+export interface ProjectCategoryItemVO {
+  key: string
+  name: string
+  count: number
+  sharePct: number
+}
+
+export interface ScreenScheduleItemVO {
+  id: number
+  time: string
+  dept: string
+  task: string
+  status: ScheduleTaskStatus
+  statusName: string
+}
+
 export interface DesignScreenOverviewVO {
   serverTime: string
   refreshIntervalSeconds: number
@@ -346,31 +308,11 @@ export interface DesignScreenOverviewVO {
     elapsedHours: number
     isOverdue: boolean
   }>
+  projectCategories: ProjectCategoryItemVO[]
 }
 
 export interface DesignScreenContentVO {
-  errorMonth: string
-  errorSummary: {
-    totalCount: number
-    totalDeductPoints: number
-  }
-  errorRecords: Array<{
-    id: number
-    seqNo: number
-    occurTime: string
-    designerId?: number | null
-    designerName: string
-    projectName?: string
-    orderCode?: string
-    patientName?: string
-    errorType: string
-    errorDesc: string
-    errorLevel: string
-    deductPoints: number
-    handleMethod?: string
-    recorderName?: string
-    impactAssessment?: string
-  }>
+  deptSchedules: ScreenScheduleItemVO[]
   notices: Array<{
     id: number
     category: string
@@ -399,7 +341,5 @@ export const getDesignScreenOverview = (params?: {
 }): Promise<DesignScreenOverviewVO> =>
   $axios.post('/dashboard/design-screen/overview', params ?? {}, { localErrorHandling: true }) as any
 
-export const getDesignScreenContent = (params?: {
-  month?: string
-}): Promise<DesignScreenContentVO> =>
-  $axios.post('/dashboard/design-screen/content', params ?? {}, { localErrorHandling: true }) as any
+export const getDesignScreenContent = (): Promise<DesignScreenContentVO> =>
+  $axios.post('/dashboard/design-screen/content', {}, { localErrorHandling: true }) as any

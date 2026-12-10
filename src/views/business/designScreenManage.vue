@@ -3,7 +3,7 @@
     page-class="design-screen-manage"
     hero-eyebrow="模块管理"
     hero-title="设计大屏管理"
-    hero-desc="维护设计中心信息大屏的当月出错台账、底部轮播提醒、16:9 教学视频与预警运行参数。"
+    hero-desc="维护设计中心信息大屏的部门工作安排、底部轮播提醒、16:9 教学视频与预警运行参数。"
     :stats="heroStats"
     :hide-filter="activeTab === 'config'"
   >
@@ -25,65 +25,56 @@
 
     <!-- 原生筛选工具栏插槽（按当前 Tab 动态切换） -->
     <template #filter-bar-custom>
-      <!-- Tab 1: 出错台账筛选栏 -->
-      <div v-if="activeTab === 'error'" class="filter-bar screen-filter-bar">
+      <!-- Tab 1: 部门工作安排筛选栏 -->
+      <div v-if="activeTab === 'schedule'" class="filter-bar screen-filter-bar">
         <div class="filter-left">
           <el-date-picker
-            v-model="errorQuery.occurMonth"
-            type="month"
-            value-format="YYYY-MM"
-            placeholder="选择月份"
+            v-model="scheduleQuery.scheduleDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="安排日期（留空查全部）"
             clearable
             class="filter-month"
-            @change="loadErrorRecords(true)"
+            @change="loadSchedules(true)"
           />
           <el-input
-            v-model="errorQuery.designerName"
-            placeholder="设计师姓名"
+            v-model="scheduleQuery.deptName"
+            placeholder="部门名称"
             clearable
             class="filter-short"
-            @keyup.enter="loadErrorRecords(true)"
+            @keyup.enter="loadSchedules(true)"
           />
           <el-select
-            v-model="errorQuery.errorLevel"
-            placeholder="错误等级"
+            v-model="scheduleQuery.taskStatus"
+            placeholder="进度状态"
             clearable
             class="filter-short"
-            @change="loadErrorRecords(true)"
+            @change="loadSchedules(true)"
           >
-            <el-option v-for="lvl in ERROR_LEVEL_OPTIONS" :key="lvl" :label="lvl" :value="lvl" />
+            <el-option v-for="opt in TASK_STATUS_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
           <el-input
-            v-model="errorQuery.keyword"
-            placeholder="订单号 / 患者 / 项目 / 描述"
+            v-model="scheduleQuery.keyword"
+            placeholder="搜索时间 / 部门 / 工作事项…"
             clearable
             class="filter-search"
-            @keyup.enter="loadErrorRecords(true)"
+            @keyup.enter="loadSchedules(true)"
           />
-          <el-button type="primary" plain @click="loadErrorRecords(true)">查询</el-button>
-          <el-button @click="resetErrorQuery">重置</el-button>
+          <el-button type="primary" plain @click="loadSchedules(true)">查询</el-button>
+          <el-button @click="resetScheduleQuery">重置</el-button>
         </div>
         <div class="filter-right">
-          <el-button @click="handleDownloadTemplate">下载模板</el-button>
-          <el-upload
-            :show-file-list="false"
-            accept=".xlsx,.xls"
-            :before-upload="handleImportExcel"
-          >
-            <el-button :loading="importing">Excel 导入</el-button>
-          </el-upload>
-          <el-button :loading="exporting" @click="handleExportExcel">导出</el-button>
           <el-button
-            v-if="selectedErrorIds.length > 0"
+            v-if="selectedScheduleIds.length > 0"
             type="danger"
             plain
-            @click="handleBatchDeleteErrors"
+            @click="handleBatchDeleteSchedules"
           >
-            删除已选 ({{ selectedErrorIds.length }})
+            删除已选 ({{ selectedScheduleIds.length }})
           </el-button>
-          <el-button type="primary" class="table-btn-primary" @click="openErrorDialog()">
+          <el-button type="primary" class="table-btn-primary" @click="openScheduleDialog()">
             <el-icon><Plus /></el-icon>
-            新增记录
+            新增安排
           </el-button>
         </div>
       </div>
@@ -166,68 +157,63 @@
 
     <!-- 主内容区 -->
     <div class="page-body-panel">
-      <!-- ==================== Tab 1: 设计师出错信息台账 ==================== -->
-      <el-card v-if="activeTab === 'error'" shadow="never" class="list-card">
+      <!-- ==================== Tab 1: 部门工作安排 ==================== -->
+      <el-card v-if="activeTab === 'schedule'" shadow="never" class="list-card">
         <div class="table-shell">
           <el-table
-            v-loading="errorLoading"
-            :data="errorRows"
+            v-loading="scheduleLoading"
+            :data="scheduleRows"
             :header-cell-style="{ background: '#f9fafb', color: '#475569', fontWeight: 600 }"
             height="100%"
             stripe
-            @selection-change="onErrorSelectionChange"
+            @selection-change="onScheduleSelectionChange"
           >
             <el-table-column type="selection" width="44" fixed="left" />
-            <el-table-column type="index" label="序号" width="58" fixed="left" align="center" />
-            <el-table-column prop="occurTime" label="发生时间" width="160" />
-            <el-table-column prop="designerName" label="姓名" width="90" />
-            <el-table-column prop="projectName" label="项目" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="orderCode" label="订单号" width="155" show-overflow-tooltip>
+            <el-table-column type="index" label="序号" width="58" align="center" />
+            <el-table-column label="安排日期" width="130" align="center">
               <template #default="{ row }">
-                <code v-if="row.orderCode" class="code-pill">{{ row.orderCode }}</code>
-                <span v-else class="muted-dash">—</span>
+                <span>{{ row.scheduleDate || '每日固定' }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="patientName" label="患者" width="90" show-overflow-tooltip />
-            <el-table-column prop="errorType" label="错误类型" width="110" show-overflow-tooltip />
-            <el-table-column prop="errorDesc" label="犯错情况描述" min-width="210" show-overflow-tooltip />
-            <el-table-column label="错误等级" width="92" align="center">
+            <el-table-column prop="scheduleTime" label="时间" width="110" align="center" />
+            <el-table-column prop="deptName" label="部门" width="120" />
+            <el-table-column prop="taskContent" label="工作事项" min-width="260" show-overflow-tooltip />
+            <el-table-column label="进度状态" width="135" align="center">
               <template #default="{ row }">
-                <el-tag :type="errorLevelTagType(row.errorLevel)" size="small" effect="light">
-                  {{ row.errorLevel }}
-                </el-tag>
+                <el-select
+                  :model-value="row.taskStatus"
+                  size="small"
+                  style="width: 105px"
+                  @change="(val: any) => handleChangeScheduleTaskStatus(row, val)"
+                >
+                  <el-option v-for="opt in TASK_STATUS_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
               </template>
             </el-table-column>
-            <el-table-column label="扣分" width="80" align="center">
+            <el-table-column prop="sortOrder" label="排序" width="76" align="center" />
+            <el-table-column label="大屏显示" width="96" align="center">
               <template #default="{ row }">
-                <span class="deduct-text">-{{ row.deductPoints ?? 0 }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="handleMethod" label="处理方式" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="recorderName" label="记录人" width="90" />
-            <el-table-column prop="impactAssessment" label="影响评估" min-width="160" show-overflow-tooltip />
-            <el-table-column label="大屏显示" width="88" align="center">
-              <template #default="{ row }">
-                <el-tag :type="row.visibleOnScreen === 1 ? 'success' : 'info'" size="small">
-                  {{ row.visibleOnScreen === 1 ? '显示' : '隐藏' }}
-                </el-tag>
+                <el-switch
+                  :model-value="row.status === 1"
+                  @change="(val: string | number | boolean) => handleToggleScheduleStatus(row, Boolean(val))"
+                />
               </template>
             </el-table-column>
             <el-table-column label="操作" width="120" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="primary" @click="openErrorDialog(row)">编辑</el-button>
-                <el-button link type="danger" @click="handleDeleteError(row)">删除</el-button>
+                <el-button link type="primary" @click="openScheduleDialog(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDeleteSchedule(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
         </div>
         <div class="pager-bar">
           <el-pagination
-            v-model:current-page="errorQuery.current"
-            v-model:page-size="errorQuery.size"
+            v-model:current-page="scheduleQuery.current"
+            v-model:page-size="scheduleQuery.size"
             layout="total, sizes, prev, pager, next"
-            :total="errorTotal"
-            @change="loadErrorRecords(false)"
+            :total="scheduleTotal"
+            @change="loadSchedules(false)"
           />
         </div>
       </el-card>
@@ -406,108 +392,71 @@
     </div>
   </list-template>
 
-  <!-- ==================== 弹窗 1: 新增/编辑出错记录 ==================== -->
+  <!-- ==================== 弹窗 1: 新增/编辑部门工作安排 ==================== -->
   <el-dialog
-    v-model="errorDialogVisible"
+    v-model="scheduleDialogVisible"
     append-to-body
     class="screen-editor-dialog"
-    :title="errorForm.id ? '编辑出错记录' : '新增出错记录'"
-    width="760px"
-    top="6vh"
+    :title="scheduleForm.id ? '编辑部门工作安排' : '新增部门工作安排'"
+    width="620px"
+    top="8vh"
     destroy-on-close
   >
-      <el-form ref="errorFormRef" :model="errorForm" :rules="errorRules" label-position="top" class="screen-dialog-form">
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="订单号（支持自动带出关联信息）">
-              <el-input v-model="errorForm.orderCode" placeholder="输入订单号后点击自动带出">
-                <template #append>
-                  <el-button :loading="autofilling" @click="handleAutofillOrder">自动带出</el-button>
-                </template>
-              </el-input>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="发生时间" prop="occurTime">
-              <el-date-picker
-                v-model="errorForm.occurTime"
-                type="datetime"
-                value-format="YYYY-MM-DD HH:mm:ss"
-                placeholder="选择发生时间"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="8">
-            <el-form-item label="设计师姓名" prop="designerName">
-              <el-input v-model="errorForm.designerName" placeholder="请输入设计师姓名" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="患者姓名">
-              <el-input v-model="errorForm.patientName" placeholder="请输入患者姓名" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="记录人">
-              <el-input v-model="errorForm.recorderName" placeholder="留空默认当前登录人" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="项目名称">
-              <el-input v-model="errorForm.projectName" placeholder="请输入重建项目名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="错误类型" prop="errorType">
-              <el-input v-model="errorForm.errorType" placeholder="如：模型偏移、尺寸偏差、参数错误" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="8">
-            <el-form-item label="错误等级" prop="errorLevel">
-              <el-select v-model="errorForm.errorLevel" allow-create filterable style="width: 100%">
-                <el-option v-for="lvl in ERROR_LEVEL_OPTIONS" :key="lvl" :label="lvl" :value="lvl" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="扣分（正数，大屏自动加负号）">
-              <el-input-number v-model="errorForm.deductPoints" :min="0" :max="100" :precision="2" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="大屏显示">
-              <el-switch v-model="errorForm.visibleOnScreen" :active-value="1" :inactive-value="0" active-text="显示" inactive-text="隐藏" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="犯错情况描述" prop="errorDesc">
-          <el-input v-model="errorForm.errorDesc" type="textarea" :rows="3" maxlength="1000" show-word-limit placeholder="请详细描述犯错情况" />
-        </el-form-item>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="处理方式">
-              <el-input v-model="errorForm.handleMethod" placeholder="如：返工重做、参数修正" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="影响评估">
-              <el-input v-model="errorForm.impactAssessment" placeholder="如：已重做未影响交付、客户延迟1天等" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <el-button @click="errorDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="errorSubmitting" @click="submitErrorForm">保存</el-button>
-      </template>
-    </el-dialog>
+    <el-form ref="scheduleFormRef" :model="scheduleForm" :rules="scheduleRules" label-position="top" class="screen-dialog-form">
+      <el-row :gutter="16">
+        <el-col :span="12">
+          <el-form-item label="安排日期（留空表示每日固定展示）">
+            <el-date-picker
+              v-model="scheduleForm.scheduleDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              placeholder="留空则每天常驻展示"
+              clearable
+              style="width: 100%"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="时间" prop="scheduleTime">
+            <el-input v-model="scheduleForm.scheduleTime" placeholder="如：08:30 或 13:30-15:00" maxlength="16" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="16">
+        <el-col :span="12">
+          <el-form-item label="部门名称" prop="deptName">
+            <el-input v-model="scheduleForm.deptName" placeholder="如：设计部 / 生产部 / 质量部" maxlength="64" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="进度状态" prop="taskStatus">
+            <el-select v-model="scheduleForm.taskStatus" style="width: 100%">
+              <el-option v-for="opt in TASK_STATUS_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-form-item label="工作事项" prop="taskContent">
+        <el-input v-model="scheduleForm.taskContent" maxlength="200" show-word-limit placeholder="请输入工作事项描述，如：下颌骨导板设计评审" />
+      </el-form-item>
+      <el-row :gutter="16">
+        <el-col :span="12">
+          <el-form-item label="排序（升序）">
+            <el-input-number v-model="scheduleForm.sortOrder" :min="0" :max="999" controls-position="right" style="width: 100%" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="大屏显示">
+            <el-switch v-model="scheduleForm.status" :active-value="1" :inactive-value="0" active-text="显示" inactive-text="隐藏" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+    </el-form>
+    <template #footer>
+      <el-button @click="scheduleDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="scheduleSubmitting" @click="submitScheduleForm">保存</el-button>
+    </template>
+  </el-dialog>
 
     <!-- ==================== 弹窗 2: 新增/编辑底部轮播 ==================== -->
     <el-dialog
@@ -663,53 +612,56 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs from 'dayjs'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Bell, Plus, Setting, VideoCamera, Warning } from '@element-plus/icons-vue'
+import { Bell, Calendar, Plus, Setting, VideoCamera } from '@element-plus/icons-vue'
 import listTemplate from '@/components/listTemplate.vue'
 import {
-  autofillErrorRecordByOrderCode,
-  createErrorRecord,
   createNotice,
+  createSchedule,
   createVideo,
-  deleteErrorRecords,
   deleteNotices,
+  deleteSchedules,
   deleteVideos,
-  downloadErrorRecordTemplate,
-  exportErrorRecordsExcel,
   getDesignScreenConfig,
-  importErrorRecordsExcel,
-  pageErrorRecords,
   pageNotices,
+  pageSchedules,
   pageVideos,
   updateDesignScreenConfig,
-  updateErrorRecord,
   updateNotice,
   updateNoticeStatus,
+  updateSchedule,
+  updateScheduleStatus,
+  updateScheduleTaskStatus,
   updateVideo,
   updateVideoSort,
   updateVideoStatus,
   uploadScreenVideoFile,
   type DesignScreenConfigVO,
-  type ErrorRecordAdminVO,
-  type ErrorRecordPageQuery,
-  type ErrorRecordSaveDTO,
   type NoticeAdminVO,
   type NoticePageQuery,
   type NoticeSaveDTO,
+  type ScheduleAdminVO,
+  type SchedulePageQuery,
+  type ScheduleSaveDTO,
+  type ScheduleTaskStatus,
   type VideoAdminVO,
   type VideoPageQuery,
   type VideoSaveDTO,
 } from '@/api/designScreen'
 
-type TabName = 'error' | 'notice' | 'video' | 'config'
+type TabName = 'schedule' | 'notice' | 'video' | 'config'
 
 const TAB_ITEMS: Array<{ name: TabName; label: string; icon: any }> = [
-  { name: 'error', label: '出错台账', icon: Warning },
+  { name: 'schedule', label: '部门工作安排', icon: Calendar },
   { name: 'notice', label: '底部轮播', icon: Bell },
   { name: 'video', label: '教学视频', icon: VideoCamera },
   { name: 'config', label: '运行参数', icon: Setting },
 ]
 
-const ERROR_LEVEL_OPTIONS = ['轻微', '一般', '严重', '重大']
+const TASK_STATUS_OPTIONS: Array<{ value: ScheduleTaskStatus; label: string }> = [
+  { value: 'todo', label: '待开始' },
+  { value: 'doing', label: '进行中' },
+  { value: 'done', label: '已完成' },
+]
 const NOTICE_CATEGORY_OPTIONS = [
   { value: 'NOTICE', label: '部门通知' },
   { value: 'TRAINING', label: '培训安排' },
@@ -718,202 +670,125 @@ const NOTICE_CATEGORY_OPTIONS = [
   { value: 'OTHER', label: '其他提醒' },
 ]
 
-const activeTab = ref<TabName>('error')
+const activeTab = ref<TabName>('schedule')
 
 const heroStats = computed(() => [
-  { label: '当前出错记录', value: errorTotal.value, icon: Warning },
+  { label: '部门工作安排', value: scheduleTotal.value, icon: Calendar },
   { label: '轮播信息数', value: noticeTotal.value, icon: Bell },
   { label: '教学视频数', value: videoTotal.value, icon: VideoCamera },
   { label: '预警耗时线', value: `${Math.round((configForm.overdueWarnRatio || 0.8) * 100)}%`, icon: Setting },
 ])
 
-function triggerBlobDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
-}
+// ==================== Tab 1: 部门工作安排 ====================
 
-// ==================== Tab 1: 出错信息台账 ====================
+const scheduleLoading = ref(false)
+const scheduleRows = ref<ScheduleAdminVO[]>([])
+const scheduleTotal = ref(0)
+const selectedScheduleIds = ref<number[]>([])
 
-const errorLoading = ref(false)
-const errorRows = ref<ErrorRecordAdminVO[]>([])
-const errorTotal = ref(0)
-const selectedErrorIds = ref<number[]>([])
-const importing = ref(false)
-const exporting = ref(false)
-
-const errorQuery = reactive<ErrorRecordPageQuery>({
+const scheduleQuery = reactive<SchedulePageQuery>({
   current: 1,
   size: 20,
-  occurMonth: dayjs().format('YYYY-MM'),
-  designerName: '',
-  errorLevel: '',
+  scheduleDate: null,
+  deptName: '',
+  taskStatus: '',
   keyword: '',
 })
 
-async function loadErrorRecords(resetPage = false) {
-  if (resetPage) errorQuery.current = 1
-  errorLoading.value = true
+async function loadSchedules(resetPage = false) {
+  if (resetPage) scheduleQuery.current = 1
+  scheduleLoading.value = true
   try {
-    const res = await pageErrorRecords(errorQuery)
-    errorRows.value = res?.records ?? []
-    errorTotal.value = res?.total ?? 0
+    const res = await pageSchedules(scheduleQuery)
+    scheduleRows.value = res?.records ?? []
+    scheduleTotal.value = res?.total ?? 0
   } finally {
-    errorLoading.value = false
+    scheduleLoading.value = false
   }
 }
 
-function resetErrorQuery() {
-  errorQuery.occurMonth = dayjs().format('YYYY-MM')
-  errorQuery.designerName = ''
-  errorQuery.errorLevel = ''
-  errorQuery.keyword = ''
-  loadErrorRecords(true)
+function resetScheduleQuery() {
+  scheduleQuery.scheduleDate = null
+  scheduleQuery.deptName = ''
+  scheduleQuery.taskStatus = ''
+  scheduleQuery.keyword = ''
+  loadSchedules(true)
 }
 
-function onErrorSelectionChange(rows: ErrorRecordAdminVO[]) {
-  selectedErrorIds.value = rows.map((r) => r.id)
+function onScheduleSelectionChange(rows: ScheduleAdminVO[]) {
+  selectedScheduleIds.value = rows.map((r) => r.id)
 }
 
-function errorLevelTagType(level: string): 'info' | 'warning' | 'danger' {
-  if (level === '严重' || level === '重大') return 'danger'
-  if (level === '一般') return 'warning'
-  return 'info'
-}
+const scheduleDialogVisible = ref(false)
+const scheduleSubmitting = ref(false)
+const scheduleFormRef = ref<FormInstance>()
 
-const errorDialogVisible = ref(false)
-const errorSubmitting = ref(false)
-const autofilling = ref(false)
-const errorFormRef = ref<FormInstance>()
-
-const createEmptyErrorForm = (): ErrorRecordSaveDTO => ({
+const createEmptyScheduleForm = (): ScheduleSaveDTO => ({
   id: null,
-  occurTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-  designerId: null,
-  designerName: '',
-  orderId: null,
-  orderCode: '',
-  projectId: null,
-  projectName: '',
-  patientName: '',
-  errorType: '',
-  errorDesc: '',
-  errorLevel: '一般',
-  deductPoints: 0,
-  handleMethod: '',
-  recorderId: null,
-  recorderName: '',
-  impactAssessment: '',
+  scheduleDate: dayjs().format('YYYY-MM-DD'),
+  scheduleTime: '09:00',
+  deptName: '设计部',
+  taskContent: '',
+  taskStatus: 'todo',
   sortOrder: 0,
-  visibleOnScreen: 1,
+  status: 1,
 })
 
-const errorForm = reactive<ErrorRecordSaveDTO>(createEmptyErrorForm())
-const errorRules: FormRules = {
-  occurTime: [{ required: true, message: '请选择发生时间', trigger: 'change' }],
-  designerName: [{ required: true, message: '请输入设计师姓名', trigger: 'blur' }],
-  errorType: [{ required: true, message: '请输入错误类型', trigger: 'blur' }],
-  errorLevel: [{ required: true, message: '请选择错误等级', trigger: 'change' }],
-  errorDesc: [{ required: true, message: '请输入犯错情况描述', trigger: 'blur' }],
+const scheduleForm = reactive<ScheduleSaveDTO>(createEmptyScheduleForm())
+const scheduleRules: FormRules = {
+  scheduleTime: [{ required: true, message: '请输入时间', trigger: 'blur' }],
+  deptName: [{ required: true, message: '请输入部门名称', trigger: 'blur' }],
+  taskContent: [{ required: true, message: '请输入工作事项', trigger: 'blur' }],
 }
 
-function openErrorDialog(row?: ErrorRecordAdminVO) {
-  Object.assign(errorForm, createEmptyErrorForm(), row ? { ...row } : {})
-  errorDialogVisible.value = true
+function openScheduleDialog(row?: ScheduleAdminVO) {
+  Object.assign(scheduleForm, createEmptyScheduleForm(), row ? { ...row } : {})
+  scheduleDialogVisible.value = true
 }
 
-async function handleAutofillOrder() {
-  if (!errorForm.orderCode?.trim()) {
-    ElMessage.warning('请先输入订单号')
-    return
-  }
-  autofilling.value = true
+async function submitScheduleForm() {
+  await scheduleFormRef.value?.validate()
+  scheduleSubmitting.value = true
   try {
-    const info = await autofillErrorRecordByOrderCode(errorForm.orderCode.trim())
-    errorForm.orderId = info.orderId
-    errorForm.orderCode = info.orderCode
-    if (info.patientName) errorForm.patientName = info.patientName
-    if (info.designerId) errorForm.designerId = info.designerId
-    if (info.designerName) errorForm.designerName = info.designerName
-    if (info.projectName) errorForm.projectName = info.projectName
-    ElMessage.success('已自动带出订单关联信息')
-  } finally {
-    autofilling.value = false
-  }
-}
-
-async function submitErrorForm() {
-  await errorFormRef.value?.validate()
-  errorSubmitting.value = true
-  try {
-    if (errorForm.id) {
-      await updateErrorRecord(errorForm)
+    if (scheduleForm.id) {
+      await updateSchedule(scheduleForm)
       ElMessage.success('更新成功')
     } else {
-      await createErrorRecord(errorForm)
+      await createSchedule(scheduleForm)
       ElMessage.success('新增成功')
     }
-    errorDialogVisible.value = false
-    loadErrorRecords(false)
+    scheduleDialogVisible.value = false
+    loadSchedules(false)
   } finally {
-    errorSubmitting.value = false
+    scheduleSubmitting.value = false
   }
 }
 
-async function handleDeleteError(row: ErrorRecordAdminVO) {
-  await ElMessageBox.confirm(`确认删除「${row.designerName} - ${row.errorType}」这条记录？`, '删除确认', { type: 'warning' })
-  await deleteErrorRecords([row.id])
+async function handleChangeScheduleTaskStatus(row: ScheduleAdminVO, nextStatus: ScheduleTaskStatus) {
+  await updateScheduleTaskStatus(row.id, nextStatus)
+  row.taskStatus = nextStatus
+  ElMessage.success('进度状态已更新')
+}
+
+async function handleToggleScheduleStatus(row: ScheduleAdminVO, enabled: boolean) {
+  const nextStatus = enabled ? 1 : 0
+  await updateScheduleStatus(row.id, nextStatus)
+  row.status = nextStatus
+  ElMessage.success(enabled ? '已在大屏显示' : '已隐藏')
+}
+
+async function handleDeleteSchedule(row: ScheduleAdminVO) {
+  await ElMessageBox.confirm(`确认删除「${row.deptName} - ${row.taskContent}」这条工作安排？`, '删除确认', { type: 'warning' })
+  await deleteSchedules([row.id])
   ElMessage.success('已删除')
-  loadErrorRecords(false)
+  loadSchedules(false)
 }
 
-async function handleBatchDeleteErrors() {
-  await ElMessageBox.confirm(`确认删除选中的 ${selectedErrorIds.value.length} 条记录？`, '批量删除确认', { type: 'warning' })
-  await deleteErrorRecords(selectedErrorIds.value)
+async function handleBatchDeleteSchedules() {
+  await ElMessageBox.confirm(`确认删除选中的 ${selectedScheduleIds.value.length} 条工作安排？`, '批量删除确认', { type: 'warning' })
+  await deleteSchedules(selectedScheduleIds.value)
   ElMessage.success('批量删除成功')
-  loadErrorRecords(false)
-}
-
-async function handleDownloadTemplate() {
-  const blob = await downloadErrorRecordTemplate()
-  triggerBlobDownload(blob, '设计师出错信息导入模板.xlsx')
-}
-
-async function handleImportExcel(rawFile: File) {
-  importing.value = true
-  try {
-    const res = await importErrorRecordsExcel(rawFile)
-    if (res.failCount > 0) {
-      ElMessageBox.alert(
-        `共 ${res.totalRows} 行，成功 ${res.successCount} 行，失败 ${res.failCount} 行：\n${res.errors.slice(0, 10).join('\n')}`,
-        '导入完成（部分失败）',
-        { type: 'warning' }
-      )
-    } else {
-      ElMessage.success(`成功导入 ${res.successCount} 条记录`)
-    }
-    loadErrorRecords(true)
-  } catch (err: any) {
-    ElMessage.error(err?.message || '导入失败')
-  } finally {
-    importing.value = false
-  }
-  return false
-}
-
-async function handleExportExcel() {
-  exporting.value = true
-  try {
-    const blob = await exportErrorRecordsExcel(errorQuery)
-    triggerBlobDownload(blob, `设计师出错信息_${errorQuery.occurMonth || '全部'}.xlsx`)
-  } finally {
-    exporting.value = false
-  }
+  loadSchedules(false)
 }
 
 // ==================== Tab 2: 底部轮播信息 ====================
@@ -1167,14 +1042,14 @@ async function handleSaveConfig() {
 
 function handleTabChange(name: TabName) {
   activeTab.value = name
-  if (name === 'error') loadErrorRecords(false)
+  if (name === 'schedule') loadSchedules(false)
   else if (name === 'notice') loadNotices(false)
   else if (name === 'video') loadVideos(false)
   else if (name === 'config') loadConfig()
 }
 
 onMounted(() => {
-  loadErrorRecords(true)
+  loadSchedules(true)
   loadNotices(false)
   loadVideos(false)
   loadConfig()

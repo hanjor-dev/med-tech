@@ -128,6 +128,7 @@ import pageBox from '@/components/pageBox.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import orderDetailDialog from './orderDetailDialog.vue'
 import { classicCaseDetail, classicCaseList, ClassicCaseListQuery, type ClassicCaseVO } from '@/api/order'
+import { designModelList } from '@/api/design'
 import { buildShareQrImage } from '../../../utils/shareQrImage'
 import $axios from '@/utils/http'
 import dayjs from 'dayjs'
@@ -164,7 +165,8 @@ const handleDicomView = async (row: ClassicCaseVO) => {
   try {
     const res = await $axios.get('/imaging/v1/config', { params: { orderId: row.id } })
     const encoded = btoa(JSON.stringify(res))
-    const url = `http://view.yigongbao.com.cn:8080/#/viewer?kv=${encoded}`
+    const { remark } = await designModelList(row.id)
+    const url = `http://view.yigongbao.com.cn:8080/#/viewer?kv=${encoded}&remark=${encodeURIComponent(remark ?? '')}&name=${encodeURIComponent(row.patientName ?? '')}`
     window.open(url, '_blank')
   } catch {
   }
@@ -188,7 +190,8 @@ const handleEncodeView = async (row: ClassicCaseVO) => {
       paths: res.paths.stlList.path
     }
     const encoded = btoa(JSON.stringify(param))
-    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}`
+    const { remark } = await designModelList(row.id)
+    const url = `http://view.yigongbao.com.cn:8080/#/aiView?kv=${encoded}&orderId=${orderId}&remark=${encodeURIComponent(remark ?? '')}&name=${encodeURIComponent(row.patientName ?? '')}`
     const png = await buildShareQrImage(url, row.orderCode || '', row.patientName || '')
     if (request !== qrRequest) return
     qrHospitalName.value = row.hospitalName || ''
