@@ -35,10 +35,10 @@
       </div>
     </header>
 
-    <!-- ==================== 主体上半区（三栏） ==================== -->
+    <!-- ==================== 主体上半区（两栏） ==================== -->
     <main class="ds-body">
       <section class="ds-top-grid">
-        <!-- 左栏：订单流转总览 + 设计师负载与延期预警 -->
+        <!-- 左栏：订单流转总览 + 订单优先级 -->
         <div class="ds-col-left">
           <!-- 订单流转总览 -->
           <div class="ds-card ds-pipeline-card">
@@ -86,91 +86,7 @@
             </div>
           </div>
 
-          <!-- 设计师负载与延期预警 -->
-          <div class="ds-card ds-workload-card">
-            <div class="ds-card__head">
-              <div class="ds-card__title">
-                <span class="accent-bar accent-bar--teal" />
-                <span>设计师负载与延期预警</span>
-                <span class="ds-card__en">DESIGNER WORKLOAD</span>
-              </div>
-              <div class="ds-card__meta">
-                {{ onlineStats.totalCount }} 名设计师 · 延期预警
-                <strong class="text-danger">{{ onlineStats.totalOverdueWarningCount }}</strong> 例
-              </div>
-            </div>
-
-            <div class="wl-table-head">
-              <div v-for="g in 2" :key="g" class="wl-group wl-group--head">
-                <span class="wl-col-name">设计师</span>
-                <span class="wl-col-num">正在设计</span>
-                <span class="wl-col-num">待设计</span>
-                <span class="wl-col-warn">延期预警</span>
-              </div>
-            </div>
-
-            <div ref="workloadScrollRef" class="wl-table-body" @mouseenter="pauseWorkloadScroll = true"
-              @mouseleave="pauseWorkloadScroll = false">
-              <div v-if="designerTasks.length === 0" class="ds-empty">暂无设计师数据</div>
-              <div v-for="(pair, rowIdx) in designerPairs" :key="rowIdx" class="wl-row">
-                <div v-for="(d, colIdx) in pair" :key="d.designerId" class="wl-group">
-                  <div class="wl-col-name wl-user">
-                    <div class="wl-avatar" :style="{ background: avatarColor(rowIdx * 2 + colIdx) }">
-                      {{ (d.designerName || '?').slice(0, 1) }}
-                      <span class="online-dot" :class="d.online ? 'is-on' : 'is-off'" :title="d.online ? '在线' : '离线'" />
-                    </div>
-                    <div class="wl-user-meta">
-                      <div class="wl-user-name">{{ d.designerName }}</div>
-                      <div class="wl-user-sub">{{ d.specialtyNames || '设计工程师' }}</div>
-                    </div>
-                  </div>
-                  <div class="wl-col-num wl-num-teal">{{ d.designingCount }}</div>
-                  <div class="wl-col-num wl-num-plain">{{ d.pendingDesignCount || '—' }}</div>
-                  <div class="wl-col-warn">
-                    <span v-if="d.overdueWarningCount > 0" class="warn-chip">
-                      <i class="dot dot--red" />{{ d.overdueWarningCount }} 例超时
-                    </span>
-                    <span v-else class="muted-dash">—</span>
-                  </div>
-                </div>
-                <div v-if="pair.length === 1" class="wl-group wl-group--empty" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 中栏：今日订单流入 + 订单优先级 -->
-        <div class="ds-col-mid">
-          <!-- 今日订单流入 -->
-          <div class="ds-card ds-inflow-card">
-            <div class="ds-card__head">
-              <div class="ds-card__title">
-                <span class="accent-bar accent-bar--teal" />
-                <span>今日订单流入</span>
-                <span class="ds-card__en">TODAY INFLOW</span>
-              </div>
-              <div class="ds-card__meta">{{ todayShortDate }}</div>
-            </div>
-            <div class="inflow-grid">
-              <div class="inflow-item">
-                <div class="inflow-label">今日新增订单</div>
-                <div class="inflow-val text-amber">{{ todayStats.todayNewCount }}</div>
-                <div class="inflow-bar"><i class="fill-amber" style="width: 100%" /></div>
-              </div>
-              <div class="inflow-item">
-                <div class="inflow-label">加急订单</div>
-                <div class="inflow-val text-danger">{{ todayStats.todayUrgentCount }}</div>
-                <div class="inflow-bar"><i class="fill-red" :style="{ width: urgentRatioWidth }" /></div>
-              </div>
-              <div class="inflow-item">
-                <div class="inflow-label">常规订单</div>
-                <div class="inflow-val text-teal">{{ todayStats.todayNormalCount }}</div>
-                <div class="inflow-bar"><i class="fill-teal" :style="{ width: normalRatioWidth }" /></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 订单优先级 -->
+          <!-- 订单优先级（双列并排） -->
           <div class="ds-card ds-priority-card">
             <div class="ds-card__head">
               <div class="ds-card__title">
@@ -206,75 +122,105 @@
           </div>
         </div>
 
-        <!-- 右栏：设计师压力分布 + 教学视频投放 -->
+        <!-- 右栏：今日订单流入 + 设计师压力分布 + 教学视频投放 -->
         <div class="ds-col-right">
-          <!-- 设计师压力分布 -->
-          <div class="ds-card ds-pressure-card">
+          <!-- 今日订单流入 -->
+          <div class="ds-card ds-inflow-card">
             <div class="ds-card__head">
               <div class="ds-card__title">
                 <span class="accent-bar accent-bar--teal" />
-                <span>设计师压力分布</span>
-                <span class="ds-card__en">WORKLOAD PRESSURE</span>
+                <span>今日订单流入</span>
+                <span class="ds-card__en">TODAY INFLOW</span>
               </div>
-              <div class="ds-card__meta">
-                <template v-if="pressureChart.highestPressureDesignerName">
-                  负载 <strong>{{ pressureChart.highestPressureDesignerName }}</strong> 最高
-                </template>
-              </div>
+              <div class="ds-card__meta">{{ todayShortDate }}</div>
             </div>
-
-            <div class="pressure-online-row">
-              <span class="pressure-online-num">{{ onlineStats.onlineCount }}</span>
-              <span class="pressure-online-label">设计师在线</span>
-              <span class="pressure-online-total">共 {{ onlineStats.totalCount }} 人</span>
-
-              <div class="pressure-legend">
-                <span><i class="lg-box lg-box--teal" />设计中</span>
-                <span><i class="lg-box lg-box--amber" />待设计</span>
+            <div class="inflow-grid">
+              <div class="inflow-item">
+                <div class="inflow-label">今日新增订单</div>
+                <div class="inflow-val text-amber">{{ todayStats.todayNewCount }}</div>
+                <div class="inflow-bar"><i class="fill-amber" style="width: 100%" /></div>
               </div>
-            </div>
-
-            <div class="pressure-bars">
-              <div v-if="pressureRows.length === 0" class="ds-empty">暂无负载数据</div>
-              <div v-for="row in pressureRows" :key="row.name" class="pbar-row">
-                <span class="pbar-name">{{ row.name }}</span>
-                <div class="pbar-track">
-                  <div class="pbar-seg pbar-seg--teal" :style="{ width: row.designingPct }" />
-                  <div class="pbar-seg pbar-seg--amber" :style="{ width: row.pendingPct }" />
-                </div>
-                <span class="pbar-total">{{ row.total }}</span>
+              <div class="inflow-item">
+                <div class="inflow-label">加急订单</div>
+                <div class="inflow-val text-danger">{{ todayStats.todayUrgentCount }}</div>
+                <div class="inflow-bar"><i class="fill-red" :style="{ width: urgentRatioWidth }" /></div>
+              </div>
+              <div class="inflow-item">
+                <div class="inflow-label">常规订单</div>
+                <div class="inflow-val text-teal">{{ todayStats.todayNormalCount }}</div>
+                <div class="inflow-bar"><i class="fill-teal" :style="{ width: normalRatioWidth }" /></div>
               </div>
             </div>
           </div>
 
-          <!-- 16:9 教学视频投放 -->
-          <div class="ds-card ds-video-card">
-            <div class="ds-card__head">
-              <div class="ds-card__title">
-                <span class="accent-bar accent-bar--amber" />
-                <span>教学视频投放</span>
-                <span class="ds-card__en">TRAINING VIDEO</span>
+          <!-- 右下左右并排：设计师压力分布 + 教学视频投放 -->
+          <div class="ds-right-split">
+            <!-- 设计师压力分布 -->
+            <div class="ds-card ds-pressure-card">
+              <div class="ds-card__head">
+                <div class="ds-card__title">
+                  <span class="accent-bar accent-bar--teal" />
+                  <span>设计师压力分布</span>
+                </div>
+                <div class="ds-card__meta">
+                  <template v-if="pressureChart.highestPressureDesignerName">
+                    负载 <strong>{{ pressureChart.highestPressureDesignerName }}</strong> 最高
+                  </template>
+                </div>
               </div>
-              <div v-if="videos.length > 0" class="video-controls">
-                <button type="button" class="mini-ctrl-btn" @click="toggleVideoMute">
-                  {{ videoMuted ? '🔇 静音' : '🔊 有声' }}
-                </button>
-                <button v-if="videos.length > 1" type="button" class="mini-ctrl-btn" @click="nextVideo">
-                  下一条 ({{ currentVideoIndex + 1 }}/{{ videos.length }})
-                </button>
+
+              <div class="pressure-online-row">
+                <span class="pressure-online-num">{{ onlineStats.onlineCount }}</span>
+                <span class="pressure-online-label">设计师在线</span>
+                <span class="pressure-online-total">共 {{ onlineStats.totalCount }} 人</span>
+
+                <div class="pressure-legend">
+                  <span><i class="lg-box lg-box--teal" />设计中</span>
+                  <span><i class="lg-box lg-box--amber" />待设计</span>
+                </div>
+              </div>
+
+              <div class="pressure-bars">
+                <div v-if="pressureRows.length === 0" class="ds-empty">暂无负载数据</div>
+                <div v-for="row in pressureRows" :key="row.name" class="pbar-row">
+                  <span class="pbar-name">{{ row.name }}</span>
+                  <div class="pbar-track">
+                    <div class="pbar-seg pbar-seg--teal" :style="{ width: row.designingPct }" />
+                    <div class="pbar-seg pbar-seg--amber" :style="{ width: row.pendingPct }" />
+                  </div>
+                  <span class="pbar-total">{{ row.total }}</span>
+                </div>
               </div>
             </div>
 
-            <div class="video-stage">
-              <template v-if="currentVideo">
-                <video ref="videoElRef" :key="currentVideo.id" :src="currentVideo.videoUrl"
-                  :poster="currentVideo.coverUrl || undefined" :muted="videoMuted" autoplay playsinline
-                  class="video-player" @ended="nextVideo" @error="nextVideo" />
-                <div class="video-caption">{{ currentVideo.title }}</div>
-              </template>
-              <div v-else class="video-placeholder">
-                <div class="play-circle">▶</div>
-                <div class="placeholder-text">教学视频待投放</div>
+            <!-- 16:9 教学视频投放 -->
+            <div class="ds-card ds-video-card">
+              <div class="ds-card__head">
+                <div class="ds-card__title">
+                  <span class="accent-bar accent-bar--amber" />
+                  <span>教学视频投放</span>
+                </div>
+                <div v-if="videos.length > 0" class="video-controls">
+                  <button type="button" class="mini-ctrl-btn" @click="toggleVideoMute">
+                    {{ videoMuted ? '🔇 静音' : '🔊 有声' }}
+                  </button>
+                  <button v-if="videos.length > 1" type="button" class="mini-ctrl-btn" @click="nextVideo">
+                    下一条 ({{ currentVideoIndex + 1 }}/{{ videos.length }})
+                  </button>
+                </div>
+              </div>
+
+              <div class="video-stage">
+                <template v-if="currentVideo">
+                  <video ref="videoElRef" :key="currentVideo.id" :src="currentVideo.videoUrl"
+                    :poster="currentVideo.coverUrl || undefined" :muted="videoMuted" autoplay playsinline
+                    class="video-player" @ended="nextVideo" @error="nextVideo" />
+                  <div class="video-caption">{{ currentVideo.title }}</div>
+                </template>
+                <div v-else class="video-placeholder">
+                  <div class="play-circle">▶</div>
+                  <div class="placeholder-text">教学视频待投放</div>
+                </div>
               </div>
             </div>
           </div>
@@ -503,16 +449,6 @@ const content = ref<DesignScreenContentVO>({
 const mainStats = computed(() => overview.value.mainStats)
 const todayStats = computed(() => overview.value.todayStats)
 const onlineStats = computed(() => overview.value.onlineStats)
-const designerTasks = computed(() => overview.value.designerTasks || [])
-// 负载列表按一行两组排布
-const designerPairs = computed(() => {
-  const list = designerTasks.value
-  const pairs: (typeof list)[] = []
-  for (let i = 0; i < list.length; i += 2) {
-    pairs.push(list.slice(i, i + 2))
-  }
-  return pairs
-})
 const pressureChart = computed(() => overview.value.pressureChart)
 const priorityOrders = computed(() => overview.value.priorityOrders || [])
 
@@ -715,9 +651,7 @@ function advanceNotice() {
 
 // ==================== 自动平滑滚动 ====================
 
-const workloadScrollRef = ref<HTMLElement | null>(null)
 const priorityScrollRef = ref<HTMLElement | null>(null)
-const pauseWorkloadScroll = ref(false)
 const pausePriorityScroll = ref(false)
 
 function tickAutoScroll(el: HTMLElement | null, paused: boolean) {
@@ -741,7 +675,7 @@ let scrollTimer: number | null = null
 
 async function fetchOverview() {
   try {
-    const res = await getDesignScreenOverview({ priorityLimit: 30, pressureChartLimit: 8 })
+    const res = await getDesignScreenOverview({ priorityLimit: 30, pressureChartLimit: 16 })
     if (res) {
       overview.value = res
       if (res.refreshIntervalSeconds && res.refreshIntervalSeconds >= 5 && res.refreshIntervalSeconds !== refreshSeconds.value) {
@@ -777,10 +711,6 @@ function restartOverviewTimer() {
 }
 
 // ==================== 格式化辅助 ====================
-
-function avatarColor(idx: number) {
-  return AVATAR_COLORS[idx % AVATAR_COLORS.length]
-}
 
 function formatHours(val?: number | null) {
   if (val == null || Number.isNaN(Number(val))) return '0.0'
@@ -822,7 +752,6 @@ onMounted(() => {
   deviceTimer = window.setInterval(fetchDevices, 60_000)
   noticeTimer = window.setInterval(advanceNotice, 8000)
   scrollTimer = window.setInterval(() => {
-    tickAutoScroll(workloadScrollRef.value, pauseWorkloadScroll.value)
     tickAutoScroll(priorityScrollRef.value, pausePriorityScroll.value)
   }, 60)
 
@@ -1016,16 +945,23 @@ onBeforeUnmount(() => {
   flex: 1.72;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1.52fr 0.72fr 0.86fr;
+  grid-template-columns: 1.08fr 1fr;
   gap: 10px;
 }
 
 .ds-col-left,
-.ds-col-mid,
 .ds-col-right {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.ds-right-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1076,10 +1012,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-}
-
-.ds-pressure-card .ds-card__en {
-  display: none;
 }
 
 .accent-bar {
@@ -1390,7 +1322,7 @@ onBeforeUnmount(() => {
   background: var(--accent-teal);
 }
 
-/* ==================== 中下：订单优先级 ==================== */
+/* ==================== 左下：订单优先级 ==================== */
 .ds-priority-card {
   flex: 1;
 }
@@ -1399,13 +1331,18 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 7px;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
     display: none;
+  }
+
+  .ds-empty {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1505,9 +1442,9 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ==================== 右上：设计师压力分布 ==================== */
+/* ==================== 右下左：设计师压力分布 ==================== */
 .ds-pressure-card {
-  flex: 1.05;
+  min-height: 0;
 }
 
 .pressure-online-row {
@@ -1546,8 +1483,8 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 5px;
+  justify-content: flex-start;
+  gap: 10px;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -1627,9 +1564,9 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ==================== 右下：16:9 教学视频 ==================== */
+/* ==================== 右下右：16:9 教学视频 ==================== */
 .ds-video-card {
-  flex: 0.95;
+  min-height: 0;
 }
 
 .video-controls {
@@ -1657,7 +1594,6 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   width: 100%;
-  aspect-ratio: 16 / 9;
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
@@ -1671,7 +1607,7 @@ onBeforeUnmount(() => {
 .video-player {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   background: #000;
 }
