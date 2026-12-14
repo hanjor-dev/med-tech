@@ -381,6 +381,46 @@
                 <span class="config-unit">秒（推荐 30s）</span>
               </div>
             </div>
+
+            <div class="config-item-card">
+              <div class="config-item-title">生产大屏默认统计维度</div>
+              <div class="config-item-desc">生产大屏打开时的默认查询维度；未开启自动切换时按此维度展示。</div>
+              <div class="config-item-control">
+                <el-radio-group v-model="configForm.productionDefaultTimeRange">
+                  <el-radio-button value="today">今日</el-radio-button>
+                  <el-radio-button value="week">本周</el-radio-button>
+                  <el-radio-button value="month">本月</el-radio-button>
+                  <el-radio-button value="year">本年</el-radio-button>
+                </el-radio-group>
+              </div>
+            </div>
+
+            <div class="config-item-card">
+              <div class="config-item-title">生产大屏自动切换维度</div>
+              <div class="config-item-desc">开启后，生产大屏将按「今日 → 本周 → 本月 → 本年」顺序自动轮播切换查询。</div>
+              <div class="config-item-control">
+                <el-switch
+                  v-model="configForm.productionAutoSwitchEnabled"
+                  active-text="开启轮播"
+                  inactive-text="固定默认"
+                />
+              </div>
+            </div>
+
+            <div class="config-item-card">
+              <div class="config-item-title">生产大屏自动切换间隔</div>
+              <div class="config-item-desc">开启自动切换维度后，每隔多少秒自动切换到下一个查询维度。</div>
+              <div class="config-item-control">
+                <el-input-number
+                  v-model="configForm.productionAutoSwitchIntervalSeconds"
+                  :min="5"
+                  :max="3600"
+                  :step="5"
+                  :disabled="!configForm.productionAutoSwitchEnabled"
+                />
+                <span class="config-unit">秒（推荐 30s）</span>
+              </div>
+            </div>
           </div>
 
           <div class="config-actions">
@@ -1011,6 +1051,9 @@ const configForm = reactive<DesignScreenConfigVO>({
   defaultEstimatedHours: 24,
   onlineTtlSeconds: 600,
   refreshIntervalSeconds: 30,
+  productionDefaultTimeRange: 'today',
+  productionAutoSwitchEnabled: false,
+  productionAutoSwitchIntervalSeconds: 30,
 })
 
 async function loadConfig() {

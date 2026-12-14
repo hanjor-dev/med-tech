@@ -607,6 +607,9 @@ export interface ProductionWorkOrder {
 export interface ProductionScreenOverviewVO {
   serverTime: string
   refreshIntervalSeconds: number
+  defaultTimeRange?: ProductionTimeRange
+  autoSwitchEnabled?: boolean
+  autoSwitchIntervalSeconds?: number
   stats: ProductionScreenStats
   todayStats: ProductionScreenTodayStats
   processSteps: ProductionProcessStep[]

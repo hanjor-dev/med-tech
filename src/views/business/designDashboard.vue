@@ -97,26 +97,51 @@
               <div class="ds-card__meta">加急优先 · 提交早者优先</div>
             </div>
             <div ref="priorityScrollRef" class="priority-list" @mouseenter="pausePriorityScroll = true"
-              @mouseleave="pausePriorityScroll = false">
+              @mouseleave="pausePriorityScroll = false" @wheel.prevent="onPriorityWheel">
               <div v-if="priorityOrders.length === 0" class="ds-empty">当前无待处理设计订单</div>
-              <div v-for="order in priorityOrders" :key="order.orderId" class="priority-item" :class="{
-                'is-urgent': order.isUrgent === 1,
-                'is-overdue': order.isOverdue,
-              }">
-                <div class="priority-rank">{{ String(order.priorityRank).padStart(2, '0') }}</div>
-                <div class="priority-main">
-                  <div class="priority-top">
-                    <span class="priority-code">{{ order.orderCode }}</span>
-                    <span v-if="order.isUrgent === 1" class="p-badge p-badge--red">加急</span>
-                    <span class="p-badge" :class="statusBadgeClass(order.status)">{{ order.statusName }}</span>
-                    <span v-if="order.isOverdue" class="p-badge p-badge--amber">超80%</span>
-                  </div>
-                  <div class="priority-sub">
-                    患者 {{ order.patientName || '—' }} · 设计师 {{ order.designerName }} · 项目 {{ order.itemCount }} 项 · 耗时
-                    {{ formatHours(order.estimatedHours) }}h
+              <div v-else ref="priorityTrackRef" class="priority-track">
+                <div ref="priorityPrimaryRef" class="priority-grid">
+                  <div v-for="order in priorityOrders" :key="order.orderId" class="priority-item" :class="{
+                    'is-urgent': order.isUrgent === 1,
+                    'is-overdue': order.isOverdue,
+                  }">
+                    <div class="priority-rank">{{ String(order.priorityRank).padStart(2, '0') }}</div>
+                    <div class="priority-main">
+                      <div class="priority-top">
+                        <span class="priority-code">{{ order.orderCode }}</span>
+                        <span v-if="order.isUrgent === 1" class="p-badge p-badge--red">加急</span>
+                        <span class="p-badge" :class="statusBadgeClass(order.status)">{{ order.statusName }}</span>
+                        <span v-if="order.isOverdue" class="p-badge p-badge--amber">超80%</span>
+                      </div>
+                      <div class="priority-sub">
+                        患者 {{ order.patientName || '—' }} · 设计师 {{ order.designerName }} · 项目 {{ order.itemCount }} 项 · 耗时
+                        {{ formatHours(order.estimatedHours) }}h
+                      </div>
+                    </div>
+                    <div class="priority-time">{{ formatShortDateTime(order.createTime) }}</div>
                   </div>
                 </div>
-                <div class="priority-time">{{ formatShortDateTime(order.createTime) }}</div>
+                <div v-if="priorityShouldScroll" class="priority-grid" aria-hidden="true">
+                  <div v-for="order in priorityOrders" :key="`dup-${order.orderId}`" class="priority-item" :class="{
+                    'is-urgent': order.isUrgent === 1,
+                    'is-overdue': order.isOverdue,
+                  }">
+                    <div class="priority-rank">{{ String(order.priorityRank).padStart(2, '0') }}</div>
+                    <div class="priority-main">
+                      <div class="priority-top">
+                        <span class="priority-code">{{ order.orderCode }}</span>
+                        <span v-if="order.isUrgent === 1" class="p-badge p-badge--red">加急</span>
+                        <span class="p-badge" :class="statusBadgeClass(order.status)">{{ order.statusName }}</span>
+                        <span v-if="order.isOverdue" class="p-badge p-badge--amber">超80%</span>
+                      </div>
+                      <div class="priority-sub">
+                        患者 {{ order.patientName || '—' }} · 设计师 {{ order.designerName }} · 项目 {{ order.itemCount }} 项 · 耗时
+                        {{ formatHours(order.estimatedHours) }}h
+                      </div>
+                    </div>
+                    <div class="priority-time">{{ formatShortDateTime(order.createTime) }}</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -350,7 +375,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import {
   getDesignScreenContent,
@@ -649,20 +674,83 @@ function advanceNotice() {
   noticeProgressKey.value++
 }
 
-// ==================== 自动平滑滚动 ====================
+// ==================== 自动平滑滚动（rAF + GPU transform 无缝循环） ====================
+
+const PRIORITY_SCROLL_GAP = 7
+const PRIORITY_SCROLL_SPEED_PX_PER_SEC = 22
 
 const priorityScrollRef = ref<HTMLElement | null>(null)
+const priorityTrackRef = ref<HTMLElement | null>(null)
+const priorityPrimaryRef = ref<HTMLElement | null>(null)
 const pausePriorityScroll = ref(false)
+const priorityShouldScroll = ref(false)
+let priorityScrollY = 0
+let priorityCycleHeight = 0
+let scrollRafId: number | null = null
+let lastScrollFrameTs = 0
+let priorityResizeObserver: ResizeObserver | null = null
 
-function tickAutoScroll(el: HTMLElement | null, paused: boolean) {
-  if (!el || paused) return
-  if (el.scrollHeight <= el.clientHeight + 2) return
-  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
-    el.scrollTop = 0
-  } else {
-    el.scrollTop += 1
+function applyPriorityTransform() {
+  const track = priorityTrackRef.value
+  if (track) {
+    track.style.transform = `translate3d(0, -${priorityScrollY.toFixed(2)}px, 0)`
   }
 }
+
+function measurePriorityScroll() {
+  const container = priorityScrollRef.value
+  const primary = priorityPrimaryRef.value
+  if (!container || !primary) {
+    priorityShouldScroll.value = false
+    priorityCycleHeight = 0
+    priorityScrollY = 0
+    applyPriorityTransform()
+    return
+  }
+  const contentH = primary.offsetHeight
+  const viewportH = container.clientHeight
+  const canScroll = contentH > viewportH + 4
+  priorityShouldScroll.value = canScroll
+  if (canScroll) {
+    priorityCycleHeight = contentH + PRIORITY_SCROLL_GAP
+    if (priorityScrollY >= priorityCycleHeight) {
+      priorityScrollY = priorityScrollY % priorityCycleHeight
+    }
+  } else {
+    priorityCycleHeight = 0
+    priorityScrollY = 0
+  }
+  applyPriorityTransform()
+}
+
+function stepPriorityScroll(ts: number) {
+  if (lastScrollFrameTs > 0 && priorityShouldScroll.value && !pausePriorityScroll.value && priorityCycleHeight > 0) {
+    const dt = Math.min(ts - lastScrollFrameTs, 50)
+    priorityScrollY += (PRIORITY_SCROLL_SPEED_PX_PER_SEC * dt) / 1000
+    if (priorityScrollY >= priorityCycleHeight) {
+      priorityScrollY -= priorityCycleHeight
+    }
+    applyPriorityTransform()
+  }
+  lastScrollFrameTs = ts
+  scrollRafId = window.requestAnimationFrame(stepPriorityScroll)
+}
+
+function onPriorityWheel(e: WheelEvent) {
+  if (!priorityShouldScroll.value || priorityCycleHeight <= 0) return
+  priorityScrollY = (priorityScrollY + e.deltaY) % priorityCycleHeight
+  if (priorityScrollY < 0) priorityScrollY += priorityCycleHeight
+  applyPriorityTransform()
+}
+
+watch(priorityOrders, () => {
+  nextTick(() => {
+    measurePriorityScroll()
+    if (priorityResizeObserver && priorityPrimaryRef.value) {
+      priorityResizeObserver.observe(priorityPrimaryRef.value)
+    }
+  })
+})
 
 // ==================== 数据拉取与定时轮询 ====================
 
@@ -671,7 +759,6 @@ let contentTimer: number | null = null
 let clockTimer: number | null = null
 let deviceTimer: number | null = null
 let noticeTimer: number | null = null
-let scrollTimer: number | null = null
 
 async function fetchOverview() {
   try {
@@ -751,9 +838,17 @@ onMounted(() => {
   contentTimer = window.setInterval(fetchContent, 60_000)
   deviceTimer = window.setInterval(fetchDevices, 60_000)
   noticeTimer = window.setInterval(advanceNotice, 8000)
-  scrollTimer = window.setInterval(() => {
-    tickAutoScroll(priorityScrollRef.value, pausePriorityScroll.value)
-  }, 60)
+
+  nextTick(() => {
+    measurePriorityScroll()
+    if (typeof ResizeObserver !== 'undefined') {
+      priorityResizeObserver = new ResizeObserver(() => measurePriorityScroll())
+      if (priorityScrollRef.value) priorityResizeObserver.observe(priorityScrollRef.value)
+      if (priorityPrimaryRef.value) priorityResizeObserver.observe(priorityPrimaryRef.value)
+    }
+  })
+  lastScrollFrameTs = 0
+  scrollRafId = window.requestAnimationFrame(stepPriorityScroll)
 
   document.addEventListener('fullscreenchange', onFullscreenChange)
 })
@@ -764,7 +859,8 @@ onBeforeUnmount(() => {
   if (contentTimer) window.clearInterval(contentTimer)
   if (deviceTimer) window.clearInterval(deviceTimer)
   if (noticeTimer) window.clearInterval(noticeTimer)
-  if (scrollTimer) window.clearInterval(scrollTimer)
+  if (scrollRafId != null) window.cancelAnimationFrame(scrollRafId)
+  priorityResizeObserver?.disconnect()
   document.removeEventListener('fullscreenchange', onFullscreenChange)
 })
 </script>
@@ -1330,20 +1426,30 @@ onBeforeUnmount(() => {
 .priority-list {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
+  position: relative;
+
+  .ds-empty {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.priority-track {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.priority-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
   gap: 7px;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  .ds-empty {
-    grid-column: 1 / -1;
-  }
 }
 
 .priority-item {

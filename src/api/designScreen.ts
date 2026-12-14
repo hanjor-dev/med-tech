@@ -125,6 +125,9 @@ export interface DesignScreenConfigVO {
   defaultEstimatedHours: number
   onlineTtlSeconds: number
   refreshIntervalSeconds: number
+  productionDefaultTimeRange?: 'today' | 'week' | 'month' | 'year'
+  productionAutoSwitchEnabled?: boolean
+  productionAutoSwitchIntervalSeconds?: number
 }
 
 // ============================================================

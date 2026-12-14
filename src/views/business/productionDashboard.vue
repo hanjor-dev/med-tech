@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   getProductionScreenOverview,
   type ProductionScreenOverviewVO,
@@ -7,7 +7,7 @@ import {
 } from '@/api/production'
 
 /* ── Time tabs ─────────────────────────────────────────────── */
-const activeTab = ref<ProductionTimeRange>('week')
+const activeTab = ref<ProductionTimeRange>('today')
 const timeTabs: Array<{ key: ProductionTimeRange; label: string }> = [
   { key: 'today', label: '今日' },
   { key: 'week', label: '本周' },
@@ -112,15 +112,35 @@ const nonMedicalDash = computed(() => {
   return `${len} ${DONUT_CIRCUMFERENCE - len}`
 })
 
-/* ── 数据请求与轮询 ────────────────────────────────────────── */
+/* ── 数据请求、轮询与后台配置驱动自动切换 ──────────────────── */
 let refreshTimer: ReturnType<typeof setInterval> | null = null
+let autoSwitchTimer: ReturnType<typeof setInterval> | null = null
+const autoSwitchEnabled = ref(false)
+const autoSwitchIntervalSeconds = ref(30)
+let initializedFromServerConfig = false
+let lastServerDefaultRange: ProductionTimeRange | null = null
 
-async function fetchOverview() {
+function syncAutoSwitchTimer() {
+  if (autoSwitchTimer) {
+    clearInterval(autoSwitchTimer)
+    autoSwitchTimer = null
+  }
+  if (!autoSwitchEnabled.value) return
+  const intervalMs = Math.max(5, autoSwitchIntervalSeconds.value) * 1000
+  autoSwitchTimer = setInterval(() => {
+    const idx = timeTabs.findIndex(t => t.key === activeTab.value)
+    const nextTab = timeTabs[(idx + 1) % timeTabs.length]
+    activeTab.value = nextTab.key
+    fetchOverview(true)
+  }, intervalMs)
+}
+
+async function fetchOverview(useExplicitTab = false) {
   if (loading.value) return
   loading.value = true
   try {
     const res = await getProductionScreenOverview({
-      timeRange: activeTab.value,
+      timeRange: useExplicitTab || initializedFromServerConfig ? activeTab.value : undefined,
       workOrderLimit: 10,
     })
     if (res) {
@@ -129,6 +149,42 @@ async function fetchOverview() {
       if (interval && interval >= 5 && interval !== refreshSeconds.value) {
         refreshSeconds.value = interval
         restartRefreshTimer()
+      }
+
+      const serverDefault = res.defaultTimeRange
+      const serverAutoSwitch = Boolean(res.autoSwitchEnabled)
+      const serverSwitchInterval = res.autoSwitchIntervalSeconds && res.autoSwitchIntervalSeconds >= 5
+        ? res.autoSwitchIntervalSeconds
+        : 30
+
+      if (!initializedFromServerConfig) {
+        initializedFromServerConfig = true
+        if (serverDefault) {
+          activeTab.value = serverDefault
+          lastServerDefaultRange = serverDefault
+        }
+        autoSwitchEnabled.value = serverAutoSwitch
+        autoSwitchIntervalSeconds.value = serverSwitchInterval
+        syncAutoSwitchTimer()
+      } else {
+        const autoConfigChanged =
+          serverAutoSwitch !== autoSwitchEnabled.value ||
+          serverSwitchInterval !== autoSwitchIntervalSeconds.value
+        if (autoConfigChanged) {
+          autoSwitchEnabled.value = serverAutoSwitch
+          autoSwitchIntervalSeconds.value = serverSwitchInterval
+          syncAutoSwitchTimer()
+        }
+        // 后台修改了默认维度且未开启自动切换时，自动跟随后台配置重新查询
+        if (!serverAutoSwitch && serverDefault && serverDefault !== lastServerDefaultRange) {
+          lastServerDefaultRange = serverDefault
+          if (activeTab.value !== serverDefault) {
+            activeTab.value = serverDefault
+            loading.value = false
+            await fetchOverview(true)
+            return
+          }
+        }
       }
     }
   } catch {
@@ -140,7 +196,122 @@ async function fetchOverview() {
 
 function restartRefreshTimer() {
   if (refreshTimer) clearInterval(refreshTimer)
-  refreshTimer = setInterval(fetchOverview, refreshSeconds.value * 1000)
+  refreshTimer = setInterval(() => fetchOverview(true), refreshSeconds.value * 1000)
+}
+
+/* ── 无缝平滑滚动（rAF + GPU translate3d，零掉帧） ────────────── */
+function createSeamlessScroller(gapPx: number, speedPxPerSec = 22) {
+  const viewportRef = ref<HTMLElement | null>(null)
+  const trackRef = ref<HTMLElement | null>(null)
+  const primaryRef = ref<HTMLElement | null>(null)
+  const shouldScroll = ref(false)
+  let paused = false
+  let offsetY = 0
+  let cycleHeight = 0
+  let observer: ResizeObserver | null = null
+
+  const applyTransform = () => {
+    const el = trackRef.value
+    if (el) el.style.transform = `translate3d(0, -${offsetY.toFixed(2)}px, 0)`
+  }
+
+  const measure = () => {
+    const viewport = viewportRef.value
+    const primary = primaryRef.value
+    if (!viewport || !primary) {
+      shouldScroll.value = false
+      cycleHeight = 0
+      offsetY = 0
+      applyTransform()
+      return
+    }
+    const canScroll = primary.offsetHeight > viewport.clientHeight + 4
+    shouldScroll.value = canScroll
+    if (canScroll) {
+      cycleHeight = primary.offsetHeight + gapPx
+      if (offsetY >= cycleHeight) offsetY = offsetY % cycleHeight
+    } else {
+      cycleHeight = 0
+      offsetY = 0
+    }
+    applyTransform()
+  }
+
+  const step = (dtMs: number) => {
+    if (!shouldScroll.value || paused || cycleHeight <= 0) return
+    offsetY += (speedPxPerSec * dtMs) / 1000
+    if (offsetY >= cycleHeight) offsetY -= cycleHeight
+    applyTransform()
+  }
+
+  const onWheel = (e: WheelEvent) => {
+    if (!shouldScroll.value || cycleHeight <= 0) return
+    offsetY = (offsetY + e.deltaY) % cycleHeight
+    if (offsetY < 0) offsetY += cycleHeight
+    applyTransform()
+  }
+
+  const setPaused = (val: boolean) => {
+    paused = val
+  }
+
+  const attachObserver = () => {
+    if (typeof ResizeObserver === 'undefined') return
+    if (!observer) observer = new ResizeObserver(() => measure())
+    if (viewportRef.value) observer.observe(viewportRef.value)
+    if (primaryRef.value) observer.observe(primaryRef.value)
+  }
+
+  const dispose = () => {
+    observer?.disconnect()
+    observer = null
+  }
+
+  return { viewportRef, trackRef, primaryRef, shouldScroll, measure, step, onWheel, setPaused, attachObserver, dispose }
+}
+
+const deviceScroller = createSeamlessScroller(10, 22)
+const workOrderScroller = createSeamlessScroller(8, 22)
+let scrollRafId: number | null = null
+let lastFrameTs = 0
+
+function tickScrollers(ts: number) {
+  if (lastFrameTs > 0) {
+    const dt = Math.min(ts - lastFrameTs, 50)
+    deviceScroller.step(dt)
+    workOrderScroller.step(dt)
+  }
+  lastFrameTs = ts
+  scrollRafId = window.requestAnimationFrame(tickScrollers)
+}
+
+watch(centers, () => {
+  nextTick(() => {
+    deviceScroller.measure()
+    deviceScroller.attachObserver()
+  })
+})
+
+watch(workOrders, () => {
+  nextTick(() => {
+    workOrderScroller.measure()
+    workOrderScroller.attachObserver()
+  })
+})
+
+/* ── 全屏切换 ──────────────────────────────────────────────── */
+const isFullscreen = ref(false)
+
+const toggleFullscreen = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {})
+  } else {
+    document.exitFullscreen?.().catch(() => {})
+  }
+}
+
+const onFullscreenChange = () => {
+  isFullscreen.value = Boolean(document.fullscreenElement)
 }
 
 /* ── Lifecycle ─────────────────────────────────────────────── */
@@ -149,18 +320,35 @@ onMounted(() => {
   clockTimer = setInterval(updateClock, 1000)
   fetchOverview()
   restartRefreshTimer()
+  nextTick(() => {
+    deviceScroller.measure()
+    deviceScroller.attachObserver()
+    workOrderScroller.measure()
+    workOrderScroller.attachObserver()
+  })
+  lastFrameTs = 0
+  scrollRafId = window.requestAnimationFrame(tickScrollers)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
 })
 
 onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer)
   if (refreshTimer) clearInterval(refreshTimer)
+  if (autoSwitchTimer) clearInterval(autoSwitchTimer)
+  if (scrollRafId != null) window.cancelAnimationFrame(scrollRafId)
+  deviceScroller.dispose()
+  workOrderScroller.dispose()
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
 })
 
 /* ── Tab handler ────────────────────────────────────────────── */
 const selectTab = (key: ProductionTimeRange) => {
   if (activeTab.value === key) return
   activeTab.value = key
-  fetchOverview()
+  if (autoSwitchEnabled.value) {
+    syncAutoSwitchTimer()
+  }
+  fetchOverview(true)
 }
 </script>
 
@@ -192,6 +380,14 @@ const selectTab = (key: ProductionTimeRange) => {
             <span class="live-dot" />
             <span class="live-text">实时监控 · {{ refreshSeconds }}s</span>
           </div>
+          <button
+            type="button"
+            class="fullscreen-btn"
+            :title="isFullscreen ? '退出全屏' : '全屏展示'"
+            @click="toggleFullscreen"
+          >
+            {{ isFullscreen ? '退出全屏' : '全屏' }}
+          </button>
           <div class="time-display">
             <div class="current-time">{{ currentTime }}</div>
             <div class="current-date">{{ currentDate }}</div>
@@ -258,26 +454,50 @@ const selectTab = (key: ProductionTimeRange) => {
               </div>
             </div>
 
-            <div class="device-center-grid">
-              <div v-for="center in centers" :key="center.centerId" class="device-center-card">
-                <div class="device-center-header">
-                  <span class="device-center-name">{{ center.name }}</span>
-                  <span class="device-center-badge" :class="center.status">
-                    {{ center.status === 'online' ? '正常' : center.status === 'warning' ? '告警' : '故障' }}
-                  </span>
-                </div>
-                <div class="device-center-devices">
-                  <div v-for="device in center.devices" :key="device.deviceId" class="device-row">
-                    <span class="device-row-status" :class="device.status" />
-                    <span class="device-row-name">{{ device.name }}</span>
-                    <span class="device-row-task">{{ device.task }}</span>
+            <div
+              :ref="el => (deviceScroller.viewportRef.value = el as HTMLElement | null)"
+              class="device-center-grid"
+              @mouseenter="deviceScroller.setPaused(true)"
+              @mouseleave="deviceScroller.setPaused(false)"
+              @wheel.prevent="deviceScroller.onWheel"
+            >
+              <div
+                :ref="el => (deviceScroller.trackRef.value = el as HTMLElement | null)"
+                class="scroll-track scroll-track--device"
+              >
+                <div
+                  :ref="el => (deviceScroller.primaryRef.value = el as HTMLElement | null)"
+                  class="scroll-group scroll-group--device"
+                >
+                  <div v-for="center in centers" :key="center.centerId" class="device-center-card">
+                    <div class="device-center-header">
+                      <span class="device-center-name">{{ center.name }}</span>
+                    </div>
+                    <div class="device-center-devices">
+                      <div v-for="device in center.devices" :key="device.deviceId" class="device-row">
+                        <span class="device-row-status" :class="device.status" />
+                        <span class="device-row-name">{{ device.name }}</span>
+                        <span class="device-row-task">{{ device.task }}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div v-if="center.alerts && center.alerts.length > 0" class="center-alerts">
-                  <div class="center-alert-title">!</div>
-                  <div v-for="(alert, idx) in center.alerts" :key="idx" class="center-alert-item">
-                    <span>!</span>
-                    <span>{{ alert }}</span>
+                <div
+                  v-if="deviceScroller.shouldScroll.value"
+                  class="scroll-group scroll-group--device"
+                  aria-hidden="true"
+                >
+                  <div v-for="center in centers" :key="`dup-${center.centerId}`" class="device-center-card">
+                    <div class="device-center-header">
+                      <span class="device-center-name">{{ center.name }}</span>
+                    </div>
+                    <div class="device-center-devices">
+                      <div v-for="device in center.devices" :key="`dup-${device.deviceId}`" class="device-row">
+                        <span class="device-row-status" :class="device.status" />
+                        <span class="device-row-name">{{ device.name }}</span>
+                        <span class="device-row-task">{{ device.task }}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -446,18 +666,52 @@ const selectTab = (key: ProductionTimeRange) => {
               </div>
               <span class="card-badge">最新{{ workOrders.length }}条</span>
             </div>
-            <div class="workorder-list">
-              <div v-for="order in workOrders" :key="order.id" class="workorder-item" :class="{ urgent: order.urgent }">
-                <span v-if="order.urgent" class="urgent-tag">加急</span>
-                <div class="workorder-main">
-                  <span class="workorder-id">{{ order.id }}</span>
-                  <span class="workorder-meta">
-                    <template v-if="order.productName">{{ order.productName }}</template>
-                    <template v-if="order.productName && order.centerName"> · </template>
-                    <template v-if="order.centerName">{{ order.centerName }}</template>
-                  </span>
+            <div
+              :ref="el => (workOrderScroller.viewportRef.value = el as HTMLElement | null)"
+              class="workorder-list"
+              @mouseenter="workOrderScroller.setPaused(true)"
+              @mouseleave="workOrderScroller.setPaused(false)"
+              @wheel.prevent="workOrderScroller.onWheel"
+            >
+              <div
+                :ref="el => (workOrderScroller.trackRef.value = el as HTMLElement | null)"
+                class="scroll-track scroll-track--workorder"
+              >
+                <div
+                  :ref="el => (workOrderScroller.primaryRef.value = el as HTMLElement | null)"
+                  class="scroll-group scroll-group--workorder"
+                >
+                  <div v-for="order in workOrders" :key="order.id" class="workorder-item" :class="{ urgent: order.urgent }">
+                    <span v-if="order.urgent" class="urgent-tag">加急</span>
+                    <div class="workorder-main">
+                      <span class="workorder-id">{{ order.id }}</span>
+                      <span class="workorder-meta">
+                        <template v-if="order.productName">{{ order.productName }}</template>
+                        <template v-if="order.productName && order.centerName"> · </template>
+                        <template v-if="order.centerName">{{ order.centerName }}</template>
+                      </span>
+                    </div>
+                    <span class="workorder-status" :class="order.statusClass">{{ order.status }}</span>
+                  </div>
                 </div>
-                <span class="workorder-status" :class="order.statusClass">{{ order.status }}</span>
+                <div
+                  v-if="workOrderScroller.shouldScroll.value"
+                  class="scroll-group scroll-group--workorder"
+                  aria-hidden="true"
+                >
+                  <div v-for="order in workOrders" :key="`dup-${order.id}`" class="workorder-item" :class="{ urgent: order.urgent }">
+                    <span v-if="order.urgent" class="urgent-tag">加急</span>
+                    <div class="workorder-main">
+                      <span class="workorder-id">{{ order.id }}</span>
+                      <span class="workorder-meta">
+                        <template v-if="order.productName">{{ order.productName }}</template>
+                        <template v-if="order.productName && order.centerName"> · </template>
+                        <template v-if="order.centerName">{{ order.centerName }}</template>
+                      </span>
+                    </div>
+                    <span class="workorder-status" :class="order.statusClass">{{ order.status }}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -626,7 +880,26 @@ const selectTab = (key: ProductionTimeRange) => {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
+}
+
+.fullscreen-btn {
+  padding: 6px 14px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.fullscreen-btn:hover {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 0 12px var(--glow-blue);
 }
 
 .live-indicator {
@@ -1063,11 +1336,31 @@ const selectTab = (key: ProductionTimeRange) => {
 }
 
 .device-center-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.scroll-track {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.scroll-track--device,
+.scroll-group--device {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scroll-track--workorder,
+.scroll-group--workorder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .device-center-card {
@@ -1322,11 +1615,10 @@ const selectTab = (key: ProductionTimeRange) => {
 }
 
 .workorder-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
 }
 
 .workorder-item {
