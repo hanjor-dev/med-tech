@@ -38,14 +38,14 @@
                   <div class="dpid2-field">
                     <label class="dpid2-field__label">产品分类<span class="dpid2-field__req">*</span></label>
                     <el-select v-model="row.categoryId" placeholder="请选择分类" size="small" clearable
-                      :disabled="!canEditCurrent">
+                      :disabled="!canEditCurrent" @change="onCategoryChange(row)">
                       <el-option v-for="p in categoryOptions" :key="p.id" :label="p.name" :value="p.id" />
                     </el-select>
                   </div>
                   <div class="dpid2-field">
                     <label class="dpid2-field__label">产品名称<span class="dpid2-field__req">*</span></label>
                     <el-select v-model="row.productId" placeholder="请选择产品" size="small" clearable
-                      :disabled="!canEditCurrent || !row.categoryId">
+                      :disabled="!canEditCurrent || !row.categoryId" @change="row.specId = undefined">
                       <el-option v-for="p in getProducts(row.categoryId)" :key="p.id" :label="p.productName"
                         :value="p.id" />
                     </el-select>
@@ -177,7 +177,7 @@ interface PrintInfoOptionsVO {
     specs: { id: number; specName: string; certId: number; certNo: string; remark?: string }[]
   }[]
   materials: { code: string; name: string; isDefault: boolean }[]
-  colorGroups: { categoryCode: string; colors: { code: string; name: string }[] }[]
+  colorGroups: { categoryCode: string | null; colors: { code: string; name: string; isDefault?: boolean }[] }[]
   printModels: { id: number; modelName: string; materialCode: string }[]
 }
 
@@ -263,7 +263,15 @@ const pkgFilesLoading = ref(false)
 
 // 包级别：产品标识 & 包装数量 & 全局备注
 const packageProductMark = ref('')
-const packQuantity = ref<number>(1)
+const packQuantityOverride = ref<number>()
+const defaultPackQuantity = computed(() => Math.min(999, Math.max(1, productRows.value.length)))
+const packQuantity = computed({
+  get: () => packQuantityOverride.value ?? defaultPackQuantity.value,
+  set: (value: number | undefined) => {
+    // 手动改回产品行数时，恢复自动跟随。
+    packQuantityOverride.value = value === defaultPackQuantity.value ? undefined : value
+  },
+})
 const globalRemark = ref('')
 
 // 打印信息选项
@@ -298,8 +306,8 @@ const materialOptions = computed(() => printInfoOptions.value?.materials || [])
 const colorOptions = computed(() => {
   if (!printInfoOptions.value) return []
   return printInfoOptions.value.colorGroups
-    .flatMap((g: any) => g.colors)
-    .map((c: any) => ({ ...c, code: String(c.code) }))
+    .flatMap(g => g.colors)
+    .map(c => ({ ...c, code: String(c.code) }))
 })
 
 const getDefaultMaterialCode = () => {
@@ -317,7 +325,6 @@ const stripExt = (filename: string) => filename.replace(/\.[^.]+$/, '')
 
 const makeRow = (partial: Partial<ProductRow> = {}): ProductRow => {
   const defaultMaterial = materialOptions.value.find((m: any) => m.isDefault === true)
-  const defaultColor = colorOptions.value.find((c: any) => c.isDefault === true)
   return {
     _uid: mkuid(),
     id: -1,
@@ -326,7 +333,7 @@ const makeRow = (partial: Partial<ProductRow> = {}): ProductRow => {
     productId: undefined,
     specId: undefined,
     materialId: defaultMaterial?.code || '树脂',
-    colorId: defaultColor ? String(defaultColor.code) : undefined,
+    colorId: undefined,
     quantity: 1,
     deliveryDate: undefined,
     remark: undefined,
@@ -341,12 +348,14 @@ const getSpecs = (productId?: number) => {
   return product?.specs || []
 }
 
-const getColors = (categoryId?: string) => {
-  if (!printInfoOptions.value || !categoryId) return []
-  return printInfoOptions.value.colorGroups
-    .filter(g => g.categoryCode === categoryId)
-    .flatMap(g => g.colors)
-    .map(c => ({ ...c, code: String(c.code) }))
+const onCategoryChange = (row: ProductRow) => {
+  row.productId = undefined
+  row.specId = undefined
+  const colors = printInfoOptions.value?.colorGroups
+    .filter(group => row.categoryId && group.categoryCode === row.categoryId)
+    .flatMap(group => group.colors) ?? []
+  const color = colors.find(option => option.isDefault) ?? colors[0]
+  row.colorId = color ? String(color.code) : undefined
 }
 
 const getCertNo = (specId?: number) => {
@@ -443,7 +452,7 @@ const loadPackageFiles = async () => {
   printInfoOptions.value = null
   productRows.value = []
   packageProductMark.value = ''
-  packQuantity.value = 1
+  packQuantityOverride.value = undefined
   globalRemark.value = ''
 
   try {
@@ -479,7 +488,6 @@ const applyPrintInfoToRows = (printData: any) => {
   if (infos.length === 0) {
     productRows.value = [makeRow({ materialId: getDefaultMaterialCode() })]
     packageProductMark.value = ''
-    packQuantity.value = 1
     globalRemark.value = ''
     return
   }
@@ -510,7 +518,7 @@ const applyPrintInfoToRows = (printData: any) => {
   })
   // 包级别字段回填
   packageProductMark.value = printData?.productMark || ''
-  packQuantity.value = printData?.packQuantity || 1
+  packQuantity.value = printData?.packQuantity || defaultPackQuantity.value
   globalRemark.value = printData?.remark || ''
 }
 
@@ -676,7 +684,7 @@ watch(visible, async (val) => {
     orderInfo.value = null
     formBaseline.value = ''
     packageProductMark.value = ''
-    packQuantity.value = 1
+    packQuantityOverride.value = undefined
     globalRemark.value = ''
 
     await Promise.all([loadOptions(), loadPackages()])

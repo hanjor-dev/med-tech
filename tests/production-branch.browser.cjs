@@ -251,7 +251,21 @@ const assert = require('node:assert/strict')
         data = { records: rows.map(({ packageList, ...summary }) => summary), total: rows.length }
       else if (/^\/design\/workorder\/\d+$/.test(p))
         data = rows.find((r) => r.id === Number(p.split('/').at(-1)))
-      else if (p.endsWith('/print-info/options')) data = { materials: [], colorGroups: [], products: [], printModels: [] }
+      else if (p === '/system/dict/data/17') data = [
+        { dictCode: '17.1', dictName: '模型类', status: 1, sort: 1 },
+        { dictCode: '17.2', dictName: '导板类', status: 1, sort: 2 },
+      ]
+      else if (p === '/design/workorder/1/package/11/print-info') data = {
+        packQuantity: 4,
+        items: [{ id: 1, category: '17.2', colorId: '16.1', quantity: 3 }],
+      }
+      else if (p.endsWith('/print-info/options')) data = {
+        materials: [], products: [], printModels: [],
+        colorGroups: [
+          { categoryCode: '17.1', colors: [{ code: '16.1', name: '白色', isDefault: true }] },
+          { categoryCode: '17.2', colors: [{ code: '16.2', name: '透明', isDefault: true }] },
+        ],
+      }
       else if (p.endsWith('/instruction/preview-url'))
         data = { id: 31, fileId: '310', version: p.includes('/workorder/10/') ? 'V' + p.split('/').at(-3) : 'V1', templateFileUrl: base + '/fake.xlsx', isConfirmed: 0 }
       else if (p.endsWith('/complete-design')) {
@@ -493,7 +507,39 @@ const assert = require('node:assert/strict')
           .evaluate((el, prop) => getComputedStyle(el)[prop], property)))
       }
       const printLayout = await layoutSignature(mixedPrint)
-      await close(mixedPrint)
+      const printCards = mixedPrint.locator('.dpid2-card')
+      const packCount = mixedPrint.locator('.dpid2-pkg-meta').getByRole('spinbutton')
+      const addProduct = mixedPrint.getByRole('button', { name: '添加产品' })
+      const selectCategory = async (card, label) => {
+        const category = card.locator('.dpid2-field').filter({ hasText: '产品分类' })
+        await category.locator('.el-select__wrapper').click()
+        const listId = await category.getByRole('combobox').getAttribute('aria-controls')
+        await page.locator('#' + listId).getByRole('option', { name: label, exact: true }).click()
+      }
+      const colorText = card => card.locator('.dpid2-field').filter({ hasText: '颜色' }).locator('.el-select').innerText()
+      await selectCategory(printCards.first(), '模型类')
+      assert.equal((await colorText(printCards.first())).trim(), '白色')
+      await selectCategory(printCards.first(), '导板类')
+      assert.equal((await colorText(printCards.first())).trim(), '透明')
+      await addProduct.click()
+      assert.equal(await packCount.inputValue(), '2')
+      await selectCategory(printCards.last(), '模型类')
+      assert.equal((await colorText(printCards.last())).trim(), '白色')
+      assert.equal((await colorText(printCards.first())).trim(), '透明')
+      await printCards.last().getByRole('button', { name: '删除' }).click()
+      await page.locator('.el-message-box').getByRole('button', { name: '删除' }).click()
+      assert.equal(await packCount.inputValue(), '1')
+      await packCount.fill('5')
+      await packCount.blur()
+      await addProduct.click()
+      assert.equal(await packCount.inputValue(), '5', '手动包装数应保留')
+      await packCount.fill('2')
+      await packCount.blur()
+      await addProduct.click()
+      assert.equal(await packCount.inputValue(), '3', '改回产品行数后恢复自动包装数')
+      await mixedPrint.getByTitle('关闭', { exact: true }).click()
+      await page.getByRole('button', { name: '放弃修改' }).click()
+      await mixedPrint.waitFor({ state: 'hidden' })
 
       const mixedDetail = await openDetail(10)
       assert.equal(await mixedDetail.getByRole('button', { name: editEntry, exact: true }).count(), 0)
@@ -630,6 +676,11 @@ const assert = require('node:assert/strict')
       const printForm = dialogTitled(editPrint)
       await printForm.locator('.pkg-item--active').getByText('PK-11').waitFor()
       await printForm.getByText('TEST-1', { exact: true }).waitFor()
+      assert.equal((await colorText(printForm.locator('.dpid2-card').first())).trim(), '白色', '回显保留已保存的非默认颜色')
+      assert.equal(await printForm.locator('.dpid2-pkg-meta').getByRole('spinbutton').inputValue(), '4')
+      await printForm.locator('.pkg-item').getByText('PK-12', { exact: true }).click()
+      await printForm.getByRole('button', { name: '添加产品', disabled: false }).waitFor()
+      assert.equal(await printForm.locator('.dpid2-pkg-meta').getByRole('spinbutton').inputValue(), '1', '切换数据包后重置包装数量')
       await close(printForm)
 
       const medicalDetail = await openDetail(7)
