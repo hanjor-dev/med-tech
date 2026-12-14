@@ -90,9 +90,13 @@ async function run() {
       }
       await route.fulfill({ json: { code: 200, data } })
     })
-    async function openAudit(cards, orderType) {
+    async function openAudit(cards, orderType, original = [], blockingReason) {
       detail = { applyId: 8, orderId: 7, orderType, orderCode: 'TEST-7', status: 1, statusDesc: '待审核',
-        diff: { printCancellation: { submitted: summary([]) } }, currentPrintCancellation: summary(cards) }
+        applyUserName: '测试申请人', applyTime: '2026-12-14 16:30:52', expireTime: '2026-12-14 16:40:52',
+        diff: { printCancellation: { submitted: summary(original) },
+          infoFields: [{ fieldLabel: '是否需要实体交付', oldDisplay: '是', newDisplay: '否' }],
+          items: { added: [], deleted: [], modified: [] } },
+        currentPrintCancellation: { ...summary(cards), blockingReason } }
       await page.goto('about:blank')
       await page.goto(base + '/#/order?tab=modifyApply&detailId=8')
       await page.getByText('当前待审批', { exact: true }).waitFor()
@@ -118,6 +122,15 @@ async function run() {
       assert.equal(submitted.at(-1).needsPhysicalDelivery, 0)
     }
     role = 'designer-manager'
+    await openAudit([first, second], 1, [second, first])
+    const impact = page.getByRole('region', { name: '取消本地打印' })
+    assert.equal(await impact.getByRole('row').count(), 3)
+    assert.equal(await impact.getByText('FC-001', { exact: true }).count(), 1, '相同流转卡只列一次')
+    assert.equal(await impact.getByText('FC-002', { exact: true }).count(), 1)
+    await openAudit([second], 2, [first], '流转卡已认领，无法取消')
+    await impact.getByText('卡号有变化', { exact: true }).waitFor()
+    assert.equal(await impact.getByRole('alert').innerText(), '流转卡已认领，无法取消')
+    assert.equal(await page.getByText('审核通过', { exact: true }).count(), 0)
     for (const [type, cards] of [[1, []], [2, [first]]]) {
       await openAudit(cards, type)
       mismatch = !!cards.length

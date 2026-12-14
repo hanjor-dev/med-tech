@@ -1,6 +1,11 @@
 <template>
-  <dialog-modal v-model="visible" title="修改申请详情" :subtitle="`申请ID：${applyId}`" width="720px"
+  <dialog-modal v-model="visible" title="修改申请详情" :subtitle="`申请 ID：${applyId}`" width="min(720px, 96vw)"
     @modal-close="handleClose">
+    <template #title-badge>
+      <el-tag v-if="detail" class="audit-status" size="small" :type="getStatusType(detail.status)" effect="light">
+        {{ detail.statusDesc || '—' }}
+      </el-tag>
+    </template>
     <div class="dialog-shell modify-apply-detail-dialog">
       <!-- 基本信息 -->
       <div class="info-section">
@@ -24,29 +29,13 @@
             <span class="info-value">{{ detail?.expireTime ? dayjs(detail.expireTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
           </div>
         </div>
-        <div class="info-row">
-          <div class="info-item">
-            <span class="info-label">状态</span>
-            <el-tag size="small" :type="getStatusType(detail?.status)" effect="light">
-              {{ detail?.statusDesc || '—' }}
-            </el-tag>
-          </div>
-        </div>
       </div>
 
       <!-- 变更详情 -->
       <div class="diff-section" v-loading="detailLoading">
         <div class="section-title">变更详情</div>
 
-        <section v-if="impactRows.length" class="diff-group">
-          <h3>取消本地打印</h3>
-          <div v-for="{ label, summary } in impactRows" :key="label">
-            <strong>{{ label }}</strong>
-            <p>{{ summary.cards.length }} 张流转卡 · {{ summary.pieceCount }} 件待生产件 · {{ summary.processCount }} 道工序</p>
-            <p v-if="summary.cards.length">卡号：{{ summary.cards.map(card => card.recordNo).join('、') }}</p>
-            <p v-if="summary.blockingReason" role="alert">{{ summary.blockingReason }}</p>
-          </div>
-        </section>
+        <PrintCancellationImpact v-if="impactRows.length" class="diff-group" :rows="impactRows" />
 
         <!-- 基础信息变更 -->
         <div v-if="detail?.diff?.infoFields?.length" class="diff-group">
@@ -67,10 +56,9 @@
         </div>
 
         <!-- 重建项目变更 -->
-        <div v-if="detail?.diff?.items" class="diff-group">
+        <div v-if="detail?.diff?.items && (detail.diff.items.added?.length || detail.diff.items.deleted?.length || detail.diff.items.modified?.length)" class="diff-group">
           <div class="diff-group-title">重建项目</div>
           <el-table
-            v-if="(detail.diff.items.added?.length || detail.diff.items.deleted?.length || detail.diff.items.modified?.length)"
             :data="
               [
                 ...(detail.diff.items.added || []).map((item: any) => ({ ...item, _changeType: 'added' })),
@@ -90,13 +78,12 @@
             <el-table-column prop="bodyPartName" label="部位" width="120" />
             <el-table-column prop="categoryName" label="分类" />
           </el-table>
-          <div v-else class="empty-diff-small">无重建项目变更</div>
         </div>
 
         <!-- 图片数据变更 -->
-        <div v-if="detail?.diff?.imageData" class="diff-group">
+        <div v-if="detail?.diff?.imageData?.added?.length || detail?.diff?.imageData?.deleted?.length" class="diff-group">
           <div class="diff-group-title">影像数据</div>
-          <div v-if="detail.diff.imageData.added?.length || detail.diff.imageData.deleted?.length" class="diff-image-wrap">
+          <div class="diff-image-wrap">
             <div v-if="detail.diff.imageData.added?.length" class="diff-image-section">
               <div class="diff-image-label">新增</div>
               <div class="diff-image-list">
@@ -110,13 +97,12 @@
               </div>
             </div>
           </div>
-          <div v-else class="empty-diff-small">无图片数据变更</div>
         </div>
 
         <!-- 图片报告变更 -->
-        <div v-if="detail?.diff?.imageReport" class="diff-group">
+        <div v-if="detail?.diff?.imageReport?.added?.length || detail?.diff?.imageReport?.deleted?.length" class="diff-group">
           <div class="diff-group-title">影像报告</div>
-          <div v-if="detail.diff.imageReport.added?.length || detail.diff.imageReport.deleted?.length" class="diff-image-wrap">
+          <div class="diff-image-wrap">
             <div v-if="detail.diff.imageReport.added?.length" class="diff-image-section">
               <div class="diff-image-label">新增</div>
               <div class="diff-image-list">
@@ -130,7 +116,6 @@
               </div>
             </div>
           </div>
-          <div v-else class="empty-diff-small">无图片报告变更</div>
         </div>
 
         <!-- 无变更 -->
@@ -171,6 +156,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DialogModal from '@/components/dialogModal.vue'
+import PrintCancellationImpact from './PrintCancellationImpact.vue'
 import { modifyApplyDetail, modifyApplyAudit, type ModifyApplyVO, type ModifyApplyDetailVO, type ModifyApplyDiff, type ModifyApplyItem } from '@/api/order'
 import dayjs from 'dayjs'
 
@@ -339,21 +325,26 @@ const handleReject = async () => {
 </script>
 
 <style scoped lang="scss">
-.modify-apply-detail-dialog{
-  max-height: 500px;
+.modify-apply-detail-dialog {
+  max-height: min(620px, 100vh - 190px);
   overflow-y: auto;
 }
+.audit-status {
+  margin-left: 10px;
+  vertical-align: middle;
+}
 .info-section {
-  background: #f9fafb;
+  background: #f6f8fb;
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 20px;
 }
 
 .info-row {
-  display: flex;
-  gap: 40px;
-  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px 20px;
+  margin-bottom: 10px;
 
   &:last-child {
     margin-bottom: 0;
@@ -367,12 +358,15 @@ const handleReject = async () => {
 }
 
 .info-label {
-  color: #909399;
+  min-width: 52px;
+  color: #62728a;
   font-size: 13px;
   flex-shrink: 0;
 }
 
 .info-value {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   color: #303133;
   font-size: 13px;
   font-weight: 500;
@@ -401,7 +395,8 @@ const handleReject = async () => {
 
 .diff-group-title {
   font-size: 13px;
-  color: #606266;
+  font-weight: 600;
+  color: #334155;
   margin-bottom: 8px;
 }
 
@@ -464,9 +459,4 @@ const handleReject = async () => {
   }
 }
 
-.empty-diff-small {
-  text-align: center;
-  color: #909399;
-  padding: 18px 0;
-}
 </style>

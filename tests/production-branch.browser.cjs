@@ -321,7 +321,10 @@ const assert = require('node:assert/strict')
             header: { orderCode: 'TEST-' + fetchedOrder, orgName: '合成机构', expectedDeliveryDate: null },
             editable: true,
             files,
-            products: [{ category:'17.1', categoryName:'模型类', id:510, productName:'样例模型', specs:[{id:520,specName:'标准号'}] }],
+            products: [
+              { category:'17.1', categoryName:'模型类', id:510, productName:'样例模型', specs:[{id:520,specName:'标准号'}] },
+              { category:'17.2', categoryName:'导板类', id:511, productName:'样例导板', specs:[] },
+            ],
             materials: [{code:'RESIN', name:'树脂', isDefault:true}, {code:'PLA',name:'PLA'}],
             colorGroups: [{categoryCode:null,colors:[{code:'WHITE',name:'白色',isDefault:true},{code:'CLEAR',name:'透明'}]}],
             materialOptions: [{ code: 'WHITE_RESIN', name: '白色树脂' }],
@@ -603,6 +606,19 @@ const assert = require('node:assert/strict')
       }
       await expectValidation(firstSave, '第 1 个产品')
       await application.getByRole('button', {name:'添加产品'}).click()
+      const processingCard = application.locator('.dpid2-card').last()
+      const chooseMaterial = async name => {
+        await processingCard.locator('.dpid2-field').filter({ hasText: '材质' }).locator('.el-select__wrapper').click()
+        await page.getByRole('option', { name, exact: true }).click()
+      }
+      await selectCategory(processingCard, '导板类')
+      assert.equal((await colorText(processingCard)).trim(), '透明')
+      await chooseMaterial('PLA')
+      assert.equal((await colorText(processingCard)).trim(), '白色')
+      await chooseMaterial('树脂')
+      assert.equal((await colorText(processingCard)).trim(), '透明')
+      await selectCategory(processingCard, '模型类')
+      assert.equal((await colorText(processingCard)).trim(), '白色')
       await application.getByRole('button', {name:'移除产品'}).last().click()
       await application.locator('textarea').fill('未保存备注')
       await expectValidation(firstSave, '第 1 个产品')

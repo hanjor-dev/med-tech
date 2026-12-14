@@ -176,7 +176,13 @@ function colors(card: ProductCard) {
   return options.filter(c => ['白', '白色'].includes(c.name.trim()) || (!pla && ['透明', '透明色'].includes(c.name.trim())))
 }
 function resetColor(card: ProductCard) {
-  if (!colors(card).some(c => c.code === card.colorCode)) card.colorCode = colors(card).find(c => ['白','白色'].includes(c.name.trim()))?.code ?? colors(card).find(c => c.isDefault)?.code ?? null
+  // 加工申请的颜色是通用字典。导板优先透明，PLA 过滤后只允许白色。
+  const options = colors(card)
+  const guideColor = card.productCategory === '17.2'
+    ? options.find(c => ['透明', '透明色'].includes(c.name.trim()))
+    : undefined
+  card.colorCode = guideColor?.code ?? options.find(c => ['白', '白色'].includes(c.name.trim()))?.code
+    ?? options.find(c => c.isDefault)?.code ?? options[0]?.code ?? null
 }
 function categories(card: ProductCard) {
   const options = new Map(products.value.map(p => [p.category, p.categoryName]))
