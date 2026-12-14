@@ -36,7 +36,6 @@ export class NotificationWebSocket {
 		this.ws.onmessage = (e) => {
 			try {
 				const data = JSON.parse(e.data);
-				console.log('[WS] 收到消息:', data);
 
 				if (data.type === 'AUTH_FAILED') {
 					console.error('[WS] 认证失败:', data.message || '未授权');

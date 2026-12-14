@@ -49,8 +49,7 @@
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.productionBatchNo || '—' }}</div>
           <div class="dwd-order-grid__label">订单编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.orderCode || '—' }}</div>
-          <div class="dwd-order-grid__label">虚拟单号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.publicOrderCode || '—' }}</div>
+
           <div class="dwd-order-grid__label">数据包编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.designPackageCode || '—' }}</div>
           <div class="dwd-order-grid__label">产品总数</div>
@@ -89,7 +88,7 @@
           <div class="dwd-rebuild-grid">
             <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
               <div class="dwd-rebuild-card__header">
-                <div class="dwd-rebuild-card__name">{{ item.fileName || item.productName }}</div>
+                <div class="dwd-rebuild-card__name">{{ item.productName || item.productNo }}</div>
                 <el-tag v-if="item.qcResult === 'pass'" size="small" type="success" effect="plain">合格</el-tag>
                 <el-tag v-else-if="item.qcResult === 'fail'" size="small" type="danger" effect="plain">不合格</el-tag>
                 <el-tag v-else size="small" type="info" effect="plain">待检</el-tag>
@@ -99,6 +98,7 @@
                   <span class="dwd-rebuild-req__tag">编号</span>
                   <span class="dwd-rebuild-req__text">{{ item.productNo }}</span>
                 </div>
+                <ProductModelList :files="item.modelFileNames" :file-name="item.fileName" />
                 <div v-if="item.materialName" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">材料</span>
                   <span class="dwd-rebuild-req__text">{{ item.materialName }}</span>
@@ -138,6 +138,7 @@
 
 <script setup lang="ts">
 import UdiBadge from '@/components/UdiBadge.vue'
+import ProductModelList from './productModelList.vue'
 import { ref, watch, computed } from 'vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { getProductionRecordDetail } from '@/api/production'

@@ -1,7 +1,7 @@
 <template>
   <dialog-modal v-model="visible" :title="isDraft ? '草稿详情' : isClassicCase ? '经典案例详情' : '订单详情'"
-    :subtitle="(order?.orderCode ? `订单号：${order.orderCode}` : '') || (order?.id ? `草稿 ${order.id}` : '')"
-    width="1100px" :show-footer="!isDraft" @modal-close="visible = false" @closed="approvalPreviewUrl = undefined">
+    :subtitle="(order?.orderCode ? `订单号：${order.orderCode}` : '') || (isDraft && order?.id ? `草稿 ${order.id}` : '')"
+    width="1100px" :show-footer="!isDraft" @modal-close="visible = false" @closed="handleDialogClosed">
     <template #title-badge>
       <UdiBadge :provide-udi="order?.provideUdi" />
     </template>
@@ -76,8 +76,6 @@
             </el-tag>
           </div>
 
-          <div class="dwd-order-grid__label">虚拟单号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ order.publicOrderCode || '—' }}</div>
 
           <div class="dwd-order-grid__label">业务类型</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">
@@ -250,7 +248,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="downloadAttachment(f)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -283,7 +281,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="downloadAttachment(f)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -316,10 +314,11 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button v-if="isApprovalImage(f) && (f.fileUrl || f.downloadUrl)" link class="dwd-img-card__dl"
-                  :icon="View" title="预览图片" :aria-label="`预览图片：${f.fileName}`"
-                  @click="approvalPreviewUrl = f.fileUrl || f.downloadUrl" />
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl, f.fileUrl, f.fileName)">
+                <el-button v-if="isApprovalPreviewable(f) && (f.fileUrl || f.downloadUrl)" link class="dwd-img-card__dl"
+                  :icon="View" :title="isApprovalPdf(f) ? '预览PDF' : '预览图片'"
+                  :aria-label="`${isApprovalPdf(f) ? '预览PDF' : '预览图片'}：${f.fileName}`"
+                  @click="handlePreviewApprovalFile(f)" />
+                <el-button link class="dwd-img-card__dl" @click="downloadAttachment(f)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -333,6 +332,25 @@
 
         <el-image-viewer v-if="visible && approvalPreviewUrl" :url-list="[approvalPreviewUrl]" teleported
           @close="approvalPreviewUrl = undefined" />
+
+        <dialog-modal v-model="pdfPreviewVisible" :title="pdfPreviewName || 'PDF 预览'" width="1000px"
+          :show-footer="false" @modal-close="pdfPreviewVisible = false" @closed="resetPdfPreview">
+          <div class="dwd-pdf-preview">
+            <div v-if="pdfPreviewLoading" class="dwd-pdf-preview__loading">
+              <div class="dwd-pdf-preview__spinner"></div>
+              <span>正在加载 PDF…</span>
+            </div>
+            <div v-else-if="pdfPreviewError" class="dwd-pdf-preview__error">
+              <span>{{ pdfPreviewError }}</span>
+              <el-button v-if="pdfPreviewFile" type="primary" size="small"
+                @click="pdfPreviewFile && downloadAttachment(pdfPreviewFile)">
+                下载文件
+              </el-button>
+            </div>
+            <iframe v-else-if="pdfPreviewSrc" :src="pdfPreviewSrc" :title="pdfPreviewName || 'PDF 预览'"
+              class="dwd-pdf-preview__frame" />
+          </div>
+        </dialog-modal>
 
         <!-- 空状态 -->
         <div
@@ -368,6 +386,7 @@
                     <span v-if="pkg.batchId" class="dwd-pkg-card__append-badge">追加</span>
                   </div>
                   <div class="dwd-pkg-card__tags">
+                    <el-tag v-if="pkg.printCancellationHistory" size="small" type="info">取消打印前资料 · 只读</el-tag>
                     <el-tag v-if="pkg.productionType === 1 || pkg.productionType === 2" size="small" effect="plain">
                       {{ pkg.productionType === 1 ? '医疗器械' : '非医疗器械' }}
                     </el-tag>
@@ -392,7 +411,7 @@
                       <CircleCheckFilled />
                     </el-icon>
                     <el-button link size="small" class="dwd-pkg-file-chip__dl"
-                      @click="handleDownloadFile(f.downloadUrl ?? '', f.fileUrl, f.fileName)">
+                      @click="downloadDisplayFile(f.downloadUrl, f.fileName)">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2.5">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -427,7 +446,7 @@
                       <div v-if="pkg.latestInstruction.templateFileUrl" class="dwd-pkg-ver__item">
                         <span>版本 {{ pkg.latestInstruction.version }}</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(pkg.latestInstruction!.templateDownloadUrl ?? '', pkg.latestInstruction!.templateFileUrl, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
+                          @click="downloadDisplayFile(pkg.latestInstruction!.templateDownloadUrl, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -439,7 +458,7 @@
                       <div v-if="pkg.latestInstruction.revisedFileUrl" class="dwd-pkg-ver__item">
                         <span>修订版</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(pkg.latestInstruction!.revisedDownloadUrl ?? '', pkg.latestInstruction!.revisedFileUrl, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
+                          @click="downloadDisplayFile(pkg.latestInstruction!.revisedDownloadUrl, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -472,7 +491,7 @@
                       <div v-if="drawing.templateFileUrl" class="dwd-pkg-ver__item">
                         <span>版本 {{ drawing.version }}</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(drawing.templateDownloadUrl ?? '', drawing.templateFileUrl, `图纸模板_v${drawing.version}.${getExt(drawing.templateFileUrl)}`)">
+                          @click="downloadDisplayFile(drawing.templateDownloadUrl, `图纸模板_v${drawing.version}.${getExt(drawing.templateFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -484,7 +503,7 @@
                       <div v-if="drawing.revisedFileUrl" class="dwd-pkg-ver__item">
                         <span>修订版</span>
                         <el-button link size="small"
-                          @click="handleDownloadFile(drawing.revisedDownloadUrl ?? '', drawing.revisedFileUrl, `图纸修订版.${getExt(drawing.revisedFileUrl)}`)">
+                          @click="downloadDisplayFile(drawing.revisedDownloadUrl, `图纸修订版.${getExt(drawing.revisedFileUrl)}`)">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -542,7 +561,7 @@
                   <span class="dwd-img-card__name">{{ m.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ formatFileSize(m.fileSize) }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(m.downloadUrl ?? '', m.fileUrl, m.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="downloadDisplayFile(m.downloadUrl, m.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -577,7 +596,7 @@
                   <span class="dwd-img-card__meta">{{ report.fileSizeText }}</span>
                 </div>
                 <el-button link class="dwd-img-card__dl"
-                  @click="handleDownloadFile(report.downloadUrl ?? '', report.fileUrl, report.fileName)">
+                  @click="downloadDisplayFile(report.downloadUrl, report.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -614,7 +633,7 @@
             <span class="action-label">审核驳回</span>
           </div>
         </div>
-        <el-button v-if="(props.order as any).status === 2030 && (props.order as any).needsPhysicalDelivery !== 1" type="primary" :loading="completeLoading"
+        <el-button v-if="(props.order as any).status === 2030 && [0, 2].includes((props.order as any).needsPhysicalDelivery)" type="primary" :loading="completeLoading"
           @click="handleManualComplete">
           完成订单
         </el-button>
@@ -628,15 +647,17 @@
 
 <script setup lang="ts">
 import UdiBadge from '@/components/UdiBadge.vue'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import ProcessingDocumentFile from '../designComponents/processingDocumentFile.vue'
 import dialogModal from '@/components/dialogModal.vue'
 import { ElTag, ElButton, ElIcon, ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheckFilled, View } from '@element-plus/icons-vue'
 import { StarFilled } from '@element-plus/icons-vue'
-import { orderAuditPass, orderAuditReject, orderManualComplete, classicCaseDetail } from '@/api/order'
+import { orderAuditPass, orderAuditReject, orderManualComplete, orderDetail, classicCaseDetail } from '@/api/order'
 import type { OrderVO, OrderDetailVO, DraftDetailVO, ImageFileVO } from '@/api/order'
+import { downloadDisplayFile } from '../../../utils/downloadDisplayFile'
 import { Session } from '@/utils/storage'
+import { buildSignHeaders } from '@/utils/signature'
 import { useUserInfo } from '@/stores/userInfo'
 import dayjs from 'dayjs'
 
@@ -647,6 +668,7 @@ type DetailData = Partial<OrderDetailVO & DraftDetailVO> & Record<string, any>
 const props = defineProps<{
   modelValue: boolean
   order?: DetailData | null
+  draft?: boolean
   isClassicCase?: boolean
   orderId?: number
 }>()
@@ -665,7 +687,10 @@ const visible = computed({
 const userStore = useUserInfo()
 const currentUserRole = computed(() => userStore.userInfos.roleCode || '')
 
-const isDraft = computed(() => !props.order?.orderCode)
+const isDraft = computed(() => props.draft === true)
+function downloadAttachment(file: ImageFileVO) {
+  downloadDisplayFile(file.downloadUrl || (isDraft.value ? file.fileUrl : undefined), file.fileName)
+}
 const isTrialOrder = computed(() => (props.order as any)?.businessType === '11.3')
 const currentAuditStage = computed(() => (props.order as any)?.auditStage || '')
 const currentStatus = computed(() => (props.order as any)?.status)
@@ -778,7 +803,14 @@ const handleManualComplete = async () => {
   if (!order) return
   try {
     completeLoading.value = true
-    await orderManualComplete(order.id, order.version)
+    const latest = await orderDetail(order.id)
+    if (latest.status !== 2030 || ![0, 2].includes(latest.needsPhysicalDelivery)) {
+      ElMessage.warning('订单状态已变化，请查看最新详情')
+      emit('audit-success')
+      emit('update:modelValue', false)
+      return
+    }
+    await orderManualComplete(order.id, latest.version)
     ElMessage.success('订单已完成')
     emit('audit-success')
     emit('update:modelValue', false)
@@ -789,23 +821,139 @@ const handleManualComplete = async () => {
 }
 
 const approvalPreviewUrl = ref<string>()
-const isApprovalImage = (file: ImageFileVO) => {
-  const ext = file.fileExt?.replace(/^\./, '') || file.fileName?.match(/\.([^.]+)$/)?.[1]
-  return /^(jpe?g|png|webp|gif|bmp|avif|svg|ico)$/i.test(ext ?? '')
+const pdfPreviewVisible = ref(false)
+const pdfPreviewName = ref('')
+const pdfPreviewSrc = ref('')
+const pdfPreviewError = ref('')
+const pdfPreviewFile = ref<ImageFileVO | null>(null)
+const pdfPreviewLoading = ref(false)
+let pdfPreviewBlobUrl = ''
+let pdfPreviewTicket = 0
+
+const getApprovalFileExt = (file: ImageFileVO) =>
+  file.fileExt?.replace(/^\./, '') || file.fileName?.match(/\.([^.]+)$/)?.[1] || ''
+
+const isApprovalImage = (file: ImageFileVO) =>
+  /^(jpe?g|png|webp|gif|bmp|avif|svg|ico)$/i.test(getApprovalFileExt(file))
+
+const isApprovalPdf = (file: ImageFileVO) =>
+  /^pdf$/i.test(getApprovalFileExt(file))
+
+const isApprovalPreviewable = (file: ImageFileVO) =>
+  isApprovalImage(file) || isApprovalPdf(file)
+
+const buildPdfFetchCandidates = (file: ImageFileVO): Array<{ url: string; withAuth: boolean }> => {
+  const candidates: Array<{ url: string; withAuth: boolean }> = []
+  const seen = new Set<string>()
+  const push = (url: string | undefined, withAuth: boolean) => {
+    if (!url || seen.has(url)) return
+    seen.add(url)
+    candidates.push({ url, withAuth })
+  }
+
+  // 优先走同源后端文件流接口，避免外部 OSS 跨域或响应头强制下载
+  if (file.fileId) {
+    push(`/yi/basic/file/download/${encodeURIComponent(file.fileId)}`, true)
+  }
+
+  for (const raw of [file.fileUrl, file.downloadUrl]) {
+    if (!raw) continue
+    if (raw.startsWith('http') || raw.startsWith('blob:') || raw.startsWith('/static/') || raw.startsWith('/public/')) {
+      push(raw, false)
+    } else if (raw.startsWith('/yi/')) {
+      push(raw, true)
+    } else {
+      push(`/yi${raw.startsWith('/') ? raw : `/${raw}`}`, true)
+    }
+  }
+
+  return candidates
 }
 
-// ── 文件下载 ──────────────────────────────────────────────────────
-const handleDownloadFile = (downloadUrl?: string, fileUrl?: string, fileName?: string) => {
+const fetchPdfBlob = async (file: ImageFileVO): Promise<Blob> => {
   const token = Session.get('token') || ''
-  const url = downloadUrl || fileUrl
-  const a = document.createElement('a')
-  a.href = url || ''
-  a.download = fileName || ''
-  if (token) a.setAttribute('Authorization', token)
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
+  const candidates = buildPdfFetchCandidates(file)
+  let lastError = 'PDF 加载失败，请尝试下载查看'
+
+  for (const { url, withAuth } of candidates) {
+    try {
+      const headers: Record<string, string> = withAuth
+        ? { ...(token ? { satoken: token } : {}), ...buildSignHeaders() }
+        : {}
+      const res = await fetch(url, withAuth ? { headers, credentials: 'include' } : undefined)
+      if (!res.ok) {
+        lastError = `PDF 加载失败（HTTP ${res.status}）`
+        continue
+      }
+      const contentType = (res.headers.get('content-type') || '').toLowerCase()
+      if (contentType.includes('application/json') || contentType.includes('text/html')) {
+        lastError = 'PDF 加载失败，文件地址返回异常内容'
+        continue
+      }
+      const buf = await res.arrayBuffer()
+      if (!buf.byteLength) continue
+      return new Blob([buf], { type: 'application/pdf' })
+    } catch {
+      lastError = 'PDF 预览加载失败，请尝试下载查看'
+    }
+  }
+
+  throw new Error(lastError)
 }
+
+const resetPdfPreview = () => {
+  ++pdfPreviewTicket
+  pdfPreviewLoading.value = false
+  pdfPreviewName.value = ''
+  pdfPreviewSrc.value = ''
+  pdfPreviewError.value = ''
+  pdfPreviewFile.value = null
+  if (pdfPreviewBlobUrl) {
+    URL.revokeObjectURL(pdfPreviewBlobUrl)
+    pdfPreviewBlobUrl = ''
+  }
+}
+
+const handleDialogClosed = () => {
+  approvalPreviewUrl.value = undefined
+  pdfPreviewVisible.value = false
+  resetPdfPreview()
+}
+
+const handlePreviewApprovalFile = async (file: ImageFileVO) => {
+  const rawUrl = file.fileUrl || file.downloadUrl
+  if (!rawUrl && !file.fileId) return
+  if (isApprovalImage(file)) {
+    if (rawUrl) approvalPreviewUrl.value = rawUrl
+    return
+  }
+  if (!isApprovalPdf(file)) return
+
+  resetPdfPreview()
+  const ticket = pdfPreviewTicket
+  pdfPreviewFile.value = file
+  pdfPreviewName.value = file.fileName || 'PDF 预览'
+  pdfPreviewLoading.value = true
+  pdfPreviewVisible.value = true
+
+  try {
+    const blob = await fetchPdfBlob(file)
+    if (ticket !== pdfPreviewTicket) return
+    pdfPreviewBlobUrl = URL.createObjectURL(blob)
+    pdfPreviewSrc.value = pdfPreviewBlobUrl
+  } catch (err: any) {
+    if (ticket !== pdfPreviewTicket) return
+    pdfPreviewError.value = err?.message || 'PDF 预览加载失败，请尝试下载查看'
+  } finally {
+    if (ticket === pdfPreviewTicket) pdfPreviewLoading.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  resetPdfPreview()
+})
+
+// ── 文件下载 ──────────────────────────────────────────────────────
 
 const formatFileSize = (bytes: number): string => {
   if (!bytes) return '—'
@@ -814,7 +962,7 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-const getExt = (url: string): string => url.split('.').pop() || ''
+const getExt = (url: string): string => url.split(/[?#]/)[0]?.match(/\.(xlsx?|pdf)$/i)?.[1] || 'xlsx'
 
 // ── 复制订单号 ──────────────────────────────────────────────────────
 const handleCopyOrderCode = async () => {
@@ -1268,5 +1416,49 @@ const handleCopyOrderCode = async () => {
 // ── Model Zone ───────────────────────────────────────────────────────────────
 .dwd-model-zone {
   margin-bottom: 10px;
+}
+
+// ── PDF Preview ──────────────────────────────────────────────────────────────
+.dwd-pdf-preview {
+  width: 100%;
+  height: 75vh;
+  background: #f8fafc;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &__loading,
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 13px;
+  }
+
+  &__spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #0891b2;
+    border-radius: 50%;
+    animation: dwd-pdf-spin 0.8s linear infinite;
+  }
+
+  &__frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+}
+
+@keyframes dwd-pdf-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

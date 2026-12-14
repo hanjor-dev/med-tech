@@ -66,8 +66,6 @@
               workorder.orderTypeName }}</el-tag>
           </div>
 
-          <div class="dwd-order-grid__label">虚拟单号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.publicOrderCode || '—' }}</div>
 
           <div class="dwd-order-grid__label">业务类型</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ workorder.businessTypeName }}</div>
@@ -214,7 +212,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl ?? '', f.fileUrl, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="downloadDisplayFile(f.downloadUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -247,7 +245,7 @@
                   <span class="dwd-img-card__name">{{ f.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ f.fileSizeText }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(f.downloadUrl ?? '', f.fileUrl, f.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="downloadDisplayFile(f.downloadUrl, f.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -290,14 +288,15 @@
                     <span v-if="pkg.batchId" class="dwd-pkg-card__append-badge">追加</span>
                   </div>
                   <div class="dwd-pkg-card__tags">
+                    <el-tag v-if="pkg.printCancellationHistory" size="small" type="info">取消打印前资料 · 只读</el-tag>
                     <el-tag size="small" effect="plain" v-if="packageProductionType(workorder, pkg)">
                       {{ productionTypeNames[packageProductionType(workorder, pkg)!] }}
                     </el-tag>
                     <el-tag size="small" effect="light" v-if="usesProcessingApplication(workorder, pkg)">
                       加工申请单
                     </el-tag>
-                    <el-tag size="small" effect="light" v-if="canViewMedicalDocuments && pkg.latestInstruction">指令单</el-tag>
-                    <el-tag size="small" type="primary" effect="light" v-if="canViewMedicalDocuments && pkg.latestDrawings?.length">图纸</el-tag>
+                    <el-tag size="small" effect="light" v-if="canViewMedicalDocuments(pkg) && pkg.latestInstruction">指令单</el-tag>
+                    <el-tag size="small" type="primary" effect="light" v-if="canViewMedicalDocuments(pkg) && pkg.latestDrawings?.length">图纸</el-tag>
                     <span class="dwd-pkg-card__file-count">{{ pkg.fileCount }} 个文件</span>
                   </div>
                 </div>
@@ -317,7 +316,7 @@
                       <CircleCheckFilled />
                     </el-icon>
                     <el-button link size="small" class="dwd-pkg-file-chip__dl"
-                      @click="handleDownloadFile(f.downloadUrl ?? '', f.fileUrl, f.fileName)">
+                      @click="downloadDisplayFile(f.downloadUrl, f.fileName)">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2.5">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -329,22 +328,23 @@
                 </div>
 
                 <div v-if="usesProcessingApplication(workorder, pkg) && pkg.processingApplication && userInfo.hasPermission('design:ProcessingApplicationView')" class="dwd-pkg-versions">
-                  <processing-document-file :file="pkg.processingApplication" :revision="pkg.processingApplication.revision" />
+                  <processing-document-file :file="pkg.processingApplication" :revision="pkg.processingApplication.revision"
+                    :can-preview="pkg.printCancellationHistory" />
                 </div>
                 <!-- 版本信息 -->
-                <div v-if="canViewMedicalDocuments && (pkg.latestInstruction || pkg.latestDrawings?.length)" class="dwd-pkg-versions">
+                <div v-if="canViewMedicalDocuments(pkg) && (pkg.latestInstruction || pkg.latestDrawings?.length)" class="dwd-pkg-versions">
                   <PackageDocumentCard v-if="pkg.latestInstruction" label="指令单" :confirmed="pkg.latestInstruction.isConfirmed === 1">
                     <div v-if="pkg.latestInstruction.templateFileUrl" class="dwd-pkg-ver__item">
                       <span>版本 {{ pkg.latestInstruction.version }}</span>
                       <el-button link size="small"
-                        @click="handleDownloadFile(pkg.latestInstruction!.templateDownloadUrl ?? '', pkg.latestInstruction!.templateFileUrl, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
+                        @click="downloadDisplayFile(pkg.latestInstruction!.templateDownloadUrl, `指令单模板_v${pkg.latestInstruction!.version}.${getExt(pkg.latestInstruction!.templateFileUrl)}`)">
                         <PackageDownloadIcon />
                       </el-button>
                     </div>
                     <div v-if="pkg.latestInstruction.revisedFileUrl" class="dwd-pkg-ver__item">
                       <span>修订版</span>
                       <el-button link size="small"
-                        @click="handleDownloadFile(pkg.latestInstruction!.revisedDownloadUrl ?? '', pkg.latestInstruction!.revisedFileUrl, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
+                        @click="downloadDisplayFile(pkg.latestInstruction!.revisedDownloadUrl, `指令单修订版.${getExt(pkg.latestInstruction!.revisedFileUrl)}`)">
                         <PackageDownloadIcon />
                       </el-button>
                     </div>
@@ -354,14 +354,14 @@
                     <div v-if="drawing.templateFileUrl" class="dwd-pkg-ver__item">
                       <span>版本 {{ drawing.version }}</span>
                       <el-button link size="small"
-                        @click="handleDownloadFile(drawing.templateDownloadUrl ?? '', drawing.templateFileUrl, `图纸模板_v${drawing.version}.${getExt(drawing.templateFileUrl)}`)">
+                        @click="downloadDisplayFile(drawing.templateDownloadUrl, `图纸模板_v${drawing.version}.${getExt(drawing.templateFileUrl)}`)">
                         <PackageDownloadIcon />
                       </el-button>
                     </div>
                     <div v-if="drawing.revisedFileUrl" class="dwd-pkg-ver__item">
                       <span>修订版</span>
                       <el-button link size="small"
-                        @click="handleDownloadFile(drawing.revisedDownloadUrl ?? '', drawing.revisedFileUrl, `图纸修订版.${getExt(drawing.revisedFileUrl)}`)">
+                        @click="downloadDisplayFile(drawing.revisedDownloadUrl, `图纸修订版.${getExt(drawing.revisedFileUrl)}`)">
                         <PackageDownloadIcon />
                       </el-button>
                     </div>
@@ -413,7 +413,7 @@
                   <span class="dwd-img-card__name">{{ m.fileName }}</span>
                   <span class="dwd-img-card__meta">{{ formatFileSize(m.fileSize) }}</span>
                 </div>
-                <el-button link class="dwd-img-card__dl" @click="handleDownloadFile(m.downloadUrl ?? '', m.fileUrl, m.fileName)">
+                <el-button link class="dwd-img-card__dl" @click="downloadDisplayFile(m.downloadUrl, m.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -448,7 +448,7 @@
                   <span class="dwd-img-card__meta">{{ report.fileSizeText }}</span>
                 </div>
                 <el-button link class="dwd-img-card__dl"
-                  @click="handleDownloadFile(report.downloadUrl ?? '', report.fileUrl, report.fileName)">
+                  @click="downloadDisplayFile(report.downloadUrl, report.fileName)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
@@ -590,7 +590,7 @@ import {
   Document,
 } from '@element-plus/icons-vue'
 import { designWorkorderDetail, designWorkorderStart, designWorkorderCompleteDesign, designWorkorderAuditPass, designWorkorderAuditReject, designWorkorderSubmitDesign, assignmentHistory, designWorkorderSaveDesignerRemark, type DesignWorkorderDetailVO, type AssignmentHistoryItem } from '@/api/design'
-import { Session } from '@/utils/storage'
+import { downloadDisplayFile } from '../../../utils/downloadDisplayFile'
 import { useUserInfo } from '@/stores/userInfo'
 import { isLocalPhysical, packageProductionType, productionTypeNames, usesProcessingApplication } from '../productionBranch'
 import dayjs from 'dayjs'
@@ -621,7 +621,8 @@ const submitLoading = ref(false)
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 const workorder = ref<DesignWorkorderDetailVO | null>(null)
-const canViewMedicalDocuments = computed(() => workorder.value && (!isLocalPhysical(workorder.value) || userInfo.hasPermission('design:DocumentPreview')))
+const canViewMedicalDocuments = (pkg: { printCancellationHistory?: boolean }) => workorder.value &&
+  ((!isLocalPhysical(workorder.value) && !pkg.printCancellationHistory) || userInfo.hasPermission('design:DocumentPreview'))
 
 // ── 设计师备注 ──────────────────────────────────────────────────
 const designerRemark = ref('')
@@ -701,7 +702,7 @@ watch(() => [props.modelValue, props.workorderId, props.refreshVersion] as const
     workorder.value = null
   }
 }, { immediate: true })
-const subtitle = computed(() => workorder.value ? `订单号：${workorder.value.orderCode}` : '')
+const subtitle = computed(() => workorder.value?.orderCode ? `订单号：${workorder.value.orderCode}` : '')
 
 const handleStartDesign = async () => {
   if (!workorder.value) return
@@ -812,17 +813,6 @@ const handleReject = async () => {
 }
 
 // ── 文件下载 ──────────────────────────────────────────────────────
-const handleDownloadFile = (downloadUrl: string, fileUrl: string, fileName: string) => {
-  const token = Session.get('token') || ''
-  const url = downloadUrl || fileUrl
-  const a = document.createElement('a')
-  a.href = url || ''
-  a.download = fileName || ''
-  if (token) a.setAttribute('Authorization', token)
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-}
 
 // ── 复制订单号 ──────────────────────────────────────────────────────
 const handleCopyOrderCode = async () => {
@@ -850,7 +840,7 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-const getExt = (url: string): string => url.split('.').pop() || ''
+const getExt = (url: string): string => url.split(/[?#]/)[0]?.match(/\.(xlsx?|pdf)$/i)?.[1] || 'xlsx'
 
 </script>
 

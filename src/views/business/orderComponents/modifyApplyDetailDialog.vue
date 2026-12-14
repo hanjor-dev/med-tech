@@ -1,6 +1,11 @@
 <template>
-  <dialog-modal v-model="visible" title="修改申请详情" :subtitle="`申请ID：${applyId}`" width="720px"
+  <dialog-modal v-model="visible" title="修改申请详情" :subtitle="`申请 ID：${applyId}`" width="min(720px, 96vw)"
     @modal-close="handleClose">
+    <template #title-badge>
+      <el-tag v-if="detail" class="audit-status" size="small" :type="getStatusType(detail.status)" effect="light">
+        {{ detail.statusDesc || '—' }}
+      </el-tag>
+    </template>
     <div class="dialog-shell modify-apply-detail-dialog">
       <!-- 基本信息 -->
       <div class="info-section">
@@ -24,19 +29,13 @@
             <span class="info-value">{{ detail?.expireTime ? dayjs(detail.expireTime).format('YYYY-MM-DD HH:mm:ss') : '—' }}</span>
           </div>
         </div>
-        <div class="info-row">
-          <div class="info-item">
-            <span class="info-label">状态</span>
-            <el-tag size="small" :type="getStatusType(detail?.status)" effect="light">
-              {{ detail?.statusDesc || '—' }}
-            </el-tag>
-          </div>
-        </div>
       </div>
 
       <!-- 变更详情 -->
       <div class="diff-section" v-loading="detailLoading">
         <div class="section-title">变更详情</div>
+
+        <PrintCancellationImpact v-if="impactRows.length" class="diff-group" :rows="impactRows" />
 
         <!-- 基础信息变更 -->
         <div v-if="detail?.diff?.infoFields?.length" class="diff-group">
@@ -57,10 +56,9 @@
         </div>
 
         <!-- 重建项目变更 -->
-        <div v-if="detail?.diff?.items" class="diff-group">
+        <div v-if="detail?.diff?.items && (detail.diff.items.added?.length || detail.diff.items.deleted?.length || detail.diff.items.modified?.length)" class="diff-group">
           <div class="diff-group-title">重建项目</div>
           <el-table
-            v-if="(detail.diff.items.added?.length || detail.diff.items.deleted?.length || detail.diff.items.modified?.length)"
             :data="
               [
                 ...(detail.diff.items.added || []).map((item: any) => ({ ...item, _changeType: 'added' })),
@@ -80,13 +78,12 @@
             <el-table-column prop="bodyPartName" label="部位" width="120" />
             <el-table-column prop="categoryName" label="分类" />
           </el-table>
-          <div v-else class="empty-diff-small">无重建项目变更</div>
         </div>
 
         <!-- 图片数据变更 -->
-        <div v-if="detail?.diff?.imageData" class="diff-group">
+        <div v-if="detail?.diff?.imageData?.added?.length || detail?.diff?.imageData?.deleted?.length" class="diff-group">
           <div class="diff-group-title">影像数据</div>
-          <div v-if="detail.diff.imageData.added?.length || detail.diff.imageData.deleted?.length" class="diff-image-wrap">
+          <div class="diff-image-wrap">
             <div v-if="detail.diff.imageData.added?.length" class="diff-image-section">
               <div class="diff-image-label">新增</div>
               <div class="diff-image-list">
@@ -100,13 +97,12 @@
               </div>
             </div>
           </div>
-          <div v-else class="empty-diff-small">无图片数据变更</div>
         </div>
 
         <!-- 图片报告变更 -->
-        <div v-if="detail?.diff?.imageReport" class="diff-group">
+        <div v-if="detail?.diff?.imageReport?.added?.length || detail?.diff?.imageReport?.deleted?.length" class="diff-group">
           <div class="diff-group-title">影像报告</div>
-          <div v-if="detail.diff.imageReport.added?.length || detail.diff.imageReport.deleted?.length" class="diff-image-wrap">
+          <div class="diff-image-wrap">
             <div v-if="detail.diff.imageReport.added?.length" class="diff-image-section">
               <div class="diff-image-label">新增</div>
               <div class="diff-image-list">
@@ -120,7 +116,6 @@
               </div>
             </div>
           </div>
-          <div v-else class="empty-diff-small">无图片报告变更</div>
         </div>
 
         <!-- 无变更 -->
@@ -138,7 +133,7 @@
 
     <template #footer-btn>
       <div class="dlr-actions">
-        <div class="action-btn action-btn-approve" v-if="detail?.status === 1" :class="{ 'is-loading': approveLoading }"
+        <div class="action-btn action-btn-approve" v-if="detail?.status === 1 && !approvalBlocked" :class="{ 'is-loading': approveLoading }"
           @click="handleApprove">
           <div class="action-content">
             <span class="action-label">审核通过</span>
@@ -161,6 +156,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DialogModal from '@/components/dialogModal.vue'
+import PrintCancellationImpact from './PrintCancellationImpact.vue'
 import { modifyApplyDetail, modifyApplyAudit, type ModifyApplyVO, type ModifyApplyDetailVO, type ModifyApplyDiff, type ModifyApplyItem } from '@/api/order'
 import dayjs from 'dayjs'
 
@@ -186,18 +182,30 @@ const auditRemark = ref('')
 const approveLoading = ref(false)
 const rejectLoading = ref(false)
 
+const impactRows = computed(() => {
+  const snapshots = detail.value?.diff?.printCancellation
+  const summaries = [
+    { label: '提交时', summary: snapshots?.submitted },
+    { label: '当前待审批', summary: detail.value?.currentPrintCancellation },
+    { label: '实际已取消', summary: snapshots?.executed },
+  ]
+  return summaries.flatMap(({ label, summary }) => summary ? [{ label, summary }] : [])
+})
+const approvalBlocked = computed(() => !!detail.value?.diff?.printCancellation &&
+  (!detail.value.currentPrintCancellation || !!detail.value.currentPrintCancellation.blockingReason))
+
 const getStatusType = (status?: number) => {
   switch (status) {
-    case 0: return 'warning'
-    case 1: return 'success'
-    case 2: return 'danger'
+    case 1: return 'warning'
+    case 2: return 'success'
+    case 3: return 'danger'
     default: return 'info'
   }
 }
 
 const isDiffEmpty = (diff?: ModifyApplyDiff) => {
   if (!diff) return true
-  if (diff.infoFields?.length) return false
+  if (diff.printCancellation || diff.infoFields?.length) return false
   if (diff.items?.added?.length || diff.items?.deleted?.length || diff.items?.modified?.length) return false
   if (diff.imageData?.added?.length || diff.imageData?.deleted?.length) return false
   if (diff.imageReport?.added?.length || diff.imageReport?.deleted?.length) return false
@@ -222,30 +230,42 @@ const getChangeTypeLabel = (type?: string) => {
   }
 }
 
+let fetchRequest = 0
 const fetchDetail = async () => {
+  const request = ++fetchRequest
+  detail.value = null
   if (!props.applyId) return
   detailLoading.value = true
   try {
     const res = await modifyApplyDetail(props.applyId)
-    detail.value = res
+    if (request === fetchRequest) detail.value = res
   } catch {
   } finally {
-    detailLoading.value = false
+    if (request === fetchRequest) detailLoading.value = false
   }
 }
 
-watch(visible, async (v) => {
+watch(() => [visible.value, props.applyId] as const, async ([v]) => {
   if (v) {
     auditRemark.value = ''
     await fetchDetail()
+  } else {
+    ++fetchRequest
+    detail.value = null
   }
-})
+}, { immediate: true })
 
 const handleClose = () => {
   visible.value = false
 }
 
 const handleApprove = async () => {
+  if (approvalBlocked.value || !detail.value || approveLoading.value || rejectLoading.value) return
+  const applyId = props.applyId
+  const ids = detail.value.currentPrintCancellation?.cards.map(card => card.id)
+  const remark = auditRemark.value
+  const request = fetchRequest
+  approveLoading.value = true
   try {
     await ElMessageBox.confirm('确认审核通过该修改申请？', '审核确认', {
       confirmButtonText: '确认通过',
@@ -253,37 +273,47 @@ const handleApprove = async () => {
       type: 'success',
     })
   } catch {
+    approveLoading.value = false
     return
   }
-  approveLoading.value = true
   try {
-    await modifyApplyAudit(props.applyId, 1, auditRemark.value)
+    if (!visible.value || props.applyId !== applyId || request !== fetchRequest) return
+    await modifyApplyAudit(applyId, 1, remark, ids)
+    if (request !== fetchRequest) return
     ElMessage.success('审核通过')
     emit('success')
     handleClose()
   } catch {
+    if (ids && props.applyId === applyId && visible.value) await fetchDetail()
   } finally {
     approveLoading.value = false
   }
 }
 
 const handleReject = async () => {
-  if (!auditRemark.value.trim()) {
+  if (!detail.value || approveLoading.value || rejectLoading.value) return
+  const remark = auditRemark.value.trim()
+  const applyId = props.applyId
+  const request = fetchRequest
+  if (!remark) {
     ElMessage.warning('请填写驳回原因')
     return
   }
+  rejectLoading.value = true
   try {
-    await ElMessageBox.confirm(`确认驳回该修改申请？\n驳回原因：${auditRemark.value}`, '审核确认', {
+    await ElMessageBox.confirm(`确认驳回该修改申请？\n驳回原因：${remark}`, '审核确认', {
       confirmButtonText: '确认驳回',
       cancelButtonText: '取消',
       type: 'warning',
     })
   } catch {
+    rejectLoading.value = false
     return
   }
-  rejectLoading.value = true
   try {
-    await modifyApplyAudit(props.applyId, 2, auditRemark.value)
+    if (!visible.value || props.applyId !== applyId || request !== fetchRequest) return
+    await modifyApplyAudit(applyId, 2, remark)
+    if (request !== fetchRequest) return
     ElMessage.success('已驳回')
     emit('success')
     handleClose()
@@ -295,21 +325,26 @@ const handleReject = async () => {
 </script>
 
 <style scoped lang="scss">
-.modify-apply-detail-dialog{
-  max-height: 500px;
+.modify-apply-detail-dialog {
+  max-height: min(620px, 100vh - 190px);
   overflow-y: auto;
 }
+.audit-status {
+  margin-left: 10px;
+  vertical-align: middle;
+}
 .info-section {
-  background: #f9fafb;
+  background: #f6f8fb;
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 20px;
 }
 
 .info-row {
-  display: flex;
-  gap: 40px;
-  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px 20px;
+  margin-bottom: 10px;
 
   &:last-child {
     margin-bottom: 0;
@@ -323,12 +358,15 @@ const handleReject = async () => {
 }
 
 .info-label {
-  color: #909399;
+  min-width: 52px;
+  color: #62728a;
   font-size: 13px;
   flex-shrink: 0;
 }
 
 .info-value {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   color: #303133;
   font-size: 13px;
   font-weight: 500;
@@ -357,7 +395,8 @@ const handleReject = async () => {
 
 .diff-group-title {
   font-size: 13px;
-  color: #606266;
+  font-weight: 600;
+  color: #334155;
   margin-bottom: 8px;
 }
 
@@ -420,9 +459,4 @@ const handleReject = async () => {
   }
 }
 
-.empty-diff-small {
-  text-align: center;
-  color: #909399;
-  padding: 18px 0;
-}
 </style>

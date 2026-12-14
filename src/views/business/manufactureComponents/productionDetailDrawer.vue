@@ -67,8 +67,6 @@
           <div class="dwd-order-grid__label">订单编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.orderCode || '—' }}</div>
 
-          <div class="dwd-order-grid__label">虚拟单号</div>
-          <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.publicOrderCode || '—' }}</div>
 
           <div class="dwd-order-grid__label">数据包编号</div>
           <div class="dwd-order-grid__value dwd-order-grid__value--mono">{{ detail.designPackageCode || '—' }}</div>
@@ -185,8 +183,8 @@
                 <span class="dwd-file-card__name">指令单</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" @click="previewFile(detail.instructionFile!.fileUrl, '指令单', 'instruction')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.instructionFile!.fileUrl, (detail.patientName || '') + '指令单.xlsx')">下载</el-button>
+                <el-button size="small" @click="previewFile(detail.instructionFile!)">预览</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="downloadDocument(detail.instructionFile!)">下载</el-button>
               </div>
             </div>
             <div v-if="detail.drawingFile" class="dwd-file-card">
@@ -197,8 +195,8 @@
                 <span class="dwd-file-card__name">图纸</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" @click="previewFile(detail.drawingFile!.fileUrl, '图纸.xlsx', 'drawing')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.drawingFile!.fileUrl, (detail.patientName || '') + '图纸.xlsx')">下载</el-button>
+                <el-button size="small" @click="previewFile(detail.drawingFile!)">预览</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="downloadDocument(detail.drawingFile!)">下载</el-button>
               </div>
             </div>
             <div v-if="detail.dataPackageFile" class="dwd-file-card">
@@ -206,11 +204,12 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </div>
               <div class="dwd-file-card__info">
+                <span v-if="detail.claimPausedByPrintCancellation" role="status">取消本地打印申请待审，暂停首次认领</span>
                 <span class="dwd-file-card__name">{{ detail.dataPackageFile.fileName || detail.designPackageCode }}</span>
                 <span v-if="detail.dataPackageFile.fileSize" class="dwd-file-card__size">{{ (detail.dataPackageFile.fileSize / 1024 / 1024).toFixed(1) }} MB</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" :loading="downloading" @click="handleDownloadPackage">下载</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" :loading="downloading" :disabled="detail.claimPausedByPrintCancellation" @click="handleDownloadPackage">下载</el-button>
               </div>
             </div>
             <div v-if="detail.flowCardFile" class="dwd-file-card">
@@ -221,35 +220,36 @@
                 <span class="dwd-file-card__name">{{ detail.flowCardFile.fileName || '流转卡' }}</span>
               </div>
               <div class="dwd-file-card__actions">
-                <el-button size="small" @click="previewFile(detail.flowCardFile!.fileUrl, detail.flowCardFile!.fileName || '流转卡', 'instruction')">预览</el-button>
-                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="triggerDownload(detail.flowCardFile!.fileUrl, (detail.patientName || '') + (detail.flowCardFile!.fileName || '流转卡.xlsx'))">下载</el-button>
+                <el-button size="small" @click="previewFile(detail.flowCardFile!)">预览</el-button>
+                <el-button v-if="detail.status !== 9010" size="small" type="primary" @click="downloadDocument(detail.flowCardFile!)">下载</el-button>
               </div>
             </div>
           </div>
         </section>
 
         <!-- 03 产品列表 -->
-        <section class="form-section" v-if="detail.products && detail.products.length > 0">
+        <section class="form-section" v-if="detailProducts.length">
           <div class="form-section-header">
             <span class="form-section-num">03</span>
             <span class="form-section-line"></span>
             <span class="form-section-title">产品列表</span>
-            <span class="form-section-count">{{ detail.products.length }}</span>
+            <span class="form-section-count">{{ detailProducts.length }} 件产品 · {{ modelCount }} 个模型</span>
           </div>
           <div class="dwd-rebuild-grid">
-            <div v-for="item in detail.products" :key="item.id" class="dwd-rebuild-card">
+            <div v-for="item in detailProducts" :key="item.id" class="dwd-rebuild-card">
               <div class="dwd-rebuild-card__header">
-                <!-- <el-tag size="small" :type="productTagType(item.status)" effect="light">{{ item.statusName }}</el-tag> -->
-                <div class="dwd-rebuild-card__name">{{ item.fileName }}</div>
+                <div class="dwd-rebuild-card__name">{{ item.productName || '产品' }}</div>
               </div>
               <div class="dwd-rebuild-card__reqs">
                 <div class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">编号</span>
                   <span class="dwd-rebuild-req__text">{{ item.productNo }}</span>
                 </div>
-                <div v-if="item.productName" class="dwd-rebuild-req">
-                  <span class="dwd-rebuild-req__tag">产品名称</span>
-                  <span class="dwd-rebuild-req__text">{{ item.productName }}</span>
+                <div v-if="item.modelFileNames.length" class="dwd-rebuild-req">
+                  <span class="dwd-rebuild-req__tag">打印模型</span>
+                  <ul class="dwd-model-files">
+                    <li v-for="(name, index) in item.modelFileNames" :key="index">{{ name }}</li>
+                  </ul>
                 </div>
                 <div v-if="item.materialName" class="dwd-rebuild-req">
                   <span class="dwd-rebuild-req__tag">材料</span>
@@ -306,7 +306,7 @@
     </div>
   </dialog-modal>
 
-  <file-preview-dialog v-model="previewVisible" :file-url="previewUrl" :file-name="previewFileName" />
+  <file-preview-dialog v-model="previewVisible" :file="previewDocument" />
 </template>
 
 <script setup lang="ts">
@@ -316,7 +316,8 @@ import { ElMessage } from 'element-plus'
 import dialogModal from '@/components/dialogModal.vue'
 import ProcessingDocumentFile from '../designComponents/processingDocumentFile.vue'
 import FilePreviewDialog from './filePreviewDialog.vue'
-import { getProductionRecordDetail, downloadDesignPackage, batchUpdateUdi, type ProductionRecordDetailVO } from '@/api/production'
+import { getProductionRecordDetail, downloadDesignPackage, batchUpdateUdi, type FileInfo, type ProductionRecordDetailVO } from '@/api/production'
+import { downloadDisplayFile } from '@/utils/downloadDisplayFile'
 import { statusLabel, statusStyle } from '../statusConfig'
 import dayjs from 'dayjs'
 
@@ -334,6 +335,11 @@ const visible = computed({
 const loading = ref(false)
 const downloading = ref(false)
 const detail = ref<ProductionRecordDetailVO | null>(null)
+const detailProducts = computed(() => (detail.value?.products ?? []).map(product => ({
+  ...product,
+  modelFileNames: product.modelFileNames?.length ? product.modelFileNames : (product.fileName ? [product.fileName] : []),
+})))
+const modelCount = computed(() => detailProducts.value.reduce((total, product) => total + product.modelFileNames.length, 0))
 
 const editingProductId = ref<number | null>(null)
 const editingUdiCode = ref('')
@@ -380,19 +386,19 @@ watch(() => [props.modelValue, props.id] as const, async ([open, id], _, onClean
 watch(visible, (val) => { if (!val) { emit('update:modelValue', false); emit('close') } })
 
 const previewVisible = ref(false)
-const previewUrl = ref<string | null>(null)
-const previewFileName = ref('')
-const previewFileType = ref<'drawing' | 'instruction'>('instruction')
+const previewDocument = ref<FileInfo | null>(null)
 
-const previewFile = (url: string, name: string, type: 'drawing' | 'instruction') => {
-  previewUrl.value = url
-  previewFileName.value = name
-  previewFileType.value = type
+const previewFile = (file: FileInfo) => {
+  previewDocument.value = file
   previewVisible.value = true
 }
 
+const downloadDocument = (file: FileInfo) => downloadDisplayFile(file.downloadUrl, file.fileName)
+
 const triggerDownload = async (url: string, name: string) => {
-  const blob = await fetch(url).then(r => r.blob())
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('文件下载失败')
+  const blob = await response.blob()
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = name
@@ -405,16 +411,23 @@ const handleDownloadPackage = async () => {
     ElMessage.warning('暂无设计数据包ID，请联系管理员')
     return
   }
+  const record = detail.value
+  if (record.claimPausedByPrintCancellation || downloading.value) return
   downloading.value = true
   try {
-    await downloadDesignPackage(detail.value.id)
-    const file = detail.value.dataPackageFile
-    if (file?.fileUrl) {
-      triggerDownload(file.fileUrl, (detail.value.patientName || '') + (file.fileName || detail.value.designPackageCode || '数据包'))
+    const url = await downloadDesignPackage(record.id)
+    if (!url || typeof url !== 'string') {
+      ElMessage.error('数据包下载地址不可用')
+      return
     }
-    ElMessage.success('下载成功，流转卡状态已更新')
+    try {
+      await triggerDownload(url, (record.patientName || '') + (record.dataPackageFile?.fileName || record.designPackageCode || '数据包'))
+      ElMessage.success('下载成功')
+    } catch {
+      ElMessage.error('文件下载失败')
+    }
   } catch {
-    ElMessage.error('下载失败')
+    // 请求拦截器已显示服务端返回的认领原因。
   } finally {
     downloading.value = false
   }
@@ -791,6 +804,16 @@ const saveUdi = async (productId: number) => {
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-all;
+}
+
+.dwd-model-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: #475569;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 // ── Progress Steps ─────────────────────────────────────────────────────────────

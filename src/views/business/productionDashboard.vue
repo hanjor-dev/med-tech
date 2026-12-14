@@ -1,47 +1,14 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
-
-/* ── Types ─────────────────────────────────────────────────── */
-interface ProcessStep {
-  name: string
-  icon: string
-  iconClass: string
-  barClass: string
-  count: number
-  percentage: number
-}
-
-interface Device {
-  name: string
-  status: 'busy' | 'online' | 'offline' | 'idle'
-  task: string
-}
-
-interface Center {
-  name: string
-  status: 'online' | 'warning' | 'error'
-  devices: Device[]
-  alerts?: string[]
-}
-
-interface WorkOrder {
-  id: string
-  urgent: boolean
-  status: string
-  progress: string
-  statusClass: string
-}
-
-interface DayCapacity {
-  label: string
-  value: number
-  height: number
-  gradient: string
-}
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import {
+  getProductionScreenOverview,
+  type ProductionScreenOverviewVO,
+  type ProductionTimeRange,
+} from '@/api/production'
 
 /* ── Time tabs ─────────────────────────────────────────────── */
-const activeTab = ref('week')
-const timeTabs = [
+const activeTab = ref<ProductionTimeRange>('today')
+const timeTabs: Array<{ key: ProductionTimeRange; label: string }> = [
   { key: 'today', label: '今日' },
   { key: 'week', label: '本周' },
   { key: 'month', label: '本月' },
@@ -67,178 +34,321 @@ const updateClock = () => {
 
 let clockTimer: ReturnType<typeof setInterval> | null = null
 
-/* ── Stats ─────────────────────────────────────────────────── */
-const stats = reactive({
-  totalOrders: 1286,
-  urgentOrders: 23,
-  totalProducts: 3842,
-  completionRate: 98.6,
-  changes: {
-    totalOrders: 12.5,
-    urgentOrders: -8.2,
-    totalProducts: 15.3,
-    completionRate: 2.1,
+/* ── 接口数据 ──────────────────────────────────────────────── */
+const emptyOverview = (): ProductionScreenOverviewVO => ({
+  serverTime: '',
+  refreshIntervalSeconds: 30,
+  stats: {
+    totalOrders: 0,
+    urgentOrders: 0,
+    totalProducts: 0,
+    completionRate: 0,
+    changes: {},
   },
+  todayStats: {
+    todayOrders: 0,
+    completed: 0,
+    inProgress: 0,
+    urgent: 0,
+    changes: {},
+  },
+  processSteps: [],
+  dayCapacity: [],
+  deviceSummary: { online: 0, running: 0, offline: 0 },
+  centers: [],
+  orderDistribution: { total: 0, medicalCount: 0, nonMedicalCount: 0, medical: 0, nonMedical: 0 },
+  coreMetrics: [],
+  workOrders: [],
 })
 
-/* ── Today stats ───────────────────────────────────────────── */
-const todayStats = reactive({
-  todayOrders: 156,
-  completed: 142,
-  inProgress: 12,
-  urgent: 2,
-  changes: {
-    todayOrders: 12,
-    completed: 8,
-    inProgress: -3,
-    urgent: -1,
-  },
+const overview = ref<ProductionScreenOverviewVO>(emptyOverview())
+const refreshSeconds = ref(30)
+const loading = ref(false)
+
+const stats = computed(() => overview.value.stats)
+const todayStats = computed(() => overview.value.todayStats)
+const processSteps = computed(() => overview.value.processSteps)
+const dayCapacity = computed(() => overview.value.dayCapacity)
+const deviceSummary = computed(() => overview.value.deviceSummary)
+const centers = computed(() => overview.value.centers)
+const orderDistribution = computed(() => overview.value.orderDistribution)
+const coreMetrics = computed(() => overview.value.coreMetrics)
+const workOrders = computed(() => overview.value.workOrders)
+
+/** 环比变化：正数向上、负数向下 */
+const changeDirection = (value?: number) => {
+  if (!value) return 'flat'
+  return value > 0 ? 'up' : 'down'
+}
+
+const changeArrow = (value?: number) => {
+  if (!value) return '−'
+  return value > 0 ? '↑' : '↓'
+}
+
+const changeText = (value?: number, withPercent = true) => {
+  const abs = Math.abs(value ?? 0)
+  return withPercent ? `${abs}%` : `${abs}`
+}
+
+/* ── 订单类型环形图 ────────────────────────────────────────── */
+// r = 70，周长约 439.8
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * 70
+
+const medicalDash = computed(() => {
+  const pct = Math.max(0, Math.min(100, orderDistribution.value.medical || 0))
+  const len = (DONUT_CIRCUMFERENCE * pct) / 100
+  return `${len} ${DONUT_CIRCUMFERENCE - len}`
 })
 
-/* ── Process flow ──────────────────────────────────────────── */
-const processSteps = reactive<ProcessStep[]>([
-  { name: '待打印', icon: '⬡', iconClass: 'printing', barClass: 'blue', count: 128, percentage: 45 },
-  { name: '打印中', icon: '⬢', iconClass: 'printing', barClass: 'blue', count: 86, percentage: 32 },
-  { name: '后处理中', icon: '◇', iconClass: 'post', barClass: 'yellow', count: 52, percentage: 68 },
-  { name: '质检中', icon: '◈', iconClass: 'qc', barClass: 'purple', count: 34, percentage: 55 },
-  { name: '包装中', icon: '◆', iconClass: 'pack', barClass: 'green', count: 18, percentage: 28 },
-  { name: '入库完成', icon: '⬟', iconClass: 'storage', barClass: 'cyan', count: 968, percentage: 92 },
-])
-
-/* ── Daily capacity ────────────────────────────────────────── */
-const dayCapacity = reactive<DayCapacity[]>([
-  { label: '周一', value: 86, height: 50, gradient: 'blue' },
-  { label: '周二', value: 124, height: 72, gradient: 'cyan' },
-  { label: '周三', value: 98, height: 58, gradient: 'blue' },
-  { label: '周四', value: 156, height: 90, gradient: 'cyan' },
-  { label: '周五', value: 142, height: 82, gradient: 'blue' },
-  { label: '周六', value: 68, height: 40, gradient: 'purple' },
-  { label: '周日', value: 42, height: 26, gradient: 'purple' },
-])
-
-/* ── Device centers ─────────────────────────────────────────── */
-const centers = reactive<Center[]>([
-  {
-    name: '北京中心',
-    status: 'online',
-    devices: [
-      { name: 'Printer-BJ-01', status: 'busy', task: '批次#0892' },
-      { name: 'Printer-BJ-02', status: 'online', task: '空闲' },
-      { name: 'Printer-BJ-03', status: 'online', task: '预热中' },
-    ],
-    alerts: ['Printer-BJ-02 材料余量不足'],
-  },
-  {
-    name: '上海中心',
-    status: 'warning',
-    devices: [
-      { name: 'Printer-SH-01', status: 'busy', task: '批次#0894' },
-      { name: 'Printer-SH-02', status: 'busy', task: '批次#0895' },
-      { name: 'Printer-SH-03', status: 'offline', task: '维护中' },
-    ],
-    alerts: ['Printer-SH-03 累计工作超500h'],
-  },
-  {
-    name: '广州中心',
-    status: 'online',
-    devices: [
-      { name: 'Printer-GZ-01', status: 'online', task: '空闲' },
-      { name: 'Printer-GZ-02', status: 'busy', task: '批次#0896' },
-    ],
-  },
-  {
-    name: '深圳中心',
-    status: 'online',
-    devices: [
-      { name: 'Printer-SZ-01', status: 'busy', task: '批次#0897' },
-      { name: 'Printer-SZ-02', status: 'online', task: '空闲' },
-      { name: 'Printer-SZ-03', status: 'online', task: '空闲' },
-    ],
-  },
-  {
-    name: '成都中心',
-    status: 'online',
-    devices: [
-      { name: 'Printer-CD-01', status: 'busy', task: '批次#0898' },
-      { name: 'Printer-CD-02', status: 'online', task: '空闲' },
-    ],
-  },
-  {
-    name: '武汉中心',
-    status: 'error',
-    devices: [
-      { name: 'Printer-WH-01', status: 'offline', task: '通讯中断' },
-      { name: 'Printer-WH-02', status: 'idle', task: '待机' },
-    ],
-    alerts: ['Printer-WH-01 通讯异常', '3个紧急工单积压'],
-  },
-  {
-    name: '杭州中心',
-    status: 'online',
-    devices: [
-      { name: 'Printer-HZ-01', status: 'busy', task: '批次#0899' },
-      { name: 'Printer-HZ-02', status: 'busy', task: '批次#0900' },
-    ],
-  },
-  {
-    name: '西安中心',
-    status: 'online',
-    devices: [
-      { name: 'Printer-XA-01', status: 'online', task: '空闲' },
-      { name: 'Printer-XA-02', status: 'busy', task: '批次#0901' },
-    ],
-  },
-])
-
-/* ── Device summary ─────────────────────────────────────────── */
-const deviceSummary = reactive({
-  online: 28,
-  running: 18,
-  offline: 3,
+const nonMedicalOffset = computed(() => {
+  const pct = Math.max(0, Math.min(100, orderDistribution.value.medical || 0))
+  return -(DONUT_CIRCUMFERENCE * pct) / 100
 })
 
-/* ── Order type distribution ───────────────────────────────── */
-const orderDistribution = reactive({
-  total: 1286,
-  medical: 62,
-  nonMedical: 38,
+const nonMedicalDash = computed(() => {
+  const pct = Math.max(0, Math.min(100, orderDistribution.value.nonMedical || 0))
+  const len = (DONUT_CIRCUMFERENCE * pct) / 100
+  return `${len} ${DONUT_CIRCUMFERENCE - len}`
 })
 
-/* ── Core metrics ──────────────────────────────────────────── */
-const coreMetrics = reactive([
-  { label: '平均时长', value: '4.2h', color: 'cyan' },
-  { label: '合格率', value: '96.8%', color: 'green' },
-  { label: '交付周期', value: '2.1d', color: 'purple' },
-  { label: '利用率', value: '99.2%', color: 'blue' },
-])
+/* ── 数据请求、轮询与后台配置驱动自动切换 ──────────────────── */
+let refreshTimer: ReturnType<typeof setInterval> | null = null
+let autoSwitchTimer: ReturnType<typeof setInterval> | null = null
+const autoSwitchEnabled = ref(false)
+const autoSwitchIntervalSeconds = ref(30)
+let initializedFromServerConfig = false
+let lastServerDefaultRange: ProductionTimeRange | null = null
 
-/* ── Work orders ───────────────────────────────────────────── */
-const workOrders = reactive<WorkOrder[]>([
-  { id: 'FLOW-20260601001', urgent: true, status: '打印中 45%', progress: '45%', statusClass: 'blue' },
-  { id: 'FLOW-20260601002', urgent: false, status: '后处理 72%', progress: '72%', statusClass: 'yellow' },
-  { id: 'FLOW-20260601003', urgent: true, status: '质检 88%', progress: '88%', statusClass: 'purple' },
-  { id: 'FLOW-20260601004', urgent: false, status: '包装 95%', progress: '95%', statusClass: 'green' },
-  { id: 'FLOW-20260601005', urgent: false, status: '已完成', progress: '100%', statusClass: 'cyan' },
-  { id: 'FLOW-20260601006', urgent: false, status: '待打印', progress: '0%', statusClass: 'blue' },
-  { id: 'FLOW-20260601007', urgent: false, status: '后处理 35%', progress: '35%', statusClass: 'yellow' },
-  { id: 'FLOW-20260601008', urgent: false, status: '质检 62%', progress: '62%', statusClass: 'purple' },
-  { id: 'FLOW-20260601009', urgent: false, status: '打印中 28%', progress: '28%', statusClass: 'blue' },
-  { id: 'FLOW-20260601010', urgent: true, status: '包装 78%', progress: '78%', statusClass: 'green' },
-])
+function syncAutoSwitchTimer() {
+  if (autoSwitchTimer) {
+    clearInterval(autoSwitchTimer)
+    autoSwitchTimer = null
+  }
+  if (!autoSwitchEnabled.value) return
+  const intervalMs = Math.max(5, autoSwitchIntervalSeconds.value) * 1000
+  autoSwitchTimer = setInterval(() => {
+    const idx = timeTabs.findIndex(t => t.key === activeTab.value)
+    const nextTab = timeTabs[(idx + 1) % timeTabs.length]
+    activeTab.value = nextTab.key
+    fetchOverview(true)
+  }, intervalMs)
+}
+
+async function fetchOverview(useExplicitTab = false) {
+  if (loading.value) return
+  loading.value = true
+  try {
+    const res = await getProductionScreenOverview({
+      timeRange: useExplicitTab || initializedFromServerConfig ? activeTab.value : undefined,
+      workOrderLimit: 10,
+    })
+    if (res) {
+      overview.value = res
+      const interval = res.refreshIntervalSeconds
+      if (interval && interval >= 5 && interval !== refreshSeconds.value) {
+        refreshSeconds.value = interval
+        restartRefreshTimer()
+      }
+
+      const serverDefault = res.defaultTimeRange
+      const serverAutoSwitch = Boolean(res.autoSwitchEnabled)
+      const serverSwitchInterval = res.autoSwitchIntervalSeconds && res.autoSwitchIntervalSeconds >= 5
+        ? res.autoSwitchIntervalSeconds
+        : 30
+
+      if (!initializedFromServerConfig) {
+        initializedFromServerConfig = true
+        if (serverDefault) {
+          activeTab.value = serverDefault
+          lastServerDefaultRange = serverDefault
+        }
+        autoSwitchEnabled.value = serverAutoSwitch
+        autoSwitchIntervalSeconds.value = serverSwitchInterval
+        syncAutoSwitchTimer()
+      } else {
+        const autoConfigChanged =
+          serverAutoSwitch !== autoSwitchEnabled.value ||
+          serverSwitchInterval !== autoSwitchIntervalSeconds.value
+        if (autoConfigChanged) {
+          autoSwitchEnabled.value = serverAutoSwitch
+          autoSwitchIntervalSeconds.value = serverSwitchInterval
+          syncAutoSwitchTimer()
+        }
+        // 后台修改了默认维度且未开启自动切换时，自动跟随后台配置重新查询
+        if (!serverAutoSwitch && serverDefault && serverDefault !== lastServerDefaultRange) {
+          lastServerDefaultRange = serverDefault
+          if (activeTab.value !== serverDefault) {
+            activeTab.value = serverDefault
+            loading.value = false
+            await fetchOverview(true)
+            return
+          }
+        }
+      }
+    }
+  } catch {
+    // 大屏常亮，静默重试不弹窗
+  } finally {
+    loading.value = false
+  }
+}
+
+function restartRefreshTimer() {
+  if (refreshTimer) clearInterval(refreshTimer)
+  refreshTimer = setInterval(() => fetchOverview(true), refreshSeconds.value * 1000)
+}
+
+/* ── 无缝平滑滚动（rAF + GPU translate3d，零掉帧） ────────────── */
+function createSeamlessScroller(gapPx: number, speedPxPerSec = 22) {
+  const viewportRef = ref<HTMLElement | null>(null)
+  const trackRef = ref<HTMLElement | null>(null)
+  const primaryRef = ref<HTMLElement | null>(null)
+  const shouldScroll = ref(false)
+  let paused = false
+  let offsetY = 0
+  let cycleHeight = 0
+  let observer: ResizeObserver | null = null
+
+  const applyTransform = () => {
+    const el = trackRef.value
+    if (el) el.style.transform = `translate3d(0, -${offsetY.toFixed(2)}px, 0)`
+  }
+
+  const measure = () => {
+    const viewport = viewportRef.value
+    const primary = primaryRef.value
+    if (!viewport || !primary) {
+      shouldScroll.value = false
+      cycleHeight = 0
+      offsetY = 0
+      applyTransform()
+      return
+    }
+    const canScroll = primary.offsetHeight > viewport.clientHeight + 4
+    shouldScroll.value = canScroll
+    if (canScroll) {
+      cycleHeight = primary.offsetHeight + gapPx
+      if (offsetY >= cycleHeight) offsetY = offsetY % cycleHeight
+    } else {
+      cycleHeight = 0
+      offsetY = 0
+    }
+    applyTransform()
+  }
+
+  const step = (dtMs: number) => {
+    if (!shouldScroll.value || paused || cycleHeight <= 0) return
+    offsetY += (speedPxPerSec * dtMs) / 1000
+    if (offsetY >= cycleHeight) offsetY -= cycleHeight
+    applyTransform()
+  }
+
+  const onWheel = (e: WheelEvent) => {
+    if (!shouldScroll.value || cycleHeight <= 0) return
+    offsetY = (offsetY + e.deltaY) % cycleHeight
+    if (offsetY < 0) offsetY += cycleHeight
+    applyTransform()
+  }
+
+  const setPaused = (val: boolean) => {
+    paused = val
+  }
+
+  const attachObserver = () => {
+    if (typeof ResizeObserver === 'undefined') return
+    if (!observer) observer = new ResizeObserver(() => measure())
+    if (viewportRef.value) observer.observe(viewportRef.value)
+    if (primaryRef.value) observer.observe(primaryRef.value)
+  }
+
+  const dispose = () => {
+    observer?.disconnect()
+    observer = null
+  }
+
+  return { viewportRef, trackRef, primaryRef, shouldScroll, measure, step, onWheel, setPaused, attachObserver, dispose }
+}
+
+const deviceScroller = createSeamlessScroller(10, 22)
+const workOrderScroller = createSeamlessScroller(8, 22)
+let scrollRafId: number | null = null
+let lastFrameTs = 0
+
+function tickScrollers(ts: number) {
+  if (lastFrameTs > 0) {
+    const dt = Math.min(ts - lastFrameTs, 50)
+    deviceScroller.step(dt)
+    workOrderScroller.step(dt)
+  }
+  lastFrameTs = ts
+  scrollRafId = window.requestAnimationFrame(tickScrollers)
+}
+
+watch(centers, () => {
+  nextTick(() => {
+    deviceScroller.measure()
+    deviceScroller.attachObserver()
+  })
+})
+
+watch(workOrders, () => {
+  nextTick(() => {
+    workOrderScroller.measure()
+    workOrderScroller.attachObserver()
+  })
+})
+
+/* ── 全屏切换 ──────────────────────────────────────────────── */
+const isFullscreen = ref(false)
+
+const toggleFullscreen = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {})
+  } else {
+    document.exitFullscreen?.().catch(() => {})
+  }
+}
+
+const onFullscreenChange = () => {
+  isFullscreen.value = Boolean(document.fullscreenElement)
+}
 
 /* ── Lifecycle ─────────────────────────────────────────────── */
 onMounted(() => {
   updateClock()
   clockTimer = setInterval(updateClock, 1000)
+  fetchOverview()
+  restartRefreshTimer()
+  nextTick(() => {
+    deviceScroller.measure()
+    deviceScroller.attachObserver()
+    workOrderScroller.measure()
+    workOrderScroller.attachObserver()
+  })
+  lastFrameTs = 0
+  scrollRafId = window.requestAnimationFrame(tickScrollers)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
 })
 
 onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer)
+  if (refreshTimer) clearInterval(refreshTimer)
+  if (autoSwitchTimer) clearInterval(autoSwitchTimer)
+  if (scrollRafId != null) window.cancelAnimationFrame(scrollRafId)
+  deviceScroller.dispose()
+  workOrderScroller.dispose()
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
 })
 
 /* ── Tab handler ────────────────────────────────────────────── */
-const selectTab = (key: string) => {
+const selectTab = (key: ProductionTimeRange) => {
+  if (activeTab.value === key) return
   activeTab.value = key
+  if (autoSwitchEnabled.value) {
+    syncAutoSwitchTimer()
+  }
+  fetchOverview(true)
 }
 </script>
 
@@ -259,13 +369,8 @@ const selectTab = (key: string) => {
         </div>
 
         <div class="header-center">
-          <button
-            v-for="tab in timeTabs"
-            :key="tab.key"
-            class="time-tab"
-            :class="{ active: activeTab === tab.key }"
-            @click="selectTab(tab.key)"
-          >
+          <button v-for="tab in timeTabs" :key="tab.key" class="time-tab" :class="{ active: activeTab === tab.key }"
+            @click="selectTab(tab.key)">
             {{ tab.label }}
           </button>
         </div>
@@ -273,8 +378,16 @@ const selectTab = (key: string) => {
         <div class="header-right">
           <div class="live-indicator">
             <span class="live-dot" />
-            <span class="live-text">实时监控</span>
+            <span class="live-text">实时监控 · {{ refreshSeconds }}s</span>
           </div>
+          <button
+            type="button"
+            class="fullscreen-btn"
+            :title="isFullscreen ? '退出全屏' : '全屏展示'"
+            @click="toggleFullscreen"
+          >
+            {{ isFullscreen ? '退出全屏' : '全屏' }}
+          </button>
           <div class="time-display">
             <div class="current-time">{{ currentTime }}</div>
             <div class="current-date">{{ currentDate }}</div>
@@ -290,7 +403,6 @@ const selectTab = (key: string) => {
           <div class="card">
             <div class="card-header">
               <div class="card-title">
-                <span class="card-title-icon" />
                 生产概览
               </div>
               <span class="card-badge">实时</span>
@@ -299,29 +411,164 @@ const selectTab = (key: string) => {
               <div class="stat-item">
                 <div class="stat-value">{{ stats.totalOrders.toLocaleString() }}</div>
                 <div class="stat-label">工单总数</div>
-                <div class="stat-change up">
-                  <span>↑</span> {{ stats.changes.totalOrders }}%
+                <div class="stat-change" :class="changeDirection(stats.changes.totalOrders)">
+                  <span>{{ changeArrow(stats.changes.totalOrders) }}</span>
+                  {{ changeText(stats.changes.totalOrders) }}
                 </div>
               </div>
               <div class="stat-item urgent">
                 <div class="stat-value">{{ stats.urgentOrders }}</div>
                 <div class="stat-label">紧急工单</div>
-                <div class="stat-change down">
-                  <span>↓</span> {{ Math.abs(stats.changes.urgentOrders) }}%
+                <div class="stat-change" :class="changeDirection(stats.changes.urgentOrders)">
+                  <span>{{ changeArrow(stats.changes.urgentOrders) }}</span>
+                  {{ changeText(stats.changes.urgentOrders) }}
                 </div>
               </div>
               <div class="stat-item">
                 <div class="stat-value">{{ stats.totalProducts.toLocaleString() }}</div>
                 <div class="stat-label">产品总数</div>
-                <div class="stat-change up">
-                  <span>↑</span> {{ stats.changes.totalProducts }}%
+                <div class="stat-change" :class="changeDirection(stats.changes.totalProducts)">
+                  <span>{{ changeArrow(stats.changes.totalProducts) }}</span>
+                  {{ changeText(stats.changes.totalProducts) }}
                 </div>
               </div>
               <div class="stat-item">
                 <div class="stat-value">{{ stats.completionRate }}%</div>
                 <div class="stat-label">完成率</div>
-                <div class="stat-change up">
-                  <span>↑</span> {{ stats.changes.completionRate }}%
+                <div class="stat-change" :class="changeDirection(stats.changes.completionRate)">
+                  <span>{{ changeArrow(stats.changes.completionRate) }}</span>
+                  {{ changeText(stats.changes.completionRate) }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- National device status -->
+          <div class="card device-card">
+            <div class="card-header">
+              <div class="card-title">全国设备状态</div>
+              <div class="device-summary">
+                <span class="summary-item online">在线 {{ deviceSummary.online }}</span>
+                <span class="summary-item running">运行 {{ deviceSummary.running }}</span>
+                <span class="summary-item offline">离线 {{ deviceSummary.offline }}</span>
+              </div>
+            </div>
+
+            <div
+              :ref="el => (deviceScroller.viewportRef.value = el as HTMLElement | null)"
+              class="device-center-grid"
+              @mouseenter="deviceScroller.setPaused(true)"
+              @mouseleave="deviceScroller.setPaused(false)"
+              @wheel.prevent="deviceScroller.onWheel"
+            >
+              <div
+                :ref="el => (deviceScroller.trackRef.value = el as HTMLElement | null)"
+                class="scroll-track scroll-track--device"
+              >
+                <div
+                  :ref="el => (deviceScroller.primaryRef.value = el as HTMLElement | null)"
+                  class="scroll-group scroll-group--device"
+                >
+                  <div v-for="center in centers" :key="center.centerId" class="device-center-card">
+                    <div class="device-center-header">
+                      <span class="device-center-name">{{ center.name }}</span>
+                    </div>
+                    <div class="device-center-devices">
+                      <div v-for="device in center.devices" :key="device.deviceId" class="device-row">
+                        <span class="device-row-status" :class="device.status" />
+                        <span class="device-row-name">{{ device.name }}</span>
+                        <span class="device-row-task">{{ device.task }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  v-if="deviceScroller.shouldScroll.value"
+                  class="scroll-group scroll-group--device"
+                  aria-hidden="true"
+                >
+                  <div v-for="center in centers" :key="`dup-${center.centerId}`" class="device-center-card">
+                    <div class="device-center-header">
+                      <span class="device-center-name">{{ center.name }}</span>
+                    </div>
+                    <div class="device-center-devices">
+                      <div v-for="device in center.devices" :key="`dup-${device.deviceId}`" class="device-row">
+                        <span class="device-row-status" :class="device.status" />
+                        <span class="device-row-name">{{ device.name }}</span>
+                        <span class="device-row-task">{{ device.task }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center panel -->
+        <div class="center-panel">
+          <!-- Chart row -->
+          <div class="chart-row">
+            <!-- Today overview -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div class="card-title">
+
+                  今日概况
+                </div>
+                <span class="card-badge">实时</span>
+              </div>
+              <div class="stat-grid">
+                <div class="stat-item">
+                  <div class="stat-value">{{ todayStats.todayOrders }}</div>
+                  <div class="stat-label">今日工单</div>
+                  <div class="stat-change" :class="changeDirection(todayStats.changes.todayOrders)">
+                    <span>{{ changeArrow(todayStats.changes.todayOrders) }}</span>
+                    {{ changeText(todayStats.changes.todayOrders) }}
+                  </div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value">{{ todayStats.completed }}</div>
+                  <div class="stat-label">已完成</div>
+                  <div class="stat-change" :class="changeDirection(todayStats.changes.completed)">
+                    <span>{{ changeArrow(todayStats.changes.completed) }}</span>
+                    {{ changeText(todayStats.changes.completed) }}
+                  </div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value">{{ todayStats.inProgress }}</div>
+                  <div class="stat-label">进行中</div>
+                  <div class="stat-change" :class="changeDirection(todayStats.changes.inProgress)">
+                    <span>{{ changeArrow(todayStats.changes.inProgress) }}</span>
+                    {{ changeText(todayStats.changes.inProgress, false) }}
+                  </div>
+                </div>
+                <div class="stat-item urgent">
+                  <div class="stat-value">{{ todayStats.urgent }}</div>
+                  <div class="stat-label">紧急工单</div>
+                  <div class="stat-change" :class="changeDirection(todayStats.changes.urgent)">
+                    <span>{{ changeArrow(todayStats.changes.urgent) }}</span>
+                    {{ changeText(todayStats.changes.urgent, false) }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Daily capacity -->
+            <div class="card chart-card">
+              <div class="card-header">
+                <div class="card-title">
+
+                  每日产能趋势
+                </div>
+              </div>
+              <div class="chart-container">
+                <div class="bar-chart">
+                  <div v-for="day in dayCapacity" :key="day.label" class="bar-item">
+                    <div class="bar" :class="day.gradient" :style="{ height: day.height + 'px' }"
+                      :data-value="day.value" />
+                    <span class="bar-label">{{ day.label }}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -330,10 +577,7 @@ const selectTab = (key: string) => {
           <!-- Process distribution -->
           <div class="card process-card">
             <div class="card-header">
-              <div class="card-title">
-                <span class="card-title-icon" />
-                工序分布
-              </div>
+              <div class="card-title">工序分布</div>
             </div>
             <div class="process-flow">
               <div v-for="step in processSteps" :key="step.name" class="process-step">
@@ -350,115 +594,13 @@ const selectTab = (key: string) => {
           </div>
         </div>
 
-        <!-- Center panel -->
-        <div class="center-panel">
-          <!-- Chart row -->
-          <div class="chart-row">
-            <!-- Today overview -->
-            <div class="card chart-card">
-              <div class="card-header">
-                <div class="card-title">
-                  <span class="card-title-icon" />
-                  今日概况
-                </div>
-                <span class="card-badge">实时</span>
-              </div>
-              <div class="stat-grid">
-                <div class="stat-item">
-                  <div class="stat-value">{{ todayStats.todayOrders }}</div>
-                  <div class="stat-label">今日工单</div>
-                  <div class="stat-change up"><span>↑</span> {{ todayStats.changes.todayOrders }}%</div>
-                </div>
-                <div class="stat-item">
-                  <div class="stat-value">{{ todayStats.completed }}</div>
-                  <div class="stat-label">已完成</div>
-                  <div class="stat-change up"><span>↑</span> {{ todayStats.changes.completed }}%</div>
-                </div>
-                <div class="stat-item">
-                  <div class="stat-value">{{ todayStats.inProgress }}</div>
-                  <div class="stat-label">进行中</div>
-                  <div class="stat-change down"><span>↓</span> {{ Math.abs(todayStats.changes.inProgress) }}%</div>
-                </div>
-                <div class="stat-item urgent">
-                  <div class="stat-value">{{ todayStats.urgent }}</div>
-                  <div class="stat-label">紧急工单</div>
-                  <div class="stat-change down"><span>↓</span> {{ Math.abs(todayStats.changes.urgent) }}</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Daily capacity -->
-            <div class="card chart-card">
-              <div class="card-header">
-                <div class="card-title">
-                  <span class="card-title-icon" />
-                  每日产能趋势
-                </div>
-              </div>
-              <div class="chart-container">
-                <div class="bar-chart">
-                  <div v-for="day in dayCapacity" :key="day.label" class="bar-item">
-                    <div
-                      class="bar"
-                      :class="day.gradient"
-                      :style="{ height: day.height + 'px' }"
-                      :data-value="day.value"
-                    />
-                    <span class="bar-label">{{ day.label }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- National device status -->
-          <div class="card device-card">
-            <div class="card-header">
-              <div class="card-title">
-                <span class="card-title-icon" />
-                全国设备状态
-              </div>
-              <div class="device-summary">
-                <span class="summary-item online">在线 {{ deviceSummary.online }}</span>
-                <span class="summary-item running">运行 {{ deviceSummary.running }}</span>
-                <span class="summary-item offline">离线 {{ deviceSummary.offline }}</span>
-              </div>
-            </div>
-
-            <div class="device-center-grid">
-              <div v-for="center in centers" :key="center.name" class="device-center-card">
-                <div class="device-center-header">
-                  <span class="device-center-name">{{ center.name }}</span>
-                  <span class="device-center-badge" :class="center.status">
-                    {{ center.status === 'online' ? '正常' : center.status === 'warning' ? '告警' : '故障' }}
-                  </span>
-                </div>
-                <div class="device-center-devices">
-                  <div v-for="device in center.devices" :key="device.name" class="device-row">
-                    <span class="device-row-status" :class="device.status" />
-                    <span class="device-row-name">{{ device.name }}</span>
-                    <span class="device-row-task">{{ device.task }}</span>
-                  </div>
-                </div>
-                <div v-if="center.alerts && center.alerts.length > 0" class="center-alerts">
-                  <div class="center-alert-title">!</div>
-                  <div v-for="(alert, idx) in center.alerts" :key="idx" class="center-alert-item">
-                    <span>!</span>
-                    <span>{{ alert }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Right panel -->
         <div class="right-panel">
           <!-- Order type distribution -->
           <div class="card">
             <div class="card-header">
               <div class="card-title">
-                <span class="card-title-icon" />
+
                 订单类型分布
               </div>
             </div>
@@ -466,38 +608,10 @@ const selectTab = (key: string) => {
               <div class="donut-chart">
                 <svg width="150" height="150" viewBox="0 0 180 180" class="donut-svg">
                   <circle cx="90" cy="90" r="70" fill="none" stroke="rgba(59,130,246,0.08)" stroke-width="20" />
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r="70"
-                    fill="none"
-                    stroke="url(#grad1)"
-                    stroke-width="20"
-                    stroke-dasharray="220 220"
-                    stroke-linecap="round"
-                  />
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r="70"
-                    fill="none"
-                    stroke="url(#grad2)"
-                    stroke-width="20"
-                    stroke-dasharray="110 330"
-                    stroke-dashoffset="-220"
-                    stroke-linecap="round"
-                  />
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r="70"
-                    fill="none"
-                    stroke="url(#grad3)"
-                    stroke-width="20"
-                    stroke-dasharray="55 385"
-                    stroke-dashoffset="-330"
-                    stroke-linecap="round"
-                  />
+                  <circle cx="90" cy="90" r="70" fill="none" stroke="url(#grad1)" stroke-width="20"
+                    :stroke-dasharray="medicalDash" stroke-linecap="round" />
+                  <circle cx="90" cy="90" r="70" fill="none" stroke="url(#grad2)" stroke-width="20"
+                    :stroke-dasharray="nonMedicalDash" :stroke-dashoffset="nonMedicalOffset" stroke-linecap="round" />
                   <defs>
                     <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" style="stop-color:#3b82f6" />
@@ -506,10 +620,6 @@ const selectTab = (key: string) => {
                     <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" style="stop-color:#8b5cf6" />
                       <stop offset="100%" style="stop-color:#a78bfa" />
-                    </linearGradient>
-                    <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" style="stop-color:#10b981" />
-                      <stop offset="100%" style="stop-color:#34d399" />
                     </linearGradient>
                   </defs>
                 </svg>
@@ -535,7 +645,7 @@ const selectTab = (key: string) => {
           <div class="card">
             <div class="card-header">
               <div class="card-title">
-                <span class="card-title-icon" />
+
                 核心指标
               </div>
             </div>
@@ -551,21 +661,57 @@ const selectTab = (key: string) => {
           <div class="card workorder-card">
             <div class="card-header">
               <div class="card-title">
-                <span class="card-title-icon" />
+
                 实时工单
               </div>
-              <span class="card-badge">最新10条</span>
+              <span class="card-badge">最新{{ workOrders.length }}条</span>
             </div>
-            <div class="workorder-list">
+            <div
+              :ref="el => (workOrderScroller.viewportRef.value = el as HTMLElement | null)"
+              class="workorder-list"
+              @mouseenter="workOrderScroller.setPaused(true)"
+              @mouseleave="workOrderScroller.setPaused(false)"
+              @wheel.prevent="workOrderScroller.onWheel"
+            >
               <div
-                v-for="order in workOrders"
-                :key="order.id"
-                class="workorder-item"
-                :class="{ urgent: order.urgent }"
+                :ref="el => (workOrderScroller.trackRef.value = el as HTMLElement | null)"
+                class="scroll-track scroll-track--workorder"
               >
-                <span v-if="order.urgent" class="urgent-tag">加急</span>
-                <span class="workorder-id">{{ order.id }}</span>
-                <span class="workorder-status" :class="order.statusClass">{{ order.status }}</span>
+                <div
+                  :ref="el => (workOrderScroller.primaryRef.value = el as HTMLElement | null)"
+                  class="scroll-group scroll-group--workorder"
+                >
+                  <div v-for="order in workOrders" :key="order.id" class="workorder-item" :class="{ urgent: order.urgent }">
+                    <span v-if="order.urgent" class="urgent-tag">加急</span>
+                    <div class="workorder-main">
+                      <span class="workorder-id">{{ order.id }}</span>
+                      <span class="workorder-meta">
+                        <template v-if="order.productName">{{ order.productName }}</template>
+                        <template v-if="order.productName && order.centerName"> · </template>
+                        <template v-if="order.centerName">{{ order.centerName }}</template>
+                      </span>
+                    </div>
+                    <span class="workorder-status" :class="order.statusClass">{{ order.status }}</span>
+                  </div>
+                </div>
+                <div
+                  v-if="workOrderScroller.shouldScroll.value"
+                  class="scroll-group scroll-group--workorder"
+                  aria-hidden="true"
+                >
+                  <div v-for="order in workOrders" :key="`dup-${order.id}`" class="workorder-item" :class="{ urgent: order.urgent }">
+                    <span v-if="order.urgent" class="urgent-tag">加急</span>
+                    <div class="workorder-main">
+                      <span class="workorder-id">{{ order.id }}</span>
+                      <span class="workorder-meta">
+                        <template v-if="order.productName">{{ order.productName }}</template>
+                        <template v-if="order.productName && order.centerName"> · </template>
+                        <template v-if="order.centerName">{{ order.centerName }}</template>
+                      </span>
+                    </div>
+                    <span class="workorder-status" :class="order.statusClass">{{ order.status }}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -734,7 +880,26 @@ const selectTab = (key: string) => {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
+}
+
+.fullscreen-btn {
+  padding: 6px 14px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.fullscreen-btn:hover {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 0 12px var(--glow-blue);
 }
 
 .live-indicator {
@@ -756,10 +921,13 @@ const selectTab = (key: string) => {
 }
 
 @keyframes pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 1;
     transform: scale(1);
   }
+
   50% {
     opacity: 0.5;
     transform: scale(1.2);
@@ -929,31 +1097,39 @@ const selectTab = (key: string) => {
 /* Process flow */
 .process-card {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  border-color: rgba(59, 130, 246, 0.35);
+  box-shadow: 0 6px 26px rgba(59, 130, 246, 0.12);
+}
+
+.process-card .card-title {
+  font-size: 18px;
 }
 
 .process-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 24px;
   flex: 1;
+  align-content: center;
 }
 
 .process-step {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .process-icon-wrap {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 20px;
   flex-shrink: 0;
 }
 
@@ -1160,11 +1336,31 @@ const selectTab = (key: string) => {
 }
 
 .device-center-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.scroll-track {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.scroll-track--device,
+.scroll-group--device {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scroll-track--workorder,
+.scroll-group--workorder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .device-center-card {
@@ -1419,11 +1615,10 @@ const selectTab = (key: string) => {
 }
 
 .workorder-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
 }
 
 .workorder-item {
@@ -1451,10 +1646,25 @@ const selectTab = (key: string) => {
 }
 
 .workorder-id {
-  flex: 1;
   font-size: 13px;
   color: var(--text-primary);
   font-weight: 500;
+}
+
+.workorder-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workorder-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .workorder-status {
@@ -1507,6 +1717,7 @@ const selectTab = (key: string) => {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);

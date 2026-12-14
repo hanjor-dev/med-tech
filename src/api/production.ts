@@ -1,3 +1,4 @@
+import { mergeOrderDisplayColumns } from '../utils/orderDisplayColumns'
 import $axios from '@/utils/http'
 
 export interface ProductListItem {
@@ -24,6 +25,7 @@ export interface ProductionProductVO {
   specName: string
   materialName: string
   fileName: string
+  modelFileNames?: string[]
   weight?: number
   status: string
   qcResult: string | null
@@ -32,6 +34,7 @@ export interface ProductionProductVO {
 }
 
 export interface ProductionRecordVO {
+  claimPausedByPrintCancellation?: boolean
   provideUdi?: number | null
   id: number
   recordNo: string
@@ -87,9 +90,11 @@ export interface ProductionRecordStatisticsVO {
   printFailed?: number
 }
 
-interface FileInfo {
+export interface FileInfo {
   id?: string
   fileName?: string
+  fileExt?: string
+  fileType?: string
   fileUrl: string
   downloadUrl?: string
   fileSize?: number
@@ -120,8 +125,8 @@ export const getProductionRecordList = (data: ProductionRecordQuery) =>
   $axios.post<ProductionRecordPageVO>('/production/record/list', data)
 
 /** 获取生产流转卡统计数据 */
-export const getProductionRecordStatistics = () =>
-  $axios.get<ProductionRecordStatisticsVO>('/production/record/statistics')
+export const getProductionRecordStatistics = (params?: Omit<ProductionRecordQuery, 'pageNum' | 'pageSize' | 'status'>) =>
+  $axios.get<ProductionRecordStatisticsVO>('/production/record/statistics', { params })
 
 export const getProductionRecordDetail = (id: number) =>
   $axios.get<ProductionRecordDetailVO>(`/production/record/${id}`)
@@ -132,8 +137,8 @@ export const getProductionQrCode = (id: number) =>
 export const generateFlowCardExcel = (id: number) =>
   $axios.get<{ id: number; fileName: string; fileUrl: string; fileSize: number; bizType: string }>(`/production/record/${id}/excel`)
 
-export const downloadDesignPackage = (designPackageId: number) =>
-  $axios.post(`/production/record/${designPackageId}/download-package`)
+export const downloadDesignPackage = (recordId: number) =>
+  $axios.post<unknown, string>(`/production/record/${recordId}/download-package`)
 
 // ── 设备配置 ──────────────────────────────────────────────────────────────
 
@@ -303,6 +308,8 @@ export const submitToQc = (recordId: number) =>
 // 23.23 获取待质检产品列表
 export interface QcProductVO {
   id: number
+  fileName?: string
+  modelFileNames?: string[]
   productNo: string
   productName: string
   status: string
@@ -357,12 +364,12 @@ export interface QcStatisticsVO {
   qcInProgress: number
   qcCompleted: number
 }
-export const getQcList = (data: { pageNum?: number; pageSize?: number; status?: number }) =>
+export const getQcList = (data: { pageNum?: number; pageSize?: number; status?: number; keyword?: string; recordNo?: string }) =>
   $axios.post<QcRecordPageVO>('/production/qc/list', data)
 
 /** 获取质检统计数据 */
-export const getQcStatistics = () =>
-  $axios.get<QcStatisticsVO>('/production/qc/statistics')
+export const getQcStatistics = (params?: { keyword?: string; recordNo?: string }) =>
+  $axios.get<QcStatisticsVO>('/production/qc/statistics', { params })
 
 // 23.28 指定redo重做工序
 export const assignRedoProcess = (productId: number, processType: string) =>
@@ -400,6 +407,7 @@ export interface ProductionProductDetailVO {
   productNo: string
   productName: string
   fileName: string
+  modelFileNames?: string[]
   status: string
   qcResult: string | null
   udiCode: string | null
@@ -442,16 +450,24 @@ export interface ProductionColumnConfigVO {
 
 export async function productionColumnConfigGet(): Promise<ProductionColumnConfigVO> {
   const res: any = await $axios('/production/column-config', { method: 'get' })
-  return (res?.data || res) as ProductionColumnConfigVO
+  const config = (res?.data || res) as ProductionColumnConfigVO
+  return { ...config, columns: mergeOrderDisplayColumns(config.columns ?? [], 'orderCode', '订单编号') }
 }
+
+export const productionColumnConfigReset = () =>
+  $axios('/production/column-config', { method: 'delete' })
 
 export const productionColumnConfigSave = (data: { columns: ProductionColumnItem[] }) =>
   $axios.post('/production/column-config', data)
 
 export async function qualityColumnConfigGet(): Promise<ProductionColumnConfigVO> {
   const res: any = await $axios('/production/qc/column-config', { method: 'get' })
-  return (res?.data || res) as ProductionColumnConfigVO
+  const config = (res?.data || res) as ProductionColumnConfigVO
+  return { ...config, columns: mergeOrderDisplayColumns(config.columns ?? [], 'orderCode', '订单号') }
 }
+
+export const qualityColumnConfigReset = () =>
+  $axios('/production/qc/column-config', { method: 'delete' })
 
 export const qualityColumnConfigSave = (data: { columns: ProductionColumnItem[] }) =>
   $axios.post('/production/qc/column-config', data)
@@ -486,3 +502,125 @@ export const exportProductionProductLedger = async (params: {
 
 export const releaseDevice = (id: number) =>
   $axios.post(`/production/record/${id}/release-device`)
+
+// ── 生产大屏（免登录） ──────────────────────────────────────────────────────
+
+export type ProductionTimeRange = 'today' | 'week' | 'month' | 'year'
+
+export interface ProductionScreenOverviewQuery {
+  timeRange?: ProductionTimeRange
+  centerId?: number | null
+  workOrderLimit?: number
+}
+
+export interface ProductionStatsChange {
+  totalOrders?: number
+  urgentOrders?: number
+  totalProducts?: number
+  completionRate?: number
+}
+
+export interface ProductionScreenStats {
+  totalOrders: number
+  urgentOrders: number
+  totalProducts: number
+  completionRate: number
+  changes: ProductionStatsChange
+}
+
+export interface ProductionTodayStatsChange {
+  todayOrders?: number
+  completed?: number
+  inProgress?: number
+  urgent?: number
+}
+
+export interface ProductionScreenTodayStats {
+  todayOrders: number
+  completed: number
+  inProgress: number
+  urgent: number
+  changes: ProductionTodayStatsChange
+}
+
+export interface ProductionProcessStep {
+  name: string
+  icon: string
+  iconClass: string
+  barClass: string
+  count: number
+  percentage: number
+}
+
+export interface ProductionDayCapacity {
+  label: string
+  value: number
+  height: number
+  gradient: string
+}
+
+export interface ProductionDeviceStatus {
+  deviceId: string
+  name: string
+  status: string
+  task?: string
+}
+
+export interface ProductionCenter {
+  centerId: number
+  name: string
+  status: 'online' | 'warning' | 'error' | string
+  devices: ProductionDeviceStatus[]
+  alerts?: string[]
+}
+
+export interface ProductionDeviceSummary {
+  online: number
+  running: number
+  offline: number
+}
+
+export interface ProductionOrderDistribution {
+  total: number
+  medicalCount: number
+  nonMedicalCount: number
+  medical: number
+  nonMedical: number
+}
+
+export interface ProductionCoreMetric {
+  label: string
+  value: string
+  color: string
+}
+
+export interface ProductionWorkOrder {
+  id: string
+  urgent: boolean
+  status: string
+  progress: string
+  statusClass: string
+  productName?: string
+  centerName?: string
+}
+
+export interface ProductionScreenOverviewVO {
+  serverTime: string
+  refreshIntervalSeconds: number
+  defaultTimeRange?: ProductionTimeRange
+  autoSwitchEnabled?: boolean
+  autoSwitchIntervalSeconds?: number
+  stats: ProductionScreenStats
+  todayStats: ProductionScreenTodayStats
+  processSteps: ProductionProcessStep[]
+  dayCapacity: ProductionDayCapacity[]
+  deviceSummary: ProductionDeviceSummary
+  centers: ProductionCenter[]
+  orderDistribution: ProductionOrderDistribution
+  coreMetrics: ProductionCoreMetric[]
+  workOrders: ProductionWorkOrder[]
+}
+
+/** 生产大屏总览（免登录，静默处理错误以便大屏持续轮询） */
+export const getProductionScreenOverview = (data?: ProductionScreenOverviewQuery): Promise<ProductionScreenOverviewVO> =>
+  $axios.post('/dashboard/production-screen/overview', data ?? {}, { localErrorHandling: true }) as any

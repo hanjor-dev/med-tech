@@ -1,3 +1,4 @@
+import { mergeOrderDisplayColumns } from '../utils/orderDisplayColumns'
 import $axios from '@/utils/http'
 import { Session } from '@/utils/storage'
 import type { DesignReportVO, ModelListItem, PackageListItem } from './design'
@@ -136,6 +137,8 @@ export interface DraftDTO {
 
 /** 草稿重建项目 */
 export interface DraftItemDTO {
+  categoryCode?: string
+  categoryName?: string
   bodyPartId?: number
   bodyPartName?: string
   projectId?: number
@@ -329,6 +332,7 @@ export interface CreateOrderDTO {
 
 /** 创建订单明细 */
 export interface CreateOrderItemDTO {
+  categoryCode?: string
   bodyPartId: number
   projectId: number
   projectEstimatedHours?: number
@@ -777,7 +781,8 @@ export async function orderResubmit(id: number, version: number): Promise<void> 
  */
 export async function columnConfigGet(): Promise<ColumnConfigVO> {
   const res: any = await $axios('/order/column-config', { method: 'get' })
-  return (res?.data || res) as ColumnConfigVO
+  const config = (res?.data || res) as ColumnConfigVO
+  return { ...config, columns: mergeOrderDisplayColumns(config.columns ?? [], 'orderCode', '订单编号') }
 }
 
 /**
@@ -849,12 +854,22 @@ export async function getApplicableTypes(orderId: number): Promise<ApplicableTyp
 }
 
 /** 修改申请详情响应 */
+export interface PrintCancellationSummary {
+  cards: { id: string; recordNo: string; packageId: string | null }[]
+  pieceCount: number
+  processCount: number
+  blockingReason?: string
+  protectedPackageIds?: string[]
+}
+
 export interface ModifyApplyDetailVO extends ModifyApplyVO {
+  currentPrintCancellation?: PrintCancellationSummary
   diff: ModifyApplyDiff
 }
 
 /** 变更内容 */
 export interface ModifyApplyDiff {
+  printCancellation?: { submitted: PrintCancellationSummary; executed?: PrintCancellationSummary }
   infoFields: ModifyApplyInfoField[]
   items: ModifyApplyItemsDiff
   imageData: ModifyApplyImageDiff
@@ -906,10 +921,10 @@ export async function modifyApplyDetail(applyId: number): Promise<ModifyApplyDet
  * 审核修改申请
  * PUT /order/modify/apply/{applyId}/audit
  */
-export async function modifyApplyAudit(applyId: number, flag: 1 | 2, remark?: string): Promise<void> {
+export async function modifyApplyAudit(applyId: number, flag: 1 | 2, remark?: string, confirmedRecordIds?: string[]): Promise<void> {
   await $axios(`/order/modify/apply/${applyId}/audit`, {
     method: 'put',
-    data: {result: flag, remark}
+    data: { result: flag, remark, confirmedRecordIds }
   })
 }
 
@@ -1064,6 +1079,7 @@ export interface OrderModifyFullDTO {
   expectedDeliveryDate?: string
   items?: Array<{
     id?: number
+    categoryCode?: string
     bodyPartId?: number
     bodyPartName?: string
     projectId?: number

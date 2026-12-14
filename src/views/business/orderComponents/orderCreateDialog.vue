@@ -31,6 +31,9 @@
                   <el-option label="否（仅设计服务）" :value="0" />
                   <el-option label="否（异地打印）" :value="2" />
                 </el-select>
+                <p v-if="printCancellationRequested" role="status">
+                  {{ isAdminOrCompanyAdmin ? '取消本地打印需由业务员或设计师提交修改申请。' : '仅在整单尚未认领且无作业记录时可申请。审核期间暂停首次认领，通过后取消待生产任务。' }}
+                </p>
               </el-form-item>
             </el-col>
             <el-col :span="8">
@@ -207,18 +210,15 @@
                   <ArrowRight />
                 </el-icon>
               </div>
-              <el-select v-model="addForm.categoryCode" placeholder="选择分类" size="default" style="width:130px" clearable
-                @change="onAddCategoryChange">
-                <el-option v-for="c in categoryOptions" :key="c.value" :label="c.label" :value="c.value" />
+              <el-select v-model="addForm.categoryCode" :placeholder="categoryPlaceholder" size="default" style="width:160px" clearable
+                :disabled="!categoryOptions.length" @change="onAddCategoryChange">
+                <el-option v-for="c in categoryOptions" :key="c.categoryCode" :label="c.categoryName" :value="c.categoryCode" />
               </el-select>
+              <el-button v-if="categoryLoadState === 'error'" link type="primary" @click="loadOrderCategories">重新加载类型</el-button>
               <el-select v-model="addForm.projectId" placeholder="选择项目" size="default" style="flex:1" clearable
-                filterable :disabled="!addForm.categoryCode || !addForm.bodyPartId" @change="onAddProjectChange">
-                <el-option v-for="p in getProjectOptionsForAdd()" :key="p.id" :label="p.name" :value="p.id" />
+                filterable no-data-text="暂无可选项目" :loading="projectsLoading" :disabled="!addForm.categoryCode" @change="onAddProjectChange">
+                <el-option v-for="p in projectOptions" :key="p.id" :label="p.name" :value="p.id" />
               </el-select>
-            </div>
-            <div class="rebuild-add-info-row" v-if="addForm.projectId && addForm.estimatedHours">
-              <span class="rebuild-item-label">预计耗时：</span>
-              <span>{{ addForm.estimatedHours }}h</span>
             </div>
           </div>
         </section>
@@ -234,7 +234,7 @@
         下一步，上传附件
       </el-button>
       <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary"
-        @click="handleModifyNext" :loading="saving" :disabled="!formInitialized">
+        @click="handleModifyNext" :loading="saving" :disabled="!formInitialized || (printCancellationRequested && isAdminOrCompanyAdmin)">
         下一步，修改附件
       </el-button>
       <el-button class="btn btn-primary" v-if="isModifyMode && canEditFiles && (isPhaseOrder || isPhaseDesign || isAdminOrCompanyAdmin)" type="primary" @click="handleSaveModified"
@@ -246,7 +246,7 @@
 
   <!-- 部位图形选择器 -->
   <imageAreaPicker v-model="imageAreaPickerVisible" title="选择扫描部位"
-    :initial-code="addForm.bodyPartId ? String(addForm.bodyPartId) : null" :append-to-body="true"
+    :initial-code="addForm.bodyPartCode || null" :append-to-body="true"
     @confirm="onBodyPartConfirm" />
 </template>
 
@@ -270,7 +270,7 @@ import { orgDetail } from '@/api/org'
 import { doctorList, type DoctorVO } from '@/api/doctor'
 import { myHospitals, type HospitalOptionVO } from '@/api/hospital'
 import { hospitalDeptList } from '@/api/hospitalDept'
-import { bodyPartOptions } from '@/api/bodyPart'
+import { bodyPartOrderCategories, type BodyPartOrderCategory } from '@/api/bodyPart'
 import { rebuildProjectByBodyPart, type RebuildProjectVO } from '@/api/rebuildProject'
 import imageAreaPicker from '@/components/imageAreaPicker.vue'
 import uploadFile from '@/components/uploadFile.vue'
@@ -402,6 +402,8 @@ const canEditNeedsPhysicalDelivery = computed(() => {
   if (isAdminOrCompanyAdmin.value) return true
   return salesmanOrDesignerCanEdit.value
 })
+const printCancellationRequested = computed(() => props.orderData?.phase === 20 &&
+  [2010, 2020, 2030].includes(props.orderData.status) && props.orderData.needsPhysicalDelivery === 1 && form.needsPhysicalDelivery === 0)
 const canEditBusinessTypeInModify = computed(() => {
   if (!isModifyMode.value) return true
   if (isAdminOrCompanyAdmin.value) return true
@@ -588,29 +590,28 @@ const orderRules: FormRules = {
 const addForm = reactive({
   bodyPartId: undefined as number | undefined,
   bodyPartName: '',
+  bodyPartCode: '',
   categoryCode: '',
   projectId: undefined as number | undefined,
-  projectName: '',
-  estimatedHours: 0,
-  formingRequirement: '',
-  projectDesc: '',
-  otherRequirement: '',
-  categoryName: '',
-  projectOptions: [] as RebuildProjectVO[],
 })
+
+const projectOptions = ref<RebuildProjectVO[]>([])
+const projectsLoading = ref(false)
+let projectRequest = 0
+
+const clearProjectOptions = () => {
+  projectRequest++
+  projectOptions.value = []
+  projectsLoading.value = false
+  addForm.projectId = undefined
+}
 
 const resetAddForm = () => {
   addForm.bodyPartId = undefined
   addForm.bodyPartName = ''
+  addForm.bodyPartCode = ''
   addForm.categoryCode = ''
-  addForm.projectId = undefined
-  addForm.projectName = ''
-  addForm.estimatedHours = 0
-  addForm.formingRequirement = ''
-  addForm.projectDesc = ''
-  addForm.otherRequirement = ''
-  addForm.categoryName = ''
-  addForm.projectOptions = []
+  clearProjectOptions()
 }
 
 // ── 部位选择器 ──────────────────────────────────────────────
@@ -624,16 +625,9 @@ const onBodyPartConfirm = (part: { id: number; name: string; code: string }) => 
   imageAreaPickerVisible.value = false
   addForm.bodyPartId = part.id
   addForm.bodyPartName = part.name
-  // 重置项目和分类，同时清除旧缓存（防止部位关联的项目变化后缓存未刷新）
-  const oldCategory = addForm.categoryCode
-  if (oldCategory) {
-    delete projectOptionsMap.value[`${oldCategory}-${part.id}`]
-  }
+  addForm.bodyPartCode = part.code
   addForm.categoryCode = ''
-  addForm.projectId = undefined
-  addForm.projectName = ''
-  addForm.projectDesc = ''
-  addForm.otherRequirement = ''
+  clearProjectOptions()
 }
 
 // ── 医生联想 ──────────────────────────────────────────────────────
@@ -714,62 +708,52 @@ const newOrderItem = (
   id,
 })
 
-// resetAddForm 清空添加表单（切换项目时用）
 const removeRebuildItem = (idx: number) => {
   form.items.splice(idx, 1)
   // 删除后累计工时变化，需重新刷新超时段提示
   refreshItemsWorkHoursTip(false)
 }
 
-const onAddBodyPartChange = (bodyPartId: number) => {
-  addForm.bodyPartId = bodyPartId
-  const bp = bodyPartOptionsFlat.value.find(b => Number(b.value) === bodyPartId)
-  addForm.bodyPartName = bp?.label || ''
-  addForm.projectId = undefined
-  addForm.projectName = ''
-  addForm.estimatedHours = 0
-  addForm.formingRequirement = ''
-  addForm.projectDesc = ''
-  addForm.otherRequirement = ''
-  addForm.categoryCode = ''
-  addForm.projectOptions = []
-}
-
-const onAddCategoryChange = (categoryCode: string) => {
-  const cat = categoryOptions.value.find(c => c.value === categoryCode)
-  addForm.categoryCode = categoryCode
-  addForm.categoryName = cat?.label || ''
-  addForm.projectId = undefined
-  addForm.projectName = ''
-  addForm.projectDesc = ''
-  addForm.otherRequirement = ''
-  if (categoryCode && addForm.bodyPartId) {
-    loadProjects(categoryCode, addForm.bodyPartId)
+const onAddCategoryChange = async (categoryCode?: string) => {
+  clearProjectOptions()
+  const bodyPartId = addForm.bodyPartId
+  const category = categoryOptions.value.find(option => option.categoryCode === categoryCode)
+  if (!bodyPartId || !category) {
+    addForm.categoryCode = ''
+    return
+  }
+  const request = projectRequest
+  projectsLoading.value = true
+  try {
+    const projects = await rebuildProjectByBodyPart(bodyPartId, categoryCode)
+    if (request !== projectRequest) return
+    projectOptions.value = projects
+    if (!projects.length) {
+      orderCategories.value = orderCategories.value.filter(option => option !== category)
+      addForm.categoryCode = ''
+      ElMessage.info('该类型已无可选项目，请重新选择')
+    }
+  } catch {
+    if (request === projectRequest) addForm.categoryCode = ''
+    // 拦截器提示错误，清空选中值后可以重新选择相同分类。
+  } finally {
+    if (request === projectRequest) projectsLoading.value = false
   }
 }
 
 const onAddProjectChange = (projectId: number) => {
-  if (!projectId) {
-    addForm.projectId = undefined
-    addForm.projectName = ''
-    addForm.estimatedHours = 0
-    addForm.formingRequirement = ''
-    addForm.projectDesc = ''
-    addForm.otherRequirement = ''
-    return
-  }
-  const key = `${addForm.categoryCode}-${addForm.bodyPartId}`
-  const pj = projectOptionsMap.value[key]?.find(p => p.id === projectId)
-  if (pj) {
+  const category = categoryOptions.value.find(option => option.categoryCode === addForm.categoryCode)
+  const pj = projectOptions.value.find(p => p.id === projectId)
+  if (category && pj && addForm.bodyPartId) {
     const item = newOrderItem(
-      addForm.bodyPartId as number,
+      addForm.bodyPartId,
       addForm.bodyPartName,
       pj.id,
       pj.name,
       pj.estimatedHours || 0,
       pj.formingRequirements || '',
       addForm.categoryCode,
-      addForm.categoryName,
+      category.categoryName,
       pj.description || '',
       '',
     )
@@ -778,17 +762,7 @@ const onAddProjectChange = (projectId: number) => {
     refreshItemsWorkHoursTip(true)
     // 清空添加表单，准备下一个
     addForm.projectId = undefined
-    addForm.projectName = ''
-    addForm.estimatedHours = 0
-    addForm.formingRequirement = ''
-    addForm.projectDesc = ''
-    addForm.otherRequirement = ''
   }
-}
-
-const getProjectOptionsForAdd = (): RebuildProjectVO[] => {
-  if (!addForm.categoryCode || !addForm.bodyPartId) return []
-  return projectOptionsMap.value[`${addForm.categoryCode}-${addForm.bodyPartId}`] || []
 }
 
 // ============================================================
@@ -801,9 +775,15 @@ const genderOptions = ref<{ label: string; value: string }[]>([
 ])
 const hospitalOptions = ref<HospitalOptionVO[]>([])
 const deptOptions = ref<any[]>([])
-const bodyPartOptionsFlat = ref<DictOption[]>([])
-const categoryOptions = ref<DictOption[]>([])
-const projectOptionsMap = ref<Record<string, RebuildProjectVO[]>>({})
+const orderCategories = ref<BodyPartOrderCategory[]>([])
+const categoryLoadState = ref<'loading' | 'ready' | 'error'>('loading')
+const categoryOptions = computed(() => orderCategories.value.filter(option => String(option.bodyPartId) === String(addForm.bodyPartId)))
+const categoryPlaceholder = computed(() => {
+  if (categoryLoadState.value === 'error') return '类型加载失败'
+  if (!addForm.bodyPartId) return '请先选择部位'
+  if (categoryLoadState.value === 'loading') return '正在加载类型'
+  return categoryOptions.value.length ? '选择分类' : '该部位暂无可下单类型'
+})
 
 // ============================================================
 // 数据加载
@@ -1056,19 +1036,22 @@ const loadOrderTimeConfig = async () => {
   workHours.value = dictRange ?? { ...DEFAULT_WORK_HOURS }
 }
 
+let catalogRequest = 0
+const loadOrderCategories = async () => {
+  const request = ++catalogRequest
+  categoryLoadState.value = 'loading'
+  try {
+    const categories = await bodyPartOrderCategories()
+    if (request !== catalogRequest) return
+    orderCategories.value = categories
+    categoryLoadState.value = 'ready'
+  } catch {
+    if (request === catalogRequest) categoryLoadState.value = 'error'
+  }
+}
+
 const loadDictData = async () => {
-  const [bizType, bodyParts, categories] = await Promise.all([
-    getDictOptions('11'),
-    bodyPartOptions(),
-    getDictOptions('13'),
-  ])
-  businessTypeOptions.value = bizType
-  categoryOptions.value = categories
-  bodyPartOptionsFlat.value = (bodyParts || []).map(bp => ({
-    label: bp.name,
-    value: String(bp.id),
-    id: bp.id,
-  }))
+  businessTypeOptions.value = await getDictOptions('11')
 }
 
 const loadHospitals = async () => {
@@ -1089,29 +1072,13 @@ const loadDeptOptions = async () => {
   }
 }
 
-const loadProjects = async (categoryCode: string, bodyPartId: number) => {
-  const key = `${categoryCode}-${bodyPartId}`
-  if (projectOptionsMap.value[key]) {
-    // 缓存存在但强制刷新（应对后端新增了项目的情况）
-    delete projectOptionsMap.value[key]
-  }
-  try {
-    const res = await rebuildProjectByBodyPart(bodyPartId, categoryCode)
-    projectOptionsMap.value[key] = res || []
-  } catch {
-    projectOptionsMap.value[key] = []
-  }
-}
-
 const onPostalChange = (val: number) => {
   if (val === 0) {
     form.postalAddress = ''
   }
 }
 
-// 异地打印(2)等同于否(0)，传给后端时需要转换
-const onNeedsPhysicalDeliveryChange = (val: number) => {
-  // 仅本地记录用户选择的值，提交时会在 buildSubmitData/buildModifyFullPayload 中转换
+const onNeedsPhysicalDeliveryChange = () => {
   // 交付方式变化会影响总耗时（是否计入生产时长），需刷新超时段提示
   refreshItemsWorkHoursTip(false)
 }
@@ -1195,6 +1162,7 @@ const buildModifyFullPayload = (): OrderModifyFullDTO => {
     expectedDeliveryDate: form.expectedDeliveryDate,
     items: form.items.map(item => ({
       id: item.id,
+      categoryCode: item.categoryCode || undefined,
       bodyPartId: item.bodyPartId,
       bodyPartName: item.bodyPartName,
       projectId: item.projectId,
@@ -1219,6 +1187,10 @@ const buildModifyFullPayload = (): OrderModifyFullDTO => {
 }
 
 const handleSaveModified = async () => {
+  if (isAdminOrCompanyAdmin.value && printCancellationRequested.value) {
+    ElMessage.warning('取消本地打印需由业务员或设计师提交修改申请')
+    return
+  }
   if (!validateModifyForm()) return
   if (!(await confirmTightDelivery())) return
   if (!props.orderData) return
@@ -1393,8 +1365,8 @@ const initFormFromDraftDTO = (data: DraftDTO) => {
       item.projectName || '',
       item.projectEstimatedHours ?? 0,
       item.formingRequirement || '',
-      it.categoryCode || '',
-      it.categoryName || '',
+      item.categoryCode || '',
+      item.categoryName || '',
       item.projectDesc || '',
       item.otherRequirement || '',
       it.id,
@@ -1458,7 +1430,6 @@ const resetForm = () => {
   originalOrderData.value = null
   qualificationType.value = null
   deptOptions.value = []
-  resetAddForm()
   isDealer.value = false
   isServiceProvider.value = false
 }
@@ -1476,7 +1447,11 @@ watch(visible, async (val, _, onCleanup) => {
   let active = true
   onCleanup(() => { active = false })
   formInitialized.value = false
+  resetAddForm()
+  orderCategories.value = []
+  catalogRequest++
   if (val) {
+    void loadOrderCategories()
     if (props.restoredFormData && !props.reCreate) {
       // 上一步返回：直接用恢复的数据，不走新建/草稿逻辑
       initFormFromDraftDTO(props.restoredFormData)

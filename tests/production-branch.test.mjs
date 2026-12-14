@@ -9,6 +9,24 @@ test('加工申请只用于本地实体非医疗订单，历史空值按实体�
   assert.equal(usesProcessingApplication({ orderType: 1, needsPhysicalDelivery: 1 }), false)
 })
 
+test('取消本地打印后按包保留原工艺的只读历史，普通仅设计包仍可编辑', () => {
+  for (const type of [1, 2]) {
+    const pkg = { id: 7, productionType: type, printCancellationHistory: true, editable: true }
+    const order = { orderType: type, needsPhysicalDelivery: 0, status: 2020, printCancellationHistoryTypes: [type] }
+    const remote = { ...order, needsPhysicalDelivery: 2 }
+    assert.equal(branch.packageProductionType(remote, pkg), type)
+    assert.equal(productionMenu(remote, () => true).label, '查看生产信息')
+    assert.equal(branch.packageProductionType(order, pkg), type)
+    assert.equal(branch.packageEditable(pkg, null, 'editable'), false)
+    assert.deepEqual(branch.packagesForProduction(order, [pkg], type), [pkg])
+    assert.equal(productionMenu(order, () => true).label, '查看生产信息')
+    for (const command of type === 1 ? ['printInfoView'] : ['processing']) {
+      assert.ok(productionMenu(order, () => true).actions.some(action => action.command === command))
+    }
+  }
+  assert.equal(branch.packageEditable({ editable: true }, null, 'editable'), true)
+})
+
 test('设计中可填或查看，设计完成仅查看，权限分别校验', () => {
   assert.equal(processingAction(2020, true, false), 'edit')
   assert.equal(processingAction(2020, false, true), 'view')

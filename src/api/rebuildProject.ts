@@ -14,6 +14,7 @@ export interface RebuildProjectVO {
   standardPrice?: number
   urgentPrice?: number
   categoryCode?: string
+  categoryName?: string
   specialty?: string
   specialtyName?: string
   estimatedHours?: number

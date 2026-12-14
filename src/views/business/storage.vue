@@ -12,7 +12,7 @@
     :show-filter-reset="true"
     :show-filter-create="false"
     @filter-input-change="onFilterInputChange"
-    @filter-date-range-change="onFilterChange"
+    @filter-change="onFilterChange"
     @filter-reset="handleFilterReset">
 
     <template #filter-bottom>
@@ -34,6 +34,7 @@
         <template #header>
           <div class="card-header">
             <div class="card-title">流转卡列表</div>
+            <el-button link size="small" :loading="resettingColumns" @click="restoreColumns">恢复默认列</el-button>
             <span style="font-size:12px;color:#64748b">共 {{ pageTotal }} 条</span>
           </div>
         </template>
@@ -73,11 +74,11 @@
             <!-- 待入/已入/已出 -->
             <el-table-column v-else-if="col.field === 'warehouseCountSummary'" :label="col.label" :width="col.width || 130" align="center">
               <template #default="{ row }">
-                <span style="color:#d97706;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'pending_warehouse_in').length ?? 0 }}</span>
+                <span style="color:#d97706;font-weight:600">{{ row.pendingWarehouseInCount }}</span>
                 <span style="color:#cbd5e1"> / </span>
-                <span style="color:#059669;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'warehoused').length ?? 0 }}</span>
+                <span style="color:#059669;font-weight:600">{{ row.warehousedCount }}</span>
                 <span style="color:#cbd5e1"> / </span>
-                <span style="color:#3b82f6;font-weight:600">{{ row.products?.filter((p: any) => p.status === 'warehouse_out').length ?? 0 }}</span>
+                <span style="color:#3b82f6;font-weight:600">{{ row.warehouseOutCount }}</span>
               </template>
             </el-table-column>
             <!-- 状态 -->
@@ -118,7 +119,7 @@
             <!-- 通用列 -->
             <el-table-column v-else :prop="col.field" :label="col.label"
               :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
-              :fixed="col.fixed || undefined" show-overflow-tooltip>
+              :fixed="col.fixed || undefined" :show-overflow-tooltip="!['designPackageCode', 'hospitalName', 'patientName'].includes(col.field)">
               <template #default="{ row }">
                 <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
               </template>
@@ -141,6 +142,8 @@
 </template>
 
 <script setup lang="ts">
+import { reorderVisibleColumns } from '@/utils/orderDisplayColumns'
+import { useColumnPreferences } from '@/utils/useColumnPreferences'
 import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -152,7 +155,7 @@ import {
   getWarehouseList,
   getWarehouseStatistics,
   warehouseColumnConfigGet,
-  warehouseColumnConfigSave,
+  warehouseColumnConfigSave, warehouseColumnConfigReset,
   type WarehouseRecordVO,
   type WarehouseStatisticsVO,
 } from '@/api/warehouse'
@@ -163,21 +166,21 @@ import type { ElTable } from 'element-plus'
 
 const DEFAULT_WAREHOUSE_COLUMNS: ProductionColumnItem[] = [
   { field: 'recordNo', label: '流转卡编号', visible: true, sort: 1, width: 160, fixed: null },
-  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 160, fixed: null },
+  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 200, fixed: null },
   { field: 'status', label: '状态', visible: true, sort: 3, width: 90, fixed: null },
   { field: 'productionBatchNo', label: '生产批号', visible: true, sort: 4, width: 140, fixed: null },
-  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 130, fixed: null },
+  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 240, fixed: null },
   { field: 'hospitalDeptName', label: '科室', visible: true, sort: 6, width: 110, fixed: null },
   { field: 'doctorName', label: '医生', visible: true, sort: 7, width: 90, fixed: null },
-  { field: 'patientName', label: '患者', visible: true, sort: 8, width: 90, fixed: null },
+  { field: 'patientName', label: '患者', visible: true, sort: 8, width: 140, fixed: null },
   { field: 'isUrgent', label: '加急', visible: true, sort: 9, width: 65, fixed: null },
   { field: 'isPostal', label: '邮寄', visible: true, sort: 10, width: 65, fixed: null },
   { field: 'expectedDeliveryDate', label: '期望交付', visible: true, sort: 11, width: 110, fixed: null },
-  { field: 'totalProductCount', label: '产品总数', visible: true, sort: 12, width: 80, fixed: null },
+  { field: 'totalCount', label: '产品总数', visible: true, sort: 12, width: 80, fixed: null },
   { field: 'warehouseCountSummary', label: '待入/已入/已出', visible: true, sort: 13, width: 130, fixed: null },
   { field: 'latestOutTime', label: '最晚出库', visible: true, sort: 14, width: 160, fixed: null },
   { field: 'earliestInTime', label: '最早入库', visible: true, sort: 15, width: 160, fixed: null },
-  { field: 'orderCode', label: '订单号', visible: true, sort: 16, width: 130, fixed: null },
+  { field: 'orderNo', label: '订单号', visible: true, sort: 16, width: 130, fixed: null },
   { field: 'action', label: '操作', visible: true, sort: 17, width: 140, fixed: 'right' },
 ]
 
@@ -217,12 +220,13 @@ const initColumnSortable = () => {
       const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
-      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
-      warehouseColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
+      allColumns.value = reorderVisibleColumns(allColumns.value, cols)
+      saveColumnOrder(() => warehouseColumnConfigSave({ columns: allColumns.value }))
     },
   })
 }
+
+const { resettingColumns, saveColumnOrder, restoreColumns } = useColumnPreferences(warehouseColumnConfigReset, () => loadColumnConfig())
 
 const loadColumnConfig = async () => {
   if (columnSortable) { columnSortable.destroy(); columnSortable = null }
@@ -266,29 +270,35 @@ const filterDateRanges = computed(() => [
   },
 ])
 
-const buildQuery = () => {
+const listFilters = () => {
   const inRange = listTemplateRef.value?.filterDateRangesData?.warehouseInTime
   return {
-    page: pageInfo.currentPage,
-    size: pageInfo.pageSize,
     keyword: filterData.keyword || undefined,
-    status: activeStatus.value !== '' ? activeStatus.value : undefined,
     warehouseInTimeStart: inRange?.[0] ? inRange[0] + ' 00:00:00' : undefined,
     warehouseInTimeEnd: inRange?.[1] ? inRange[1] + ' 23:59:59' : undefined,
   }
 }
 
+let listRequest = 0
 const loadData = async () => {
+  const request = ++listRequest
   loading.value = true
   try {
-    const res = await getWarehouseList(buildQuery()) as any
+    const res = await getWarehouseList({
+      ...listFilters(),
+      page: pageInfo.currentPage,
+      size: pageInfo.pageSize,
+      status: activeStatus.value !== '' ? activeStatus.value : undefined,
+    }) as any
+    if (request !== listRequest) return
     tableData.value = res.records || []
     pageTotal.value = res.total || 0
   } catch (error) {
+    if (request !== listRequest) return
     ElMessage.error('加载仓储列表失败')
     console.error('加载仓储列表失败', error)
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 
@@ -305,10 +315,14 @@ const getStatusCount = (status: number | ''): number | null => {
   return count ?? null
 }
 
+let statisticsRequest = 0
 const fetchStatistics = async () => {
+  const request = ++statisticsRequest
   try {
-    warehouseStatistics.value = await getWarehouseStatistics()
+    const counts = await getWarehouseStatistics(listFilters())
+    if (request === statisticsRequest) warehouseStatistics.value = counts
   } catch (error) {
+    if (request !== statisticsRequest) return
     warehouseStatistics.value = null
     console.error('加载仓储统计失败', error)
   }
@@ -330,15 +344,21 @@ const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: str
   ;(filterData as any)[modelKey] = value
   pageInfo.currentPage = 1
   loadData()
+  fetchStatistics()
 }
 
-const onFilterChange = () => { pageInfo.currentPage = 1; loadData() }
+const onFilterChange = () => {
+  pageInfo.currentPage = 1
+  loadData()
+  fetchStatistics()
+}
 
 const handleFilterReset = () => {
   filterData.keyword = ''
   activeStatus.value = ''
   pageInfo.currentPage = 1
   loadData()
+  fetchStatistics()
 }
 
 const route = useRoute()

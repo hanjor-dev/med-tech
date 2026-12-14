@@ -29,9 +29,6 @@
       </div>
     </template>
 
-    <template #filter-extra-actions>
-    </template>
-
     <!-- ══ 主表格面板 ══ -->
     <div class="page-body-panel">
       <el-card class="list-card" shadow="never">
@@ -122,7 +119,7 @@
               </el-table-column>
               <el-table-column v-else :prop="col.field" :label="col.label"
                 :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
-                :fixed="col.fixed || undefined" show-overflow-tooltip>
+                :fixed="col.fixed || undefined" :show-overflow-tooltip="!['designPackageCode', 'orderCode', 'orgName', 'hospitalName'].includes(col.field)">
                 <template #default="{ row }">
                   <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
                 </template>
@@ -217,6 +214,11 @@
 
           <el-table-column label="产品编号" min-width="160" prop="productNo" show-overflow-tooltip />
           <el-table-column label="产品名称" min-width="120" prop="productName" show-overflow-tooltip />
+          <el-table-column label="打印模型" min-width="160">
+            <template #default="{ row }">
+              <ProductModelFilesCell :files="row.modelFileNames" :file-name="row.fileName" />
+            </template>
+          </el-table-column>
           <el-table-column label="规格" min-width="90" prop="specName" show-overflow-tooltip />
           <el-table-column label="材料" min-width="90" prop="materialName" show-overflow-tooltip />
           <el-table-column label="颜色" min-width="90" prop="colorName" show-overflow-tooltip />
@@ -457,6 +459,7 @@
           <span class="pqc-identity__sep">|</span>
           <span>{{ scannedProduct?.materialName || '—' }}</span>
         </div>
+        <ProductModelList :files="scannedProduct?.modelFileNames" :file-name="scannedProduct?.fileName" />
       </div>
 
       <!-- 分隔线 -->
@@ -528,6 +531,10 @@
 </template>
 
 <script setup lang="ts">
+import ProductModelFilesCell from './manufactureComponents/productModelFilesCell.vue'
+import ProductModelList from './manufactureComponents/productModelList.vue'
+import { reorderVisibleColumns } from '@/utils/orderDisplayColumns'
+import { useColumnPreferences } from '@/utils/useColumnPreferences'
 import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -545,7 +552,7 @@ import {
   getQcList, getQcProducts, markProductPass,
   markProductFail, transferToPack,
   getDevicesByCenter, fillPackInfo, transferPackToStorage, getProductionRecordDetail,
-  qualityColumnConfigGet, qualityColumnConfigSave,
+  qualityColumnConfigGet, qualityColumnConfigSave, qualityColumnConfigReset,
   getQcStatistics,
   type CenterDeviceGroupVO, type ProductionColumnItem, type QcStatisticsVO,
 } from '@/api/production'
@@ -557,17 +564,17 @@ const listTemplateRef = ref()
 
 const DEFAULT_QUALITY_COLUMNS: ProductionColumnItem[] = [
   { field: 'recordNo', label: '流转卡编号', visible: true, sort: 1, width: 160, fixed: null },
-  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 160, fixed: null },
+  { field: 'designPackageCode', label: '数据包编号', visible: true, sort: 2, width: 200, fixed: null },
   { field: 'productionBatchNo', label: '生产批号', visible: true, sort: 3, width: 140, fixed: null },
-  { field: 'orderCode', label: '订单号', visible: true, sort: 4, width: 130, fixed: null },
-  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 130, fixed: null },
+  { field: 'orderCode', label: '订单号', visible: true, sort: 4, width: 180, fixed: null },
+  { field: 'hospitalName', label: '医院名称', visible: true, sort: 5, width: 260, fixed: null },
   { field: 'hospitalDeptName', label: '科室', visible: true, sort: 6, width: 110, fixed: null },
   { field: 'doctorName', label: '医生', visible: true, sort: 7, width: 90, fixed: null },
   { field: 'patientName', label: '患者', visible: true, sort: 8, width: 90, fixed: null },
   { field: 'isUrgent', label: '加急', visible: true, sort: 9, width: 65, fixed: null },
   { field: 'isPostal', label: '邮寄', visible: true, sort: 10, width: 65, fixed: null },
   { field: 'expectedDeliveryDate', label: '期望交付', visible: true, sort: 11, width: 110, fixed: null },
-  { field: 'orgName', label: '机构', visible: true, sort: 12, width: 110, fixed: null },
+  { field: 'orgName', label: '机构', visible: true, sort: 12, width: 280, fixed: null },
   { field: 'totalProductCount', label: '产品数', visible: true, sort: 13, width: 70, fixed: null },
   { field: 'qualifiedCount', label: '合格', visible: true, sort: 14, width: 60, fixed: null },
   { field: 'unqualifiedCount', label: '不合格', visible: true, sort: 15, width: 70, fixed: null },
@@ -609,12 +616,13 @@ const initColumnSortable = () => {
       const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
-      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
-      qualityColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
+      allColumns.value = reorderVisibleColumns(allColumns.value, cols)
+      saveColumnOrder(() => qualityColumnConfigSave({ columns: allColumns.value }))
     },
   })
 }
+
+const { saveColumnOrder } = useColumnPreferences(qualityColumnConfigReset, () => loadColumnConfig())
 
 const loadColumnConfig = async () => {
   if (columnSortable) { columnSortable.destroy(); columnSortable = null }
@@ -685,17 +693,26 @@ const filteredTableData = computed(() => tableData.value)
 const pagedTableData = computed(() => tableData.value)
 
 // ========== Methods ==========
+const listFilters = () => ({
+  keyword: filterInputsData.orderNo.trim() || undefined,
+  recordNo: filterInputsData.productionCode.trim() || undefined,
+})
+
+let listRequest = 0
 const loadData = async () => {
+  const request = ++listRequest
   loading.value = true
   try {
-    const res = await getQcList({ pageNum: pageInfo.currentPage, pageSize: pageInfo.pageSize, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
+    const res = await getQcList({ ...listFilters(), pageNum: pageInfo.currentPage, pageSize: pageInfo.pageSize, ...(activeStatus.value ? { status: activeStatus.value } : {}) }) as any
+    if (request !== listRequest) return
     tableData.value = res.records ?? []
     pageInfo.totalCount = res.total ?? 0
   } catch (error) {
+    if (request !== listRequest) return
     ElMessage.error('加载质检列表失败')
     console.error('加载质检列表失败', error)
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 

@@ -117,7 +117,7 @@ const switchTab = (tab: TabType) => {
     classicCaseListRef.value?.fetchList()
   }
   if(tab === 'modifyApply') {
-    modifyApplyListRef.value?.fetchList()
+    modifyApplyListRef.value?.refreshList()
   }
   if(tab === 'cancelApply' || tab === 'myCancel') {
     cancelApplyListRef.value?.fetchList()
@@ -247,7 +247,7 @@ const onFilterInputTrigger = ({ modelKey, value }: { modelKey: string; value: st
   }
   if(activeTab.value === 'modifyApply') {
     ; (modifyApplyQuery as any)[modelKey] = value || undefined
-    modifyApplyListRef.value?.fetchList()
+    modifyApplyListRef.value?.refreshList()
   }
   if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
     ; (cancelApplyQuery as any)[modelKey] = value || undefined
@@ -266,7 +266,7 @@ const onFilterChange = (key: string, value: any) => {
   }
   if(activeTab.value === 'modifyApply') {
     ; (modifyApplyQuery as any)[key] = value === '' || value === null || value === undefined ? undefined : value
-    modifyApplyListRef.value?.fetchList()
+    modifyApplyListRef.value?.refreshList()
   }
   if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
     ; (cancelApplyQuery as any)[key] = value === '' || value === null || value === undefined ? undefined : value
@@ -297,6 +297,10 @@ const handleFilterReset = () => {
   if(activeTab.value === 'classic') {
     resetQuery(classicCaseQuery, getDefaultClassicCaseQuery())
     classicCaseListRef.value?.fetchList()
+  }
+  if (activeTab.value === 'modifyApply') {
+    resetQuery(modifyApplyQuery, getDefaultModifyApplyQuery())
+    modifyApplyListRef.value?.refreshList()
   }
   if(activeTab.value === 'cancelApply' || activeTab.value === 'myCancel') {
     resetQuery(cancelApplyQuery, getDefaultCancelApplyQuery())

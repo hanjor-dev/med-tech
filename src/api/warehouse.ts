@@ -1,3 +1,4 @@
+import { mergeOrderDisplayColumns } from '../utils/orderDisplayColumns'
 import $axios from '@/utils/http'
 import type { ProductionColumnItem, ProductionColumnConfigVO } from './production'
 
@@ -29,10 +30,14 @@ export interface WarehouseListProductVO {
 
 export interface WarehouseRecordVO {
   provideUdi?: number | null
+  recordId: number
+  pendingWarehouseInCount: number
+  warehousedCount: number
+  warehouseOutCount: number
   id: number
   recordNo: string
   orderId: number
-  orderCode: string
+  orderNo: string
   orderType: number
   designPackageId: number
   designPackageCode: string
@@ -46,7 +51,7 @@ export interface WarehouseRecordVO {
   printDeviceId: number
   printDeviceCode: string
   printDeviceName: string
-  totalProductCount: number
+  totalCount: number
   qualifiedCount: number
   unqualifiedCount: number
   status: number
@@ -95,6 +100,7 @@ export interface WarehouseProductVO {
   materialName: string
   colorName: string
   fileName: string
+  modelFileNames?: string[]
   status: string
   qcResult: string | null
   udiCode: string | null
@@ -123,7 +129,7 @@ export interface WarehouseDetailVO {
   printDeviceId: number
   printDeviceCode: string
   printDeviceName: string
-  totalProductCount: number
+  totalCount: number
   qualifiedCount: number
   unqualifiedCount: number
   status: number
@@ -177,8 +183,8 @@ export const getWarehouseList = (data: WarehouseListQuery) =>
   )
 
 /** 获取仓储流转卡统计数据 */
-export const getWarehouseStatistics = () =>
-  $axios.get<WarehouseStatisticsVO>('/production/warehouse/statistics')
+export const getWarehouseStatistics = (params?: Omit<WarehouseListQuery, 'page' | 'size' | 'status'>) =>
+  $axios.get<WarehouseStatisticsVO>('/production/warehouse/statistics', { params })
 
 export const getWarehouseDetail = (recordId: number) =>
   $axios.get<WarehouseDetailVO>(`/production/warehouse/detail/${recordId}`)
@@ -193,8 +199,12 @@ export const warehouseOut = (productId: number, remark?: string) =>
 
 export async function warehouseColumnConfigGet(): Promise<ProductionColumnConfigVO> {
   const res: any = await $axios('/production/warehouse/column-config', { method: 'get' })
-  return (res?.data || res) as ProductionColumnConfigVO
+  const config = (res?.data || res) as ProductionColumnConfigVO
+  return { ...config, columns: mergeOrderDisplayColumns(config.columns ?? [], 'orderNo', '订单号') }
 }
+
+export const warehouseColumnConfigReset = () =>
+  $axios('/production/warehouse/column-config', { method: 'delete' })
 
 export const warehouseColumnConfigSave = (data: { columns: ProductionColumnItem[] }) =>
   $axios.post('/production/warehouse/column-config', data)

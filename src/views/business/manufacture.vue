@@ -25,9 +25,6 @@
       </div>
     </template>
 
-    <template #filter-extra-actions>
-      <el-button @click="handleFilterReset">重置</el-button>
-    </template>
 
     <div class="page-body-panel">
       <el-card class="list-card" shadow="never">
@@ -35,6 +32,7 @@
           <div class="card-header">
             <div class="card-title">{{ activeView === 'record' ? '生产列表' : '产品明细' }}</div>
             <div v-if="activeView === 'record'" style="display:flex;gap:12px;align-items:center">
+              <el-button link size="small" :loading="resettingColumns" @click="restoreColumns">恢复默认列</el-button>
               <el-input v-model="scanInput" placeholder="输入流转卡编号回车打开流转卡"
                 style="width:260px" clearable @keyup.enter="handleScanFlowCard" />
               <el-button type="primary" size="small"
@@ -61,11 +59,13 @@
             <el-table-column label="产品编号" min-width="160">
               <template #default="{ row }">{{ row.productNo || '—' }}</template>
             </el-table-column>
-            <el-table-column label="产品名称" min-width="140" show-overflow-tooltip>
+            <el-table-column label="产品名称" min-width="200">
               <template #default="{ row }">{{ row.productName || '—' }}</template>
             </el-table-column>
-            <el-table-column label="文件名" min-width="160" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.fileName ? row.fileName.replace(/\.[^/.]+$/, '') : '—' }}</template>
+            <el-table-column label="文件名" min-width="160">
+              <template #default="{ row }">
+                <ProductModelFilesCell :files="row.modelFileNames" :file-name="row.fileName" />
+              </template>
             </el-table-column>
             <el-table-column label="流转卡编号" min-width="180">
               <template #default="{ row }">{{ row.recordNo || '—' }}</template>
@@ -147,6 +147,7 @@
               <el-table-column v-else-if="col.field === 'statusName'" :label="col.label" :width="col.width || 110" align="center">
                 <template #default="{ row }">
                   <el-tag size="small" :style="statusStyle(row.status, row.statusColor)" round>{{ statusLabel(row.status) }}</el-tag>
+                  <el-tag v-if="row.claimPausedByPrintCancellation" size="small" type="warning">取消打印待审，暂停认领</el-tag>
                 </template>
               </el-table-column>
               <el-table-column v-else-if="col.field === 'orderTypeName'" :label="col.label" :width="col.width || 100" align="center">
@@ -208,7 +209,7 @@
               </el-table-column>
               <el-table-column v-else :prop="col.field" :label="col.label"
                 :width="col.width || undefined" :min-width="!col.width ? 120 : undefined"
-                :fixed="col.fixed || undefined" show-overflow-tooltip>
+                :fixed="col.fixed || undefined" :show-overflow-tooltip="col.field !== 'designPackageCode'">
                 <template #default="{ row }">
                   <span>{{ (row as any)[col.field] != null ? String((row as any)[col.field]) : '—' }}</span>
                 </template>
@@ -301,6 +302,8 @@
 </template>
 
 <script setup lang="ts">
+import { reorderVisibleColumns } from '@/utils/orderDisplayColumns'
+import { useColumnPreferences } from '@/utils/useColumnPreferences'
 import UdiBadge from '@/components/UdiBadge.vue'
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -312,8 +315,9 @@ import PageBox from '@/components/pageBox.vue'
 import ProductionDetailDrawer from './manufactureComponents/productionDetailDrawer.vue'
 import DeviceConfigDialog from './manufactureComponents/deviceConfigDialog.vue'
 import ProductionFlowCardDialog from './manufactureComponents/productionFlowCardDialog.vue'
+import ProductModelFilesCell from './manufactureComponents/productModelFilesCell.vue'
 import ProductExportDialog from './manufactureComponents/productExportDialog.vue'
-import { scanRecord, getProductionRecordDetail, getProductionRecordList, getProductionRecordStatistics, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, batchUpdateUdi, type ProductionRecordVO, type ProductionRecordStatisticsVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
+import { scanRecord, getProductionRecordDetail, getProductionRecordList, getProductionRecordStatistics, getProductionProductList, generateFlowCardExcel, productionColumnConfigGet, productionColumnConfigSave, productionColumnConfigReset, batchUpdateUdi, type ProductionRecordVO, type ProductionRecordStatisticsVO, type ProductionProductDetailVO, type ProductionColumnItem } from '@/api/production'
 import { statusLabel, statusStyle } from './statusConfig'
 import { useUserInfo } from '@/stores/userInfo'
 import { formatDateTime } from '@/utils/format'
@@ -354,12 +358,13 @@ const initColumnSortable = () => {
       const cols = visibleColumns.value.slice()
       const moved = cols.splice(oldIndex - 1, 1)
       cols.splice(newIndex - 1, 0, ...moved)
-      const sortMap = new Map(cols.map((c, i) => [c.field, i + 1]))
-      allColumns.value = allColumns.value.map(c => ({ ...c, sort: sortMap.get(c.field) ?? c.sort }))
-      productionColumnConfigSave({ columns: allColumns.value }).catch(() => ElMessage.error('列顺序保存失败'))
+      allColumns.value = reorderVisibleColumns(allColumns.value, cols)
+      saveColumnOrder(() => productionColumnConfigSave({ columns: allColumns.value }))
     },
   })
 }
+
+const { resettingColumns, saveColumnOrder, restoreColumns } = useColumnPreferences(productionColumnConfigReset, () => loadColumnConfig())
 
 const loadColumnConfig = async () => {
   if (columnSortable) { columnSortable.destroy(); columnSortable = null }
@@ -420,25 +425,33 @@ const filterDateRanges = computed(() => [
   { modelKey: 'orderCreateTime', startPlaceholder: '订单创建开始', endPlaceholder: '订单创建结束', valueFormat: 'YYYY-MM-DD HH:mm:ss' },
 ])
 
+const listFilters = () => ({
+  keyword: listQuery.keyword || undefined,
+  orderCreateTimeStart: listQuery.orderCreateTimeStart || undefined,
+  orderCreateTimeEnd: listQuery.orderCreateTimeEnd || undefined,
+})
+
+let listRequest = 0
 const fetchList = async () => {
+  const request = ++listRequest
   loading.value = true
   try {
     const res = await getProductionRecordList({
       pageNum: pageInfo.currentPage,
       pageSize: pageInfo.pageSize,
-      keyword: listQuery.keyword || undefined,
+      ...listFilters(),
       status: listQuery.status !== '' ? listQuery.status : undefined,
-      orderCreateTimeStart: listQuery.orderCreateTimeStart || undefined,
-      orderCreateTimeEnd: listQuery.orderCreateTimeEnd || undefined,
     })
     const data = (res as any).data ?? res
+    if (request !== listRequest) return
     tableData.value = data.records ?? []
     pageInfo.totalCount = data.total ?? 0
   } catch (error) {
+    if (request !== listRequest) return
     ElMessage.error('加载生产列表失败')
     console.error('加载生产列表失败', error)
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 
@@ -458,10 +471,14 @@ const getStatusCount = (status: number | ''): number | null => {
   return count ?? null
 }
 
+let statisticsRequest = 0
 const fetchStatistics = async () => {
+  const request = ++statisticsRequest
   try {
-    productionStatistics.value = await getProductionRecordStatistics()
+    const counts = await getProductionRecordStatistics(listFilters())
+    if (request === statisticsRequest) productionStatistics.value = counts
   } catch (error) {
+    if (request !== statisticsRequest) return
     productionStatistics.value = null
     console.error('加载生产统计失败', error)
   }
@@ -477,7 +494,12 @@ const switchStatus = (status: number | '') => {
 const onFilterInputChange = ({ modelKey, value }: { modelKey: string; value: string }) => {
   ;(listQuery as any)[modelKey] = value || ''
   pageInfo.currentPage = 1
+  if (activeView.value === 'product') {
+    productPageInfo.currentPage = 1
+    fetchProductList()
+  }
   fetchList()
+  fetchStatistics()
 }
 
 const onFilterChange = (key: string, value: any) => {
@@ -489,13 +511,19 @@ const onFilterChange = (key: string, value: any) => {
   }
   pageInfo.currentPage = 1
   fetchList()
+  fetchStatistics()
 }
 
 const handleFilterReset = () => {
   Object.assign(listQuery, { keyword: '', status: '', orderCreateTimeStart: '', orderCreateTimeEnd: '' })
   activeStatus.value = ''
   pageInfo.currentPage = 1
+  if (activeView.value === 'product') {
+    productPageInfo.currentPage = 1
+    fetchProductList()
+  }
   fetchList()
+  fetchStatistics()
 }
 
 const detailDrawerVisible = ref(false)
@@ -588,7 +616,9 @@ const handleGenerateExcel = async (row: ProductionRecordVO) => {
   }
 }
 
+let productRequest = 0
 const fetchProductList = async () => {
+  const request = ++productRequest
   productLoading.value = true
   try {
     const res = await getProductionProductList({
@@ -597,10 +627,11 @@ const fetchProductList = async () => {
       keyword: listQuery.keyword || undefined,
     })
     const data = (res as any).data ?? res
+    if (request !== productRequest) return
     productTableData.value = data.records ?? []
     productPageInfo.totalCount = data.total ?? 0
   } finally {
-    productLoading.value = false
+    if (request === productRequest) productLoading.value = false
   }
 }
 

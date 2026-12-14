@@ -255,8 +255,8 @@
           <span>产品明细</span>
           <span class="fps-count">共 {{ flowCardData.productList?.length || 0 }} 个</span>
         </div>
-        <el-table :data="flowCardData.productList" border size="small" class="fc-product-table">
-          <el-table-column type="index" label="#" width="50" align="center" />
+        <el-table :data="productModelRows" :span-method="productCellSpan" border size="small" class="fc-product-table">
+          <el-table-column prop="productIndex" label="#" width="50" align="center" />
           <el-table-column label="生产编号" prop="productCode" min-width="160">
             <template #default="{ row }">
               <span class="code-text">{{ row.productCode || '—' }}</span>
@@ -399,6 +399,7 @@ interface ProductVO {
   id: number
   productId: number
   productName: string
+  modelFileNames: string[]
   specName: string
   certNo?: string
   materialName?: string
@@ -575,6 +576,21 @@ const flowCardData = reactive<FlowCardVO>({
   productList: [],
 })
 
+const productModelRows = computed(() => flowCardData.productList.flatMap((product, index) => {
+  const names = product.modelFileNames
+  return names.map((fileName, modelIndex) => ({
+    ...product,
+    productIndex: index + 1,
+    fileName,
+    productRowSpan: modelIndex === 0 ? names.length : 0,
+  }))
+}))
+
+const productCellSpan = ({ row, column }: { row: { productRowSpan: number }; column: { property: string } }) => {
+  if (column.property === 'fileName') return { rowspan: 1, colspan: 1 }
+  return { rowspan: row.productRowSpan, colspan: row.productRowSpan ? 1 : 0 }
+}
+
 // 工序配置映射（按 processType 索引）
 // status: 0=待执行, 1=执行中, 2=已完成, 3=已跳过, 4=待质检
 const processMap = reactive<Record<string, ProcessVO>>({})
@@ -744,7 +760,7 @@ const loadData = async () => {
       handleType: '',
       colorName: p.colorName,
       statusName: p.statusName,
-      fileName: p.fileName
+      modelFileNames: p.modelFileNames?.length ? p.modelFileNames : [p.fileName || '—'],
     })),
   })
 
